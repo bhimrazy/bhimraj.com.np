@@ -369,6 +369,17 @@ An MCP server is code that runs with your permissions and talks to your agent. I
 
 Agents that triage issues or review pull requests read text from strangers by design. In February 2026, a crafted issue title tricked the AI triage bot in Cline's repository. The attackers used it to steal an npm token, and a malicious `cline` release was live for about eight hours.[^clinejection] In April 2026, Aonan Guan and researchers at Johns Hopkins showed that a crafted pull request title could make the review actions of Claude Code, Gemini CLI and Copilot post their own API keys as comments.[^comment-control] Give an agent that reads public input only the tokens it needs. Require a human approval before any privileged step.
 
+### Level up: point the agent at your own code
+
+The same agents are good at finding holes before someone else does. A few security teams have published the workflows they use themselves:
+
+- **Claude Code's `/security-review`** reviews the changes on your branch, and Anthropic's GitHub Action runs the same review on every pull request.[^cc-secreview]
+- **Cloudflare's `security-audit` skill** runs a multi-phase audit, then has a separate pass check each finding and mark it confirmed, needs validation or rejected. It won't run the target's code without an OS-level sandbox, and it writes reports outside the repository.[^cf-audit]
+- **Vercel's deepsec** is a command-line harness that drives Claude Code and Codex across a large codebase, revalidates findings with a second pass, and runs on your own machine. Vercel puts its false-positive rate at roughly 10 to 20 percent.[^deepsec]
+- **Trail of Bits' skills** include `insecure-defaults`, `supply-chain-risk-auditor` and `differential-review`. Their `claude-code-config` repository is a good starting point for agent settings, with deny rules for credential paths.[^tob-skills]
+
+Treat their output as leads, not verdicts, and check each one. They're dependencies too, so install them the way chapter 4 says: from the publisher's own repository, pinned to a commit, after reading the skill file.
+
 ## 4. Dependencies
 
 <Figure label="Chapter 4">
@@ -872,6 +883,10 @@ If you spot something wrong or out of date, tell me in the comments below and I'
 [^astral]: Astral, [Securing Python projects from supply-chain attacks](https://astral.sh/blog/securing-from-supply-chain-attacks), 23 November 2026.
 [^pypi-14d]: PyPI blog, [Releases now reject new files after 14 days](https://blog.pypi.org/posts/2026-07-22-releases-now-reject-new-files-after-14-days/), 22 July 2026.
 [^pocketos]: TechRadar, ["It took 9 seconds": AI coding agent wiped a company's database and backups](https://www.techradar.com/pro/it-took-9-seconds-tech-founder-outlines-how-rogue-claude-powered-ai-tool-wiped-entire-company-database-and-backups-but-says-theres-no-such-thing-as-bad-publicity), 2 May 2026.
+[^cc-secreview]: Anthropic, [Automate security reviews with Claude Code](https://claude.com/resources/articles/automate-security-reviews-with-claude-code), August 2025, and [anthropics/claude-code-security-review](https://github.com/anthropics/claude-code-security-review).
+[^cf-audit]: Cloudflare, [security-audit-skill](https://github.com/cloudflare/security-audit-skill) and [Build your own vulnerability harness](https://blog.cloudflare.com/build-your-own-vulnerability-harness), 18 June 2026.
+[^deepsec]: Malte Ubl, Vercel, [Introducing deepsec](https://vercel.com/blog/introducing-deepsec-find-and-fix-vulnerabilities-in-your-code-base), 4 May 2026, and [vercel-labs/deepsec](https://github.com/vercel-labs/deepsec).
+[^tob-skills]: Trail of Bits, [skills](https://github.com/trailofbits/skills) and [claude-code-config](https://github.com/trailofbits/claude-code-config).
 [^sap]: Wiz Research, [Mini Shai-Hulud: supply chain campaign targets SAP npm packages](https://www.wiz.io/blog/mini-shai-hulud-supply-chain-sap-npm), 29 April 2026.
 [^clawhub]: The Register, [It's easy to backdoor OpenClaw, and its skills leak API keys](https://www.theregister.com/2026/02/05/openclaw_skills_marketplace_leaky_security/), 5 February 2026.
 [^prt]: GitHub changelog, [pull_request_target blocked by default from December 2](https://github.blog/changelog/2026-11-02-pull_request_target-blocked-by-default-december-2), 2 November 2026.
