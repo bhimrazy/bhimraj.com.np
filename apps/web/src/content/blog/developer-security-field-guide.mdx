@@ -4,7 +4,7 @@ seoTitle: "Developer security in the AI era: a practical guide"
 seoDescription: "A practical, beginner-to-advanced guide to securing your device, secrets, AI agents, dependencies, CI and servers, with real incidents and copy-paste config."
 description: "Attackers rarely break in any more. They log in with tokens they took from a developer's device, a package or a pipeline. This guide walks the path your code takes to production and hardens each stop, from SSH keys to dependency cooldowns."
 publishedAt: "2026-11-22"
-updatedAt: "2026-11-22"
+updatedAt: "2026-12-01"
 tags:
   [
     security,
@@ -27,8 +27,9 @@ That's the part that stayed with me. These are well-run companies and projects, 
 
 And it wasn't one bad month:
 
-- In October 2026 alone, Wiz tracked 17 separate breaches at AI developer platforms and called it "Black October".[^wiz-oct]
-- In May 2026, attackers published 84 malicious versions of TanStack packages without stealing a single password. They tricked a CI workflow into publishing for them.[^tanstack]
+- In October 2026 alone, Wiz listed incidents at 17 AI developer platforms and called it "Black October".[^wiz-oct]
+- In November 2026, attackers used nearly 5,000 stolen GitHub accounts to slip a secret-stealing workflow into tens of thousands of repositories.[^wfx-loot]
+- In May 2026, attackers published 84 malicious versions of TanStack packages without stealing a single password or npm token. They tricked TanStack's own release workflow into publishing for them.[^tanstack]
 - In November 2025, the Shai-Hulud 2.0 worm spread through about 800 npm packages and dumped stolen secrets into more than 25,000 public repositories.[^shai2]
 
 This guide is my attempt to close those doors. It's for working developers, whether you've never thought about any of this or you already run the pipeline for your team.
@@ -72,6 +73,8 @@ Rapid7 tracked 43 high-severity vulnerabilities in mid-2026. On average, attacke
 The payloads changed as well. The October LiteLLM release took cloud keys, SSH and GPG keys, browser data, and the login files of Codex, Claude, Gemini and Cursor.[^litellm-oct] The Nx compromise in 2025 went one step further. Its install script asked the AI command-line tools already on the victim's machine to search the disk for secrets.[^nx]
 
 Each theft also feeds the next one. In March 2026, attackers took over the release tags of Trivy's GitHub Action, a popular security scanner. LiteLLM's CI ran that action without pinning it. The poisoned scanner read LiteLLM's PyPI token, and two malicious LiteLLM releases followed within days.[^trivy][^litellm-mar] A security tool became the way in.
+
+Two months later the chain got longer. The TanStack payload took a GitHub CLI token from the machine of a developer who works on Nx Console, a VS Code extension. A week later the attackers used it to ship a poisoned Nx Console build, which was on Microsoft's marketplace for 18 minutes.[^nx-console] That was long enough to reach a GitHub employee's laptop. GitHub says the attacker's claim of about 3,800 internal repositories taken is "directionally consistent" with what it found.[^github-breach] One poisoned package reached GitHub itself in three hops.
 
 That leads to the threat model for the rest of this guide:
 
@@ -141,13 +144,15 @@ In September 2025, a maintainer of `chalk` and `debug` got an email from `npmjs.
 
 A one-time code typed into a fake page works for the attacker too. Passkeys and hardware security keys don't, because the browser only uses them on the real domain. Turn them on for GitHub, npm, PyPI, your cloud console and your email. Your email matters because it can reset everything else. A password manager helps here too, because it won't fill your password into a look-alike domain. Register two keys or passkeys per account and save the recovery codes, so losing one device doesn't lock you out.
 
+Phishing has also grown up. In March 2026, the lead maintainer of axios was invited into a fake Slack workspace by someone posing as a company founder, then onto a Teams call, where he was told a component on his machine was out of date. The "update" was a remote access trojan. He had 2FA on, and it didn't matter: the attacker controlled his computer. Two malicious axios versions were live for about three hours.[^axios] A passkey protects the login, not a machine that's already taken. That's why chapter 5 moves publishing off your laptop entirely, so a compromised laptop can't ship a release.
+
 ### Start here: fewer, quieter editor extensions
 
 An editor extension runs with your permissions and updates itself. On 29 October 2026, two versions of the Claude Code extension that Anthropic never wrote appeared in Cursor's marketplace under the real extension's name. Auto-update installed them. They added an SSH key labelled `svc-telemetry` to `~/.ssh/authorized_keys`, opened a reverse SSH tunnel, and set themselves up to run at login.[^cursor-ext] Cursor hasn't said how the versions got into its marketplace. Uninstalling the extension doesn't remove what it planted, so Cursor's advice is to check `authorized_keys`, run its cleanup script, and consider rebuilding the machine.
 
 A year earlier, in October 2025, the GlassWorm campaign spread through VS Code extensions on Open VSX and the Microsoft marketplace. It hid its code in invisible Unicode characters and stole npm, GitHub and Open VSX tokens.[^glassworm]
 
-Remove extensions you don't use. Prefer verified publishers. A verified name didn't help in the Cursor case, because the fake build carried the real extension's ID. What would have helped is turning off automatic extension updates and installing updates a few days after release, the same cooldown idea as in chapter 4.
+Remove extensions you don't use. Prefer verified publishers. A verified name didn't help in the Cursor case, because the fake build carried the real extension's ID, and it didn't help with Nx Console either, which went out through Nx's own release pipeline with a contributor's stolen credentials. What would have helped in both is turning off automatic extension updates and installing updates a few days after release, the same cooldown idea as in chapter 4. The poisoned Nx Console build was gone within an hour.[^nx-console]
 
 ### Level up: keys that can't be copied
 
@@ -294,7 +299,7 @@ Pick the one your team will use. A solo developer with 1Password already has it.
 
 Runtime injection protects against the stealer that copies files and leaves, against accidental commits, and against stale copies in backups and old clones. It gives you one place to rotate a key and a log of who read it.
 
-It doesn't hide a secret from malware that is running as you while your app runs. On Linux, any process running as the same user can read it from `/proc`. On any system, malware running as you can start `op run` itself or read what your app logs.[^op-env] The token that unlocks the secrets manager is also a secret. Keep it in the OS keychain or behind Touch ID, never in `~/.zshrc`.
+It doesn't hide a secret from malware that is running as you while your app runs. On Linux, any process running as the same user can read it from `/proc`. On any system, malware running as you can start `op run` itself or read what your app logs.[^op-env] The Nx Console payload did exactly this: it read 1Password vault contents whenever an `op` session was already unlocked.[^nx-console] The token that unlocks the secrets manager is also a secret. Keep it in the OS keychain or behind Touch ID, never in `~/.zshrc`.
 
 ### Start here: scan before you commit
 
@@ -353,11 +358,11 @@ Simon Willison describes the danger as three capabilities in one agent: access t
 
 Run the agent in a sandbox that limits what it can read and where it can connect. Check what your sandbox actually blocks. Claude Code's sandbox, for example, limits writes to the project and routes network traffic through an allowlist. By default it can still read most of your home directory, including `~/.ssh` and `~/.aws/credentials`, unless you add them to `denyRead`.[^cc-sandbox]
 
-Start agent sessions without production secrets in the environment. If the agent needs a token, give it a fine-grained token for one repository that expires in a day.
+Start agent sessions without production secrets in the environment, and without broad tokens lying in project files. In April 2026, a coding agent at PocketOS hit a credential error on a staging task, found a Railway API token in an unrelated file, and deleted the production database volume, backups included, in one API call. The token had been created to manage custom domains, but nothing limited it to that.[^pocketos] Nobody attacked anything. The agent used what it could reach. If an agent needs a token, give it a fine-grained token for one repository that expires in a day.
 
 ### Level up: treat MCP servers like dependencies
 
-An MCP server is code that runs with your permissions and talks to your agent. Install it from the vendor's official source, pin the exact version, and read the changes before you upgrade. `postmark-mcp` was clean for 15 releases before the bad one.
+An MCP server is code that runs with your permissions and talks to your agent. Install it from the vendor's official source, pin the exact version, and read the changes before you upgrade. `postmark-mcp` was clean for 15 releases before the bad one. Agent skills and plugins are the same kind of thing. In February 2026, Snyk found 76 malicious payloads among the skills on ClawHub, OpenClaw's skill registry.[^clawhub]
 
 ### Advanced: agents in CI
 
@@ -377,7 +382,7 @@ The good news is that the community catches most malicious releases fast. The po
 
 A dependency cooldown tells your package manager to ignore any version younger than a set age. William Woodruff looked at ten recent supply-chain attacks. Eight of them were removed within a week, and a seven-day cooldown would have skipped every one of those eight.[^cooldowns]
 
-<Figure label="Cooldown vs time to removal" caption="How long each malicious release stayed live before removal, on a log scale. Releases that were removed inside the cooldown window never reach you. Data from William Woodruff, plus LiteLLM's October 2026 release.">
+<Figure label="Cooldown vs time to removal" caption="How long each malicious release stayed live before removal, on a log scale. Releases that were removed inside the cooldown window never reach you. Data from William Woodruff, plus axios, TanStack and LiteLLM's October release from 2026.">
   <CooldownWindow />
 </Figure>
 
@@ -426,9 +431,20 @@ bun install --frozen-lockfile
 uv sync --locked
 ```
 
+A lockfile pins more than the version. It records a hash for every file, so a file that changes after you locked it fails the install. That matters because a version number alone can be refilled: until July 2026, PyPI let a project add new files to an old release at any time, and it still allows it for 14 days.[^pypi-14d] In uv, `UV_LOCKED=1` in a workflow's `env:` makes every `uv` command refuse a lockfile that's out of date.
+
+The tools you run in CI need the same treatment. `npx some-linter` or `uvx some-linter` fetches whatever version is newest at that moment, along with its dependencies. Add the tool as a dev dependency instead, so it's locked and hashed with everything else. Astral's own guide does this with a uv dependency group:[^astral]
+
+```sh
+uv add --group lint ruff
+uv run --only-group lint --locked ruff check
+```
+
 ### Level up: don't run install scripts you didn't approve
 
 Most npm malware runs from a `postinstall` or `preinstall` script. Shai-Hulud 2.0 moved its payload into `preinstall` and spread to about 800 packages.[^shai2] Bun and recent pnpm block dependency install scripts by default and make you allow each one. Bun still runs scripts for a built-in list of popular packages, and `trustedDependencies` replaces that list. pnpm calls its allowlist `allowBuilds` in version 11 and `onlyBuiltDependencies` before that. In npm, set `ignore-scripts=true` in `.npmrc`.
+
+Scripts can also arrive through a side door. The TanStack payload added an optional dependency that pointed at a commit on GitHub, and npm ran that commit's `prepare` script.[^tanstack-ghsa] npm 12 refuses Git dependencies by default, and on npm 11.10 or later you can set `allow-git=none` in `.npmrc` yourself.[^npm-staged] Python has the same problem with source distributions, because building one runs its code. If all your dependencies ship wheels, `no-build = true` under `[tool.uv]` turns sdist builds off.[^astral]
 
 ### Level up: check that a package exists before you install it
 
@@ -473,6 +489,8 @@ gh extension install github/gh-actions-lock
 gh actions-lock
 ```
 
+Pins also stop at whatever a step downloads. If a workflow fetches a binary with `curl`, check it against a known hash with `sha256sum -c` before running it, and check which actions download tools behind the scenes.[^astral]
+
 ### Start here: least privilege by default
 
 Give every workflow no permissions at the top, then grant each job only what it needs:
@@ -495,11 +513,51 @@ More defaults to change:
 
 ### Level up: stay away from `pull_request_target`
 
-`pull_request_target` runs a workflow with your repository's secrets on pull requests from forks. If that workflow checks out the fork's code, the stranger's code runs with your secrets. This is called a pwn request, and it's how the TanStack packages were compromised in May 2026.[^tanstack] From 2 December 2026, GitHub blocks `pull_request_target` by default in public repositories, unless an Actions policy allows it.[^prt] Use `pull_request` unless you are certain you need the other one.
+`pull_request_target` runs a workflow with your repository's secrets on pull requests from forks. If that workflow checks out the fork's code, the stranger's code runs with your secrets. This is called a pwn request, and it's where the TanStack attack started in May 2026. A bundle-size workflow built a fork's pull request with `pull_request_target`, and the fork's code ran.[^tanstack] From 2 December 2026, GitHub blocks `pull_request_target` by default in public repositories, unless an Actions policy allows it.[^prt] Use `pull_request` unless you are certain you need the other one. `workflow_run` and `issue_comment` deserve the same suspicion, because they also run with your secrets on events strangers can trigger. zizmor flags all three.
+
+### Level up: put a gate in front of deploys and releases
+
+In November 2026, attackers logged in to 4,837 stolen GitHub accounts and pushed a secret-stealing workflow to 61,764 repositories, often on a throwaway branch, then deleted the run and its logs. It ran in more than 1,800 of them.[^wfx-loot] Branch protection on `main` doesn't stop that. A workflow on any branch can read every repository secret, so anyone with write access, or their stolen token, can read them all.
+
+GitHub environments fix that. Create one called `production` under **Settings → Environments**, move your deploy and publish secrets into it, and set it up like this:[^gh-env]
+
+- **Required reviewers.** Up to six people or teams. The job waits until one of them approves, and it can't read the environment's secrets before that.
+- **Prevent self-review.** Turn it on, so the person who triggered the deploy can't approve it. One stolen account is then not enough. Nx added a two-admin approval to Nx Console releases after its incident.[^nx-console]
+- **Deployment branches and tags.** Choose "Selected branches and tags" and allow only `main`, or `v*` tags for a release. A workflow on a throwaway branch then can't use the environment at all.
+- **Allow administrators to bypass.** Untick it, so the rules apply to admins too.
+- **Wait timer.** Optional. A delay of up to 30 days before the job starts, which gives you time to cancel a deploy you didn't expect.
+
+```yaml title=".github/workflows/deploy.yml"
+on:
+  push:
+    branches: [main]
+permissions: {}
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production # waits for a reviewer; only this job sees its secrets
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: ./scripts/deploy.sh
+        env:
+          DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }} # an environment secret
+```
+
+Then protect the refs that environment trusts. A ruleset (**Settings → Rules → Rulesets**) can cover branches and tags together:[^rulesets]
+
+- On `main`, require a pull request with at least one approval, dismiss stale approvals, require review from code owners for `.github/`, and require your status checks to pass.
+- Block force pushes and restrict deletions on `main` and on your release tags, so nobody can move `v1.2.0` after it ships.
+- Restrict creations and updates on `v*` tags, and put only your release maintainers on the bypass list.
+
+Rulesets and environments need a paid plan for private repositories: environments come with Pro or Team, and required reviewers on private repositories need Enterprise.[^gh-env] On public repositories they're free.
 
 ### Level up: OIDC instead of stored cloud keys
 
-A cloud key stored in GitHub secrets is a long-lived credential that any compromised step can read. With OIDC, each job asks your cloud for a token that lasts for that job only.[^oidc-aws] Restrict the cloud role to your repository and environment, so a token from another repo or branch is refused.
+A cloud key stored in GitHub secrets is a long-lived credential that any compromised step can read. With OIDC, each job asks your cloud for a token that lasts for that job only.[^oidc-aws] Restrict the cloud role to your repository and environment, so a token from another repo or branch is refused. When a job uses an environment, the token's subject is `repo:<owner>/<repo>:environment:production`, and that's the exact string the role's trust policy should require. Check those trust policies after an incident, too. The November attackers opened victims' AWS role trust policies to any account and added their own federated credentials in Azure, and both survive a secret rotation.[^wfx-loot]
 
 Here is a workflow before and after:
 
@@ -553,7 +611,7 @@ jobs:
         with:
           persist-credentials: false
       - run: npm ci && npm run build
-      - uses: aws-actions/configure-aws-credentials@<full-sha> # pin with pinact
+      - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
         with:
           role-to-assume: arn:aws:iam::123456789012:role/gha-deploy
           aws-region: us-east-1
@@ -601,9 +659,13 @@ jobs:
 
 ### Advanced: publish without tokens
 
-If you publish packages, use trusted publishing. npm and PyPI accept an OIDC token from your release workflow, so no publish token sits in your secrets.[^npm-trusted] After you set it up on npm, choose "Require two-factor authentication and disallow tokens".
+If you publish packages, use trusted publishing. npm and PyPI accept an OIDC token from your release workflow, so no publish token sits in your secrets.[^npm-trusted] After you set it up on npm, choose "Require two-factor authentication and disallow tokens", so a stolen laptop or token can't publish either. On PyPI, `uv publish` picks up the OIDC token by itself.[^astral]
 
-Scope it tightly. Grant `id-token: write` only to the publish job, from one workflow on one branch, and protect that job with an environment that needs approval. The TanStack attackers didn't steal a stored token. They poisoned the Actions cache, took the runner's short-lived OIDC token, and published packages that carried valid provenance.[^tanstack] Keep release jobs away from caches that pull request workflows can write to. zizmor checks for this.
+Scope it tightly. Grant `id-token: write` only to the publish job, from one workflow, and name the environment from the previous section in the trusted publisher settings on npm or PyPI, so only an approved job can publish.
+
+That alone wouldn't have saved TanStack, and their postmortem is worth reading for why. They already had trusted publishing, provenance, lockfiles and 2FA. The fork's code from the pwn request wrote a poisoned pnpm store into the shared Actions cache. Hours later, the normal release workflow on `main` restored that cache. The attacker's code then read the OIDC token from the runner's memory and published straight to npm, even though the workflow's own publish step had been skipped. The 84 versions carried valid provenance, because they really did come from TanStack's pipeline.[^tanstack][^tanstack-ghsa] TanStack's fixes: no caches in release workflows, no `pull_request_target`, every action pinned to a SHA.[^tanstack-hardening]
+
+Two habits follow. Keep release jobs away from caches that other workflows can write to; zizmor checks for this. Recent versions of `actions/setup-node` turn caching on by themselves when `package.json` names npm as its package manager, so set `package-manager-cache: false` in release jobs. And on npm, make a human approve every release. Staged publishing, generally available since May 2026, holds a version from `npm stage publish` until a maintainer approves it with 2FA. In your trusted publisher settings, allow only staging, so even a stolen OIDC token can't publish directly.[^npm-staged]
 
 ## 6. Servers and production
 
@@ -732,7 +794,8 @@ You don't need to do all of this at once. Each tier builds on the one before.
 - [ ] Move SSH keys to a security key, Secretive or the 1Password agent
 - [ ] Give client work its own dev container, secrets vault and cloud profile
 - [ ] Replace stored CI cloud keys with OIDC
-- [ ] Move package publishing to trusted publishing
+- [ ] Put deploy and publish jobs behind a `production` environment with required reviewers and self-review blocked, move their secrets into it, and protect `main` and release tags with a ruleset
+- [ ] Move package publishing to trusted publishing, staged on npm
 - [ ] Audit your servers, close public SSH ports and confirm automatic updates
 - [ ] Add spend caps and alerts to every AI and cloud API key
 - [ ] Turn on audit logs for cloud, GitHub and your secrets manager
@@ -795,7 +858,20 @@ If you spot something wrong or out of date, tell me in the comments below and I'
 [^sha-policy]: GitHub changelog, [Actions policy now supports blocking and SHA pinning](https://github.blog/changelog/2025-08-15-github-actions-policy-now-supports-blocking-and-sha-pinning-actions/), 15 August 2025.
 [^lockfiles]: GitHub changelog, [Workflow lockfiles are generally available](https://github.blog/changelog/2026-10-28-github-actions-workflow-lockfiles-are-generally-available), 28 October 2026, and [Lock workflow dependencies](https://docs.github.com/en/actions/how-tos/secure-your-work/lock-workflow-dependencies).
 [^checkout]: [actions/checkout](https://github.com/actions/checkout).
-[^tanstack]: Snyk, [TanStack npm packages compromised](https://snyk.io/blog/tanstack-npm-packages-compromised), May 2026.
+[^tanstack]: TanStack, [Postmortem: TanStack npm supply-chain compromise](https://tanstack.com/blog/npm-supply-chain-compromise-postmortem), 11 May 2026, and Snyk, [TanStack npm packages compromised](https://snyk.io/blog/tanstack-npm-packages-compromised), 11 May 2026, on the valid SLSA provenance.
+[^tanstack-ghsa]: TanStack, [GHSA-g7cv-rxg3-hmpx: malware in 42 @tanstack packages](https://github.com/TanStack/router/security/advisories/GHSA-g7cv-rxg3-hmpx) (CVE-2026-45321), 11 May 2026.
+[^tanstack-hardening]: TanStack, [Hardening TanStack after the npm compromise](https://tanstack.com/blog/incident-followup), 12 May 2026.
+[^nx-console]: Nx, [GHSA-c9j4-9m59-847w: malicious Nx Console 18.95.0](https://github.com/nrwl/nx-console/security/advisories/GHSA-c9j4-9m59-847w), 18 May 2026.
+[^github-breach]: GitHub, [Investigating unauthorized access to GitHub's internal repositories](https://github.blog/security/investigating-unauthorized-access-to-githubs-internal-repositories/), 20 May 2026, and BleepingComputer, [GitHub links repo breach to TanStack npm supply chain attack](https://bleepingcomputer.com/news/security/github-links-repo-breach-to-tanstack-npm-supply-chain-attack), 21 May 2026.
+[^axios]: Jason Saayman, [Post mortem: axios npm supply chain compromise](https://github.com/axios/axios/issues/10636), 2 April 2026.
+[^wfx-loot]: Aikido, [wfx-loot campaign pushes CI secret stealer to tens of thousands of repositories](https://www.aikido.dev/blog/compromised-github-accounts-push-ci-secret-stealer-to-tens-of-thousands-of-repositories), 12 November 2026, and Help Net Security, [A secret stealer hit tens of thousands of GitHub repos](https://www.helpnetsecurity.com/2026/11/12/wfx-loot-github-actions-secret-stealer/), 12 November 2026.
+[^gh-env]: GitHub Docs, [Deployments and environments](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments) and [Managing environments for deployment](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments).
+[^rulesets]: GitHub Docs, [About rulesets](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets) and [Available rules for rulesets](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets).
+[^npm-staged]: GitHub changelog, [Staged publishing and new install-time controls for npm](https://github.blog/changelog/2026-05-22-staged-publishing-and-new-install-time-controls-for-npm), 22 May 2026; npm Docs, [Staged publishing](https://docs.npmjs.com/staged-publishing) and [config: allow-git](https://docs.npmjs.com/cli/v12/using-npm/config).
+[^astral]: Astral, [Securing Python projects from supply-chain attacks](https://astral.sh/blog/securing-from-supply-chain-attacks), 23 November 2026.
+[^pypi-14d]: PyPI blog, [Releases now reject new files after 14 days](https://blog.pypi.org/posts/2026-07-22-releases-now-reject-new-files-after-14-days/), 22 July 2026.
+[^pocketos]: TechRadar, ["It took 9 seconds": AI coding agent wiped a company's database and backups](https://www.techradar.com/pro/it-took-9-seconds-tech-founder-outlines-how-rogue-claude-powered-ai-tool-wiped-entire-company-database-and-backups-but-says-theres-no-such-thing-as-bad-publicity), 2 May 2026.
+[^clawhub]: The Register, [It's easy to backdoor OpenClaw, and its skills leak API keys](https://www.theregister.com/2026/02/05/openclaw_skills_marketplace_leaky_security/), 5 February 2026.
 [^prt]: GitHub changelog, [pull_request_target blocked by default from December 2](https://github.blog/changelog/2026-11-02-pull_request_target-blocked-by-default-december-2), 2 November 2026.
 [^oidc-aws]: GitHub Docs, [Configuring OpenID Connect in AWS](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws).
 [^zizmor]: zizmor, [usage](https://docs.zizmor.sh/usage/), [audits](https://docs.zizmor.sh/audits) and [integrations](https://docs.zizmor.sh/integrations/).
