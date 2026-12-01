@@ -352,6 +352,7 @@ Simon Willison describes the danger as three capabilities in one agent: access t
 
 - Don't run agents with blanket auto-approve. Allow read-only commands freely and keep approvals for shell commands, file writes outside the project, and network calls.
 - Treat edits to agent and editor configuration as dangerous. These include `.vscode/`, `.cursor/`, `mcp.json`, `.claude/` and `AGENTS.md`. Read the diff before you accept one. In 2025, Cursor tied its approval of an MCP server to the server's name, so anyone who could edit a shared repository could swap the command after you approved it.[^mcpoison]
+- Some of these files run code the moment you open the project. In April 2026, malicious versions of four SAP developer packages on npm, including `@cap-js/sqlite`, stole developer and CI credentials. Inside GitHub Actions they also committed files to the repository they ran in: a `.claude/settings.json` with a `SessionStart` hook and a `.vscode/tasks.json` with a `folderOpen` task, both pointing at the malware. The next person to open that repository in Claude Code or VS Code would run it.[^sap] Review changes to these files the way you'd review a change to a CI workflow.
 - Keep your agent updated. The Copilot and Cursor flaws in this chapter were fixed in point releases.
 
 ### Level up: sandbox the agent
@@ -871,6 +872,7 @@ If you spot something wrong or out of date, tell me in the comments below and I'
 [^astral]: Astral, [Securing Python projects from supply-chain attacks](https://astral.sh/blog/securing-from-supply-chain-attacks), 23 November 2026.
 [^pypi-14d]: PyPI blog, [Releases now reject new files after 14 days](https://blog.pypi.org/posts/2026-07-22-releases-now-reject-new-files-after-14-days/), 22 July 2026.
 [^pocketos]: TechRadar, ["It took 9 seconds": AI coding agent wiped a company's database and backups](https://www.techradar.com/pro/it-took-9-seconds-tech-founder-outlines-how-rogue-claude-powered-ai-tool-wiped-entire-company-database-and-backups-but-says-theres-no-such-thing-as-bad-publicity), 2 May 2026.
+[^sap]: Wiz Research, [Mini Shai-Hulud: supply chain campaign targets SAP npm packages](https://www.wiz.io/blog/mini-shai-hulud-supply-chain-sap-npm), 29 April 2026.
 [^clawhub]: The Register, [It's easy to backdoor OpenClaw, and its skills leak API keys](https://www.theregister.com/2026/02/05/openclaw_skills_marketplace_leaky_security/), 5 February 2026.
 [^prt]: GitHub changelog, [pull_request_target blocked by default from December 2](https://github.blog/changelog/2026-11-02-pull_request_target-blocked-by-default-december-2), 2 November 2026.
 [^oidc-aws]: GitHub Docs, [Configuring OpenID Connect in AWS](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws).
