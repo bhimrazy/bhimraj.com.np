@@ -21,7 +21,7 @@ const STATIONS: Station[] = [
       { name: ["Binance"], date: "Oct 2026" },
       { name: ["LiteLLM"], date: "Oct 2026" },
       { name: ["Claude Code", "in Cursor"], date: "Oct 2026" },
-      { name: ["GlassWorm"], date: "Oct 2025" },
+      { name: ["Nx Console", "to GitHub"], date: "May 2026" },
     ],
   },
   {
@@ -38,6 +38,7 @@ const STATIONS: Station[] = [
     name: "Dependencies",
     parts: ["npm, PyPI,", "MCP servers,", "extensions"],
     incidents: [
+      { name: ["axios"], date: "Mar 2026" },
       { name: ["chalk & debug"], date: "Sep 2025" },
       { name: ["Shai-Hulud"], date: "Sep & Nov 2025" },
       { name: ["postmark-mcp"], date: "Sep 2025" },

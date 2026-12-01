@@ -34,12 +34,18 @@ export interface Incident {
  * Source: William Woodruff, "We should all be using dependency cooldowns",
  * https://blog.yossarian.net/2025/11/21/We-should-all-be-using-dependency-cooldowns
  * LiteLLM 1.107.0 (PyPI, Oct 2026): Help Net Security.
+ * axios (npm, Mar 2026): maintainer post mortem, axios/axios#10636.
+ * TanStack (npm, May 2026): TanStack postmortem; tarballs removed 2h53m to
+ * 4h35m after the first publish.
  */
 export const INCIDENTS: readonly Incident[] = [
   { name: "rspack", hours: 1, window: "1h" },
   { name: "Ultralytics (2)", hours: 1, window: "1h" },
   { name: "LiteLLM", hours: 1.75, window: "1h45m" },
+  { name: "axios", hours: 3, window: "~3h" },
   { name: "Nx", hours: 4, window: "4h" },
+  // Last tarball removed 4h35m after the first publish.
+  { name: "TanStack", hours: 4.6, window: "<5h" },
   { name: "web3.js", hours: 5, window: "5h" },
   // Source says "<12h"; plotted at the bound.
   { name: "chalk", hours: 12, window: "<12h" },
