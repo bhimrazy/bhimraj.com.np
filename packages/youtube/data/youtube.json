@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-22T12:25:47.571Z",
+  "generatedAt": "2026-12-04T06:59:34.045Z",
   "playlists": {
     "PLakGfbKCei80": {
       "id": "PLakGfbKCei80",
@@ -74,6 +74,16 @@
           "rawTitle": "Stanford CME295 Transformers & LLMs | Autumn 2026 | Lecture 7 - LLM Evaluation",
           "durationSec": 6300,
           "publishedAt": "2026-11-21T00:00:37Z",
+          "embeddable": false
+        },
+        {
+          "id": "rkByitBwAQo",
+          "title": "Diffusion LLMs",
+          "number": 8,
+          "speakers": null,
+          "rawTitle": "Stanford CME295 Transformers & LLMs | Autumn 2026 | Lecture 8 - Diffusion LLMs",
+          "durationSec": 6487,
+          "publishedAt": "2026-12-01T18:00:31Z",
           "embeddable": false
         }
       ]
@@ -342,12 +352,22 @@
         },
         {
           "id": "pU6l6sDQ_SA",
-          "title": "Distributed Training (Part I)",
+          "title": "Distributed-Training (Part I)",
           "number": 19,
           "speakers": null,
-          "rawTitle": "EfficientML.ai Lecture 19 - Lec19-Distributed-Training (Part I) (MIT 6.5940 Fall 2026)",
+          "rawTitle": "EfficientML.ai Lecture 19 - Distributed-Training (Part I) (MIT 6.5940 Fall 2026)",
           "durationSec": 3160,
           "publishedAt": "2026-11-18T19:24:28Z",
+          "embeddable": true
+        },
+        {
+          "id": "W0acduQHHjY",
+          "title": "Distributed-Training (Part II)",
+          "number": 19,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai Lecture 19 - Distributed-Training (Part II) (MIT 6.5940 Fall 2026)",
+          "durationSec": 3621,
+          "publishedAt": "2026-12-02T16:40:59Z",
           "embeddable": true
         }
       ]
@@ -592,6 +612,76 @@
           "rawTitle": "Terminal-Bench: Evaluating AI Agents | Stanford CS329Z Guest Lecture with Alex Shaw & Ryan Marten",
           "durationSec": 4404,
           "publishedAt": "2026-11-18T21:00:35Z",
+          "embeddable": true
+        },
+        {
+          "id": "HbgZFwWj4vY",
+          "title": "What Data Do AI Agents Need?",
+          "number": 10,
+          "speakers": "John Yang",
+          "rawTitle": "What Data Do AI Agents Need? | Stanford CS329Z Lecture 10 with John Yang",
+          "durationSec": 5078,
+          "publishedAt": "2026-11-24T19:13:46Z",
+          "embeddable": true
+        },
+        {
+          "id": "y2cwbmOy12U",
+          "title": "Better Data for AI Agents: Data Selection & Quality",
+          "number": 11,
+          "speakers": "John Yang",
+          "rawTitle": "Better Data for AI Agents: Data Selection & Quality | Stanford CS329Z Lecture 11 with John Yang",
+          "durationSec": 4498,
+          "publishedAt": "2026-11-25T16:00:13Z",
+          "embeddable": true
+        },
+        {
+          "id": "_iVIugwpiUI",
+          "title": "How to Evaluate AI Agents: Benchmark Design",
+          "number": 12,
+          "speakers": "John Yang",
+          "rawTitle": "How to Evaluate AI Agents: Benchmark Design | Stanford CS329Z Lecture 12 with John Yang",
+          "durationSec": 4871,
+          "publishedAt": "2026-11-26T16:00:09Z",
+          "embeddable": true
+        },
+        {
+          "id": "aDHf1r6ZZRA",
+          "title": "Andrew Ng on Building AI Agents",
+          "number": null,
+          "speakers": "Andrew Ng & Diyi Yang",
+          "rawTitle": "Andrew Ng on Building AI Agents | Stanford CS329Z Fireside Chat with Andrew Ng & Diyi Yang",
+          "durationSec": 4251,
+          "publishedAt": "2026-11-27T16:00:26Z",
+          "embeddable": true
+        },
+        {
+          "id": "J61-q-mk9y0",
+          "title": "LLM-as-a-Judge: How to Grade AI Agents",
+          "number": 13,
+          "speakers": "John Yang",
+          "rawTitle": "LLM-as-a-Judge: How to Grade AI Agents | Stanford CS329Z Lecture 13 with John Yang",
+          "durationSec": 4802,
+          "publishedAt": "2026-11-28T16:00:24Z",
+          "embeddable": true
+        },
+        {
+          "id": "svGRZtwuUs4",
+          "title": "AI Agent Safety: Prompt Injection & Guardrails",
+          "number": 14,
+          "speakers": "Diyi Yang",
+          "rawTitle": "AI Agent Safety: Prompt Injection & Guardrails | Stanford CS329Z Lecture 14 with Diyi Yang",
+          "durationSec": 4630,
+          "publishedAt": "2026-12-01T16:00:33Z",
+          "embeddable": true
+        },
+        {
+          "id": "kx6314HoVPI",
+          "title": "How Coding Agents Work: SWE-agent & Claude Code",
+          "number": 15,
+          "speakers": "John Yang",
+          "rawTitle": "How Coding Agents Work: SWE-agent & Claude Code | Stanford CS329Z Lecture 15 with John Yang",
+          "durationSec": 4951,
+          "publishedAt": "2026-12-03T17:55:23Z",
           "embeddable": true
         }
       ]
