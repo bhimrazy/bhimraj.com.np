@@ -36,9 +36,9 @@ This guide is my attempt to close those doors. It's for working developers, whet
 
 ## How this guide works
 
-A line of code travels a path before it reaches users. It starts on your device, goes into a Git repository, pulls in dependencies, runs through CI and lands on a server. Attackers have broken in at every one of those stops in the last two years, and each chapter below covers one stop.
+A line of code travels a path before it reaches users. It starts on your device, goes into a Git repository, pulls in dependencies, runs through CI and lands on a server. Attackers have broken in at every one of those stops in the last two years. Most chapters below cover one stop. Secrets and AI agents get chapters of their own, because they turn up at every stop.
 
-<Figure label="Where attacks land" caption="The path a change takes from your device to production, with real incidents at each stop. Each chapter of this guide covers one stop.">
+<Figure label="Where attacks land" caption="The path a change takes from your device to production, with real incidents at each stop.">
   <AttackPath />
 </Figure>
 
@@ -48,7 +48,7 @@ Every chapter opens with the problem, usually a real incident, and then gives fi
 - **Level up.** Worth it once you work on a team or ship to real users.
 - **Advanced.** For people who run infrastructure or publish packages.
 
-You can stop at any level and still be safer than you were. The checklist at the end collects everything into one list.
+You can stop at any level and still be safer than you were. The checklist at the end collects the main steps into one list.
 
 ## Why the old habits stopped working
 
@@ -365,10 +365,6 @@ Start agent sessions without production secrets in the environment, and without 
 
 An MCP server is code that runs with your permissions and talks to your agent. Install it from the vendor's official source, pin the exact version, and read the changes before you upgrade. `postmark-mcp` was clean for 15 releases before the bad one. Agent skills and plugins are the same kind of thing. In February 2026, Snyk found 76 malicious payloads among the skills on ClawHub, OpenClaw's skill registry.[^clawhub]
 
-### Advanced: agents in CI
-
-Agents that triage issues or review pull requests read text from strangers by design. In February 2026, a crafted issue title tricked the AI triage bot in Cline's repository. The attackers used it to steal an npm token, and a malicious `cline` release was live for about eight hours.[^clinejection] In April 2026, Aonan Guan and researchers at Johns Hopkins showed that a crafted pull request title could make the review actions of Claude Code, Gemini CLI and Copilot post their own API keys as comments.[^comment-control] Give an agent that reads public input only the tokens it needs. Require a human approval before any privileged step.
-
 ### Level up: point the agent at your own code
 
 The same agents are good at finding holes before someone else does. A few security teams have published the workflows they use themselves:
@@ -379,6 +375,10 @@ The same agents are good at finding holes before someone else does. A few securi
 - **Trail of Bits' skills** include `insecure-defaults`, `supply-chain-risk-auditor` and `differential-review`. Their `claude-code-config` repository is a good starting point for agent settings, with deny rules for credential paths.[^tob-skills]
 
 Treat their output as leads, not verdicts, and check each one. They're dependencies too, so install them the way chapter 4 says: from the publisher's own repository, pinned to a commit, after reading the skill file.
+
+### Advanced: agents in CI
+
+Agents that triage issues or review pull requests read text from strangers by design. In February 2026, a crafted issue title tricked the AI triage bot in Cline's repository. The attackers used it to steal an npm token, and a malicious `cline` release was live for about eight hours.[^clinejection] In April 2026, Aonan Guan and researchers at Johns Hopkins showed that a crafted pull request title could make the review actions of Claude Code, Gemini CLI and Copilot post their own API keys as comments.[^comment-control] Give an agent that reads public input only the tokens it needs. Require a human approval before any privileged step.
 
 ## 4. Dependencies
 
@@ -677,7 +677,11 @@ Scope it tightly. Grant `id-token: write` only to the publish job, from one work
 
 That alone wouldn't have saved TanStack, and their postmortem is worth reading for why. They already had trusted publishing, provenance, lockfiles and 2FA. The fork's code from the pwn request wrote a poisoned pnpm store into the shared Actions cache. Hours later, the normal release workflow on `main` restored that cache. The attacker's code then read the OIDC token from the runner's memory and published straight to npm, even though the workflow's own publish step had been skipped. The 84 versions carried valid provenance, because they really did come from TanStack's pipeline.[^tanstack][^tanstack-ghsa] TanStack's fixes: no caches in release workflows, no `pull_request_target`, every action pinned to a SHA.[^tanstack-hardening]
 
-Two habits follow. Keep release jobs away from caches that other workflows can write to; zizmor checks for this. Recent versions of `actions/setup-node` turn caching on by themselves when `package.json` names npm as its package manager, so set `package-manager-cache: false` in release jobs. And on npm, make a human approve every release. Staged publishing, generally available since May 2026, holds a version from `npm stage publish` until a maintainer approves it with 2FA. In your trusted publisher settings, allow only staging, so even a stolen OIDC token can't publish directly.[^npm-staged]
+Two habits follow.
+
+First, keep release jobs away from caches that other workflows can write to. zizmor checks for this. Recent versions of `actions/setup-node` turn caching on by themselves when `package.json` names npm as its package manager, so set `package-manager-cache: false` in release jobs.
+
+Second, on npm, make a human approve every release. Staged publishing, generally available since May 2026, holds a version from `npm stage publish` until a maintainer approves it with 2FA. In your trusted publisher settings, allow only staging, so even a stolen OIDC token can't publish directly.[^npm-staged]
 
 ## 6. Servers and production
 
