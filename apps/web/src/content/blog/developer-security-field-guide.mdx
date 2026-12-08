@@ -19,7 +19,7 @@ image: "/blog/security/developer-security-field-guide.png"
 
 October 2026 was a hard month to be a developer reading the news.
 
-On 29 October, about $6.3 billion left Binance in roughly 20 minutes. Binance traced it back to one engineer's laptop.[^binance] The same day, Cursor's extension marketplace served up to 5,000 developers a fake update of the Claude Code extension. It planted the attacker's SSH key on their machines.[^cursor-ext] A week earlier, a poisoned LiteLLM release went out on PyPI, published with tokens stolen from LiteLLM's own engineers.[^litellm-oct]
+On 29 October, about $6.3 billion left Binance, most of it in 20 minutes. Binance linked it to one DevOps engineer's compromised laptop.[^binance] The same day, Cursor's extension marketplace served up to 5,000 developers a fake update of the Claude Code extension. It planted the attacker's SSH key on their machines.[^cursor-ext] A week earlier, a poisoned LiteLLM release went out on PyPI, published with tokens stolen from LiteLLM's own engineers.[^litellm-oct]
 
 None of these needed a clever exploit. Nobody broke any encryption. The attackers logged in, with credentials that a developer's device, a package or a pipeline gave up.
 
@@ -72,7 +72,7 @@ Rapid7 tracked 43 high-severity vulnerabilities in mid-2026. On average, attacke
 
 The payloads changed as well. The October LiteLLM release took cloud keys, SSH and GPG keys, browser data, and the login files of Codex, Claude, Gemini and Cursor.[^litellm-oct] The Nx compromise in 2025 went one step further. Its install script asked the AI command-line tools already on the victim's machine to search the disk for secrets.[^nx]
 
-Each theft also feeds the next one. In March 2026, attackers took over the release tags of Trivy's GitHub Action, a popular security scanner. LiteLLM's CI ran that action without pinning it. The poisoned scanner read LiteLLM's PyPI token, and two malicious LiteLLM releases followed within days.[^trivy][^litellm-mar] A security tool became the way in.
+Each theft also feeds the next one. In March 2026, attackers took over Trivy, a popular security scanner. They published a malicious release and repointed the tags of its GitHub Action. LiteLLM's CI installed Trivy without pinning a version. The poisoned scanner read LiteLLM's PyPI token, and two malicious LiteLLM releases followed five days later.[^trivy][^litellm-mar] A security tool became the way in.
 
 Two months later the chain got longer. The TanStack payload took a GitHub CLI token from the machine of a developer who works on Nx Console, a VS Code extension. A week later the attackers used it to ship a poisoned Nx Console build, which was on Microsoft's marketplace for 18 minutes.[^nx-console] That was long enough to reach a GitHub employee's laptop. GitHub says the attacker's claim of about 3,800 internal repositories taken is "directionally consistent" with what it found.[^github-breach] One poisoned package reached GitHub itself in three hops.
 
@@ -148,7 +148,7 @@ Phishing has also grown up. In March 2026, the lead maintainer of axios was invi
 
 ### Start here: fewer, quieter editor extensions
 
-An editor extension runs with your permissions and updates itself. On 29 October 2026, two versions of the Claude Code extension that Anthropic never wrote appeared in Cursor's marketplace under the real extension's name. Auto-update installed them. They added an SSH key labelled `svc-telemetry` to `~/.ssh/authorized_keys`, opened a reverse SSH tunnel, and set themselves up to run at login.[^cursor-ext] Cursor hasn't said how the versions got into its marketplace. Uninstalling the extension doesn't remove what it planted, so Cursor's advice is to check `authorized_keys`, run its cleanup script, and consider rebuilding the machine.
+An editor extension runs with your permissions and updates itself. On 29 October 2026, two versions of the Claude Code extension that Anthropic never wrote appeared in Cursor's marketplace under the real extension's name, and stayed there for about 11 hours. Anyone who installed the extension or let it update in that window got them. They added an SSH key labelled `svc-telemetry` to `~/.ssh/authorized_keys`, tried to open a reverse SSH tunnel, and set themselves up to run at login.[^cursor-ext] Cursor hasn't said how the versions got into its marketplace. Uninstalling the extension doesn't remove what it planted, so Cursor's advice is to check `authorized_keys`, run its cleanup script, and consider rebuilding the machine.
 
 A year earlier, in October 2025, the GlassWorm campaign spread through VS Code extensions on Open VSX and the Microsoft marketplace. It hid its code in invisible Unicode characters and stole npm, GitHub and Open VSX tokens.[^glassworm]
 
@@ -430,7 +430,7 @@ minimumReleaseAge = 259200
 minimumReleaseAgeExcludes = ["next"] # CVE fix, remove after 3 days
 ```
 
-pnpm has `minimumReleaseAgeExclude` and uv has `exclude-newer-package`. Dependabot and Renovate already raise security updates straight away and ignore their own cooldown.[^renovate-age] Your package manager's cooldown still applies, though, so the bot's pull request will fail until you add the exception.
+pnpm has `minimumReleaseAgeExclude` and uv has `exclude-newer-package`. Dependabot and Renovate already raise security updates straight away and ignore their own cooldown.[^renovate-age] Your package manager's cooldown still applies, though, so the bot's update can fail until you add the exception.
 
 ### Start here: lockfiles and frozen installs
 
@@ -454,7 +454,7 @@ uv run --only-group lint --locked ruff check
 
 ### Level up: don't run install scripts you didn't approve
 
-Most npm malware runs from a `postinstall` or `preinstall` script. Shai-Hulud 2.0 moved its payload into `preinstall` and spread to about 800 packages.[^shai2] Bun and recent pnpm block dependency install scripts by default and make you allow each one. Bun still runs scripts for a built-in list of popular packages, and `trustedDependencies` replaces that list. pnpm calls its allowlist `allowBuilds` in version 11 and `onlyBuiltDependencies` before that. In npm, set `ignore-scripts=true` in `.npmrc`.
+Most npm malware runs from a `postinstall` or `preinstall` script. Shai-Hulud 2.0 moved its payload into `preinstall` and spread to about 800 packages.[^shai2] Bun and recent pnpm block dependency install scripts by default and make you allow each one. Bun still runs scripts for a built-in list of popular packages, and `trustedDependencies` replaces that list. pnpm calls its allowlist `allowBuilds` from version 10.26 and `onlyBuiltDependencies` before that. In npm, set `ignore-scripts=true` in `.npmrc`.
 
 Scripts can also arrive through a side door. The TanStack payload added an optional dependency that pointed at a commit on GitHub, and npm ran that commit's `prepare` script.[^tanstack-ghsa] npm 12 refuses Git dependencies by default, and on npm 11.10 or later you can set `allow-git=none` in `.npmrc` yourself.[^npm-staged] Python has the same problem with source distributions, because building one runs its code. If all your dependencies ship wheels, `no-build = true` under `[tool.uv]` turns sdist builds off.[^astral]
 
@@ -525,7 +525,7 @@ More defaults to change:
 
 ### Level up: stay away from `pull_request_target`
 
-`pull_request_target` runs a workflow with your repository's secrets on pull requests from forks. If that workflow checks out the fork's code, the stranger's code runs with your secrets. This is called a pwn request, and it's where the TanStack attack started in May 2026. A bundle-size workflow built a fork's pull request with `pull_request_target`, and the fork's code ran.[^tanstack] From 2 December 2026, GitHub blocks `pull_request_target` by default in public repositories, unless an Actions policy allows it.[^prt] Use `pull_request` unless you are certain you need the other one. `workflow_run` and `issue_comment` deserve the same suspicion, because they also run with your secrets on events strangers can trigger. zizmor flags all three.
+`pull_request_target` runs a workflow with your repository's secrets on pull requests from forks. If that workflow checks out the fork's code, the stranger's code runs with your secrets. This is called a pwn request, and it's where the TanStack attack started in May 2026. A bundle-size workflow built a fork's pull request with `pull_request_target`, and the fork's code ran.[^tanstack] Since 2 December 2026, GitHub blocks `pull_request_target` by default in public repositories, unless an Actions policy allows it.[^prt] Use `pull_request` unless you are certain you need the other one. `workflow_run` and `issue_comment` deserve the same suspicion, because they also run with your secrets on events strangers can trigger. zizmor flags all three.
 
 ### Level up: put a gate in front of deploys and releases
 
@@ -775,7 +775,7 @@ It will happen eventually. What matters is the order you do things in, and wheth
 3. **Clean up the copies** in Git history, chat, docs and CI logs. Forks and clones keep their copy, which is why step 1 comes first.
 4. **Fix the cause.** Move the new value into your secrets manager, and add a scanner rule or a policy so the same mistake gets caught next time.
 
-Two warnings from real incidents. If malware is still on the machine, isolate the machine before you rotate. Shai-Hulud 2.0 carried a fallback that wipes the home directory.[^shai2] And deleting the attacker's change isn't the same as revoking access. Teams hit by GhostAction that removed the malicious workflow but kept their secrets stayed exposed.[^ghostaction]
+Two warnings from real incidents. If malware is still on the machine, isolate the machine before you rotate. Shai-Hulud 2.0 wiped the home directory when it lost its access to both GitHub and npm, which is what revoking tokens causes.[^shai2] And deleting the attacker's change isn't the same as revoking access. Teams hit by GhostAction that removed the malicious workflow but kept their secrets stayed exposed.[^ghostaction]
 
 ## The checklist
 
@@ -855,14 +855,14 @@ If you spot something wrong or out of date, tell me in the comments below and I'
 [^trifecta]: Simon Willison, [The lethal trifecta for AI agents](https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/), 16 June 2025.
 [^cc-sandbox]: Anthropic, [Claude Code sandboxing](https://code.claude.com/docs/en/sandboxing).
 [^comment-control]: VentureBeat, [Comment and Control: prompt injection in AI agent actions](https://venturebeat.com/security/ai-agent-runtime-security-system-card-audit-comment-and-control-2026), April 2026.
-[^trivy]: Aqua Security, [GHSA-69fq-xp46-6x23: trivy-action tags compromised](https://github.com/aquasecurity/trivy/security/advisories/GHSA-69fq-xp46-6x23), March 2026.
+[^trivy]: Aqua Security, [GHSA-69fq-xp46-6x23: Trivy release and trivy-action tags compromised](https://github.com/aquasecurity/trivy/security/advisories/GHSA-69fq-xp46-6x23), March 2026.
 [^litellm-mar]: Snyk, [How a poisoned security scanner backdoored LiteLLM](https://snyk.io/articles/poisoned-security-scanner-backdooring-litellm), March 2026.
 [^mcpoison]: Check Point Research, [MCPoison: Cursor vulnerability (CVE-2025-54136)](https://research.checkpoint.com/2025/cursor-vulnerability-mcpoison/), August 2025.
 [^clinejection]: Cloud Security Alliance, [Research note on prompt injection in Claude Code's GitHub Action and the Cline compromise](https://labs.cloudsecurityalliance.org/research/csa-research-note-claude-code-github-action-prompt-injection/), February 2026.
 [^secure-use]: GitHub Docs, [Secure use reference](https://docs.github.com/en/actions/reference/security/secure-use).
 [^cooldowns]: William Woodruff, [We should all be using dependency cooldowns](https://blog.yossarian.net/2025/11/21/We-should-all-be-using-dependency-cooldowns), 21 November 2025.
 [^renovate-age]: Renovate, [Minimum release age](https://docs.renovatebot.com/key-concepts/minimum-release-age/), and GitHub Docs, [Dependabot options: cooldown](https://docs.github.com/en/code-security/dependabot/working-with-dependabot/dependabot-options-reference).
-[^shai2]: Wiz, [Shai-Hulud 2.0: ongoing supply chain attack](https://www.wiz.io/blog/shai-hulud-2-0-ongoing-supply-chain-attack), November 2025.
+[^shai2]: Wiz, [Shai-Hulud 2.0: ongoing supply chain attack](https://www.wiz.io/blog/shai-hulud-2-0-ongoing-supply-chain-attack), November 2025, and GitLab, [GitLab discovers widespread npm supply chain attack](https://about.gitlab.com/blog/gitlab-discovers-widespread-npm-supply-chain-attack/), 24 November 2025, on the data-destruction fallback.
 [^slopsquat]: The Register, [AI code suggestions sabotage the software supply chain](https://www.theregister.com/2025/04/12/ai_code_suggestions_sabotage_supply_chain/), 12 April 2025.
 [^dep-review]: GitHub, [dependency-review-action](https://github.com/actions/dependency-review-action).
 [^tj-actions]: CISA, [Supply chain compromise of third-party GitHub Action (CVE-2025-30066)](https://www.cisa.gov/news-events/alerts/2025/03/18/supply-chain-compromise-third-party-github-action-cve-2025-30066), and Wiz, [reviewdog/action-setup compromise](https://www.wiz.io/blog/new-github-action-supply-chain-attack-reviewdog-action-setup), March 2025.
