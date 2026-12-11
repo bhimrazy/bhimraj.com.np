@@ -7,6 +7,7 @@ import { capture } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
 import { CodeEditor } from "../editor/code-editor";
 import type { EditorHandle } from "../editor/codemirror";
+import { hangingIndent } from "../editor/hanging-indent";
 import { useCourseProgress, useLesson } from "../lesson-provider";
 import { RunResultPanel } from "../run-result";
 import { learnerLineCount } from "../runner/harness";
@@ -155,7 +156,9 @@ export function PredictCard({
 
   return (
     <PracticeFrame
-      label="Predict · a guess is fine"
+      label="Predict"
+      note="a guess is fine"
+      title={inlineCode(question)}
       labelledBy={questionId}
       className="overflow-hidden"
     >
@@ -174,7 +177,7 @@ export function PredictCard({
                 "focus-visible:-outline-offset-2",
               )}
             >
-              {codeView}
+              {hangingIndent(codeView)}
             </pre>
           </div>
         ) : (
@@ -190,7 +193,7 @@ export function PredictCard({
           />
         )}
       </div>
-      <div className="px-4 pt-4 pb-5 sm:px-6">
+      <div className="px-4 pt-4 pb-5 sm:px-5">
         <p
           id={questionId}
           className="text-pretty font-medium text-site-text leading-snug [&_code]:text-[0.85em]"
@@ -325,7 +328,7 @@ export function PredictCard({
           <div
             className={cn(
               frameProse,
-              "border-site-border border-t px-4 py-4 sm:px-6 dark:border-white/8",
+              "border-site-border border-t px-4 py-4 sm:px-5 dark:border-white/8",
             )}
           >
             {children}

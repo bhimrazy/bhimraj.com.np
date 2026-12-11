@@ -452,10 +452,34 @@
   background-repeat: no-repeat;
   background-attachment: local, local, scroll, scroll;
 }
-/* Two panes side by side: less padding, so typical lines fit at 1440. */
+/* Two panes side by side: less padding, so typical lines fit at 1440; the
+   same top padding as the editor. */
 [data-compare] pre.shiki {
   --scroll-bg: var(--site-card-bg);
   --code-px: 1.25rem;
+}
+.article-prose [data-compare] pre.shiki {
+  padding-block: 1rem;
+}
+/* Phones wrap instead of hiding the end of the key line; wrapped rows hang
+   under the line's indent, as in the editor. */
+@media (max-width: 639px) {
+  .article-prose [data-compare] pre.shiki {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  [data-compare] pre.shiki code {
+    width: auto;
+  }
+  [data-compare] pre.shiki .line {
+    box-sizing: border-box;
+    width: calc(100% + 2 * var(--code-px));
+    padding-left: calc(var(--code-px) + var(--indent, 0) * 1ch);
+    text-indent: calc(var(--indent, 0) * -1ch);
+  }
+  [data-compare] .lc-indent {
+    white-space: pre;
+  }
 }
 
 /* ── Blog reading experience ─────────────────────────────────────── */

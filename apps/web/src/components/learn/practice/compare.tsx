@@ -1,14 +1,17 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { kicker } from "../chrome";
+import { hangingIndent } from "../editor/hanging-indent";
 import { splitCode } from "./code-children";
-import { kicker } from "./frame";
 
 const LANGUAGES = ["Python", "Rust"] as const;
 
 /**
- * `<Compare>`: a ```python fence, then a ```rust fence. Side by side from
- * `md` (comparing needs both in view, so no tabs), stacked with Python first
- * below. `wide` takes the 56rem column at `xl`, for lines past ~42 characters.
+ * `<Compare>`: a ```python fence, then a ```rust fence. Side by side once
+ * both fit (comparing needs both in view, so no tabs), stacked with Python
+ * first below that. `wide` reaches right to 56rem at `xl` for lines past ~42
+ * characters, and stacks below `xl` rather than scroll sideways. On phones
+ * long lines wrap under their indent (globals.css).
  */
 export function Compare({
   wide = false,
@@ -33,7 +36,14 @@ export function Compare({
         wide && "xl:w-[56rem]",
       )}
     >
-      <div className="grid divide-y divide-site-border md:grid-cols-2 md:divide-x md:divide-y-0 dark:divide-white/8">
+      <div
+        className={cn(
+          "grid divide-y divide-site-border dark:divide-white/8",
+          wide
+            ? "xl:grid-cols-2 xl:divide-x xl:divide-y-0"
+            : "lg:grid-cols-2 lg:divide-x lg:divide-y-0",
+        )}
+      >
         {code.map((block, i) => (
           <div key={LANGUAGES[i]} data-practice-code className="min-w-0">
             <p
@@ -44,7 +54,7 @@ export function Compare({
             >
               {LANGUAGES[i]}
             </p>
-            {block}
+            {hangingIndent(block)}
           </div>
         ))}
       </div>

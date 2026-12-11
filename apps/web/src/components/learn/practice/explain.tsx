@@ -17,7 +17,6 @@ import {
 } from "./explain-answer";
 import {
   frameProse,
-  kicker,
   PracticeFrame,
   reveal,
   secondaryButton,
@@ -185,8 +184,12 @@ export function Explain({
   const ready = value.text.trim().length >= MIN_CHARS;
 
   return (
-    <PracticeFrame label="Explain · in your own words">
-      <div className="px-4 pt-4 pb-5 sm:px-6">
+    <PracticeFrame
+      label="Explain"
+      note="in your own words"
+      title={inlineCode(prompt)}
+    >
+      <div className="px-4 pt-4 pb-5 sm:px-5">
         <label
           htmlFor={fieldId}
           className="block text-pretty font-medium text-site-text leading-snug [&_code]:text-[0.85em]"
@@ -260,20 +263,15 @@ export function Explain({
             )}
           >
             <div>
-              <p className={cn(kicker, "mb-2 text-site-text-tertiary")}>
+              <p className="mb-2 font-medium text-site-text text-sm">
                 One good answer
               </p>
               <div className={frameProse}>{children}</div>
             </div>
             {points.length > 0 && (
               <fieldset className="m-0 min-w-0 border-0 p-0">
-                <legend
-                  className={cn(
-                    kicker,
-                    "float-left mb-1 w-full text-site-text-tertiary",
-                  )}
-                >
-                  Did yours mention
+                <legend className="float-left mb-1 w-full font-medium text-site-text text-sm">
+                  Did yours mention…
                 </legend>
                 <ul className="clear-both">
                   {points.map((point, i) => (
