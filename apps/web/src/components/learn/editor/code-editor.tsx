@@ -131,6 +131,7 @@ export function CodeEditor({
   return (
     <div ref={root} className={cn("lesson-code relative", className)}>
       {!ready && (
+        // biome-ignore lint/a11y/useKeyWithClickEvents: keyboard users arrive through onFocus.
         <pre
           ref={staticPre}
           // biome-ignore lint/a11y/noNoninteractiveTabindex: focusing the block loads the editor and moves focus into it.
@@ -141,7 +142,8 @@ export function CodeEditor({
             "focus-visible:-outline-offset-2",
           )}
           onFocus={() => setWanted(true)}
-          onPointerDown={(e) => {
+          // A click, not pointerdown: a touch that starts a scroll isn't a press.
+          onClick={(e) => {
             if (readOnly) return;
             pressed.current = { x: e.clientX, y: e.clientY };
             setWanted(true);

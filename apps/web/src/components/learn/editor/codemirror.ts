@@ -225,6 +225,10 @@ export function createEditor(options: EditorOptions): EditorHandle {
       ),
     });
   media.addEventListener("change", onMedia);
+  // The font size follows the pointer type (CSS); re-measure when it flips.
+  const pointer = window.matchMedia("(pointer: coarse)");
+  const onPointer = () => view.requestMeasure();
+  pointer.addEventListener("change", onPointer);
 
   return {
     view,
@@ -259,6 +263,7 @@ export function createEditor(options: EditorOptions): EditorHandle {
     },
     destroy() {
       media.removeEventListener("change", onMedia);
+      pointer.removeEventListener("change", onPointer);
       view.destroy();
     },
   };
