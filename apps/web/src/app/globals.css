@@ -376,6 +376,31 @@
   line-height: 1.6;
   white-space: pre;
 }
+/*
+ * A shadow on the edge that has more to scroll to. The covers move with the
+ * content (local) and hide the shadows (scroll) once an edge is reached.
+ */
+.lesson-output-scroll {
+  --scroll-bg: var(--site-bg-secondary);
+  --scroll-shadow: color-mix(in oklab, var(--site-text) 22%, transparent);
+  background-image:
+    linear-gradient(to right, var(--scroll-bg) 40%, transparent),
+    linear-gradient(to left, var(--scroll-bg) 40%, transparent),
+    linear-gradient(to right, var(--scroll-shadow), transparent),
+    linear-gradient(to left, var(--scroll-shadow), transparent);
+  background-position:
+    left center,
+    right center,
+    left center,
+    right center;
+  background-size:
+    2.5rem 100%,
+    2.5rem 100%,
+    1rem 100%,
+    1rem 100%;
+  background-repeat: no-repeat;
+  background-attachment: local, local, scroll, scroll;
+}
 
 /* ── Blog reading experience ─────────────────────────────────────── */
 @theme {

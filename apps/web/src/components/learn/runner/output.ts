@@ -23,6 +23,8 @@ type Diagnostic = {
   snippet: string;
   /** `help:` lines, without the prefix. */
   help: string[];
+  /** The text by rustc's `^^^` marker, e.g. "expected `i32`, found `()`". */
+  label?: string;
   /** Our own plain-words explanation, for errors with no code to gloss. */
   hint?: string;
 };
@@ -75,6 +77,8 @@ const UNCLOSED = /^this file contains an unclosed delimiter$/;
 const GUTTER = /^\s*(\d+) \| /;
 const LABEL = /^(\s*\| )(\s*)[-^]+ (.*)$/;
 const HELP = /^(?:\s*= )?help: (.*)$/;
+/** A label line whose last marker run is the primary `^`. */
+const PRIMARY_LABEL = /^\s*\|[\s|^-]*\^+ ([^\s|^-].*)$/;
 const PANIC =
   /^thread '([^']*)'(?: \(\d+\))? panicked at (?:(.+?):(\d+):(\d+)|(.*?)):?$/;
 const BACKTRACE_NOTE = /^note: run with `RUST_BACKTRACE=1`/;
@@ -175,6 +179,7 @@ function toDiagnostic(
       const m = HELP.exec(l);
       return m ? [m[1]] : [];
     }),
+    label: body.map((l) => PRIMARY_LABEL.exec(l)?.[1]).find(Boolean),
   };
   // A missing `}` in learner code swallows the checks appended after it, so
   // rustc points at the end of the file; point at the learner's brace instead.

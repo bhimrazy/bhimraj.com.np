@@ -3,7 +3,7 @@
  * (also announced) and the pieces of the result panel. Pure, so every state
  * in the UX table has a test.
  */
-import { errorDocUrl, glossFor } from "./runner/glosses";
+import { errorDocUrl, glossFor, glossForMessage } from "./runner/glosses";
 import {
   compareStdout,
   type ParsedOutput,
@@ -19,6 +19,8 @@ type Panic = NonNullable<ParsedOutput["panic"]>;
 export type DiagnosticView = {
   code: string | null;
   message: string;
+  /** rustc's primary label, when it adds to the message. */
+  label?: string;
   /** Learner line the error points at, when it is in their code. */
   line: number | null;
   column: number | null;
@@ -122,6 +124,17 @@ export type RunContext = {
   offline?: boolean;
 };
 
+/** Where a failed stdout check goes wrong, in words. */
+export function stdoutDifference(c: StdoutComparison): string {
+  const n = c.firstDifference ?? 1;
+  const mine = c.actual === "" ? 0 : c.actual.split("\n").length;
+  const theirs = c.expected.split("\n").length;
+  if (mine === 0) return "Your program printed nothing.";
+  if (n > mine) return `Your output stops after line ${mine}.`;
+  if (n > theirs) return `Your output goes on after line ${theirs}.`;
+  return `Line ${n} is the first that differs.`;
+}
+
 const plural = (n: number, one: string, many = `${one}s`) =>
   `${n} ${n === 1 ? one : many}`;
 
@@ -175,9 +188,10 @@ function diagnosticView(d: Diagnostic): DiagnosticView {
   return {
     code: d.code,
     message: d.message,
+    label: d.label && !d.message.includes(d.label) ? d.label : undefined,
     line,
     column: line === null ? null : d.column,
-    gloss: (d.code ? glossFor(d.code) : undefined) ?? d.hint,
+    gloss: (d.code ? glossFor(d.code) : glossForMessage(d.message)) ?? d.hint,
     snippet,
     help,
     docUrl: d.code ? errorDocUrl(d.code) : undefined,
@@ -381,7 +395,7 @@ export function runOutcome(
       view: { kind: "stdout-check", comparison, warnings },
       status: comparison.ok
         ? "Your output matches"
-        : `Your output differs from the expected output, from line ${comparison.firstDifference}`,
+        : `Not yet. ${stdoutDifference(comparison)}`,
       check: comparison.ok ? "passed" : "failed",
       raw,
     };
