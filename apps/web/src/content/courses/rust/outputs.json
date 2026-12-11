@@ -1,0 +1,44 @@
+{
+  "0c73d13d41f5119cc2d084ee54eccaacef79eb7d34f1da4f6454b08cb31df726": {
+    "stdout": "",
+    "stderr": "error[E0384]: cannot assign twice to immutable variable `total`\n --> src/main.rs:6:9\n  |\n3 |     let total = 0;\n  |         ----- first assignment to `total`\n...\n6 |         total += 1;\n  |         ^^^^^^^^^^ cannot assign twice to immutable variable\n  |\nhelp: consider making this binding mutable\n  |\n3 |     let mut total = 0;\n  |         +++",
+    "success": false,
+    "rustVersion": "1.100.1"
+  },
+  "221cbc1d781342537a5076b7dde109ea5e1db076d60d05125e66122513d004fa": {
+    "stdout": "the\ncat\nsat\non\nthe\nmat\nand\nthe\ndog\nsat\ntoo\n",
+    "stderr": "",
+    "success": true,
+    "rustVersion": "1.100.1"
+  },
+  "2c7626f6705ece4db985d335663ac35d83e47a9e375ff88715103b5d5bf7c6b1": {
+    "stdout": "11 words\n",
+    "stderr": "",
+    "success": true,
+    "rustVersion": "1.100.1"
+  },
+  "5ce328ed69a403d84e68f6af7e34f09a429fedf22ed0b01a27b6fa8b97134d03": {
+    "stdout": "\nrunning 3 tests\ntest __checks::finds_the_top_five ... FAILED\ntest __checks::copes_with_fewer_words_than_k ... FAILED\ntest __checks::keeps_only_k_words ... FAILED\n\nfailures:\n\n---- __checks::finds_the_top_five stdout ----\n\nthread '__checks::finds_the_top_five' panicked at src/main.rs:32:5:\nassertion `left == right` failed\n  left: []\n right: [(3, \"the\"), (2, \"sat\"), (1, \"too\"), (1, \"on\"), (1, \"mat\")]\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- __checks::copes_with_fewer_words_than_k stdout ----\n\nthread '__checks::copes_with_fewer_words_than_k' panicked at src/main.rs:42:5:\nassertion `left == right` failed\n  left: []\n right: [(1, \"a\")]\n\n---- __checks::keeps_only_k_words stdout ----\n\nthread '__checks::keeps_only_k_words' panicked at src/main.rs:37:5:\nassertion `left == right` failed\n  left: []\n right: [(2, \"a\")]\n\n\nfailures:\n    __checks::copes_with_fewer_words_than_k\n    __checks::finds_the_top_five\n    __checks::keeps_only_k_words\n\ntest result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out\n\n",
+    "stderr": "warning: variable does not need to be mutable\n  --> src/main.rs:12:9\n   |\n12 |     let mut top = Vec::new();\n   |         ----^^^\n   |         |\n   |         help: remove this `mut`\n   |\n   = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default\n\nwarning: unused variable: `text`\n  --> src/main.rs:11:14\n   |\n11 | fn top_words(text: &str, k: usize) -> Vec<(i32, &str)> {\n   |              ^^^^ help: if this is intentional, prefix it with an underscore: `_text`\n   |\n   = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default\n\nwarning: unused variable: `k`\n  --> src/main.rs:11:26\n   |\n11 | fn top_words(text: &str, k: usize) -> Vec<(i32, &str)> {\n   |                          ^ help: if this is intentional, prefix it with an underscore: `_k`\n\nwarning: function `count_words` is never used\n --> src/main.rs:3:4\n  |\n3 | fn count_words(text: &str) -> HashMap<&str, i32> {\n  |    ^^^^^^^^^^^\n  |\n  = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default",
+    "success": false,
+    "rustVersion": "1.100.1"
+  },
+  "659ac30afe3bcbabc61cb048b333ddedcce995c62adfd661ead84b0bf62a9b62": {
+    "stdout": "1 too\n1 on\n1 cat\n1 dog\n1 mat\n2 sat\n3 the\n1 and\n",
+    "stderr": "",
+    "success": true,
+    "rustVersion": "1.100.1"
+  },
+  "8272c59f85900d81afd862420fe23614a6511df2088c4c33826b7f878cf48c68": {
+    "stdout": "",
+    "stderr": "error[E0308]: mismatched types\n --> src/main.rs:3:13\n  |\n2 |     let mut total = 0;\n  |                     - expected due to this value\n3 |     total = \"three\";\n  |             ^^^^^^^ expected integer, found `&str`",
+    "success": false,
+    "rustVersion": "1.100.1"
+  },
+  "8331e84f0fa916e89af7bc3fd50b1d94217f30347ea0498c3c5d4cd279c56d50": {
+    "stdout": "",
+    "stderr": "error[E0308]: mismatched types\n --> src/main.rs:3:31\n  |\n3 | fn count_words(text: &str) -> HashMap<&str, i32> {\n  |    -----------                ^^^^^^^^^^^^^^^^^^ expected `HashMap<&str, i32>`, found `()`\n  |    |\n  |    implicitly returns `()` as its body has no tail or `return` expression\n...\n8 |     counts;\n  |           - help: remove this semicolon to return this value\n  |\n  = note: expected struct `HashMap<&str, i32>`\n          found unit type `()`",
+    "success": false,
+    "rustVersion": "1.100.1"
+  }
+}

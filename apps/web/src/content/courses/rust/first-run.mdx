@@ -2,19 +2,19 @@
 title: Run your first Rust program
 stage: 1
 order: 1
-summary: You run a short Rust program, change it, and read your first compiler error.
+summary: Run a small Rust program, change it, and read your first compiler error.
 minutes: 10
-status: draft
+status: published
 ai: use
 goals:
-  - Run a Rust program and change it
-  - Read let, let mut, for and println!
-  - Read a compiler error from top to bottom
+  - You can run a Rust program in the browser and change it.
+  - You can read `let`, `let mut`, `for`, and `println!`.
+  - You can read a compiler error from top to bottom, from what went wrong to the suggested fix.
 ---
 
-This lesson is a placeholder while the course is being built. The interactive version, with code you can edit and run on this page, lands in a later update.
+Press **Run**. The program prints a sentence, one word per line.
 
-Here is the program it starts from. It splits a sentence into words and prints each one:
+<Playground id="first-run-words">
 
 ```rust
 fn main() {
@@ -25,4 +25,181 @@ fn main() {
 }
 ```
 
-If you have Rust installed, save it as `main.rs` and run `rustc main.rs && ./main`. Otherwise, paste it into the [Rust Playground](https://play.rust-lang.org/) and press Run.
+</Playground>
+
+Now put a sentence of your own between the quotes and run it again. Keep the two double quotes, and do not put a double quote inside your sentence. You have now changed a Rust program and run it.
+
+## What we are building
+
+This course builds a tokenizer. A tokenizer is the part of a language model that turns text into numbers. We will build a byte-pair encoding (BPE) tokenizer, the kind GPT-style models use, one small step at a time.
+
+BPE training starts with a plain question: which words are in the text, and how often does each one appear? Stage 1 answers that question. At the end of lesson 3, your program prints the five most common words. Those word counts are the first thing a BPE trainer needs.
+
+## Read the program
+
+You ran the program before you read it. Here is what each part does:
+
+- `fn main() { ... }` is where the program starts. `fn` makes a function, like `def`. Python runs a file from the top. Rust runs the function named `main`.
+- `let text = "...";` makes a variable named `text`.
+- `text.split_whitespace()` splits the text at spaces, tabs, and line breaks. It does the same job as `text.split()` in Python.
+- `for word in ... { ... }` runs the block once for each word. Rust uses braces to mark the block. Python uses indentation.
+- `println!("{word}");` prints one line. `{word}` puts the value of `word` into the text, like `{word}` in a Python f-string. One difference: only a plain name fits between the braces. `{n + 1}` works in Python and does not work in Rust. The `!` means `println!` is a macro. For now, read it as "print".
+- Lines such as `let ...;` and `println!(...);` end with a semicolon. A block in braces, such as the `for` loop, does not need one.
+
+## Count the words
+
+The next step is to count the words. In Python, you start a counter at 0 and add 1 in the loop. The program below does the same thing in Rust.
+
+Before you run it, make a guess. A guess is fine. Nothing here is scored.
+
+<Predict id="first-run-predict-total" question="What happens when this runs?" choices={["It does not compile", "It prints the words, then 11 words", "It prints the words, then 0 words"]} answer={0} expect="E0384">
+
+```rust
+fn main() {
+    let text = "the cat sat on the mat and the dog sat too";
+    let total = 0;
+    for word in text.split_whitespace() {
+        println!("{word}");
+        total += 1;
+    }
+    println!("{total} words");
+}
+```
+
+It does not compile. In Rust, a variable keeps the value that `let` gives it. You cannot change it later unless you mark it with `mut`. Python has no rule like this, so a Python developer usually expects this program to print `11 words`.
+
+</Predict>
+
+## Read the error
+
+This is the error from the program above:
+
+```text
+error[E0384]: cannot assign twice to immutable variable `total`
+ --> src/main.rs:6:9
+  |
+3 |     let total = 0;
+  |         ----- first assignment to `total`
+...
+6 |         total += 1;
+  |         ^^^^^^^^^^ cannot assign twice to immutable variable
+  |
+help: consider making this binding mutable
+  |
+3 |     let mut total = 0;
+  |         +++
+```
+
+Read it from the top. It has four parts:
+
+1. **What went wrong.** `error[E0384]` is the error code. Most errors have one, and every code has a page in the Rust error index. The message says you assigned to `total` twice. "Immutable" means "cannot change".
+2. **Where.** `src/main.rs:6:9` means line 6, column 9. `src/main.rs` is the file name that the Playground uses.
+3. **The code.** `^^^^` sits under the exact code that broke the rule. `-----` marks other code that is part of the story. Here it is on line 3, where `total` got its first value.
+4. **The suggestion.** `help:` shows a fix. The `+++` marks where the new text goes: `mut`, after `let`.
+
+In plain words: you changed a variable that you did not mark as changeable.
+
+The compiler told you what to type. That happens often in Rust. Reading this box is the main skill for the next three stages.
+
+Now scroll back to the program you made a guess about. You can edit it now. Add `mut` on line 3, as the help line shows, and run it again. It prints the words, then `11 words`.
+
+Why does Rust work this way? A variable without `mut` keeps its value for its whole life. When you read a long function, that is one less thing to track. The few variables that do change carry the `mut` label.
+
+Here is the fixed program next to the Python you would write:
+
+<Compare wide>
+
+```python
+text = "the cat sat on the mat and the dog sat too"
+total = 0
+for word in text.split():
+    print(word)
+    total += 1
+print(total, "words")
+```
+
+```rust
+fn main() {
+    let text = "the cat sat on the mat and the dog sat too";
+    let mut total = 0;
+    for word in text.split_whitespace() {
+        println!("{word}");
+        total += 1;
+    }
+    println!("{total} words");
+}
+```
+
+</Compare>
+
+Three other things you may see while you edit:
+
+- **A warning.** For example, `unused variable` means you made a variable and did not use it. A warning does not stop your program. It still runs.
+- **E0425, `cannot find value`.** This is usually a typo in a name, such as `{wrod}` for `{word}`. The compiler often suggests the name you meant.
+- **`expected ';'`.** You left out a semicolon. This error has no code, but its help line says `add ';' here` and points at the place.
+
+## Exercise: number the words
+
+Print each word with its number in front of it. Then print the total. The output must match this exactly.
+
+<Exercise id="first-run-number-words" ai="use" check="stdout">
+
+```rust starter
+fn main() {
+    let text = "the cat sat on the mat and the dog sat too";
+    for word in text.split_whitespace() {
+        println!("{word}");
+    }
+}
+```
+
+```text expected
+1 the
+2 cat
+3 sat
+4 on
+5 the
+6 mat
+7 and
+8 the
+9 dog
+10 sat
+11 too
+11 words
+```
+
+```rust solution
+fn main() {
+    let text = "the cat sat on the mat and the dog sat too";
+    let mut n = 0;
+    for word in text.split_whitespace() {
+        n += 1;
+        println!("{n} {word}");
+    }
+    println!("{n} words");
+}
+```
+
+<Hint title="Where to look">
+You need one number that goes up by 1 for each word. Make it before the loop. Change it inside the loop.
+</Hint>
+
+<Hint title="What to use">
+`let mut n = 0;` before the loop, and `n += 1;` inside it. `println!` can show two values in one line: `println!("{n} {word}");`. If your numbers start at 0, move `n += 1;` above the `println!`. Do not write `{n + 1}`: Rust allows only a plain name between the braces.
+</Hint>
+
+<Hint title="Nearly the code">
+
+```rust ignore
+let mut n = 0;
+for word in text.split_whitespace() {
+    n += 1;
+    println!("{n} {word}");
+}
+// print the total here
+```
+
+</Hint>
+</Exercise>
+
+We know the sentence has 11 words. We do not know yet which words repeat. In the next lesson, we count each word.

@@ -1,0 +1,242 @@
+---
+title: Your first function
+stage: 1
+order: 4
+summary: Move the counting and the top five into functions with typed signatures, and pass their tests.
+minutes: 13
+status: published
+ai: ask
+goals:
+  - You can read a function signature and say what goes in and what comes back.
+  - You can return a value from a function with a last line that has no semicolon.
+  - You can write the body of a function from its signature and pass its tests.
+---
+
+<Warmup>
+
+<Quiz id="w-first-function-tuple-sort" question='`top` holds `(1, "b")`, `(2, "a")`, and `(1, "a")`. What is the order after `top.sort();`?' choices={['`(1, "a")`, `(1, "b")`, `(2, "a")`', '`(1, "b")`, `(1, "a")`, `(2, "a")`', '`(2, "a")`, `(1, "a")`, `(1, "b")`']} answer={0}>
+
+Tuples sort by the first item, then by the second. The two tuples with 1 come first, and `"a"` comes before `"b"`. The second choice keeps the order they were added in. The third is the order after `sort` and then `reverse`.
+
+</Quiz>
+
+<Quiz id="w-first-function-truncate" question="`top` holds 3 tuples. What does `top.truncate(5);` do?" choices={["It stops with a panic, because there are fewer than 5", "It keeps all 3 and changes nothing", "It adds 2 empty tuples"]} answer={1}>
+
+`truncate` only removes items past the given length. With 3 items and a length of 5, there is nothing to remove. It never fails.
+
+</Quiz>
+
+</Warmup>
+
+## The problem
+
+Our program works, but it is one long `main`. The tokenizer will need these steps again: count the words, then find the top words. In stage 2 they are building blocks. So each step becomes a function.
+
+There is a second reason. A function can be tested. A test calls the function with a small input and checks the answer. From this lesson on, the exercises have tests, and **Check** runs them.
+
+You have used one function since lesson 1: `main`. Here is the counting code from lesson 2 as a function named `count_words`. It has one small difference from the Python you would write. Make a guess.
+
+<Predict id="first-function-predict-semicolon" question="What happens when this runs?" choices={["It does not compile", "It prints the: 2", "It runs, then stops with a panic when main reads the map"]} answer={0} expect="E0308">
+
+```rust
+use std::collections::HashMap;
+
+fn count_words(text: &str) -> HashMap<&str, i32> {
+    let mut counts = HashMap::new();
+    for word in text.split_whitespace() {
+        *counts.entry(word).or_insert(0) += 1;
+    }
+    counts;
+}
+
+fn main() {
+    let counts = count_words("the cat sat on the mat");
+    println!("the: {}", counts["the"]);
+}
+```
+
+It does not compile. The error is E0308 again, `mismatched types`. The function promises to give back a map, but it gives back nothing. The compiler finds this before the program runs. In Python, a function that forgets `return` gives back `None`, and the program fails later, when it uses the result.
+
+</Predict>
+
+## Read the error
+
+The first line of the function promises a `HashMap<&str, i32>`. The error says the function gives back `()`, Rust's empty value. A Python function with no `return` gives back `None`. A Rust function with no final value gives back `()`.
+
+A Rust function gives back the value of its last expression. An expression with a semicolon after it becomes a statement, and a statement gives back nothing. So `counts;` gives back nothing, and `counts` gives back the map. The compiler says the same in its help line: "remove this semicolon to return this value".
+
+Rust also has `return`. `return counts;` works here too. Rust code uses `return` mainly to leave a function early. At the end of a function, the usual style is a last line with no semicolon.
+
+Scroll back to the program, remove the semicolon after `counts`, and run it again. It prints `the: 2`.
+
+## Read the signature
+
+The first line of a function is its signature. With type hints, the Python is:
+
+```python
+def count_words(text: str) -> dict[str, int]:
+    ...
+```
+
+The Rust has the same shape:
+
+```rust ignore
+fn count_words(text: &str) -> HashMap<&str, i32>
+```
+
+- `fn count_words(...)` is `def count_words(...)`.
+- `text: &str` says the function takes some text. In Rust, every argument has a written type. `&str` is text that the function borrows. Stage 3 explains borrowing.
+- `-> HashMap<&str, i32>` is what comes back: a map from words to counts. The types in angle brackets are the key type and the value type, like the square brackets in `dict[str, int]`.
+- `i32` is a 32-bit whole number. Rust picks it when you write a number such as `0` and nothing asks for another type. That is where the counts in lesson 2 got their type.
+
+Python lets you leave types out. Rust needs them on every function. That is how the compiler knew the function gave back the wrong thing.
+
+## Read the tests
+
+Here is one of the tests for the exercise below:
+
+```rust ignore
+#[test]
+fn keeps_only_k_words() {
+    assert_eq!(top_words("a b a c", 1), vec![(2, "a")]);
+}
+```
+
+- `#[test]` marks the function as a test. **Check** runs every function marked this way. **Run** does not; it runs `main`.
+- `assert_eq!(a, b)` is `assert a == b` in Python.
+- `vec![...]` writes a `Vec` with items already in it, like a list in square brackets.
+- `assert_eq!` and `vec!` end in `!`, like `println!`. All three are macros. For now, read them as functions.
+
+When a check fails, the output shows two values. `left` is what your function gave back. `right` is what the test expected. For example:
+
+```text
+assertion `left == right` failed
+  left: []
+ right: [(2, "a")]
+```
+
+## Exercise: the top words
+
+Write the body of `top_words`. It takes the text and `k`, the number of words to keep. It gives back `(count, word)` tuples, biggest count first. `count_words` is done.
+
+- `usize` is Rust's type for sizes and positions. `truncate` takes a `usize`.
+- `Vec<(i32, &str)>` is `list[tuple[int, str]]` in Python type hints.
+
+The starter compiles and gives back an empty list, so all three checks fail. The compiler also shows a few warnings, such as `unused variable: k`. Warnings are not errors. They go away as you fill in the body.
+
+<Exercise id="first-function-top-words" ai="ask" check="tests">
+
+```rust starter
+use std::collections::HashMap;
+
+fn count_words(text: &str) -> HashMap<&str, i32> {
+    let mut counts = HashMap::new();
+    for word in text.split_whitespace() {
+        *counts.entry(word).or_insert(0) += 1;
+    }
+    counts
+}
+
+fn top_words(text: &str, k: usize) -> Vec<(i32, &str)> {
+    let mut top = Vec::new();
+    // put a (count, word) tuple in top for each word
+    // then sort it, biggest first, and keep k
+    top
+}
+
+fn main() {
+    let text = "the cat sat on the mat and the dog sat too";
+    println!("{:?}", top_words(text, 5));
+}
+```
+
+```rust tests
+#[test]
+fn finds_the_top_five() {
+    let text = "the cat sat on the mat and the dog sat too";
+    let expected = vec![(3, "the"), (2, "sat"), (1, "too"), (1, "on"), (1, "mat")];
+    assert_eq!(top_words(text, 5), expected);
+}
+
+#[test]
+fn keeps_only_k_words() {
+    assert_eq!(top_words("a b a c", 1), vec![(2, "a")]);
+}
+
+#[test]
+fn copes_with_fewer_words_than_k() {
+    assert_eq!(top_words("a", 5), vec![(1, "a")]);
+}
+```
+
+```rust solution
+use std::collections::HashMap;
+
+fn count_words(text: &str) -> HashMap<&str, i32> {
+    let mut counts = HashMap::new();
+    for word in text.split_whitespace() {
+        *counts.entry(word).or_insert(0) += 1;
+    }
+    counts
+}
+
+fn top_words(text: &str, k: usize) -> Vec<(i32, &str)> {
+    let mut top = Vec::new();
+    for (word, n) in count_words(text) {
+        top.push((n, word));
+    }
+    top.sort();
+    top.reverse();
+    top.truncate(k);
+    top
+}
+
+fn main() {
+    let text = "the cat sat on the mat and the dog sat too";
+    println!("{:?}", top_words(text, 5));
+}
+```
+
+<Hint title="Where to look">
+The new lines go between `let mut top = Vec::new();` and `top`. They are the lines from your lesson 3 exercise, with two changes: the map comes from `count_words(text)`, and you keep `k` words, not 5.
+</Hint>
+
+<Hint title="What to use">
+A loop `for (word, n) in count_words(text)` with `top.push((n, word));` inside it. Then `top.sort();`, `top.reverse();`, and `top.truncate(k);`. Keep `top` as the last line, with no semicolon. If the compiler says `expected Vec<(i32, &str)>, found Vec<(&str, i32)>`, your tuple is word first. Swap it to `(n, word)`.
+</Hint>
+
+<Hint title="Nearly the code">
+
+```rust ignore
+    let mut top = Vec::new();
+    for (word, n) in count_words(text) {
+        top.push((n, word));
+    }
+    // sort, reverse, then keep k
+    top
+```
+
+</Hint>
+</Exercise>
+
+When all three checks pass, press **Run**. It prints `[(3, "the"), (2, "sat"), (1, "too"), (1, "on"), (1, "mat")]`.
+
+## Try it yourself, AI off
+
+This one is optional, and nothing checks it. Close the AI tab and give it about ten minutes.
+
+Print the three most common letters in our sentence. `text.chars()` gives each character in turn, like `for ch in text:` in Python. A space is a character too, so do not be surprised if the space wins.
+
+If it runs and the answer looks right, stage 1 is yours.
+
+## Where your tokenizer is now
+
+Your program can now split text into words, count each word, and list the most common words in a fixed order. That is the first step of BPE training: a table of words and how often each one appears.
+
+Three things in stage 1 worked before I explained them. Stage 3 explains all three:
+
+- the `*` in the counting line,
+- `&str`, and what it means to borrow text,
+- why the `for` loop over `counts` used up the map.
+
+Stage 2 starts from the two functions you have now, `count_words` and `top_words`. It turns text into token ids, the numbers a model reads. Stage 2 is being written.

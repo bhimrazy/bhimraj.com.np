@@ -1,0 +1,217 @@
+---
+title: Sort the counts
+stage: 1
+order: 3
+summary: Find out why a HashMap has no useful order, then sort the counts in a Vec and keep the top five.
+minutes: 12
+status: published
+ai: ask
+goals:
+  - You can say why a `HashMap` prints its entries in an order you cannot rely on.
+  - You can build a `Vec` of tuples, sort it, and keep the first five.
+---
+
+<Warmup>
+
+<Quiz id="w-sort-counts-mut-help" question="The compiler says: cannot assign twice to immutable variable `n`. What is the usual fix?" choices={["Add `mut` after the `let` that makes `n`", "Write the type of `n` after its name", "Write `n = n + 1` instead of `n += 1`"]} answer={0}>
+
+This is E0384 from lesson 1. Its help line shows where `mut` goes. A written type does not make a variable changeable. `n = n + 1` is also an assignment, so it fails in the same way.
+
+</Quiz>
+
+<Quiz id="w-sort-counts-entry" question='The map `counts` is empty. What does `*counts.entry("cat").or_insert(0) += 1;` do?' choices={["It stops with a panic, because `cat` is not in the map", "It puts 0 in the slot for `cat`, then adds 1, so `cat` has the count 1", "Nothing, because `cat` is not in the map"]} answer={1}>
+
+`entry` finds the slot for `cat`. `or_insert(0)` puts 0 in it, because the key is new. `+= 1` then makes it 1. Only reading with `counts["cat"]` panics on a missing key.
+
+</Quiz>
+
+</Warmup>
+
+## The problem
+
+We have a count for every word. Now we want the five most common words. In Python that is `Counter(text.split()).most_common(5)`. BPE needs this step too. It counts, then picks the most common item, again and again.
+
+A first idea: print the map and read the biggest counts from it. `{first:?}` prints a whole map for a quick look. The `:?` asks for the debug form, which is made for programmers, not for users. Plain `{first}` does not compile for a map, and the compiler suggests `{:?}`.
+
+This program builds the same counts twice and prints both maps. Make a guess first.
+
+<Predict id="sort-counts-predict-order" fresh question="What do the two printed lines show?" choices={["Both maps in the order of the text: the, cat, sat, and so on", "Both maps in the same order, but not the order of the text", "The two maps in different orders"]} answer={2}>
+
+```rust
+use std::collections::HashMap;
+
+fn main() {
+    let text = "the cat sat on the mat and the dog sat too";
+
+    let mut first = HashMap::new();
+    for word in text.split_whitespace() {
+        *first.entry(word).or_insert(0) += 1;
+    }
+
+    let mut second = HashMap::new();
+    for word in text.split_whitespace() {
+        *second.entry(word).or_insert(0) += 1;
+    }
+
+    println!("{first:?}");
+    println!("{second:?}");
+}
+```
+
+The two maps print in different orders, in the same run of the same program. On your own machine, the orders would also change every time you run it.
+
+A Python dict keeps its keys in the order you added them. A Rust `HashMap` makes no promise about order. Each new map starts with its own random number, called a seed, and mixes it into every hash. This protects a program from input that is made to slow it down. The order follows the hashes, so it differs from map to map.
+
+Python does something similar for `set`. A set of strings can print in a different order on each run.
+
+</Predict>
+
+The counts are right. Only the order is no use to us. For a top five, we need something we can sort.
+
+## Sort a list of tuples
+
+A `Vec` is Rust's list. It keeps items in the order you add them, and it can sort them. The plan:
+
+1. Make an empty `Vec` named `top`.
+2. For each entry in the map, add the pair `(count, word)` to `top`. A pair in round brackets is a tuple, as in Python.
+3. Sort `top`, reverse it, and keep the first few.
+
+Why put the count first? Tuples sort by their first item, then by their second item. That is true in Rust and in Python. With the count first, `sort()` orders the tuples by count with no extra code. Tuples with the same count are then ordered by the word, so the result is the same on every run.
+
+Here it is with the votes from lesson 2, keeping the top three:
+
+<Compare wide>
+
+```python
+votes = "yes no yes maybe yes no abstain"
+counts = {}
+for vote in votes.split():
+    counts[vote] = counts.get(vote, 0) + 1
+
+top = []
+for vote, n in counts.items():
+    top.append((n, vote))
+top.sort()
+top.reverse()
+del top[3:]
+print(top)
+```
+
+```rust
+use std::collections::HashMap;
+
+fn main() {
+    let votes = "yes no yes maybe yes no abstain";
+    let mut counts = HashMap::new();
+    for vote in votes.split_whitespace() {
+        *counts.entry(vote).or_insert(0) += 1;
+    }
+
+    let mut top = Vec::new();
+    for (vote, n) in counts {
+        top.push((n, vote));
+    }
+    top.sort();
+    top.reverse();
+    top.truncate(3);
+    println!("{top:?}");
+}
+```
+
+</Compare>
+
+The Rust prints `[(3, "yes"), (2, "no"), (1, "maybe")]`. The Python prints the same tuples.
+
+Line by line:
+
+- `for (vote, n) in counts` gives each key and its value as a tuple, and takes the tuple apart into two names, like `for vote, n in counts.items()`. This loop uses up the map: after it, you cannot use `counts` again. Stage 3 explains why.
+- `top.push((n, vote));` adds a tuple at the end, like `append`.
+- `top.sort();` sorts the list in place, smallest first.
+- `top.reverse();` flips it, so the biggest count comes first.
+- `top.truncate(3);` keeps the first three, like `del top[3:]` or `top = top[:3]`. If the list has three items or fewer, `truncate` does nothing. It never fails.
+
+`maybe` and `abstain` both have the count 1. After the sort, `(1, "abstain")` comes before `(1, "maybe")`. After the reverse, `maybe` comes first, so it is the one that stays. Words with the same count end up in reverse alphabetical order.
+
+`most_common` in Python orders words with the same count by first appearance. Our version orders them by the word. Both are fair. Ours does not depend on the order of the text.
+
+## Exercise: the top five words
+
+The starter counts the words, then prints straight from the map, in the map's order. Change it so it prints the five most common words, most common first, one per line:
+
+<Exercise id="sort-counts-top-five" ai="ask" check="stdout">
+
+```rust starter
+use std::collections::HashMap;
+
+fn main() {
+    let text = "the cat sat on the mat and the dog sat too";
+    let mut counts = HashMap::new();
+    for word in text.split_whitespace() {
+        *counts.entry(word).or_insert(0) += 1;
+    }
+
+    // print from a sorted Vec, not from the map
+    for (word, n) in counts {
+        println!("{n} {word}");
+    }
+}
+```
+
+```text expected
+3 the
+2 sat
+1 too
+1 on
+1 mat
+```
+
+```rust solution
+use std::collections::HashMap;
+
+fn main() {
+    let text = "the cat sat on the mat and the dog sat too";
+    let mut counts = HashMap::new();
+    for word in text.split_whitespace() {
+        *counts.entry(word).or_insert(0) += 1;
+    }
+
+    let mut top = Vec::new();
+    for (word, n) in counts {
+        top.push((n, word));
+    }
+    top.sort();
+    top.reverse();
+    top.truncate(5);
+    for (n, word) in top {
+        println!("{n} {word}");
+    }
+}
+```
+
+<Hint title="Where to look">
+The last loop prints from `counts`, so the order is the map's order. Put the counts into a `Vec` first, sort it, and then print from the `Vec`.
+</Hint>
+
+<Hint title="What to use">
+The vote example has every line you need. Change `vote` to `word` and 3 to 5. Then print with a loop over `top`: `for (n, word) in top`. The tuples in `top` are count first, so the names are in that order too.
+</Hint>
+
+<Hint title="Nearly the code">
+
+```rust ignore
+    let mut top = Vec::new();
+    for (word, n) in counts {
+        top.push((n, word));
+    }
+    // sort, reverse, and keep five here
+    for (n, word) in top {
+        println!("{n} {word}");
+    }
+```
+
+</Hint>
+</Exercise>
+
+If your output starts with `too 1`, the tuples are word first. Then `sort` orders them by the word, not by the count. Push `(n, word)`, count first.
+
+The output is now the same on every run. In the next lesson, this code moves into a function, and tests check it for you.

@@ -1,0 +1,196 @@
+---
+title: Count each word
+stage: 1
+order: 2
+summary: Count how often each word appears with a HashMap, Rust's version of a Python dict.
+minutes: 13
+status: published
+ai: ask
+goals:
+  - You can create a `HashMap` and add to it.
+  - You can say why `total = "three"` fails in Rust and works in Python.
+  - You can use the "add one to this key" line and say what it does.
+---
+
+<Warmup>
+
+<Quiz id="w-count-words-mut" question="Why does `let total = 0;` followed by `total += 1;` fail to compile?" choices={["A variable cannot change unless it is made with `let mut`", "Rust has no `+=` operator", "`total` needs a written type"]} answer={0}>
+
+A variable made with plain `let` keeps its first value. The compiler stops with E0384, and its help line suggests `let mut total = 0;`. Rust has `+=`, and it works out the type of `total` without help.
+
+</Quiz>
+
+<Quiz id="w-count-words-braces" question='What does `{word}` do in `println!("{word}");`?' choices={["It prints the text {word} as it is", "It puts the value of `word` into the printed line", "It makes a set that contains `word`"]} answer={1}>
+
+`{word}` works like `{word}` in a Python f-string. The program prints the value of `word` in that place.
+
+</Quiz>
+
+</Warmup>
+
+## The problem
+
+Lesson 1 counted all the words. A tokenizer needs more than that. It needs to know how often each word appears. In BPE, these counts decide what the tokenizer learns first.
+
+In Python you would use a dict, or `collections.Counter`. In Rust you use a `HashMap`. A `HashMap` is part of Rust's standard library, but it is not available by name until you import it. One line at the top of the file does that: `use std::collections::HashMap;`. It does the same job as `from collections import Counter`. If you forget it, the compiler stops with E0433, "cannot find type `HashMap` in this scope", and suggests the `use` line.
+
+## Count votes first
+
+Before we count words, here is a smaller example. It counts votes. The Python comes first, then the Rust.
+
+<Compare wide>
+
+```python
+votes = "yes no yes yes no maybe"
+counts = {}
+for vote in votes.split():
+    counts[vote] = counts.get(vote, 0) + 1
+print("yes:", counts["yes"])
+print(len(counts), "different")
+```
+
+```rust
+use std::collections::HashMap;
+
+fn main() {
+    let votes = "yes no yes yes no maybe";
+    let mut counts = HashMap::new();
+    for vote in votes.split_whitespace() {
+        *counts.entry(vote).or_insert(0) += 1;
+    }
+    println!("yes: {}", counts["yes"]);
+    println!("{} different", counts.len());
+}
+```
+
+</Compare>
+
+Both programs print `yes: 3`, then `3 different`.
+
+The important line is the one inside the loop:
+
+```rust ignore
+*counts.entry(vote).or_insert(0) += 1;
+```
+
+Read it in three steps:
+
+1. `counts.entry(vote)` finds the slot for this key.
+2. `.or_insert(0)` puts 0 in the slot if the key is new. Then it hands you the slot.
+3. `+= 1` adds 1 to the number in the slot.
+
+The `*` at the front means "the number in that slot", not the slot itself. If you leave it out, the compiler stops with E0368, and its help line shows where the `*` goes. Stage 3 explains the `*` properly. For now, use this line as it is.
+
+It is the usual way to count in Rust. It does the same job as the whole Python line, `counts[vote] = counts.get(vote, 0) + 1`.
+
+The other new parts:
+
+- `let mut counts = HashMap::new();` makes an empty map, like `counts = {}`. `::` joins the parts of a name, as the dot does in `collections.Counter`. `HashMap::new` is the function `new` that belongs to `HashMap`. The map needs `mut`, because the loop changes the map. Without `mut`, you get E0596, which says `counts` is "not declared as mutable". Its help line suggests `let mut`, as in lesson 1.
+- `counts["yes"]` reads the count for one key. It only reads. `counts[vote] += 1` and `counts[vote] = 1` work in Python and do not compile in Rust (E0594, "cannot assign to data in an index"). To change a count, use the counting line.
+- If the key is not in the map, reading it stops the program with a panic: `no entry found for key`. A panic stops the program and prints a message. It looks like an uncaught `KeyError` in Python. It is not the same thing: Rust code does not normally catch a panic. A later stage shows how to ask for a key that may be missing.
+- `counts.len()` is the number of different keys, like `len(counts)`.
+- `println!("yes: {}", counts["yes"]);` uses an empty `{}`. Lesson 1 said only a plain name fits between the braces. For anything else, write `{}` and put the value after the comma. You can mix both forms in one line: a `{name}` and a `{}`.
+
+Look at what you did not write: a type. Rust worked out that `counts` holds words as keys and whole numbers as values.
+
+## One type per variable
+
+In Python, a name can hold a number now and text later. What does Rust do? Make a guess.
+
+<Predict id="count-words-predict-type" question="What happens when this runs?" choices={["It prints three", "It does not compile", "It prints 0"]} answer={1} expect="E0308">
+
+```rust
+fn main() {
+    let mut total = 0;
+    total = "three";
+    println!("{total}");
+}
+```
+
+It does not compile. The error is E0308, `mismatched types`. `let mut total = 0;` made `total` a whole number. You did not write the type, but Rust worked it out from the first value. After that, the type is fixed. `mut` lets the value change. It does not let the type change.
+
+</Predict>
+
+The error has two marks. `-` under `0` says `expected due to this value`. `^^^^^^^` under `"three"` says `expected integer, found &str`. In plain words: the value has a different type from the one the code needs.
+
+`&str` is the type of text you write in quotes. The `&` is part of the type. Stage 3 explains what it means.
+
+A `HashMap` follows the same rule. It has one type for its keys and one type for its values. Our `counts` maps words to whole numbers, and every entry must fit that.
+
+<Explain id="count-words-explain-entry" prompt="In your own words: what does `*counts.entry(vote).or_insert(0) += 1;` do the first time it sees a vote, and the second time?" points={["It finds the slot for `vote` in the map", "The first time, the slot is empty, so it gets 0 and then becomes 1", "The second time, the slot already has a number, and it goes up by 1"]}>
+
+It finds the slot for `vote` in `counts`. The first time, the slot is empty, so `or_insert(0)` puts 0 in it, and `+= 1` makes it 1. The second time, the slot already holds 1, so `or_insert(0)` leaves it alone and `+= 1` makes it 2.
+
+</Explain>
+
+## Exercise: count the words
+
+Back to our sentence. The starter runs, but its counting line is wrong. `counts.insert(word, 1)` sets the count to 1 every time. It is the same bug as `counts[word] = 1` in Python.
+
+Change the program so that its output matches the expected output below. You need three changes:
+
+1. Replace the line marked `// fix this line` with the counting line.
+2. Change the last line so it also prints the number of different words.
+3. Add a line that prints how often `the` appears.
+
+<Exercise id="count-words-count" ai="ask" check="stdout">
+
+```rust starter
+use std::collections::HashMap;
+
+fn main() {
+    let text = "the cat sat on the mat and the dog sat too";
+    let mut total = 0;
+    let mut counts = HashMap::new();
+    for word in text.split_whitespace() {
+        total += 1;
+        counts.insert(word, 1); // fix this line
+    }
+    println!("{total} words");
+}
+```
+
+```text expected
+11 words, 8 different
+the: 3
+```
+
+```rust solution
+use std::collections::HashMap;
+
+fn main() {
+    let text = "the cat sat on the mat and the dog sat too";
+    let mut total = 0;
+    let mut counts = HashMap::new();
+    for word in text.split_whitespace() {
+        total += 1;
+        *counts.entry(word).or_insert(0) += 1;
+    }
+    println!("{total} words, {} different", counts.len());
+    println!("the: {}", counts["the"]);
+}
+```
+
+<Hint title="Where to look">
+The vote example has the line you need. Copy its counting line and change one name: the loop variable here is `word`, not `vote`.
+</Hint>
+
+<Hint title="What to use">
+`*counts.entry(word).or_insert(0) += 1;` counts each word. `counts.len()` gives the number of different words. Use `{}` for it in the `println!`, because it is not a plain name. If your output says `the: 1`, the loop still uses `insert`.
+</Hint>
+
+<Hint title="Nearly the code">
+
+```rust ignore
+    for word in text.split_whitespace() {
+        total += 1;
+        *counts.entry(word).or_insert(0) += 1;
+    }
+    println!("{total} words, {} different", counts.len());
+    // print "the: " and counts["the"] here
+```
+
+</Hint>
+</Exercise>
+
+The map now holds a count for every word. Next, we want the five most common words. A `HashMap` cannot give us those on its own, because it has no order we can use. The next lesson shows why, and what to use instead.
