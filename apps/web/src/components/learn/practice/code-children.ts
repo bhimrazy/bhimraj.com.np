@@ -57,11 +57,3 @@ export function takeFirstCode(children: ReactNode): {
     rest: [...all.slice(0, i), ...all.slice(i + 1)],
   };
 }
-
-/** The source text of a rendered code block (Shiki keeps the newlines as text). */
-export function codeText(node: ReactNode): string {
-  if (typeof node === "string" || typeof node === "number") return String(node);
-  if (Array.isArray(node)) return node.map(codeText).join("");
-  if (isValidElement<Props>(node)) return codeText(node.props.children);
-  return "";
-}

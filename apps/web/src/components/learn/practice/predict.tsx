@@ -1,13 +1,13 @@
 import type { ReactNode } from "react";
-import { codeText, takeFirstCode } from "./code-children";
+import { recordedOutput } from "../recorded-outputs";
+import { takeFirstCode } from "./code-children";
 import { PredictCard } from "./predict-card";
-import { findRecordedOutput } from "./recorded-output";
-import { RecordedResult } from "./recorded-result";
 
 /**
- * `<Predict>`: one ```rust fence, then the author's reveal prose. Server
- * side so the code stays Shiki HTML and the recorded output is looked up at
- * build time; the choices and the reveal are `PredictCard`.
+ * `<Predict>`: one ```rust fence, then the author's reveal prose.
+ * `remarkLessonCode` puts the fence's raw text on `code`; the fence itself
+ * stays as a child for Shiki. Server side so the recorded output (the
+ * offline fallback) is looked up at build time.
  */
 export function Predict({
   id,
@@ -15,6 +15,7 @@ export function Predict({
   choices,
   answer,
   expect,
+  fresh,
   code: source,
   children,
 }: {
@@ -24,28 +25,32 @@ export function Predict({
   answer: number;
   /** The error code this block is about, e.g. "E0384". */
   expect?: string;
-  /** The raw code, when the lesson's remark plugin provides it. */
+  /** Output differs between runs (HashMap order): always run, never recorded. */
+  fresh?: boolean;
+  /** Set by `remarkLessonCode`. */
   code?: string;
   children: ReactNode;
 }) {
   const { code, rest } = takeFirstCode(children);
-  if (!code) throw new Error(`<Predict id="${id}"> needs a code fence.`);
+  if (!code || source === undefined) {
+    throw new Error(
+      `<Predict id="${id}"> needs one \`\`\`rust fence (and remarkLessonCode in the lesson MDX options).`,
+    );
+  }
   if (answer < 0 || answer >= choices.length) {
     throw new Error(`<Predict id="${id}"> answer ${answer} is not a choice.`);
   }
-  const recorded = findRecordedOutput(
-    source ?? codeText(code).replace(/\n$/, ""),
-  );
   return (
     <PredictCard
       id={id}
       question={question}
       choices={choices}
       answer={answer}
-      code={code}
-      result={
-        recorded ? <RecordedResult output={recorded} expect={expect} /> : null
-      }
+      expect={expect}
+      fresh={fresh}
+      code={source}
+      codeView={code}
+      recorded={fresh ? undefined : recordedOutput(source)}
     >
       {rest}
     </PredictCard>
