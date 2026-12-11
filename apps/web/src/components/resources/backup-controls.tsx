@@ -15,7 +15,7 @@ const plural = (n: number, one: string, many: string) =>
   `${n} ${n === 1 ? one : many}`;
 
 /** What a restore changed, in words. */
-export function restoredMessage(restored: {
+function restoredMessage(restored: {
   lectures: number;
   items: number;
 }): string {
