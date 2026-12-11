@@ -44,12 +44,39 @@ def count_words(text: str) -> dict[str, int]:
 fn count_words(text: &str) -> HashMap<&str, i32>
 ```
 
-| Python | Rust | What it says |
-|---|---|---|
-| `def count_words(…)` | `fn count_words(…)` | A function named `count_words`. |
-| `text: str` | `text: &str` | It takes some text. `&str` is the type of text in quotes, from lesson 2. |
-| `-> dict[str, int]` | `-> HashMap<&str, i32>` | It gives back a map from words to counts. The angle brackets hold the key type and the value type. |
-| `int` | `i32` | A 32-bit whole number. Rust picks it for a number such as `0` when nothing asks for another type. |
+<div className="overflow-x-auto">
+<table>
+<thead>
+<tr>
+<th>Python</th>
+<th>Rust</th>
+<th>What it says</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>`def count_words(…)`</td>
+<td>`fn count_words(…)`</td>
+<td>A function named `count_words`.</td>
+</tr>
+<tr>
+<td>`text: str`</td>
+<td>`text: &str`</td>
+<td>It takes some text. `&str` is the type of text in quotes, from lesson 2.</td>
+</tr>
+<tr>
+<td>`-> dict[str, int]`</td>
+<td>`-> HashMap<&str, i32>`</td>
+<td>It gives back a map from words to counts. The angle brackets hold the key type and the value type.</td>
+</tr>
+<tr>
+<td>`int`</td>
+<td>`i32`</td>
+<td>A 32-bit whole number. Rust picks it for a number such as `0` when nothing asks for another type.</td>
+</tr>
+</tbody>
+</table>
+</div>
 
 Python lets you leave types out. Rust needs them in every signature, so the compiler can check what goes in and what comes back. Here is the function in a program. It has one small difference from the Python you would write. Make a guess.
 
@@ -129,11 +156,30 @@ fn keeps_only_k_words() {
 }
 ```
 
-| Rust | Python |
-|---|---|
-| `#[test]` on a function | a `test_…` function for pytest. **Check** runs every one; **Run** runs `main`. |
-| `assert_eq!(a, b)` | `assert a == b` |
-| `vec![…]` | `[…]`, a list with items in it |
+<div className="overflow-x-auto">
+<table>
+<thead>
+<tr>
+<th>Rust</th>
+<th>Python</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>`#[test]` on a function</td>
+<td>a `test_…` function for pytest. **Check** runs every one; **Run** runs `main`.</td>
+</tr>
+<tr>
+<td>`assert_eq!(a, b)`</td>
+<td>`assert a == b`</td>
+</tr>
+<tr>
+<td>`vec![…]`</td>
+<td>`[…]`, a list with items in it</td>
+</tr>
+</tbody>
+</table>
+</div>
 
 `assert_eq!` and `vec!` end in `!`, like `println!`. All three are macros. For now, read them as functions.
 

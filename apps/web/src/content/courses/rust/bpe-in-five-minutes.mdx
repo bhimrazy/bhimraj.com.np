@@ -22,10 +22,29 @@ Each number is a token id. A token can be a whole word, a piece of a word, or on
 
 ## Why not characters, or whole words?
 
-| Split by | Vocabulary | The problem |
-|---|---|---|
-| Character | Small | Lists get long: `the cat sat` is 11 tokens. The model does more work per sentence, and its context window fills sooner. |
-| Word | Every word you will ever see | A typo, a new name or a word from another language is not in it. It becomes one "unknown" token, and the model loses it. |
+<div className="overflow-x-auto">
+<table>
+<thead>
+<tr>
+<th>Split by</th>
+<th>Vocabulary</th>
+<th>The problem</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Character</td>
+<td>Small</td>
+<td>Lists get long: `the cat sat` is 11 tokens. The model does more work per sentence, and its context window fills sooner.</td>
+</tr>
+<tr>
+<td>Word</td>
+<td>Every word you will ever see</td>
+<td>A typo, a new name or a word from another language is not in it. It becomes one "unknown" token, and the model loses it.</td>
+</tr>
+</tbody>
+</table>
+</div>
 
 Byte-pair encoding (BPE) sits between the two. Common words get one token. Rare words are split into pieces the vocabulary does have.
 
@@ -41,9 +60,36 @@ the cat sat on the mat and the dog sat too
 
 First, count the words. That is stage 1 of this course.
 
-| word | `the` | `sat` | `cat` | `on` | `mat` | `and` | `dog` | `too` |
-|---|---|---|---|---|---|---|---|---|
-| count | 3 | 2 | 1 | 1 | 1 | 1 | 1 | 1 |
+<div className="overflow-x-auto">
+<table>
+<thead>
+<tr>
+<th>word</th>
+<th>`the`</th>
+<th>`sat`</th>
+<th>`cat`</th>
+<th>`on`</th>
+<th>`mat`</th>
+<th>`and`</th>
+<th>`dog`</th>
+<th>`too`</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>count</td>
+<td>3</td>
+<td>2</td>
+<td>1</td>
+<td>1</td>
+<td>1</td>
+<td>1</td>
+<td>1</td>
+<td>1</td>
+</tr>
+</tbody>
+</table>
+</div>
 
 Then split each word into characters and count the pairs inside each word. A pair in `the` counts 3 times, because `the` appears 3 times.
 
@@ -162,29 +208,99 @@ This page, like the course, starts from word counts. That is the word-level BPE 
 
 ## Where BPE is used
 
-| When | What |
-|---|---|
-| 1994 | Philip Gage publishes BPE to compress files: replace the most common pair of bytes with an unused byte. |
-| 2016 | Sennrich, Haddow and Birch use it to split rare words into pieces for machine translation. |
-| 2019 | GPT-2 runs BPE on bytes, with a vocabulary of 50,257 tokens. |
-| Llama 1 and 2 | BPE from Google's SentencePiece, 32K tokens. Numbers split into digits, unknown characters fall back to bytes. |
-| Llama 3 | 128K tokens: 100K from tiktoken plus 28K for languages other than English. |
-| tiktoken | OpenAI's BPE tokenizer. Rust core, called from Python through PyO3. |
-| Hugging Face `tokenizers` | BPE, WordPiece, Unigram and more. Rust is its reference implementation; the Python package is built with PyO3. |
+<div className="overflow-x-auto">
+<table>
+<thead>
+<tr>
+<th>When</th>
+<th>What</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1994</td>
+<td>Philip Gage publishes BPE to compress files: replace the most common pair of bytes with an unused byte.</td>
+</tr>
+<tr>
+<td>2016</td>
+<td>Sennrich, Haddow and Birch use it to split rare words into pieces for machine translation.</td>
+</tr>
+<tr>
+<td>2019</td>
+<td>GPT-2 runs BPE on bytes, with a vocabulary of 50,257 tokens.</td>
+</tr>
+<tr>
+<td>Llama 1 and 2</td>
+<td>BPE from Google's SentencePiece, 32K tokens. Numbers split into digits, unknown characters fall back to bytes.</td>
+</tr>
+<tr>
+<td>Llama 3</td>
+<td>128K tokens: 100K from tiktoken plus 28K for languages other than English.</td>
+</tr>
+<tr>
+<td>tiktoken</td>
+<td>OpenAI's BPE tokenizer. Rust core, called from Python through PyO3.</td>
+</tr>
+<tr>
+<td>Hugging Face `tokenizers`</td>
+<td>BPE, WordPiece, Unigram and more. Rust is its reference implementation; the Python package is built with PyO3.</td>
+</tr>
+</tbody>
+</table>
+</div>
 
 So two tokenizers you may already import from Python have Rust underneath. This course builds a small one the same way.
 
 ## What each stage builds
 
-| Stage | What your tokenizer can do after it | In the Python above |
-|---|---|---|
-| 1. Count the words | Split text into words and count each one | `Counter(text.split())` |
-| 2. Turn text into token ids | Turn text into byte ids and back, with a vocabulary | `w.encode("utf-8")`, `decode` |
-| 3. Merge the most common pair | Count pairs, merge the top one, repeat | the `for new_id` loop, `merge` |
-| 4. Make it a real tokenizer | Encode and decode through one `Tokenizer` interface | `encode`, `decode` |
-| 5. Save, load and test it | Save the merges to a file, load them, test the round trip | (not in the sketch) |
-| 6. Make it fast | Count pairs on all CPU cores at once | the `for w, ids` pair-counting loop |
-| 7. Use it from Python | `import` it from Python, built with PyO3 | the whole file, from Python |
+<div className="overflow-x-auto">
+<table>
+<thead>
+<tr>
+<th>Stage</th>
+<th>What your tokenizer can do after it</th>
+<th>In the Python above</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. Count the words</td>
+<td>Split text into words and count each one</td>
+<td>`Counter(text.split())`</td>
+</tr>
+<tr>
+<td>2. Turn text into token ids</td>
+<td>Turn text into byte ids and back, with a vocabulary</td>
+<td>`w.encode("utf-8")`, `decode`</td>
+</tr>
+<tr>
+<td>3. Merge the most common pair</td>
+<td>Count pairs, merge the top one, repeat</td>
+<td>the `for new_id` loop, `merge`</td>
+</tr>
+<tr>
+<td>4. Make it a real tokenizer</td>
+<td>Encode and decode through one `Tokenizer` interface</td>
+<td>`encode`, `decode`</td>
+</tr>
+<tr>
+<td>5. Save, load and test it</td>
+<td>Save the merges to a file, load them, test the round trip</td>
+<td>(not in the sketch)</td>
+</tr>
+<tr>
+<td>6. Make it fast</td>
+<td>Count pairs on all CPU cores at once</td>
+<td>the `for w, ids` pair-counting loop</td>
+</tr>
+<tr>
+<td>7. Use it from Python</td>
+<td>`import` it from Python, built with PyO3</td>
+<td>the whole file, from Python</td>
+</tr>
+</tbody>
+</table>
+</div>
 
 When a later lesson says "the pair-counting loop", it means the loop above.
 

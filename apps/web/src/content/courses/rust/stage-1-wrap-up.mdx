@@ -16,36 +16,150 @@ Your program splits text into words, counts each word, and lists the most common
 
 ## What you can read and write now
 
-| Rust | Python | Lesson |
-|---|---|---|
-| `let x = 0;` | `x = 0` | 1.1 |
-| `let mut x = 0;` | `x = 0`, changed later | 1.1 |
-| `for word in text.split_whitespace() { … }` | `for word in text.split():` | 1.1 |
-| `println!("{x}");` | `print(f"{x}")` | 1.1 |
-| `println!("{}", counts.len());` | `print(len(counts))` | 1.2 |
-| `use std::collections::HashMap;` | `from collections import Counter` | 1.2 |
-| `let mut counts = HashMap::new();` | `counts = {}` | 1.2 |
-| `*counts.entry(w).or_insert(0) += 1;` | `counts[w] = counts.get(w, 0) + 1` | 1.2 |
-| `counts["the"]`, a panic if missing | `counts["the"]`, a `KeyError` if missing | 1.2 |
-| `println!("{top:?}");` | `print(top)` | 1.3 |
-| `let mut top = Vec::new();` | `top = []` | 1.3 |
-| `top.push((n, w));` | `top.append((n, w))` | 1.3 |
-| `for (w, n) in counts { … }` | `for w, n in counts.items():` | 1.3 |
-| `top.sort(); top.reverse(); top.truncate(5);` | `top.sort(); top.reverse(); del top[5:]` | 1.3 |
-| `fn f(text: &str) -> i32 { … }` | `def f(text: str) -> int:` | 1.4 |
-| a last line with no `;` | `return …` | 1.4 |
-| `#[test]` and `assert_eq!(a, b);` | a pytest test and `assert a == b` | 1.4 |
+<div className="overflow-x-auto">
+<table>
+<thead>
+<tr>
+<th>Rust</th>
+<th>Python</th>
+<th>Lesson</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>`let x = 0;`</td>
+<td>`x = 0`</td>
+<td>1.1</td>
+</tr>
+<tr>
+<td>`let mut x = 0;`</td>
+<td>`x = 0`, changed later</td>
+<td>1.1</td>
+</tr>
+<tr>
+<td>`for word in text.split_whitespace() { … }`</td>
+<td>`for word in text.split():`</td>
+<td>1.1</td>
+</tr>
+<tr>
+<td>`println!("{x}");`</td>
+<td>`print(f"{x}")`</td>
+<td>1.1</td>
+</tr>
+<tr>
+<td>`println!("{}", counts.len());`</td>
+<td>`print(len(counts))`</td>
+<td>1.2</td>
+</tr>
+<tr>
+<td>`use std::collections::HashMap;`</td>
+<td>`from collections import Counter`</td>
+<td>1.2</td>
+</tr>
+<tr>
+<td>`let mut counts = HashMap::new();`</td>
+<td>`counts = {}`</td>
+<td>1.2</td>
+</tr>
+<tr>
+<td>`*counts.entry(w).or_insert(0) += 1;`</td>
+<td>`counts[w] = counts.get(w, 0) + 1`</td>
+<td>1.2</td>
+</tr>
+<tr>
+<td>`counts["the"]`, a panic if missing</td>
+<td>`counts["the"]`, a `KeyError` if missing</td>
+<td>1.2</td>
+</tr>
+<tr>
+<td>`println!("{top:?}");`</td>
+<td>`print(top)`</td>
+<td>1.3</td>
+</tr>
+<tr>
+<td>`let mut top = Vec::new();`</td>
+<td>`top = []`</td>
+<td>1.3</td>
+</tr>
+<tr>
+<td>`top.push((n, w));`</td>
+<td>`top.append((n, w))`</td>
+<td>1.3</td>
+</tr>
+<tr>
+<td>`for (w, n) in counts { … }`</td>
+<td>`for w, n in counts.items():`</td>
+<td>1.3</td>
+</tr>
+<tr>
+<td>`top.sort(); top.reverse(); top.truncate(5);`</td>
+<td>`top.sort(); top.reverse(); del top[5:]`</td>
+<td>1.3</td>
+</tr>
+<tr>
+<td>`fn f(text: &str) -> i32 { … }`</td>
+<td>`def f(text: str) -> int:`</td>
+<td>1.4</td>
+</tr>
+<tr>
+<td>a last line with no `;`</td>
+<td>`return …`</td>
+<td>1.4</td>
+</tr>
+<tr>
+<td>`#[test]` and `assert_eq!(a, b);`</td>
+<td>a pytest test and `assert a == b`</td>
+<td>1.4</td>
+</tr>
+</tbody>
+</table>
+</div>
 
 ## Errors you can now read
 
-| Error | What it says | The usual fix |
-|---|---|---|
-| [E0384](https://doc.rust-lang.org/error_codes/E0384.html) | cannot assign twice to immutable variable | Add `mut` after `let`. |
-| [E0596](https://doc.rust-lang.org/error_codes/E0596.html) | cannot borrow as mutable | The map needs `let mut`. |
-| [E0308](https://doc.rust-lang.org/error_codes/E0308.html) | mismatched types | Keep one type per variable, match the signature, or drop a last `;`. |
-| [E0282](https://doc.rust-lang.org/error_codes/E0282.html) | type annotations needed | Fix the line that fills the map. |
-| [E0368](https://doc.rust-lang.org/error_codes/E0368.html) | `+=` cannot be applied | Put the `*` back on the counting line. |
-| [E0382](https://doc.rust-lang.org/error_codes/E0382.html) | borrow of moved value | A loop used up the map. Use it before the loop. Stage 3 explains. |
+<div className="overflow-x-auto">
+<table>
+<thead>
+<tr>
+<th>Error</th>
+<th>What it says</th>
+<th>The usual fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>[E0384](https://doc.rust-lang.org/error_codes/E0384.html)</td>
+<td>cannot assign twice to immutable variable</td>
+<td>Add `mut` after `let`.</td>
+</tr>
+<tr>
+<td>[E0596](https://doc.rust-lang.org/error_codes/E0596.html)</td>
+<td>cannot borrow as mutable</td>
+<td>The map needs `let mut`.</td>
+</tr>
+<tr>
+<td>[E0308](https://doc.rust-lang.org/error_codes/E0308.html)</td>
+<td>mismatched types</td>
+<td>Keep one type per variable, match the signature, or drop a last `;`.</td>
+</tr>
+<tr>
+<td>[E0282](https://doc.rust-lang.org/error_codes/E0282.html)</td>
+<td>type annotations needed</td>
+<td>Fix the line that fills the map.</td>
+</tr>
+<tr>
+<td>[E0368](https://doc.rust-lang.org/error_codes/E0368.html)</td>
+<td>`+=` cannot be applied</td>
+<td>Put the `*` back on the counting line.</td>
+</tr>
+<tr>
+<td>[E0382](https://doc.rust-lang.org/error_codes/E0382.html)</td>
+<td>borrow of moved value</td>
+<td>A loop used up the map. Use it before the loop. Stage 3 explains.</td>
+</tr>
+</tbody>
+</table>
+</div>
 
 ## Your program
 
