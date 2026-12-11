@@ -10,6 +10,7 @@ import {
 } from "@/components/learn/course-home-client";
 import { RouteMap, StageList } from "@/components/learn/course-map";
 import { rustCourse as course } from "@/components/learn/courses";
+import { TokenizeDemo, TokenizerJourney } from "@/components/learn/figures";
 import { DraftNote, WhatsNext } from "@/components/learn/lesson-parts";
 import { CourseProgressProvider } from "@/components/learn/lesson-provider";
 import { getOutline } from "@/components/learn/lessons";
@@ -88,6 +89,12 @@ export default function RustCoursePage() {
               Free · no sign-up · stages 1–{browserStages} run in your browser
             </p>
           </header>
+
+          {/* Figures: placement is provisional; the layout pass may move them. */}
+          <div className="mt-4 max-w-3xl">
+            <TokenizeDemo />
+            <TokenizerJourney />
+          </div>
 
           <div className="mt-14">
             <RouteMap stages={stages} />

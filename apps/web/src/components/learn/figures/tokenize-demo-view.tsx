@@ -1,0 +1,79 @@
+"use client";
+
+import { useState } from "react";
+import { ControlBar, Segmented } from "@/components/mdx/controls";
+import { Narration } from "@/components/mdx/figure";
+import type { TokenView } from "./model";
+
+type Mode = "words" | "bpe";
+
+const OPTIONS = [
+  { value: "bpe", label: "BPE pieces" },
+  { value: "words", label: "Whole words" },
+] as const;
+
+/** Spaces drawn as ␣ so a piece's leading space shows; read out as "space". */
+function Piece({ text }: { text: string }) {
+  return text.split(/( )/).map((part, i) =>
+    part === " " ? (
+      // biome-ignore lint/suspicious/noArrayIndexKey: parts are positional.
+      <span key={i}>
+        <span aria-hidden>␣</span>
+        <span className="sr-only">space</span>
+      </span>
+    ) : (
+      part
+    ),
+  );
+}
+
+/** Server frame: the BPE view, the one the course builds towards. */
+export function TokenizeDemoView({
+  text,
+  views,
+}: {
+  text: string;
+  views: Record<Mode, TokenView>;
+}) {
+  const [mode, setMode] = useState<Mode>("bpe");
+  const view = views[mode];
+
+  return (
+    <div className="[font-variant-ligatures:none]">
+      <p className="font-mono text-site-text text-sm">&quot;{text}&quot;</p>
+      <ol
+        aria-label={`${view.pieces.length} pieces with their ids`}
+        className="mt-4 flex flex-wrap gap-1"
+      >
+        {view.pieces.map((p, i) => (
+          <li
+            // biome-ignore lint/suspicious/noArrayIndexKey: pieces repeat; position is the identity.
+            key={i}
+            className="flex min-w-7 flex-col items-center rounded-md border border-site-border bg-site-bg-secondary px-1.5 pt-1 pb-0.5"
+          >
+            <span className="whitespace-pre font-mono text-site-text text-xs">
+              <Piece text={p.text} />
+            </span>
+            <span className="font-mono text-3xs text-site-text-tertiary tabular-nums">
+              <span className="sr-only">id </span>
+              {p.id}
+            </span>
+          </li>
+        ))}
+      </ol>
+      <p className="mt-3 font-mono text-site-text-secondary text-xs leading-relaxed">
+        <span className="text-site-text-tertiary">ids </span>[
+        {view.pieces.map((p) => p.id).join(", ")}]
+      </p>
+      <Narration>{view.note}</Narration>
+      <ControlBar className="mt-3">
+        <Segmented
+          label="Split the text into"
+          value={mode}
+          options={OPTIONS}
+          onChange={setMode}
+        />
+      </ControlBar>
+    </div>
+  );
+}
