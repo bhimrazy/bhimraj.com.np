@@ -196,6 +196,7 @@ describe("TokenizerJourney", () => {
     status: "published",
     ai: "use",
     goals: [],
+    optional: false,
   });
   const outline = buildOutline(
     rustCourse,
