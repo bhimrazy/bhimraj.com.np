@@ -16,6 +16,7 @@ export function pageMetadata({
   keywords,
   ownCard = false,
   noindex = false,
+  type = "website",
 }: {
   title: string;
   description: string;
@@ -23,6 +24,8 @@ export function pageMetadata({
   keywords?: string[];
   ownCard?: boolean;
   noindex?: boolean;
+  /** Open Graph type: "article" for a single piece of writing, such as a lesson. */
+  type?: "website" | "article";
 }): Metadata {
   const images = ownCard
     ? {}
@@ -45,7 +48,7 @@ export function pageMetadata({
     alternates: { canonical: path },
     ...(noindex && { robots: { index: false, follow: true } }),
     openGraph: {
-      type: "website",
+      type,
       locale: "en_US",
       url: path,
       title: socialTitle,
