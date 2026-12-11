@@ -15,7 +15,6 @@ import type { Course } from "./courses";
 import { LessonMeta } from "./lesson-meta";
 import { MarkDone, StageMilestone } from "./mark-done";
 import { inlineCode } from "./practice/inline-code";
-import { LessonTools } from "./practice/lesson-tools";
 
 /** Marks pages of a course that isn't public yet, so screenshots can't pass for live. */
 export function DraftNote({ className }: { className?: string }) {
@@ -69,12 +68,6 @@ export function LessonHeader({
         <span aria-hidden> · </span>
         Rust {course.rustVersion}
       </LessonMeta>
-      <LessonTools
-        markdown={lesson.markdown}
-        title={lesson.title}
-        rustVersion={course.rustVersion}
-        className="mt-1"
-      />
 
       <Goals
         title="By the end you can"

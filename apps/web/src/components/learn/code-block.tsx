@@ -62,6 +62,7 @@ import {
   type RecordedOutput,
 } from "./runner/playground";
 import { RUST_VERSION } from "./rust-version";
+import { lessonTutorPrompt } from "./tutor-prompt";
 import { draftRev, useDraft } from "./use-draft";
 import { useRunner, useRunPhase } from "./use-runner";
 
@@ -150,7 +151,7 @@ export function CodeBlock(props: CodeBlockProps) {
     ai,
   } = props;
   const isExercise = kind === "exercise";
-  const { course, lesson, items: manifest, next, setDone } = useLesson();
+  const { course, lesson, items: manifest, next, tools, setDone } = useLesson();
   const { items, status: storage, report } = useCourseProgress();
   const stored = id ? items[id] : undefined;
 
@@ -526,6 +527,27 @@ export function CodeBlock(props: CodeBlockProps) {
             label: "Show the solution",
             onSelect: askSolution,
             movesFocus: true,
+          },
+        ]
+      : []),
+    ...(tools && ai !== "no-ai"
+      ? [
+          {
+            label: "Copy a tutor prompt for the whole lesson",
+            onSelect: () =>
+              copy(
+                lessonTutorPrompt(tools.markdown, tools),
+                "Copied. It asks the AI for hints, not answers; assistants don't always follow it.",
+              ),
+          },
+        ]
+      : []),
+    ...(tools
+      ? [
+          {
+            label: "Copy the lesson as Markdown",
+            onSelect: () =>
+              copy(tools.markdown, "Copied the lesson as Markdown."),
           },
         ]
       : []),
