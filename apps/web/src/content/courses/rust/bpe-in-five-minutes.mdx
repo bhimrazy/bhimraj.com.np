@@ -2,14 +2,14 @@
 title: BPE in five minutes
 stage: 1
 order: 6
-summary: Optional, no Rust. What a tokenizer does, how byte-pair encoding learns its tokens, and which stage of the course builds each part.
+summary: Optional, no Rust. What a tokenizer does, how BPE learns its tokens, and what each stage builds.
 minutes: 7
 status: published
 optional: true
 ai: use
 goals:
   - Say what a tokenizer does and why a model needs one
-  - Run three BPE merges by hand on a short sentence
+  - Run four BPE merges by hand on a short sentence
   - Say which course stage builds which part of the tokenizer
 ---
 
@@ -42,37 +42,38 @@ the cat sat on the mat and the dog sat too
 
 First, count the words. That is stage 1 of this course.
 
-| word | `the` | `sat` | `cat` | `on` | `mat` | `and` | `dog` | `too` |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| count | 3 | 2 | 1 | 1 | 1 | 1 | 1 | 1 |
+```text
+the 3   sat 2   cat 1   on 1
+mat 1   and 1   dog 1   too 1
+```
 
-Then split each word into characters and count the pairs inside each word. A pair in `the` counts 3 times, because `the` appears 3 times.
+Then split each word into characters and count the pairs inside each word. A pair in `the` counts 3 times, because `the` appears 3 times. The lines below show each different word once, with `·` between words.
 
 **Merge 1.** The top pair is `a t` (4: once in `cat`, twice in `sat`, once in `mat`). It becomes the token `at`.
 
 ```text
-t h e   c at   s at   o n   m at   a n d   d o g   t o o
+t h e · c at · s at · o n · m at · a n d · d o g · t o o
 ```
 
 **Merge 2.** `t h` and `h e` both appear 3 times. Our trainer breaks the tie by taking the pair it saw first, `t h`. Each real trainer has its own fixed rule for ties.
 
 ```text
-th e   c at   s at   o n   m at   a n d   d o g   t o o
+th e · c at · s at · o n · m at · a n d · d o g · t o o
 ```
 
 **Merge 3.** The top pair is `th e` (3). A new token can be built from tokens made earlier.
 
 ```text
-the   c at   s at   o n   m at   a n d   d o g   t o o
+the · c at · s at · o n · m at · a n d · d o g · t o o
 ```
 
 **Merge 4.** The top pair is `s at` (2).
 
 ```text
-the   c at   sat   o n   m at   a n d   d o g   t o o
+the · c at · sat · o n · m at · a n d · d o g · t o o
 ```
 
-The sentence started as 32 character tokens. After four merges it is 20. The result of training is the ordered list of merges: `a t`, `t h`, `th e`, `s at`. A real tokenizer does tens of thousands of merges on far more text.
+Counting every word in the sentence, repeats included, it started as 32 character tokens. After four merges it is 20. The result of training is the ordered list of merges: `a t`, `t h`, `th e`, `s at`. A real tokenizer does tens of thousands of merges on far more text.
 
 <Quiz id="bpe-in-five-minutes-cat" question="After these four merges, how many tokens is `cat`?" choices={["1", "2", "3"]} answer={1}>
 
@@ -109,24 +110,27 @@ def merge(ids, pair, new_id):
     return out
 
 def train(text, num_merges):
-    counts = Counter(text.split())                        # stage 1: count the words
-    words = {w: list(w.encode("utf-8")) for w in counts}  # stage 2: bytes as ids 0-255
+    # stage 1: count the words
+    counts = Counter(text.split())
+    # stage 2: bytes as ids 0-255
+    words = {w: list(w.encode("utf-8")) for w in counts}
     merges = {}
-    for new_id in range(256, 256 + num_merges):           # stage 3: count pairs, merge, repeat
+    # stage 3: count pairs, merge, repeat
+    for new_id in range(256, 256 + num_merges):
         pairs = Counter()
         for w, ids in words.items():
             for pair in zip(ids, ids[1:]):
                 pairs[pair] += counts[w]
         if not pairs:
             break
-        best = max(pairs, key=pairs.get)  # a tie goes to the pair seen first
+        best = max(pairs, key=pairs.get)  # ties: first seen wins
         merges[best] = new_id
         words = {w: merge(ids, best, new_id) for w, ids in words.items()}
     return merges
 
 def encode(word, merges):
     ids = list(word.encode("utf-8"))
-    for pair, new_id in merges.items():  # in the order they were learned
+    for pair, new_id in merges.items():  # in the order learned
         ids = merge(ids, pair, new_id)
     return ids
 
@@ -139,9 +143,11 @@ def decode(ids, merges):
 merges = train("the cat sat on the mat and the dog sat too", 4)
 for pair, new_id in merges.items():
     print(pair, "->", new_id, repr(decode([new_id], merges)))
-for word in ["the", "sat", "that", "नमस्ते"]:
+for word in ["the", "sat", "that"]:
     ids = encode(word, merges)
     print(word, ids, decode(ids, merges))
+ids = encode("नमस्ते", merges)
+print(len(ids), ids[:3], decode(ids, merges))
 ```
 
 Its output with Python 3.12:
@@ -154,20 +160,20 @@ Its output with Python 3.12:
 the [258] the
 sat [259] sat
 that [257, 256] that
-नमस्ते [224, 164, 168, 224, 164, 174, 224, 164, 184, 224, 165, 141, 224, 164, 164, 224, 165, 135] नमस्ते
+18 [224, 164, 168] नमस्ते
 ```
 
-The four merges match the ones we did by hand: `97` is `a` and `116` is `t`. The Nepali word `नमस्ते` was never in the training text, so no merge applies. It falls back to its 18 bytes and still decodes to the same word.
+The four merges match the ones we did by hand: `97` is `a` and `116` is `t`. The Nepali word `नमस्ते` was never in the training text, so no merge applies. It falls back to its 18 bytes (the first three are `न`) and still decodes to the same word.
 
 This page, like the course, starts from word counts. That is the word-level BPE of the 2016 paper below. GPT-2-style tokenizers first split text with a regular expression into pieces such as words, numbers and punctuation, with each space attached to the word after it, and then run BPE on the bytes of each piece. That is how decoding gives back the exact text. The merge step is the same.
 
 ## Where BPE is used
 
-| When | What |
+| Who | How they use BPE |
 | --- | --- |
-| 1994 | Philip Gage publishes BPE to compress files: replace the most common pair of bytes with an unused byte. |
-| 2016 | Sennrich, Haddow and Birch use it to split rare words into pieces for machine translation. |
-| 2019 | GPT-2 runs BPE on bytes, with a vocabulary of 50,257 tokens. |
+| Philip Gage, 1994 | Publishes BPE to compress files: replace the most common pair of bytes with an unused byte. |
+| Sennrich, Haddow and Birch, 2016 | Use it to split rare words into pieces for machine translation. |
+| GPT-2, 2019 | Runs BPE on bytes, with a vocabulary of 50,257 tokens. |
 | Llama 1 and 2 | BPE from Google's SentencePiece, 32K tokens. Numbers split into digits, unknown characters fall back to bytes. |
 | Llama 3 | 128K tokens: 100K from tiktoken plus 28K for languages other than English. |
 | tiktoken | OpenAI's BPE tokenizer. Rust core, called from Python through PyO3. |
