@@ -26,6 +26,7 @@ export function Compare({
   return (
     <figure
       data-practice
+      data-compare
       aria-label="The same program in Python and in Rust"
       className={cn(
         "not-prose overflow-hidden rounded-xl border border-site-border bg-site-card dark:border-white/8",
