@@ -137,7 +137,7 @@ describe("createRunSession", () => {
     const done = session.run(request, ctx, { mode: "run", code: "a" });
     runners.requests[0].resolve(ok());
     const outcome = await done;
-    expect(outcome?.status).toBe("Ran (same code, same result)");
+    expect(outcome?.status).toBe("Ran. Nothing changed since the last run.");
     expect(session.state.last).toMatchObject({ reused: true, seq: 1 });
   });
 

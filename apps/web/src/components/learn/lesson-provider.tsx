@@ -97,10 +97,18 @@ export function useCourseProgress(): CourseProgressValue {
 /** One exercise or question in a lesson, from the collection's manifest. */
 type LessonItemRef = { id: string; kind: ItemKind };
 
+/** The lesson after this one, for "Next" after the last exercise passes. */
+type NextLesson = { href: string; number: string; title: string };
+
+/** What "Copy as Markdown" and "Copy tutor prompt" need; passed once per page. */
+type LessonTools = { markdown: string; title: string; rustVersion: string };
+
 type LessonValue = {
   course: string;
   lesson: string;
   items: LessonItemRef[];
+  next: NextLesson | null;
+  tools: LessonTools | null;
   /** "Mark as done" and Undo; also for completing a lesson automatically. */
   setDone: (done: boolean) => Promise<void>;
 };
@@ -119,11 +127,15 @@ export function LessonProvider({
   course,
   lesson,
   items,
+  next = null,
+  tools = null,
   children,
 }: {
   course: string;
   lesson: string;
   items: LessonItemRef[];
+  next?: NextLesson | null;
+  tools?: LessonTools | null;
   children: ReactNode;
 }) {
   useEffect(() => {
@@ -148,8 +160,8 @@ export function LessonProvider({
   );
 
   const value = useMemo(
-    () => ({ course, lesson, items, setDone }),
-    [course, lesson, items, setDone],
+    () => ({ course, lesson, items, next, tools, setDone }),
+    [course, lesson, items, next, tools, setDone],
   );
   return (
     <CourseProgressProvider course={course}>

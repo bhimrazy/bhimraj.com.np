@@ -155,7 +155,8 @@ export function createRunSession({
         offline: !online(),
       });
       // Otherwise a repeat run looks like nothing happened.
-      if (outcome && reused) outcome.status += " (same code, same result)";
+      if (outcome && reused)
+        outcome.status += ". Nothing changed since the last run.";
       if (outcome) land(outcome, opts, reused);
       else set({ running: null });
       return outcome;

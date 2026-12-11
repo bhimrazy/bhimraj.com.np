@@ -11,6 +11,7 @@ import { flushSync } from "react-dom";
 import { focusRing } from "@/components/surface";
 import { cn } from "@/lib/utils";
 import type { EditorHandle } from "./codemirror";
+import { hangingIndent } from "./hanging-indent";
 
 type CodeMirrorModule = typeof import("./codemirror");
 
@@ -149,7 +150,7 @@ export function CodeEditor({
             setWanted(true);
           }}
         >
-          {staticCode}
+          {hangingIndent(staticCode)}
         </pre>
       )}
       <div ref={host} />

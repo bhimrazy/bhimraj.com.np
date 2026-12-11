@@ -27,7 +27,15 @@ import {
   StateEffect,
   StateField,
 } from "@codemirror/state";
-import { Decoration, EditorView, keymap, lineNumbers } from "@codemirror/view";
+import {
+  Decoration,
+  type DecorationSet,
+  EditorView,
+  keymap,
+  lineNumbers,
+  ViewPlugin,
+  type ViewUpdate,
+} from "@codemirror/view";
 import { tags as t } from "@lezer/highlight";
 
 /** Lezer tags onto the GitHub palette Shiki uses (`--code-*` in globals.css). */
@@ -79,12 +87,24 @@ const theme = EditorView.theme({
     color: "var(--code-text)",
     backgroundColor: "transparent",
     fontSize: "var(--lc-font-size)",
+    // Long programs scroll inside, so Run stays near the code.
+    maxHeight: "var(--lc-max-height)",
   },
   "&.cm-focused": { outline: "none" },
   ".cm-scroller": {
     fontFamily: "var(--font-mono)",
     lineHeight: "var(--lc-line-height)",
+    overflow: "auto",
+    overscrollBehavior: "contain",
   },
+  // Wrapped lines continue under their own indent, not at column 0.
+  ".cm-lineWrapping .cm-hang": {
+    paddingLeft: "calc(var(--indent) * 1ch)",
+    textIndent: "calc(var(--indent) * -1ch)",
+  },
+  // No break between the indent and the first token, so a long first token
+  // can't leave the first row empty.
+  ".cm-lineWrapping .cm-indent": { whiteSpace: "pre" },
   ".cm-content": {
     padding: "var(--lc-pad-y) 0",
     caretColor: "var(--site-text)",
@@ -130,6 +150,45 @@ const targetLine = StateField.define({
   provide: (f) => EditorView.decorations.from(f),
 });
 
+const indentMark = Decoration.mark({ class: "cm-indent" });
+
+/** A hanging indent for each visible line that starts with whitespace. */
+function hangingIndents(view: EditorView): DecorationSet {
+  const marks = [];
+  for (const { from, to } of view.visibleRanges) {
+    for (let pos = from; pos <= to; ) {
+      const line = view.state.doc.lineAt(pos);
+      const indent = /^[ \t]*/.exec(line.text)?.[0] ?? "";
+      if (indent.length > 0 && indent.length < line.length) {
+        const width = indent.replace(/\t/g, "    ").length;
+        marks.push(
+          Decoration.line({
+            attributes: { class: "cm-hang", style: `--indent: ${width}` },
+          }).range(line.from),
+          indentMark.range(line.from, line.from + indent.length),
+        );
+      }
+      pos = line.to + 1;
+    }
+  }
+  return Decoration.set(marks, true);
+}
+
+const hangingIndent = ViewPlugin.fromClass(
+  class {
+    decorations: DecorationSet;
+    constructor(view: EditorView) {
+      this.decorations = hangingIndents(view);
+    }
+    update(update: ViewUpdate) {
+      if (update.docChanged || update.viewportChanged) {
+        this.decorations = hangingIndents(update.view);
+      }
+    }
+  },
+  { decorations: (v) => v.decorations },
+);
+
 /** Narrow screens wrap long lines; a sideways scroll inside a page is hard on a phone. */
 const narrow = () => window.matchMedia("(max-width: 639px)").matches;
 const coarse = () => window.matchMedia("(pointer: coarse)").matches;
@@ -166,6 +225,7 @@ export function createEditor(options: EditorOptions): EditorHandle {
     syntaxHighlighting(highlight),
     rust(),
     targetLine,
+    hangingIndent,
     wrapping.of(narrow() ? EditorView.lineWrapping : []),
     EditorView.contentAttributes.of({
       "aria-label": options.label,

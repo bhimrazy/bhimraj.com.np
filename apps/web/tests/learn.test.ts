@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { navLinks } from "@/components/header/nav-links";
 import {
   buildOutline,
   checkLessons,
   type LessonMeta,
+  learnIndexPaths,
+  liveCourses,
   llmsCourses,
   sitemapPaths,
   visibleLessons,
@@ -89,6 +92,29 @@ describe("listing a course", () => {
     const text = buildLlmsTxt({ posts: [], projects: [], paths: [], courses });
     expect(text).toContain("## Courses");
     expect(text).toContain("](https://bhimraj.com.np/learn/rust):");
+  });
+
+  it("hides /learn and the Learn nav item until a course is live", () => {
+    expect(liveCourses([draft])).toEqual([]);
+    expect(learnIndexPaths([draft])).toEqual([]);
+    expect(navLinks([draft]).map((l) => l.href)).not.toContain("/learn");
+    expect(
+      buildLlmsTxt({ posts: [], projects: [], paths: [], courses: [] }),
+    ).not.toContain("/learn");
+
+    expect(liveCourses([draft, live])).toEqual([live]);
+    expect(learnIndexPaths([draft, live])).toEqual(["/learn"]);
+    expect(navLinks([draft, live]).at(-1)).toEqual({
+      label: "Learn",
+      href: "/learn",
+    });
+    const text = buildLlmsTxt({
+      posts: [],
+      projects: [],
+      paths: [],
+      courses: llmsCourses([live], LESSONS),
+    });
+    expect(text).toContain("](https://bhimraj.com.np/learn):");
   });
 
   it("marks noindex pages for robots only when asked", () => {

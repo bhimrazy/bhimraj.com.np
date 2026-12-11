@@ -6,8 +6,8 @@ import {
   allResources,
 } from "content-collections";
 import type { MetadataRoute } from "next";
-import { sitemapPaths } from "@/components/learn/catalog";
-import { rustCourse } from "@/components/learn/courses";
+import { learnIndexPaths, sitemapPaths } from "@/components/learn/catalog";
+import { courses, rustCourse } from "@/components/learn/courses";
 import { siteConfig } from "@/config/site";
 
 // No lastModified: `new Date()` would mark every page changed on each build.
@@ -41,7 +41,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }));
 
   // Empty while the course is a draft.
-  const courseUrls = sitemapPaths(rustCourse, allLessons).map((path) => ({
+  const courseUrls = [
+    ...learnIndexPaths(courses),
+    ...sitemapPaths(rustCourse, allLessons),
+  ].map((path) => ({
     url: `${baseUrl}${path}`,
   }));
 

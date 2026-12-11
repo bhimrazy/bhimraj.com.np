@@ -1,9 +1,7 @@
 import type { ReactNode } from "react";
 import { focusRing } from "@/components/surface";
 import { cn } from "@/lib/utils";
-
-export const kicker =
-  "font-medium font-mono text-[11px] uppercase tracking-[1.5px]";
+import { kicker } from "../chrome";
 
 /** Amber: the one thing to do next. */
 export const primaryButton = cn(
@@ -31,17 +29,22 @@ export const frameProse =
   "space-y-3 text-pretty text-[0.9375rem] text-site-text-secondary leading-relaxed [&_strong]:font-semibold [&_strong]:text-site-text";
 
 /**
- * The card every practice block sits in: hairline border, a mono label that
- * says what kind of block it is. `data-practice` lets it use the wide column
- * like code blocks do (globals.css).
+ * The card every practice block sits in: hairline border, an h3 in mono caps
+ * that names the kind of block (with `title` for screen readers, so blocks
+ * of one kind stay apart), and an optional `note` in plain words after it.
+ * `data-practice` lets it use the wide column like code blocks do.
  */
 export function PracticeFrame({
   label,
+  note,
+  title,
   labelledBy,
   className,
   children,
 }: {
-  label: ReactNode;
+  label: string;
+  note?: string;
+  title?: ReactNode;
   /** Id of the element that names the block (its question or prompt). */
   labelledBy?: string;
   className?: string;
@@ -56,14 +59,13 @@ export function PracticeFrame({
         className,
       )}
     >
-      <p
-        className={cn(
-          kicker,
-          "border-site-border border-b px-4 py-3 text-site-text-secondary sm:px-6 dark:border-white/8",
-        )}
-      >
-        {label}
-      </p>
+      <div className="flex flex-wrap items-baseline gap-x-2 border-site-border border-b px-4 py-3 sm:px-5 dark:border-white/8">
+        <h3 className={cn(kicker, "text-site-text-secondary")}>
+          {label}
+          {title && <span className="sr-only">: {title}</span>}
+        </h3>
+        {note && <p className="text-site-text-tertiary text-xs">{note}</p>}
+      </div>
       {children}
     </section>
   );

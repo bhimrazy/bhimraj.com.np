@@ -89,7 +89,7 @@ export function NavIsland({
             aria-current={link.href === activeHref ? "page" : undefined}
             aria-label={link.href === "/" ? link.label : undefined}
             className={cn(
-              "relative block rounded-full py-1.5 font-body font-medium text-sm transition-colors duration-200",
+              "relative block whitespace-nowrap rounded-full py-1.5 font-body font-medium text-sm transition-colors duration-200",
               // Home is an icon, so the pill keeps its width.
               link.href === "/" ? "px-3" : "px-4",
               link.href === activeHref

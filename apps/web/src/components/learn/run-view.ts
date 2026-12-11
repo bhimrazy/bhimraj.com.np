@@ -499,7 +499,7 @@ export function errorTutorPrompt(input: {
       "",
       "It runs, but my output doesn't match yet.",
       `The first different line is line ${n}.`,
-      `Mine: ${line(view.comparison.actual)}`,
+      `My output: ${line(view.comparison.actual)}`,
       `Expected: ${line(view.comparison.expected)}`,
     );
   } else if (view?.kind === "panic") {

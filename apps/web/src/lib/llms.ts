@@ -69,7 +69,12 @@ export function buildLlmsTxt(input: {
   }
 
   if (input.courses.length > 0) {
-    lines.push("", "## Courses", "");
+    lines.push(
+      "",
+      "## Courses",
+      "",
+      `- [All courses](${baseUrl}/learn): The site's own courses, with your progress kept in your browser.`,
+    );
     for (const course of input.courses) {
       lines.push(
         `- [${course.title}](${baseUrl}${course.path}): ${course.promise} Lessons: ${course.lessons.join(" → ")}.`,

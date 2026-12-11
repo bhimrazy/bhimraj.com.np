@@ -405,6 +405,17 @@ describe("glosses", () => {
     ).toMatch(/^[A-Z].*\.$/);
     expect(glossForMessage("mismatched types")).toBeUndefined();
   });
+
+  it("glosses a quote inside a string, in a let and in println!", () => {
+    // Messages from the Playground (stable, 2024 edition).
+    for (const message of [
+      'expected one of `.`, `;`, `?`, `else`, or an operator, found `" to me"`',
+      'expected `,`, found `" to me"`',
+    ]) {
+      expect(glossForMessage(message)).toMatch(/string ended earlier/);
+    }
+    expect(glossForMessage("expected `;`, found `}`")).toBeUndefined();
+  });
 });
 
 describe("runRust", () => {

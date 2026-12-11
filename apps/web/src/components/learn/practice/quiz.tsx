@@ -8,7 +8,6 @@ import { cn } from "@/lib/utils";
 import { useCourseProgress, useLesson } from "../lesson-provider";
 import {
   frameProse,
-  kicker,
   PracticeFrame,
   primaryButton,
   reveal,
@@ -133,7 +132,8 @@ export function Quiz({
     (phase === "retry" ? (
       "Not quite. Try once more, or show the answer."
     ) : !done ? null : right ? (
-      "Right."
+      // The chosen answer already shows "Right"; this is for screen readers.
+      <span className="sr-only">Right.</span>
     ) : (
       <>
         Not quite. The answer is:{" "}
@@ -143,14 +143,14 @@ export function Quiz({
 
   const explanation = (
     <>
-      <p className={cn(kicker, "mb-2 text-site-text-tertiary")}>Why</p>
+      <p className="mb-2 font-medium text-site-text text-sm">Why</p>
       <div className={frameProse}>{children}</div>
     </>
   );
 
   const body = (
     <div
-      className={cn(inWarmup ? "px-4 py-5 sm:px-6" : "px-4 pt-4 pb-5 sm:px-6")}
+      className={cn(inWarmup ? "px-4 py-5 sm:px-5" : "px-4 pt-4 pb-5 sm:px-5")}
     >
       <fieldset ref={fieldset} className="m-0 min-w-0 border-0 p-0">
         <legend
@@ -254,7 +254,11 @@ export function Quiz({
     );
   }
   return (
-    <PracticeFrame label="Question" labelledBy={legendId}>
+    <PracticeFrame
+      label="Question"
+      title={inlineCode(question)}
+      labelledBy={legendId}
+    >
       {body}
     </PracticeFrame>
   );
