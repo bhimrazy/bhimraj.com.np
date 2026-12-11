@@ -336,6 +336,12 @@
   color: var(--code-text);
   white-space: pre;
 }
+/* CodeMirror drops its own outline; the block shows keyboard focus instead. */
+.lesson-code:has(.cm-focused) {
+  outline: 2px solid var(--site-accent);
+  outline-offset: -2px;
+}
+
 /*
  * Shadows on the top and bottom edges while there is more code that way,
  * so a cut-off program reads as cut off. Same technique as

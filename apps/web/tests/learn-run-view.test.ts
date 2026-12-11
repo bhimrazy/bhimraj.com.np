@@ -83,6 +83,15 @@ describe("runOutcome", () => {
     expect(out.view.expected).toBe(false);
   });
 
+  it("raw output shows each cargo line once", () => {
+    const { out } = outcome("compile-error-e0382");
+    const lines = out.raw.split("\n").filter((l) => l.trim());
+    expect(lines.filter((l) => /^\s+Compiling /.test(l))).toHaveLength(1);
+    expect(
+      lines.filter((l) => l.startsWith("error: could not compile")),
+    ).toHaveLength(1);
+  });
+
   it("lifts each help, with the code it suggests, out of the snippet", () => {
     const { out } = outcome("compile-error-e0384");
     if (out.view.kind !== "compile-error") throw new Error("not an error");
