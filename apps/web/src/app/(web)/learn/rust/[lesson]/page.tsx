@@ -66,7 +66,7 @@ export default async function LessonPage({ params }: Props) {
           total={place.stage.lessons.length}
           outline={outline}
         />
-        <Container className="px-5 pt-10 sm:px-8 sm:pt-14 xl:pt-16">
+        <Container className="px-5 pt-10 sm:px-8 sm:pt-14 xl:pt-10">
           <div className="xl:grid xl:grid-cols-[16rem_minmax(0,var(--container-wide))] xl:gap-12">
             <aside className="hidden xl:block">
               <div className="sticky top-24 -mr-3 max-h-[calc(100dvh-7rem)] overflow-y-auto overscroll-contain pr-3 pb-6 [scrollbar-width:thin]">
