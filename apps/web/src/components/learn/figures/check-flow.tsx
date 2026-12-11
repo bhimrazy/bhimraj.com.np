@@ -46,15 +46,10 @@ function Outcome({ pass, yours }: { pass: boolean; yours: string }) {
   const Icon = pass ? CheckIcon : Cross2Icon;
   return (
     <div className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 gap-y-1 text-xs">
-      <span className="font-mono text-site-text-secondary">left</span>
-      <span className="font-mono text-site-text">
-        {yours} <span className="font-sans text-site-text-tertiary">yours</span>
-      </span>
-      <span className="font-mono text-site-text-secondary">right</span>
-      <span className="font-mono text-site-text">
-        {expected}{" "}
-        <span className="font-sans text-site-text-tertiary">expected</span>
-      </span>
+      <span className="text-site-text-secondary">Your result</span>
+      <span className="font-mono text-site-text">{yours}</span>
+      <span className="text-site-text-secondary">Expected</span>
+      <span className="font-mono text-site-text">{expected}</span>
       <span
         className={cn(
           "col-span-2 mt-1 flex items-center gap-1.5 font-medium font-sans",
@@ -71,7 +66,7 @@ function Outcome({ pass, yours }: { pass: boolean; yours: string }) {
 /** How Check tests a function, with lesson 4's `keeps_only_k_words`. */
 export function CheckFlow({
   label = "How a check tests your function",
-  caption = "A test calls your function with a small input and compares what comes back (left) with what it expected (right).",
+  caption = "A test calls your function with a small input and compares your result with the expected value.",
 }: {
   label?: string;
   caption?: ReactNode;
