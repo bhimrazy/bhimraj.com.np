@@ -6,7 +6,11 @@ import {
   type ItemProgress,
   lessonItemId,
 } from "@/components/resources/learning-db";
-import type { OutlineLesson, OutlineStage } from "./catalog";
+import {
+  type OutlineLesson,
+  type OutlineStage,
+  requiredLessons,
+} from "./catalog";
 import type { MarkerState } from "./status-marker";
 
 export type Items = Record<string, ItemProgress>;
@@ -21,22 +25,24 @@ export function lessonState(items: Items, slug: string): LessonState {
 /**
  * A stage's marker: planned, untouched, part done (`share`), or done. Only a
  * complete stage can be done; otherwise all-done shows as a full ring.
+ * Counts required lessons only (`requiredLessons`).
  */
 export function stageProgress(
   items: Items,
   stage: OutlineStage,
-): { state: MarkerState; share: number; done: number } {
-  if (stage.planned) return { state: "planned", share: 0, done: 0 };
-  const states = stage.lessons.map((l) => lessonState(items, l.slug));
+): { state: MarkerState; share: number; done: number; total: number } {
+  const lessons = requiredLessons(stage);
+  const total = lessons.length;
+  if (stage.planned) return { state: "planned", share: 0, done: 0, total };
+  const states = lessons.map((l) => lessonState(items, l.slug));
   const done = states.filter((s) => s === "done").length;
-  const total = stage.lessons.length;
   const state =
     done === total && stage.complete
       ? "done"
       : states.some((s) => s !== "todo")
         ? "started"
         : "todo";
-  return { state, share: done / total, done };
+  return { state, share: done / total, done, total };
 }
 
 export type NextStep = {
@@ -54,13 +60,14 @@ export type NextStep = {
  * Where the Start/Continue button goes: the last lesson opened if it isn't
  * done, else the first unfinished one in course order. When every lesson
  * of every complete stage is done, the first lesson of the last stage.
+ * Optional lessons are never a target and never hold the learner back.
  */
 export function nextStep(
   outline: OutlineStage[],
   items: Items,
 ): NextStep | null {
   const all = outline.flatMap((stage) =>
-    stage.lessons.map((lesson) => ({ lesson, stage })),
+    requiredLessons(stage).map((lesson) => ({ lesson, stage })),
   );
   if (all.length === 0) return null;
 
@@ -84,7 +91,7 @@ export function nextStep(
   const morePlanned = outline.some((s) => s.planned && !s.optional);
   return {
     kind: morePlanned ? "caught-up" : "finished",
-    lesson: review.lessons[0],
+    lesson: requiredLessons(review)[0],
     stage: review,
   };
 }

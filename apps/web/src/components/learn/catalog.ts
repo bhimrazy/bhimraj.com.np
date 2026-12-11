@@ -22,6 +22,8 @@ export type LessonMeta = {
   status: "draft" | "published";
   ai: AiMode;
   goals: string[];
+  /** Off the main line: listed, but never counted or targeted. */
+  optional: boolean;
 };
 
 export type OutlineLesson = {
@@ -31,6 +33,8 @@ export type OutlineLesson = {
   number: string;
   minutes: number;
   draft: boolean;
+  /** See `LessonMeta.optional`; `requiredLessons()` leaves these out. */
+  optional: boolean;
 };
 
 export type OutlineStage = Stage & {
@@ -38,12 +42,24 @@ export type OutlineStage = Stage & {
   /** Nothing to open yet: shown, never linked, never counted. */
   planned: boolean;
   /**
-   * Finished as a stage: marked written and every lesson published. Only
-   * then can it be "done" or earn its milestone.
+   * Finished as a stage: marked written and every required lesson
+   * published. Only then can it be "done" or earn its milestone.
    */
   complete: boolean;
+  /** Of the required lessons. */
   minutes: number;
 };
+
+/**
+ * The lessons that count: for done, "x of N", Continue and the milestone.
+ * A stage of only optional lessons (Extras) counts them all.
+ */
+export function requiredLessons(
+  stage: Pick<OutlineStage, "lessons">,
+): OutlineLesson[] {
+  const required = stage.lessons.filter((l) => !l.optional);
+  return required.length > 0 ? required : stage.lessons;
+}
 
 export const courseHref = (course: Pick<Course, "slug">) =>
   `/learn/${course.slug}` as const;
@@ -108,7 +124,9 @@ export function buildOutline(
         number: `${stage.n}.${i + 1}`,
         minutes: l.minutes,
         draft: l.status === "draft",
+        optional: l.optional,
       }));
+    const required = requiredLessons({ lessons });
     return {
       ...stage,
       lessons,
@@ -116,8 +134,8 @@ export function buildOutline(
       complete:
         stage.status === "written" &&
         lessons.length > 0 &&
-        lessons.every((l) => !l.draft),
-      minutes: lessons.reduce((sum, l) => sum + l.minutes, 0),
+        required.every((l) => !l.draft),
+      minutes: required.reduce((sum, l) => sum + l.minutes, 0),
     };
   });
 }
@@ -130,10 +148,23 @@ export function locate(stages: OutlineStage[], slug: string) {
   const i = flat.findIndex((e) => e.lesson.slug === slug);
   if (i < 0) return null;
   const { stage, lesson } = flat[i];
+  const required = requiredLessons(stage);
+  const later = flat.slice(i + 1);
   return {
     stage,
     lesson,
-    index: stage.lessons.indexOf(lesson) + 1,
+    /** Place among the stage's required lessons; 0 for an optional one. */
+    index: required.indexOf(lesson) + 1,
+    total: required.length,
+    /**
+     * The last required lesson of its stage: where the stage milestone
+     * goes. Optional lessons after it don't move it.
+     */
+    closesStage: required.at(-1) === lesson,
+    /** No required lesson after this one anywhere in the course. */
+    endsMainLine: !later.some((e) =>
+      requiredLessons(e.stage).includes(e.lesson),
+    ),
     prev: flat[i - 1] ?? null,
     next: flat[i + 1] ?? null,
     /** The first stage after this one with nothing written yet. */
