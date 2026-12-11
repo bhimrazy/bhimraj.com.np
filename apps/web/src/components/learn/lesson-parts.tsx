@@ -12,6 +12,7 @@ import { AiNote } from "./ai-label";
 import { courseHref, lessonHref, type OutlineStage } from "./catalog";
 import type { Course } from "./courses";
 import { MarkDone, StageMilestone } from "./mark-done";
+import { inlineCode } from "./practice/inline-code";
 import { LessonTools } from "./practice/lesson-tools";
 
 const kicker = "font-medium font-mono text-[11px] uppercase tracking-[1.5px]";
@@ -129,7 +130,7 @@ function Goals({
   return (
     <div className={className}>
       <h2 className={cn(kicker, "text-site-text-tertiary")}>{title}</h2>
-      <ul className="mt-3 space-y-1.5">
+      <ul className="mt-3 space-y-1.5 [&_code]:rounded-md [&_code]:border [&_code]:border-site-border [&_code]:bg-site-bg-secondary [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-medium [&_code]:font-mono [&_code]:text-[0.85em]">
         {goals.map((goal) => (
           <li
             key={goal}
@@ -139,7 +140,7 @@ function Goals({
               aria-hidden
               className="mt-[0.7em] size-1.5 shrink-0 rotate-45 bg-site-accent"
             />
-            {goal}
+            <span>{inlineCode(goal)}</span>
           </li>
         ))}
       </ul>
