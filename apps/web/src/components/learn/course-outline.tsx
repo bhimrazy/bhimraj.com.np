@@ -19,21 +19,27 @@ export function CourseOutline({
   courseName,
   stages,
   current,
+  inDialog = false,
 }: {
   courseSlug: string;
   courseName: string;
   stages: OutlineStage[];
   /** The open lesson's slug. */
   current: string;
+  /** In the drawer, the dialog already carries the name. */
+  inDialog?: boolean;
 }) {
   const { items } = useCourseProgress();
 
   return (
-    <nav aria-label="Course outline" className="text-sm">
+    <nav
+      aria-label={inDialog ? undefined : "Course outline"}
+      className="text-sm"
+    >
       <Link
         href={`/learn/${courseSlug}`}
         className={cn(
-          "-my-2 inline-flex items-center gap-1 rounded-sm py-2 font-mono text-site-text-secondary text-xs uppercase tracking-[1.5px] transition-colors hover:text-site-accent-text",
+          "-my-1.5 inline-flex min-h-11 items-center gap-1 rounded-sm font-mono text-site-text-secondary text-xs uppercase tracking-[1.5px] transition-colors hover:text-site-accent-text",
           focusRing,
         )}
       >
@@ -49,7 +55,10 @@ export function CourseOutline({
           const progress = stageProgress(items, stage);
           const heading = (
             <>
-              <StatusMarker state={progress.state} share={progress.share} />
+              <StatusMarker
+                // The lesson rows below show progress; the stage only done.
+                state={progress.state === "started" ? "todo" : progress.state}
+              />
               <span className="w-4 shrink-0 font-mono text-site-text-tertiary text-xs">
                 {stage.optional ? "+" : stage.n}
               </span>
@@ -89,7 +98,7 @@ export function CourseOutline({
                 <details open={isCurrent || undefined} className="group/stage">
                   <summary
                     className={cn(
-                      "flex cursor-pointer list-none items-start gap-2.5 rounded-md py-1.5 font-medium text-site-text [&::-webkit-details-marker]:hidden",
+                      "flex min-h-11 cursor-pointer list-none items-center gap-2.5 rounded-md py-1.5 font-medium text-site-text [&::-webkit-details-marker]:hidden",
                       focusRing,
                     )}
                   >
@@ -143,7 +152,7 @@ export function CourseOutline({
         <Link
           href={`/learn/${courseSlug}#progress`}
           className={cn(
-            "rounded-sm underline underline-offset-4 transition-colors hover:text-site-text",
+            "-my-3 inline-flex min-h-11 items-center rounded-sm underline underline-offset-4 transition-colors hover:text-site-text",
             focusRing,
           )}
         >

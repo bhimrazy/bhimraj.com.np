@@ -1,7 +1,14 @@
 "use client";
 
 import { Cross2Icon, HamburgerMenuIcon } from "@radix-ui/react-icons";
-import { type ComponentProps, useEffect, useId, useRef, useState } from "react";
+import {
+  type ComponentProps,
+  type MouseEvent,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
 import { Container } from "@/components/container";
 import { nextTabBarScroll } from "@/components/header/tab-bar-scroll";
 import { focusRing } from "@/components/surface";
@@ -68,6 +75,16 @@ export function LessonBar({
       ?.scrollIntoView({ block: "center" });
   };
   const close = () => dialogRef.current?.close();
+  const pressedOutside = useRef(false);
+  const outside = (e: MouseEvent<HTMLDialogElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    return (
+      e.clientX < r.left ||
+      e.clientX > r.right ||
+      e.clientY < r.top ||
+      e.clientY > r.bottom
+    );
+  };
 
   return (
     <>
@@ -118,11 +135,19 @@ export function LessonBar({
         aria-label="Course outline"
         data-sheet
         onClose={() => buttonRef.current?.focus()}
+        onMouseDown={(e) => {
+          pressedOutside.current = outside(e);
+        }}
         onClick={(e) => {
-          // A click on the backdrop lands on the dialog itself; following a
-          // link inside closes it too.
-          const target = e.target as Element;
-          if (target === e.currentTarget || target.closest("a")) close();
+          // Backdrop: pressed and released outside the panel, so a text
+          // selection or a scrollbar drag that ends on the edge doesn't count.
+          // Following a link inside closes it too.
+          if (
+            (pressedOutside.current && outside(e)) ||
+            (e.target as Element).closest("a")
+          ) {
+            close();
+          }
         }}
         className="open:slide-in-from-left fixed inset-y-0 left-0 m-0 h-dvh max-h-none w-[min(22rem,calc(100vw-3rem))] max-w-none overflow-y-auto border-site-border border-r bg-site-bg p-0 text-site-text backdrop:bg-black/50 open:animate-in open:duration-200 motion-reduce:open:animate-none dark:border-white/8"
       >
@@ -140,7 +165,7 @@ export function LessonBar({
               <Cross2Icon aria-hidden className="size-4" />
             </button>
           </div>
-          <CourseOutline {...outline} />
+          <CourseOutline {...outline} inDialog />
         </div>
       </dialog>
     </>

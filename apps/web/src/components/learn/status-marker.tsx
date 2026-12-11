@@ -48,9 +48,13 @@ export function StatusMarker({
         state === "started" &&
           "border-site-accent/50 bg-site-card text-site-text",
         state === "todo" &&
-          "border-site-text-tertiary/60 bg-site-card text-site-text",
+          "border-site-text-tertiary bg-site-card text-site-text",
+        // Small planned markers drop the ring for a dot, so they can't pass
+        // for "not started".
         state === "planned" &&
-          "border-site-text-tertiary/50 border-dotted bg-site-bg text-site-text-tertiary",
+          (size === "sm"
+            ? "border-transparent"
+            : "border-site-text-tertiary/70 border-dotted bg-site-bg text-site-text-tertiary"),
         current && "outline-2 outline-site-accent/60 outline-offset-2",
         className,
       )}
@@ -76,9 +80,12 @@ export function StatusMarker({
       {state === "done" ? (
         <CheckIcon className={s.check} />
       ) : size === "sm" ? (
-        state === "started" && (
+        (state === "started" && (
           <span className="size-1.5 rounded-full bg-site-accent" />
-        )
+        )) ||
+        (state === "planned" && (
+          <span className="size-1 rounded-full bg-site-text-tertiary" />
+        ))
       ) : (
         children
       )}
