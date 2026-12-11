@@ -1,0 +1,81 @@
+name: Rust lessons
+
+# Compiles and runs the Rust in course lessons (apps/web/scripts/check-rust.ts).
+# Path-filtered so other PRs don't wait for a Rust toolchain.
+on:
+  pull_request:
+    branches: [main, "release/*"]
+    paths:
+      - "apps/web/src/content/courses/**"
+      - "apps/web/src/components/learn/lesson-code.ts"
+      - "apps/web/src/components/learn/rust-version.ts"
+      - "apps/web/src/components/learn/runner/**"
+      - "apps/web/scripts/check-rust.ts"
+      - ".github/workflows/rust-lessons.yml"
+  push:
+    branches: [main]
+    paths:
+      - "apps/web/src/content/courses/**"
+      - "apps/web/src/components/learn/lesson-code.ts"
+      - "apps/web/src/components/learn/rust-version.ts"
+      - "apps/web/src/components/learn/runner/**"
+      - "apps/web/scripts/check-rust.ts"
+      - ".github/workflows/rust-lessons.yml"
+  schedule:
+    # Weekly, against the newest stable: catches reworded errors and new
+    # lints before learners on the Playground see them.
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pinned:
+    name: Check lessons on the course's Rust
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      # The runner image ships rustup; install exactly the pinned release.
+      - name: Install Rust
+        run: |
+          version="$(bun apps/web/scripts/check-rust.ts --print-rust-version)"
+          rustup toolchain install "$version" --profile minimal --no-self-update
+          rustup default "$version"
+          rustc --version
+
+      - name: Check lessons and recorded outputs
+        run: bun run check:rust
+
+  stable:
+    name: Check lessons on latest stable (report only)
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Install Rust
+        run: |
+          rustup toolchain install stable --profile minimal --no-self-update
+          rustup default stable
+          rustc --version
+
+      - name: Check lessons
+        run: bun run check:rust --any-version

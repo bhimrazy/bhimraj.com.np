@@ -1,0 +1,32 @@
+{
+  "0596c5800313885c1a4886e2b45f6389bc573c9487d892f02119d7f1f0ddf579": {
+    "stdout": "Hello, world!\n",
+    "stderr": "",
+    "success": true,
+    "rustVersion": "1.100.1"
+  },
+  "12d144a034668a8e40d0906f6044476f78d08f07a54c58222e6ed824db513c35": {
+    "stdout": "",
+    "stderr": "error[E0382]: borrow of moved value: `name`\n --> src/main.rs:4:16\n  |\n2 |     let name = String::from(\"Ferris\");\n  |         ---- move occurs because `name` has type `String`, which does not implement the `Copy` trait\n3 |     let other = name;\n  |                 ---- value moved here\n4 |     println!(\"{name} and {other}\");\n  |                ^^^^ value borrowed here after move\n  |\nhelp: consider cloning the value if the performance cost is acceptable\n  |\n3 |     let other = name.clone();\n  |                     ++++++++",
+    "success": false,
+    "rustVersion": "1.100.1"
+  },
+  "5faef983dc9a8edc69570dee2642c08449388c506042b8b356b3d22c5833e130": {
+    "stdout": "\nrunning 2 tests\ntest __checks::empty_text_has_no_words ... ok\ntest __checks::counts_three_words ... FAILED\n\nfailures:\n\n---- __checks::counts_three_words stdout ----\n\nthread '__checks::counts_three_words' (43) panicked at src/main.rs:16:5:\nassertion `left == right` failed\n  left: 0\n right: 3\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    __checks::counts_three_words\n\ntest result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n",
+    "stderr": "warning: unused variable: `text`\n --> src/main.rs:1:16\n  |\n1 | fn count_words(text: &str) -> usize {\n  |                ^^^^ help: if this is intentional, prefix it with an underscore: `_text`\n  |\n  = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default",
+    "success": false,
+    "rustVersion": "1.100.1"
+  },
+  "6598af907fbec4b8d54f98f57514bcb6544759c19ffbf0701d3358a07461b0f3": {
+    "stdout": "Total words: 0\n",
+    "stderr": "warning: unused variable: `text`\n --> src/main.rs:2:9\n  |\n2 |     let text = \"the cat sat on the mat\";\n  |         ^^^^ help: if this is intentional, prefix it with an underscore: `_text`\n  |\n  = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default",
+    "success": true,
+    "rustVersion": "1.100.1"
+  },
+  "69cd687b79beac1e3ff6fff30b1a59a92c9feee556f28ec062e248f9296b43a5": {
+    "stdout": "3\n",
+    "stderr": "",
+    "success": true,
+    "rustVersion": "1.100.1"
+  }
+}

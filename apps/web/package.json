@@ -8,6 +8,7 @@
     "start": "bun --bun next start",
     "typecheck": "tsc --noEmit",
     "knip": "knip",
+    "check:rust": "bun scripts/check-rust.ts",
     "email:preview": "bun run src/emails/preview.ts",
     "test": "vitest run",
     "test:watch": "vitest"

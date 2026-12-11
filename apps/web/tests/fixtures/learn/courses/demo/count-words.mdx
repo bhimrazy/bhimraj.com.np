@@ -1,0 +1,156 @@
+---
+title: Count the words
+stage: 1
+order: 1
+summary: A fixture lesson with one of each kind of Rust block.
+minutes: 5
+status: draft
+ai: ask
+goals:
+  - Exercise the checker
+---
+
+A plain block must compile and run:
+
+```rust
+fn main() {
+    let words = "the cat sat".split_whitespace().count();
+    println!("{words} words");
+}
+```
+
+This one must fail to compile with E0384:
+
+```rust compile_fail=E0384 {3}
+fn main() {
+    let count = 0;
+    count = 1;
+    println!("{count}");
+}
+```
+
+A fragment is skipped:
+
+```rust ignore
+let total = words.len();
+```
+
+Python fences are not checked:
+
+```python
+print(len("the cat sat".split()))
+```
+
+<Playground id="demo-hello">
+
+```rust
+fn main() {
+    println!("Hello, world!");
+}
+```
+
+</Playground>
+
+<Playground expect="E0382">
+
+```rust
+fn main() {
+    let name = String::from("Ferris");
+    let other = name;
+    println!("{name} and {other}");
+}
+```
+
+</Playground>
+
+<Exercise id="demo-total" ai="ask" check="stdout">
+
+```rust starter
+fn main() {
+    let text = "the cat sat on the mat";
+    let total = 0;
+    println!("Total words: {total}");
+}
+```
+
+```text expected
+Total words: 6
+```
+
+```rust solution
+fn main() {
+    let text = "the cat sat on the mat";
+    let total = text.split_whitespace().count();
+    println!("Total words: {total}");
+}
+```
+
+<Hint title="Where to look">Look at `split_whitespace`.</Hint>
+<Hint title="Nearly the code">
+
+```rust ignore
+let total = text.split_whitespace();
+```
+
+</Hint>
+</Exercise>
+
+<Exercise id="demo-count-fn" ai="no-ai" check="tests">
+
+```rust starter
+fn count_words(text: &str) -> usize {
+    0
+}
+
+fn main() {
+    println!("{}", count_words("the cat sat"));
+}
+```
+
+```rust tests
+#[test]
+fn counts_three_words() {
+    assert_eq!(count_words("the cat sat"), 3);
+}
+
+#[test]
+fn empty_text_has_no_words() {
+    assert_eq!(count_words(""), 0);
+}
+```
+
+```rust solution
+fn count_words(text: &str) -> usize {
+    text.split_whitespace().count()
+}
+
+fn main() {
+    println!("{}", count_words("the cat sat"));
+}
+```
+
+</Exercise>
+
+<Predict id="demo-predict" question="What does this print?" choices={["3", "2"]} answer={0}>
+
+```rust
+fn main() {
+    println!("{}", "a b c".split(' ').count());
+}
+```
+
+</Predict>
+
+<Quiz id="demo-quiz" question="Which keyword makes a variable mutable?" choices={["mut", "var"]} answer={0}>
+`mut`, as in `let mut count = 0;`.
+</Quiz>
+
+<Warmup>
+<Quiz id="w-demo-quiz" question='Does `let n: u32 = "5";` compile?' choices={["Yes", "No"]} answer={1}>
+No.
+</Quiz>
+</Warmup>
+
+<Explain id="demo-explain" prompt="Why does the second Playground fail?" points={["move"]}>
+The `String` moved to `other`.
+</Explain>

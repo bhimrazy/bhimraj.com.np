@@ -1,0 +1,83 @@
+[
+  {
+    "code": "fn main() {\n    let words = \"the cat sat\".split_whitespace().count();\n    println!(\"{words} words\");\n}",
+    "tests": false,
+    "execution": {
+      "success": true,
+      "stdout": "3 words\n",
+      "stderr": "   Compiling playground v0.0.1 (/playground)\n    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.53s\n     Running `target/debug/playground`\n"
+    }
+  },
+  {
+    "code": "fn main() {\n    let count = 0;\n    count = 1;\n    println!(\"{count}\");\n}",
+    "tests": false,
+    "execution": {
+      "success": false,
+      "stdout": "",
+      "stderr": "   Compiling playground v0.0.1 (/playground)\nerror[E0384]: cannot assign twice to immutable variable `count`\n --> src/main.rs:3:5\n  |\n2 |     let count = 0;\n  |         ----- first assignment to `count`\n3 |     count = 1;\n  |     ^^^^^^^^^ cannot assign twice to immutable variable\n  |\nhelp: consider making this binding mutable\n  |\n2 |     let mut count = 0;\n  |         +++\n\nwarning: value assigned to `count` is never read\n --> src/main.rs:2:17\n  |\n2 |     let count = 0;\n  |                 ^ this value is reassigned later and never used\n3 |     count = 1;\n  |     --------- `count` is overwritten here before the previous value is read\n  |\n  = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default\n\nFor more information about this error, try `rustc --explain E0384`.\nwarning: `playground` (bin \"playground\") generated 1 warning\nerror: could not compile `playground` (bin \"playground\") due to 1 previous error; 1 warning emitted\n"
+    }
+  },
+  {
+    "code": "fn main() {\n    println!(\"Hello, world!\");\n}",
+    "tests": false,
+    "execution": {
+      "success": true,
+      "stdout": "Hello, world!\n",
+      "stderr": "   Compiling playground v0.0.1 (/playground)\n    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.53s\n     Running `target/debug/playground`\n"
+    }
+  },
+  {
+    "code": "fn main() {\n    let name = String::from(\"Ferris\");\n    let other = name;\n    println!(\"{name} and {other}\");\n}",
+    "tests": false,
+    "execution": {
+      "success": false,
+      "stdout": "",
+      "stderr": "   Compiling playground v0.0.1 (/playground)\nerror[E0382]: borrow of moved value: `name`\n --> src/main.rs:4:16\n  |\n2 |     let name = String::from(\"Ferris\");\n  |         ---- move occurs because `name` has type `String`, which does not implement the `Copy` trait\n3 |     let other = name;\n  |                 ---- value moved here\n4 |     println!(\"{name} and {other}\");\n  |                ^^^^ value borrowed here after move\n  |\nhelp: consider cloning the value if the performance cost is acceptable\n  |\n3 |     let other = name.clone();\n  |                     ++++++++\n\nFor more information about this error, try `rustc --explain E0382`.\nerror: could not compile `playground` (bin \"playground\") due to 1 previous error\n"
+    }
+  },
+  {
+    "code": "fn main() {\n    let text = \"the cat sat on the mat\";\n    let total = text.split_whitespace().count();\n    println!(\"Total words: {total}\");\n}",
+    "tests": false,
+    "execution": {
+      "success": true,
+      "stdout": "Total words: 6\n",
+      "stderr": "   Compiling playground v0.0.1 (/playground)\n    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.55s\n     Running `target/debug/playground`\n"
+    }
+  },
+  {
+    "code": "fn main() {\n    let text = \"the cat sat on the mat\";\n    let total = 0;\n    println!(\"Total words: {total}\");\n}",
+    "tests": false,
+    "execution": {
+      "success": true,
+      "stdout": "Total words: 0\n",
+      "stderr": "   Compiling playground v0.0.1 (/playground)\nwarning: unused variable: `text`\n --> src/main.rs:2:9\n  |\n2 |     let text = \"the cat sat on the mat\";\n  |         ^^^^ help: if this is intentional, prefix it with an underscore: `_text`\n  |\n  = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default\n\nwarning: `playground` (bin \"playground\") generated 1 warning (run `cargo fix --bin \"playground\" -p playground` to apply 1 suggestion)\n    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.53s\n     Running `target/debug/playground`\n"
+    }
+  },
+  {
+    "code": "fn count_words(text: &str) -> usize {\n    text.split_whitespace().count()\n}\n\nfn main() {\n    println!(\"{}\", count_words(\"the cat sat\"));\n}\n\n#[cfg(test)]\n#[allow(unused_imports)]\nmod __checks {\nuse super::*;\n\n#[test]\nfn counts_three_words() {\n    assert_eq!(count_words(\"the cat sat\"), 3);\n}\n\n#[test]\nfn empty_text_has_no_words() {\n    assert_eq!(count_words(\"\"), 0);\n}\n}\n",
+    "tests": true,
+    "execution": {
+      "success": true,
+      "stdout": "\nrunning 2 tests\ntest __checks::counts_three_words ... ok\ntest __checks::empty_text_has_no_words ... ok\n\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n",
+      "stderr": "   Compiling playground v0.0.1 (/playground)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.53s\n     Running unittests src/main.rs (target/debug/build/playground/21318ea7c341435d/out/playground-21318ea7c341435d)\n"
+    }
+  },
+  {
+    "code": "fn count_words(text: &str) -> usize {\n    0\n}\n\nfn main() {\n    println!(\"{}\", count_words(\"the cat sat\"));\n}\n\n#[cfg(test)]\n#[allow(unused_imports)]\nmod __checks {\nuse super::*;\n\n#[test]\nfn counts_three_words() {\n    assert_eq!(count_words(\"the cat sat\"), 3);\n}\n\n#[test]\nfn empty_text_has_no_words() {\n    assert_eq!(count_words(\"\"), 0);\n}\n}\n",
+    "tests": true,
+    "execution": {
+      "success": false,
+      "stdout": "\nrunning 2 tests\ntest __checks::empty_text_has_no_words ... ok\ntest __checks::counts_three_words ... FAILED\n\nfailures:\n\n---- __checks::counts_three_words stdout ----\n\nthread '__checks::counts_three_words' (43) panicked at src/main.rs:16:5:\nassertion `left == right` failed\n  left: 0\n right: 3\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    __checks::counts_three_words\n\ntest result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n",
+      "stderr": "   Compiling playground v0.0.1 (/playground)\nwarning: unused variable: `text`\n --> src/main.rs:1:16\n  |\n1 | fn count_words(text: &str) -> usize {\n  |                ^^^^ help: if this is intentional, prefix it with an underscore: `_text`\n  |\n  = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default\n\nwarning: `playground` (bin \"playground\" test) generated 1 warning (run `cargo fix --bin \"playground\" -p playground --tests` to apply 1 suggestion)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.54s\n     Running unittests src/main.rs (target/debug/build/playground/21318ea7c341435d/out/playground-21318ea7c341435d)\nerror: test failed, to rerun pass `--bin playground`\n"
+    }
+  },
+  {
+    "code": "fn main() {\n    println!(\"{}\", \"a b c\".split(' ').count());\n}",
+    "tests": false,
+    "execution": {
+      "success": true,
+      "stdout": "3\n",
+      "stderr": "   Compiling playground v0.0.1 (/playground)\n    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.54s\n     Running `target/debug/playground`\n"
+    }
+  }
+]
