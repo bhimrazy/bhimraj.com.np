@@ -12,6 +12,7 @@ import { AiNote } from "./ai-label";
 import { courseHref, lessonHref, type OutlineStage } from "./catalog";
 import type { Course } from "./courses";
 import { MarkDone, StageMilestone } from "./mark-done";
+import { LessonTools } from "./practice/lesson-tools";
 
 const kicker = "font-medium font-mono text-[11px] uppercase tracking-[1.5px]";
 
@@ -103,6 +104,12 @@ export function LessonHeader({
 
       <div className="mt-8">
         <AiNote mode={lesson.ai} />
+        <LessonTools
+          className="mt-4"
+          markdown={lesson.markdown}
+          title={lesson.title}
+          rustVersion={course.rustVersion}
+        />
       </div>
 
       <Goals title="By the end you can" goals={lesson.goals} />
