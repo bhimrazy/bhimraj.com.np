@@ -3,13 +3,13 @@ title: Count each word
 stage: 1
 order: 2
 summary: Count how often each word appears with a HashMap, Rust's version of a Python dict.
-minutes: 13
+minutes: 14
 status: published
 ai: ask
 goals:
-  - You can create a `HashMap` and add to it.
-  - You can say why `total = "three"` fails in Rust and works in Python.
-  - You can use the "add one to this key" line and say what it does.
+  - Create a `HashMap` and add to it
+  - Say why `total = "three"` fails in Rust and works in Python
+  - Use the "add one to this key" line and say what it does
 ---
 
 <Warmup>
@@ -86,12 +86,35 @@ It is the usual way to count in Rust. It does the same job as the whole Python l
 The other new parts:
 
 - `let mut counts = HashMap::new();` makes an empty map, like `counts = {}`. `::` joins the parts of a name, as the dot does in `collections.Counter`. `HashMap::new` is the function `new` that belongs to `HashMap`. The map needs `mut`, because the loop changes the map. Without `mut`, you get E0596, which says `counts` is "not declared as mutable". Its help line suggests `let mut`, as in lesson 1.
-- `counts["yes"]` reads the count for one key. It only reads. `counts[vote] += 1` and `counts[vote] = 1` work in Python and do not compile in Rust (E0594, "cannot assign to data in an index"). To change a count, use the counting line.
+- `counts["yes"]` reads the count for one key. It only reads. `counts[vote] += 1` and `counts[vote] = 1` work in Python and do not compile in Rust. In the programs in this lesson, the compiler first stops with E0282, "type annotations needed", and points at `HashMap::new()`: without the counting line, nothing tells it what the map holds. When the map's types are written out, the error is E0594, "cannot assign to data in an index". The fix is the same for both: use the counting line.
 - If the key is not in the map, reading it stops the program with a panic: `no entry found for key`. A panic stops the program and prints a message. It looks like an uncaught `KeyError` in Python. It is not the same thing: Rust code does not normally catch a panic. A later stage shows how to ask for a key that may be missing.
 - `counts.len()` is the number of different keys, like `len(counts)`.
 - `println!("yes: {}", counts["yes"]);` uses an empty `{}`. Lesson 1 said only a plain name fits between the braces. For anything else, write `{}` and put the value after the comma. You can mix both forms in one line: a `{name}` and a `{}`.
 
 Look at what you did not write: a type. Rust worked out that `counts` holds words as keys and whole numbers as values.
+
+Here is the Rust again, to run and to break. Try one change at a time, run it, read the error, then press the reset button to undo it:
+
+- Delete the `*` at the start of the counting line. You get E0368, and the help line shows where the `*` goes.
+- Replace the counting line with the Python habit, `counts[vote] += 1;`. You get E0282, "type annotations needed", pointing at `HashMap::new()`.
+
+<Playground id="count-words-votes">
+
+```rust
+use std::collections::HashMap;
+
+fn main() {
+    let votes = "yes no yes yes no maybe";
+    let mut counts = HashMap::new();
+    for vote in votes.split_whitespace() {
+        *counts.entry(vote).or_insert(0) += 1;
+    }
+    println!("yes: {}", counts["yes"]);
+    println!("{} different", counts.len());
+}
+```
+
+</Playground>
 
 ## One type per variable
 
@@ -176,7 +199,7 @@ The vote example has the line you need. Copy its counting line and change one na
 </Hint>
 
 <Hint title="What to use">
-`*counts.entry(word).or_insert(0) += 1;` counts each word. `counts.len()` gives the number of different words. Use `{}` for it in the `println!`, because it is not a plain name. If your output says `the: 1`, the loop still uses `insert`.
+`*counts.entry(word).or_insert(0) += 1;` counts each word. `counts.len()` gives the number of different words. Use `{}` for it in the `println!`, because it is not a plain name. If your output says `the: 1`, the loop still uses `insert`. If the compiler says E0282 and points at `HashMap::new()`, the problem is the counting line, not that line.
 </Hint>
 
 <Hint title="Nearly the code">
