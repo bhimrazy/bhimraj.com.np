@@ -65,45 +65,55 @@ export function LessonHeader({
 }) {
   const draft = course.status === "draft" || lesson.status === "draft";
   return (
-    <header className="mx-auto mb-10 max-w-measure sm:mb-12">
-      {/* One row for the way back and the draft chip; at xl the sidebar has the way back. */}
-      <div className="-mt-3.5 mb-5 flex min-h-11 flex-wrap items-center justify-between gap-x-4 gap-y-2 xl:mt-0 xl:min-h-0 xl:justify-start">
-        <Link
-          href={courseHref(course)}
-          className={cn(
-            kicker,
-            "inline-flex min-h-11 items-center gap-1 rounded-sm text-site-text-secondary transition-colors hover:text-site-accent-text xl:hidden",
-            focusRing,
-          )}
-        >
-          <ChevronLeftIcon aria-hidden className="size-3.5" />
-          Rust course
-        </Link>
-        {draft && <DraftNote />}
+    <header className="mb-8">
+      <div className="mx-auto max-w-measure">
+        {/* The way back and the draft chip. At xl the sidebar has the way back, and the chip joins the stage line. */}
+        <div className="-mt-3.5 mb-5 flex min-h-11 flex-wrap items-center justify-between gap-x-4 gap-y-2 xl:hidden">
+          <Link
+            href={courseHref(course)}
+            className={cn(
+              kicker,
+              "inline-flex min-h-11 items-center gap-1 rounded-sm text-site-text-secondary transition-colors hover:text-site-accent-text xl:hidden",
+              focusRing,
+            )}
+          >
+            <ChevronLeftIcon aria-hidden className="size-3.5" />
+            Rust course
+          </Link>
+          {draft && <DraftNote />}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <p className={cn(kicker, "text-site-accent-text")}>
+            Stage {place.stage.n} · {place.stage.title}
+            <span className="text-site-text-tertiary">
+              {" "}
+              · Lesson {place.index} of {place.stage.lessons.length}
+            </span>
+          </p>
+          {draft && <DraftNote className="hidden xl:inline-flex" />}
+        </div>
+        <h1 className="mt-4 text-balance font-bold font-display text-[2rem] text-site-text leading-[1.1] tracking-tight sm:text-5xl sm:leading-[1.05]">
+          {lesson.title}
+        </h1>
+        <p className="mt-4 text-pretty text-lg text-site-text-secondary leading-relaxed">
+          {lesson.summary}
+        </p>
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+          <p className="font-mono text-site-text-tertiary text-xs">
+            About {lesson.minutes} min
+            <span aria-hidden> · </span>
+            {place.stage.where === "local"
+              ? "On your machine"
+              : "In your browser"}
+            <span aria-hidden> · </span>
+            Rust {course.rustVersion}
+          </p>
+        </div>
       </div>
 
-      <p className={cn(kicker, "text-site-accent-text")}>
-        Stage {place.stage.n} · {place.stage.title}
-        <span className="text-site-text-tertiary">
-          {" "}
-          · Lesson {place.index} of {place.stage.lessons.length}
-        </span>
-      </p>
-      <h1 className="mt-4 text-balance font-bold font-display text-[2rem] text-site-text leading-[1.1] tracking-tight sm:text-5xl sm:leading-[1.05]">
-        {lesson.title}
-      </h1>
-      <p className="mt-5 text-pretty text-lg text-site-text-secondary leading-relaxed">
-        {lesson.summary}
-      </p>
-      <p className="mt-4 font-mono text-site-text-tertiary text-xs">
-        About {lesson.minutes} min
-        <span aria-hidden> · </span>
-        {place.stage.where === "local" ? "On your machine" : "In your browser"}
-        <span aria-hidden> · </span>
-        Rust {course.rustVersion}
-      </p>
-
-      <div className="mt-8">
+      {/* As wide as the code blocks, so the note fits on one line. */}
+      <div className="mt-4">
         <AiNote mode={lesson.ai} />
         <LessonTools
           className="mt-4"
@@ -113,7 +123,11 @@ export function LessonHeader({
         />
       </div>
 
-      <Goals title="By the end you can" goals={lesson.goals} />
+      <Goals
+        title="By the end you can"
+        goals={lesson.goals}
+        className="mx-auto mt-5 max-w-measure"
+      />
     </header>
   );
 }
@@ -121,7 +135,7 @@ export function LessonHeader({
 function Goals({
   title,
   goals,
-  className = "mt-8",
+  className,
 }: {
   title: string;
   goals: string[];
@@ -130,15 +144,15 @@ function Goals({
   return (
     <div className={className}>
       <h2 className={cn(kicker, "text-site-text-tertiary")}>{title}</h2>
-      <ul className="mt-3 space-y-1.5 [&_code]:rounded-md [&_code]:border [&_code]:border-site-border [&_code]:bg-site-bg-secondary [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-medium [&_code]:font-mono [&_code]:text-[0.85em]">
+      <ul className="mt-2.5 space-y-1.5 [&_code]:rounded-md [&_code]:border [&_code]:border-site-border [&_code]:bg-site-bg-secondary [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-medium [&_code]:font-mono [&_code]:text-[0.85em]">
         {goals.map((goal) => (
           <li
             key={goal}
-            className="flex gap-3 text-pretty text-site-text leading-relaxed"
+            className="flex gap-3 text-pretty text-site-text leading-snug"
           >
             <span
               aria-hidden
-              className="mt-[0.7em] size-1.5 shrink-0 rotate-45 bg-site-accent"
+              className="mt-[0.55em] size-1.5 shrink-0 rotate-45 bg-site-accent"
             />
             <span>{inlineCode(goal)}</span>
           </li>
@@ -171,11 +185,7 @@ export function LessonEnd({
         aria-label="Finish the lesson"
         className="rounded-2xl border border-site-border bg-site-card p-5 sm:p-6 dark:border-white/8"
       >
-        <Goals
-          title="Before you move on, can you"
-          goals={lesson.goals}
-          className=""
-        />
+        <Goals title="Before you move on, can you" goals={lesson.goals} />
         <div className="mt-6 border-site-border border-t pt-5 dark:border-white/8">
           <MarkDone stage={stage} />
         </div>
