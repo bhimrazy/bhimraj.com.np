@@ -104,7 +104,7 @@ export function CourseOutline({
                 >
                   {heading}
                   <span className="shrink-0 font-mono text-site-text-tertiary text-xs">
-                    {progress.done}/{stage.lessons.length}
+                    {progress.done}/{progress.total}
                     <span className="sr-only"> lessons done</span>
                   </span>
                 </summary>
@@ -135,6 +135,11 @@ export function CourseOutline({
                           </span>
                           <span className="min-w-0 flex-1 text-pretty leading-snug">
                             {lesson.title}
+                            {lesson.optional && (
+                              <span className="ml-1.5 whitespace-nowrap font-normal text-site-text-tertiary text-xs">
+                                Optional
+                              </span>
+                            )}
                             <span className="sr-only">
                               {state === "done" ? ", done" : ""}
                             </span>

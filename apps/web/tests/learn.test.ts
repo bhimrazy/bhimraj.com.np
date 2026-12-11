@@ -7,6 +7,8 @@ import {
   learnIndexPaths,
   liveCourses,
   llmsCourses,
+  locate,
+  requiredLessons,
   sitemapPaths,
   visibleLessons,
 } from "@/components/learn/catalog";
@@ -27,6 +29,7 @@ const lesson = (over: Partial<LessonMeta>): LessonMeta => ({
   status: "published",
   ai: "use",
   goals: ["g"],
+  optional: false,
   ...over,
 });
 
@@ -206,5 +209,115 @@ describe("nextStep", () => {
       "1.2",
       "1.3",
     ]);
+  });
+});
+
+describe("optional lessons", () => {
+  // A stage of three main-line lessons with an optional primer at the end.
+  const WITH_PRIMER = [
+    lesson({}),
+    lesson({ slug: "count-words", order: 2, minutes: 20 }),
+    lesson({ slug: "wrap-up", order: 3, minutes: 15 }),
+    lesson({ slug: "primer", order: 4, minutes: 7, optional: true }),
+  ];
+  const outline = buildOutline(live, visibleLessons(live, WITH_PRIMER));
+  const stage = outline[0];
+  const done = (...slugs: string[]) =>
+    Object.fromEntries(
+      slugs.map((slug, i) => [
+        `lesson:${slug}`,
+        {
+          course: "learn/rust",
+          item: `lesson:${slug}`,
+          kind: "lesson",
+          state: "done",
+          attempts: 0,
+          updatedAt: String(i),
+        } satisfies ItemProgress,
+      ]),
+    ) as Record<string, ItemProgress>;
+
+  it("are listed but left out of the stage's count and minutes", () => {
+    expect(stage.lessons.map((l) => l.slug)).toContain("primer");
+    expect(stage.lessons.at(-1)).toMatchObject({
+      optional: true,
+      number: "1.4",
+    });
+    expect(requiredLessons(stage).map((l) => l.slug)).toEqual([
+      "first-run",
+      "count-words",
+      "wrap-up",
+    ]);
+    expect(stage.minutes).toBe(45);
+  });
+
+  it("don't hold back stage completion or the caught-up state", () => {
+    const items = done("first-run", "count-words", "wrap-up");
+    expect(stageProgress(items, stage)).toMatchObject({
+      state: "done",
+      done: 3,
+      total: 3,
+    });
+    expect(nextStep(outline, items)?.kind).toBe("caught-up");
+  });
+
+  it("don't count when done either", () => {
+    expect(stageProgress(done("first-run", "primer"), stage)).toMatchObject({
+      done: 1,
+      total: 3,
+    });
+  });
+
+  it("are never the Continue target", () => {
+    const items = {
+      ...done("first-run"),
+      "lesson:primer": {
+        course: "learn/rust",
+        item: "lesson:primer",
+        kind: "lesson",
+        state: "seen",
+        attempts: 0,
+        updatedAt: "9",
+      } satisfies ItemProgress,
+    };
+    expect(nextStep(outline, items)).toMatchObject({
+      kind: "continue",
+      lesson: { slug: "count-words" },
+    });
+  });
+
+  it("don't block completion while they are drafts", () => {
+    const draftPrimer = WITH_PRIMER.map((l) =>
+      l.optional ? { ...l, status: "draft" as const } : l,
+    );
+    expect(
+      buildOutline(draft, visibleLessons(draft, draftPrimer))[0],
+    ).toMatchObject({ complete: true });
+  });
+
+  it("leave the milestone on the last required lesson", () => {
+    expect(locate(outline, "wrap-up")).toMatchObject({
+      index: 3,
+      total: 3,
+      closesStage: true,
+      endsMainLine: true,
+      next: { lesson: { slug: "primer" } },
+    });
+    expect(locate(outline, "primer")).toMatchObject({
+      index: 0,
+      closesStage: false,
+    });
+    expect(locate(outline, "count-words")).toMatchObject({
+      closesStage: false,
+      endsMainLine: false,
+    });
+  });
+
+  it("all count in a stage that has nothing else (Extras)", () => {
+    const extras = buildOutline(
+      live,
+      visibleLessons(live, [lesson({ stage: 8, optional: true })]),
+    ).find((s) => s.n === 8);
+    expect(extras && requiredLessons(extras)).toHaveLength(1);
   });
 });

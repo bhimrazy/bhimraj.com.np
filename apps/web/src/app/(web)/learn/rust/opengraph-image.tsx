@@ -1,4 +1,4 @@
-import { courseHref } from "@/components/learn/catalog";
+import { courseHref, requiredLessons } from "@/components/learn/catalog";
 import { rustCourse as course } from "@/components/learn/courses";
 import { getOutline } from "@/components/learn/lessons";
 import { OG_CONTENT_TYPE, OG_SIZE, ogImage } from "@/lib/og";
@@ -9,7 +9,7 @@ export const contentType = OG_CONTENT_TYPE;
 
 export default function Image() {
   const lessons = getOutline(course).reduce(
-    (sum, stage) => sum + stage.lessons.length,
+    (sum, stage) => sum + requiredLessons(stage).length,
     0,
   );
   return ogImage({

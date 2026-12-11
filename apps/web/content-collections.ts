@@ -4,6 +4,7 @@ import { compileMarkdown } from "@content-collections/markdown";
 import { compileMDX } from "@content-collections/mdx";
 import rehypeShiki from "@shikijs/rehype";
 import rehypeSlug from "rehype-slug";
+import remarkGfm from "remark-gfm";
 import type { Pluggable } from "unified";
 import { z } from "zod";
 import { feedHtml } from "./src/components/blog/feed-html";
@@ -74,13 +75,14 @@ const BlogPost = defineCollection({
   },
 });
 
-// Lessons keep the editorial markup but have no dek. `remarkLessonCode` hands
-// the code inside lesson components (starters, tests) to them as props.
+// Lessons keep the editorial markup but have no dek; GFM gives them pipe
+// tables. `remarkLessonCode` hands the code inside lesson components
+// (starters, tests) to them as props.
 const lessonMdxOptions: {
   remarkPlugins: Pluggable[];
   rehypePlugins: Pluggable[];
 } = {
-  remarkPlugins: [remarkLessonCode],
+  remarkPlugins: [remarkGfm, remarkLessonCode],
   rehypePlugins: [...rehypePlugins, rehypeArticle],
 };
 
@@ -108,6 +110,11 @@ const Lesson = defineCollection({
     /** How to use an AI assistant in this lesson; see `ai-label.tsx`. */
     ai: z.enum(AI_MODES),
     goals: z.array(z.string()).min(1).max(4),
+    /**
+     * Off the main line: listed with an "Optional" marker, never counted
+     * toward the stage, its milestone or Continue.
+     */
+    optional: z.boolean().default(false),
   }),
   transform: async (document, context) => {
     // Parsed from the file itself so problems report its line numbers.
