@@ -103,16 +103,19 @@ const SYMBOLS = [
 ];
 
 const iconButton = cn(
-  "inline-flex size-11 items-center justify-center rounded-md text-site-text-tertiary transition-colors hover:bg-site-bg-secondary hover:text-site-text md:size-8 [&_svg]:size-3.5",
+  "inline-flex size-11 items-center justify-center rounded-md text-site-text-tertiary transition-colors hover:bg-site-bg-secondary hover:text-site-text md:pointer-fine:size-8 [&_svg]:size-3.5",
   focusRing,
 );
 
 const primaryButton = cn(
-  "inline-flex h-11 items-center justify-center gap-1.5 rounded-lg bg-site-accent px-4 font-semibold text-site-on-accent text-sm transition-colors hover:bg-site-accent/85 max-sm:w-full md:h-9",
+  "inline-flex h-11 items-center justify-center gap-1.5 rounded-lg bg-site-accent px-4 font-semibold text-site-on-accent text-sm transition-colors hover:bg-site-accent/85 max-sm:w-full md:pointer-fine:h-9",
   focusRing,
 );
 
-const secondaryButton = cn(outlineButton, "h-11 max-sm:w-full md:h-9");
+const secondaryButton = cn(
+  outlineButton,
+  "h-11 max-sm:w-full md:pointer-fine:h-9",
+);
 
 const humanName = (name: string) => name.replace(/_+/g, " ").trim();
 
@@ -576,10 +579,8 @@ export function CodeBlock(props: CodeBlockProps) {
     )
   ) : undefined;
 
-  // The diff in the panel already shows the expected output.
-  const failedStdoutCheck =
-    runner.last?.outcome.view.kind === "stdout-check" &&
-    !runner.last.outcome.view.comparison.ok;
+  // After a check, the panel already shows the expected output (diff or match).
+  const stdoutChecked = runner.last?.outcome.view.kind === "stdout-check";
 
   const checkedButFailedToCompile =
     runner.last?.mode === "check" &&
@@ -696,7 +697,7 @@ export function CodeBlock(props: CodeBlockProps) {
           <div className="flex gap-2">
             <button
               type="button"
-              className={cn(outlineButton, "h-11 md:h-8")}
+              className={cn(outlineButton, "h-11 md:pointer-fine:h-8")}
               onClick={async () => {
                 const theirs = await draft.readElsewhere();
                 if (theirs !== null && theirs !== code.current) {
@@ -712,7 +713,7 @@ export function CodeBlock(props: CodeBlockProps) {
             </button>
             <button
               type="button"
-              className={cn(outlineButton, "h-11 md:h-8")}
+              className={cn(outlineButton, "h-11 md:pointer-fine:h-8")}
               onClick={draft.keepMine}
             >
               Keep this code
@@ -730,14 +731,14 @@ export function CodeBlock(props: CodeBlockProps) {
           <div className="flex gap-2">
             <button
               type="button"
-              className={cn(outlineButton, "h-11 md:h-8")}
+              className={cn(outlineButton, "h-11 md:pointer-fine:h-8")}
               onClick={() => draft.accept(code.current)}
             >
               Keep my code
             </button>
             <button
               type="button"
-              className={cn(outlineButton, "h-11 md:h-8")}
+              className={cn(outlineButton, "h-11 md:pointer-fine:h-8")}
               onClick={() => {
                 draft.dismiss();
                 reset();
@@ -834,6 +835,9 @@ export function CodeBlock(props: CodeBlockProps) {
             onPointerDown={(e) => {
               e.currentTarget.href = playgroundUrl(programFor(code.current));
             }}
+            onFocus={(e) => {
+              e.currentTarget.href = playgroundUrl(programFor(code.current));
+            }}
           >
             Open in Rust Playground
             <ExternalLinkIcon aria-hidden className="size-3.5" />
@@ -861,7 +865,7 @@ export function CodeBlock(props: CodeBlockProps) {
           <span id={hintId} className={focused && !coarse ? "" : "sr-only"}>
             Tab indents. Press Esc, then Tab to leave the editor.
           </span>
-          {!(focused && !coarse) && (
+          {!focused && !coarse && (
             <span aria-hidden className="pointer-coarse:hidden">
               {shortcut} to {isExercise ? "check" : "run"}
             </span>
@@ -906,7 +910,7 @@ export function CodeBlock(props: CodeBlockProps) {
       {isExercise &&
         check === "stdout" &&
         expected !== undefined &&
-        !failedStdoutCheck && (
+        !stdoutChecked && (
           <div className="border-site-border border-t px-4 py-4 sm:px-5 dark:border-white/8">
             <p className="font-mono text-2xs text-site-text-tertiary uppercase tracking-wider">
               Check expects this output

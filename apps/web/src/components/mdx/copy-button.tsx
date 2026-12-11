@@ -5,7 +5,10 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { capture } from "@/lib/analytics";
 
-/** Copies the code of the `<pre>` it sits in. Shown on hover/focus, always on touch. */
+/**
+ * Copies the code of the `<pre>` it sits in. Shown on hover/focus, always on
+ * touch, where its hit area grows to 44px without covering more code.
+ */
 export function CopyButton() {
   const [copied, setCopied] = useState(false);
   const timer = useRef<number>(undefined);
@@ -30,7 +33,7 @@ export function CopyButton() {
       size="icon"
       aria-label={copied ? "Copied" : "Copy code"}
       onClick={(e) => copy(e.currentTarget)}
-      className="absolute top-2.5 right-2.5 size-7 bg-site-bg-secondary text-site-text-tertiary opacity-0 pointer-coarse:opacity-100 transition-opacity focus-visible:opacity-100 group-hover:opacity-100 data-[copied=true]:text-site-accent [&_svg]:size-3.5"
+      className="absolute top-2.5 right-2.5 size-7 bg-site-bg-secondary text-site-text-tertiary opacity-0 pointer-coarse:opacity-100 transition-opacity pointer-coarse:after:absolute pointer-coarse:after:-inset-2 focus-visible:opacity-100 group-hover:opacity-100 data-[copied=true]:text-site-accent [&_svg]:size-3.5"
       data-copied={copied}
     >
       {copied ? <CheckIcon /> : <CopyIcon />}

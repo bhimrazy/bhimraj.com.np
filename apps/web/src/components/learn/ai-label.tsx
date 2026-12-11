@@ -116,16 +116,17 @@ export function AiChip({
       aria-controls={controls}
       onClick={onToggle}
       className={cn(
-        "inline-flex items-center gap-1 rounded-full border border-site-border px-2 py-0.5 font-body text-2xs text-site-text-secondary normal-case tracking-normal transition-colors hover:text-site-text aria-expanded:text-site-text dark:border-white/10",
-        // A bigger hit area than the chip draws.
-        "relative after:absolute after:-inset-x-1 after:-inset-y-3 md:after:-inset-y-1.5",
+        // The button is the hit area (44px tall on touch); the pill inside is what shows.
+        "relative inline-flex pointer-coarse:min-h-11 items-center rounded-full font-body text-2xs text-site-text-secondary normal-case tracking-normal transition-colors after:absolute after:-inset-x-1 after:-inset-y-1.5 hover:text-site-text aria-expanded:text-site-text",
         focusRing,
       )}
     >
-      <Icon aria-hidden className="size-3" />
-      <span>
-        <span className="sr-only">AI: </span>
-        {label}
+      <span className="inline-flex items-center gap-1 rounded-full border border-site-border px-2 py-0.5 dark:border-white/10">
+        <Icon aria-hidden className="size-3" />
+        <span>
+          <span className="sr-only">AI: </span>
+          {label}
+        </span>
       </span>
     </button>
   );

@@ -12,12 +12,17 @@ import {
 import { type ReactNode, useId, useState } from "react";
 import { focusRing } from "@/components/surface";
 import { cn } from "@/lib/utils";
-import type { DiagnosticView, RunView, TestRow } from "./run-view";
+import {
+  type DiagnosticView,
+  type RunView,
+  stdoutDifference,
+  type TestRow,
+} from "./run-view";
 import type { RunnerState } from "./use-runner";
 
 /** Quiet text buttons inside the panel. */
 export const textButton = cn(
-  "inline-flex min-h-11 items-center gap-1.5 rounded-md font-medium text-site-text-secondary text-sm underline decoration-site-border underline-offset-4 hover:text-site-text hover:decoration-site-text-tertiary md:min-h-8",
+  "inline-flex min-h-11 items-center gap-1.5 rounded-md font-medium text-site-text-secondary text-sm underline decoration-site-border underline-offset-4 hover:text-site-text hover:decoration-site-text-tertiary md:pointer-fine:min-h-8",
   focusRing,
 );
 
@@ -37,7 +42,7 @@ function Disclosure({
     <details className="group/d" open={open}>
       <summary
         className={cn(
-          "inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-md text-site-text-secondary text-sm hover:text-site-text md:min-h-8 [&::-webkit-details-marker]:hidden",
+          "inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-md text-site-text-secondary text-sm hover:text-site-text md:pointer-fine:min-h-8 [&::-webkit-details-marker]:hidden",
           focusRing,
         )}
       >
@@ -70,7 +75,7 @@ function Mono({
       tabIndex={0}
       aria-label={name}
       className={cn(
-        "lesson-output-pre rounded-lg border border-site-border/60 bg-site-bg-secondary px-3 py-2.5 text-site-text dark:border-white/8",
+        "lesson-output-pre lesson-output-scroll rounded-lg border border-site-border/60 bg-site-bg-secondary px-3 py-2.5 text-site-text dark:border-white/8",
         focusRing,
         className,
       )}
@@ -147,9 +152,16 @@ function ErrorCard({
             expected ? "text-site-text-secondary" : "text-site-danger",
           )}
         />
-        <span>
+        <span className="min-w-0 text-pretty [overflow-wrap:anywhere]">
           {headline}
-          {expected && error.line ? ` (line ${error.line})` : ""}
+          {expected && error.line ? ` (line ${error.line})` : ""}:{" "}
+          <Prose text={error.message} />
+          {/* rustc's label can hold the key words; the snippet may scroll them out of view. */}
+          {error.label && (
+            <span className="mt-0.5 block font-normal text-site-text-secondary text-sm">
+              <Prose text={error.label} />
+            </span>
+          )}
         </span>
       </p>
       {error.gloss && (
@@ -327,7 +339,7 @@ export function Checklist({
             <details open={i === firstFail} className="group/row">
               <summary
                 className={cn(
-                  "flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-md md:min-h-8 [&::-webkit-details-marker]:hidden",
+                  "flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-md md:pointer-fine:min-h-8 [&::-webkit-details-marker]:hidden",
                   focusRing,
                 )}
               >
@@ -424,9 +436,7 @@ function StdoutCheck({
           aria-hidden
           className="mt-1 size-4 shrink-0 text-site-danger"
         />
-        <span>
-          Not yet: line {c.firstDifference} is the first that differs.
-        </span>
+        <span>Not yet. {stdoutDifference(c)}</span>
       </p>
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="min-w-0">
@@ -457,7 +467,7 @@ function StdoutCheck({
 
 export type FallbackActions = {
   onRetry: () => void;
-  /** Built on click, so it carries the code as it is then. */
+  /** The code as it is when called. */
   playgroundUrl: () => string;
   onCopy: () => void;
 };
@@ -470,6 +480,9 @@ function Unreachable({
   view: Extract<RunView, { kind: "unreachable" }>;
   actions: FallbackActions;
 }) {
+  const refreshHref = (e: { currentTarget: HTMLAnchorElement }) => {
+    e.currentTarget.href = actions.playgroundUrl();
+  };
   const what = view.offline
     ? "You are offline, so the code can't reach the Rust Playground."
     : view.reason === "rate-limited"
@@ -494,19 +507,22 @@ function Unreachable({
           <button
             type="button"
             onClick={actions.onRetry}
-            className={cn(outlineButton, "h-11 md:h-9")}
+            className={cn(outlineButton, "h-11 md:pointer-fine:h-9")}
           >
             Try again
           </button>
         )}
         <a
-          href="https://play.rust-lang.org/"
-          onClick={(e) => {
-            e.currentTarget.href = actions.playgroundUrl();
-          }}
+          href={actions.playgroundUrl()}
+          // The code may change after this renders; every way of opening
+          // the link (click, middle-click, context menu, keyboard) sees it.
+          onPointerDown={refreshHref}
+          onFocus={refreshHref}
+          onContextMenu={refreshHref}
+          onClick={refreshHref}
           target="_blank"
           rel="noreferrer"
-          className={cn(outlineButton, "h-11 md:h-9")}
+          className={cn(outlineButton, "h-11 md:pointer-fine:h-9")}
         >
           Open in Rust Playground
           <ExternalLinkIcon aria-hidden className="size-3.5" />
@@ -515,7 +531,7 @@ function Unreachable({
         <button
           type="button"
           onClick={actions.onCopy}
-          className={cn(outlineButton, "h-11 md:h-9")}
+          className={cn(outlineButton, "h-11 md:pointer-fine:h-9")}
         >
           Copy code
         </button>

@@ -1,9 +1,12 @@
 "use client";
 
-import { type ReactNode, useId, useRef, useState } from "react";
+import { type ReactNode, useCallback, useId, useRef, useState } from "react";
 import { saveItem } from "@/components/resources/learning-db";
+import { focusRing } from "@/components/surface";
 import { capture } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
+import { CodeEditor } from "../editor/code-editor";
+import type { EditorHandle } from "../editor/codemirror";
 import { useCourseProgress, useLesson } from "../lesson-provider";
 import { RunResultPanel } from "../run-result";
 import { learnerLineCount } from "../runner/harness";
@@ -38,7 +41,8 @@ export function storedPrediction(
  * records the prediction and runs the code; the result panel and the
  * author's explanation (`children`) follow. A guess that misses is not an
  * error, so the reveal stays neutral. Gated once: a stored prediction opens
- * straight to the reveal, with Run.
+ * straight to the reveal, with Run. After the reveal the code is an editor
+ * to try the fix in; edits are never saved or graded.
  */
 export function PredictCard({
   id,
@@ -60,7 +64,7 @@ export function PredictCard({
   fresh?: boolean;
   /** The code, verbatim; what runs. */
   code: string;
-  /** Shiki's rendering of `code`. */
+  /** Shiki's `<code>` for `code`, with line numbers by CSS. */
   codeView: ReactNode;
   /** Shown when the Playground can't be reached. */
   recorded?: RecordedOutput;
@@ -82,21 +86,43 @@ export function PredictCard({
   const [spoken, setSpoken] = useState("");
   const after = useRef<HTMLDivElement>(null);
   const questionId = useId();
+  const editor = useRef<EditorHandle | null>(null);
+  const current = useRef(code);
+  const [edited, setEdited] = useState(false);
 
   const run = async () => {
-    const context = { learnerLines: learnerLineCount(code), expect };
-    const request = { code, tests: false };
-    let outcome = await runner.run(request, context, { mode: "run", code });
+    if (runner.running) return;
+    const source = current.current;
+    const context = { learnerLines: learnerLineCount(source), expect };
+    const request = { code: source, tests: false };
+    let outcome = await runner.run(request, context, {
+      mode: "run",
+      code: source,
+    });
     // Offline, rate limited, switched off: the reveal still needs a result.
-    if (outcome?.view.kind === "unreachable" && recorded && !fresh) {
+    if (
+      outcome?.view.kind === "unreachable" &&
+      recorded &&
+      !fresh &&
+      source === code
+    ) {
       outcome = await runner.run(request, context, {
         mode: "run",
-        code,
+        code: source,
         recorded,
       });
     }
     if (outcome) setSpoken(outcome.status);
   };
+
+  const onChange = useCallback(
+    (next: string) => {
+      current.current = next;
+      runner.edited(next);
+      setEdited(next !== code);
+    },
+    [runner.edited, code],
+  );
 
   const predict = (choice: Prediction) => {
     const unsure = choice === "unsure";
@@ -137,7 +163,32 @@ export function PredictCard({
         data-practice-code
         className="border-site-border border-b dark:border-white/8"
       >
-        {codeView}
+        {prediction === null ? (
+          <div className="lesson-code">
+            <pre
+              // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrolling region must be focusable to scroll by keyboard.
+              tabIndex={0}
+              className={cn(
+                "shiki lesson-code-static",
+                focusRing,
+                "focus-visible:-outline-offset-2",
+              )}
+            >
+              {codeView}
+            </pre>
+          </div>
+        ) : (
+          <CodeEditor
+            staticCode={codeView}
+            initialCode={() => current.current}
+            label="Rust code, yours to edit"
+            onReady={(handle) => {
+              editor.current = handle;
+            }}
+            onChange={onChange}
+            onRun={run}
+          />
+        )}
       </div>
       <div className="px-4 pt-4 pb-5 sm:px-6">
         <p
@@ -197,7 +248,12 @@ export function PredictCard({
               <span className="block">
                 What happens:{" "}
                 <span className="font-medium text-site-text">{actual}</span>
-                {prediction === answer && " That's what you predicted."}
+                {prediction === answer && (
+                  <>
+                    {/[.!?]$/.test(choices[answer]) ? " " : ". "}
+                    That's what you predicted.
+                  </>
+                )}
               </span>
             </>
           )}
@@ -229,23 +285,40 @@ export function PredictCard({
                 </button>
               )
             }
+            onGoToLine={(line, column) => editor.current?.goTo(line, column)}
             actions={{
               onRetry: run,
-              playgroundUrl: () => playgroundUrl(code),
+              playgroundUrl: () => playgroundUrl(current.current),
               onCopy: () => {
-                navigator.clipboard?.writeText(code).catch(() => {});
+                navigator.clipboard?.writeText(current.current).catch(() => {});
               },
             }}
             footer={
               runner.last &&
               !runner.running && (
-                <button
-                  type="button"
-                  onClick={run}
-                  className={cn(textButton, "mt-2")}
-                >
-                  Run it again
-                </button>
+                <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
+                  <button
+                    type="button"
+                    onClick={run}
+                    className={edited ? secondaryButton : textButton}
+                  >
+                    {edited ? "Run your change" : "Run it again"}
+                  </button>
+                  {edited ? (
+                    <button
+                      type="button"
+                      className={textButton}
+                      onClick={() => editor.current?.replace(code)}
+                    >
+                      Back to the original
+                    </button>
+                  ) : (
+                    <p className="text-site-text-tertiary text-sm">
+                      You can edit the code above and run it. Your guess stays
+                      as it was.
+                    </p>
+                  )}
+                </div>
               )
             }
           />
