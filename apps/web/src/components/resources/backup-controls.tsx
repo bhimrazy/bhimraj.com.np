@@ -44,16 +44,24 @@ export function BackupControls({
   course,
   disabled,
   onMessage,
+  buttons = false,
   className,
 }: {
   course: string;
   disabled: boolean;
   onMessage: (message: string) => void;
+  /** Back up and Restore as outline buttons (a page section, not a footer line). */
+  buttons?: boolean;
   className?: string;
 }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const link = cn(
     "rounded-sm underline-offset-4 transition-colors hover:text-site-text hover:underline disabled:opacity-50",
+    focusRing,
+  );
+
+  const button = cn(
+    "inline-flex h-11 items-center rounded-lg border border-site-border px-4 font-medium text-site-text text-sm transition-colors hover:border-site-border-hover hover:bg-site-bg-secondary disabled:opacity-50 md:pointer-fine:h-9 dark:border-white/10",
     focusRing,
   );
 
@@ -115,12 +123,17 @@ export function BackupControls({
         Your progress is saved in this browser only. Back it up to keep it or
         move it to another device.
       </p>
-      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 font-mono">
+      <div
+        className={cn(
+          "mt-2 flex flex-wrap",
+          buttons ? "mt-4 items-center gap-2" : "gap-x-4 gap-y-1 font-mono",
+        )}
+      >
         <button
           type="button"
           disabled={disabled}
           onClick={backup}
-          className={link}
+          className={buttons ? button : link}
         >
           Back up
         </button>
@@ -128,7 +141,7 @@ export function BackupControls({
           type="button"
           disabled={disabled}
           onClick={() => fileRef.current?.click()}
-          className={link}
+          className={buttons ? button : link}
         >
           Restore
         </button>
@@ -136,7 +149,10 @@ export function BackupControls({
           type="button"
           disabled={disabled}
           onClick={reset}
-          className={link}
+          className={cn(
+            link,
+            buttons && "ml-2 min-h-11 underline md:pointer-fine:min-h-9",
+          )}
         >
           Reset this course
         </button>

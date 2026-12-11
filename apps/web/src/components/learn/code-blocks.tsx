@@ -6,6 +6,7 @@ import {
 } from "react";
 import type { AiMode } from "./catalog";
 import { CodeBlock } from "./code-block";
+import { dedentCode } from "./editor/hanging-indent";
 import type { HintContent } from "./exercise-help";
 import { recordedOutput } from "./recorded-outputs";
 import { assembleTestProgram, testNames } from "./runner/harness";
@@ -37,7 +38,9 @@ function hintsIn(children: ReactNode): HintContent[] {
     if (!isValidElement(child)) return [];
     const el = child as ReactElement<{ title?: string; children?: ReactNode }>;
     if (el.type === Hint) {
-      return [{ title: el.props.title ?? "", content: el.props.children }];
+      return [
+        { title: el.props.title ?? "", content: dedentCode(el.props.children) },
+      ];
     }
     return hintsIn(el.props.children);
   });

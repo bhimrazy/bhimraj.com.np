@@ -9,6 +9,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
+import { kicker } from "./chrome";
 import { CodeEditor } from "./editor/code-editor";
 import { outlineButton, textButton } from "./run-result";
 
@@ -156,15 +157,13 @@ export function SolutionPanel({
     title.current?.focus();
   }, []);
   return (
-    <div
-      id={id}
-      className="overflow-hidden rounded-lg border border-site-border dark:border-white/8"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-2 border-site-border border-b px-4 py-2 dark:border-white/8">
+    // A flush section of the exercise card, like Output: no box in a box.
+    <div id={id} className="border-site-border border-t dark:border-white/8">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 sm:px-5">
         <p
           ref={title}
           tabIndex={-1}
-          className="font-mono text-2xs text-site-text-tertiary uppercase tracking-wider outline-none"
+          className={cn(kicker, "text-site-text-tertiary outline-none")}
         >
           Solution
         </p>

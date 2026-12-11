@@ -1,10 +1,24 @@
-export const NAV_LINKS = [
+import { liveCourses } from "@/components/learn/catalog";
+import { courses } from "@/components/learn/courses";
+
+type NavLink = { label: string; href: string };
+
+const BASE_LINKS: NavLink[] = [
   { label: "Open Source", href: "/oss" },
   { label: "Blog", href: "/blog" },
   { label: "Research", href: "/research" },
   { label: "Projects", href: "/projects" },
   { label: "Resources", href: "/resources" },
 ];
+
+/** "Learn" appears once a course is live; until then /learn is a 404. */
+export function navLinks(all: Parameters<typeof liveCourses>[0]): NavLink[] {
+  return liveCourses(all).length > 0
+    ? [...BASE_LINKS, { label: "Learn", href: "/learn" }]
+    : BASE_LINKS;
+}
+
+export const NAV_LINKS = navLinks(courses);
 
 /** Header menus lead with Home; the footer lists it on its own. */
 export const MENU_LINKS = [{ label: "Home", href: "/" }, ...NAV_LINKS];

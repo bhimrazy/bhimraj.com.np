@@ -1,26 +1,21 @@
-import {
-  ArrowLeftIcon,
-  ArrowRightIcon,
-  ChevronLeftIcon,
-} from "@radix-ui/react-icons";
+import { ArrowLeftIcon, ArrowRightIcon } from "@radix-ui/react-icons";
 import type { Lesson } from "content-collections";
 import Link from "next/link";
 import SubscribeForm from "@/components/blog/subscribe-form";
 import { focusRing } from "@/components/surface";
 import { cn } from "@/lib/utils";
-import { AiNote } from "./ai-label";
 import {
   courseHref,
   lessonHref,
   type locate,
   type OutlineStage,
 } from "./catalog";
+import { kicker } from "./chrome";
 import type { Course } from "./courses";
+import { LessonMeta } from "./lesson-meta";
 import { MarkDone, StageMilestone } from "./mark-done";
 import { inlineCode } from "./practice/inline-code";
 import { LessonTools } from "./practice/lesson-tools";
-
-const kicker = "font-medium font-mono text-[11px] uppercase tracking-[1.5px]";
 
 /** Marks pages of a course that isn't public yet, so screenshots can't pass for live. */
 export function DraftNote({ className }: { className?: string }) {
@@ -51,66 +46,40 @@ export function LessonHeader({
   const draft = course.status === "draft" || lesson.status === "draft";
   return (
     <header className="mb-8">
-      <div className="mx-auto max-w-measure">
-        {/* The way back and the draft chip. At xl the sidebar has the way back, and the chip joins the stage line. */}
-        <div className="-mt-3.5 mb-5 flex min-h-11 flex-wrap items-center justify-between gap-x-4 gap-y-2 xl:hidden">
-          <Link
-            href={courseHref(course)}
-            className={cn(
-              kicker,
-              "inline-flex min-h-11 items-center gap-1 rounded-sm text-site-text-secondary transition-colors hover:text-site-accent-text xl:hidden",
-              focusRing,
-            )}
-          >
-            <ChevronLeftIcon aria-hidden className="size-3.5" />
-            Rust course
-          </Link>
-          {draft && <DraftNote />}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <p className={cn(kicker, "text-site-accent-text")}>
-            Stage {place.stage.n} · {place.stage.title}
-            <span className="text-site-text-tertiary">
-              {" "}
-              · Lesson {place.index} of {place.stage.lessons.length}
-            </span>
-          </p>
-          {draft && <DraftNote className="hidden xl:inline-flex" />}
-        </div>
-        <h1 className="mt-4 text-balance font-bold font-display text-[2rem] text-site-text leading-[1.1] tracking-tight sm:text-5xl sm:leading-[1.05]">
-          {lesson.title}
-        </h1>
-        <p className="mt-4 text-pretty text-lg text-site-text-secondary leading-relaxed">
-          {lesson.summary}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <p className={cn(kicker, "text-site-accent-text")}>
+          Stage {place.stage.n} · {place.stage.title}
+          <span className="text-site-text-tertiary">
+            {" "}
+            · Lesson {place.index} of {place.stage.lessons.length}
+          </span>
         </p>
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-          <p className="font-mono text-site-text-tertiary text-xs">
-            About {lesson.minutes} min
-            <span aria-hidden> · </span>
-            {place.stage.where === "local"
-              ? "On your machine"
-              : "In your browser"}
-            <span aria-hidden> · </span>
-            Rust {course.rustVersion}
-          </p>
-          <LessonTools
-            markdown={lesson.markdown}
-            title={lesson.title}
-            rustVersion={course.rustVersion}
-          />
-        </div>
+        {draft && <DraftNote />}
       </div>
-
-      {/* As wide as the code blocks, so the note fits on one line. */}
-      <div className="mt-4">
-        <AiNote mode={lesson.ai} />
-      </div>
+      <h1 className="mt-4 text-balance font-bold font-display text-[2rem] text-site-text leading-[1.1] tracking-tight sm:text-5xl sm:leading-[1.05]">
+        {lesson.title}
+      </h1>
+      <p className="mt-4 max-w-measure text-pretty text-lg text-site-text-secondary leading-relaxed">
+        {lesson.summary}
+      </p>
+      <LessonMeta ai={lesson.ai}>
+        About {lesson.minutes} min
+        <span aria-hidden> · </span>
+        {place.stage.where === "local" ? "On your machine" : "In your browser"}
+        <span aria-hidden> · </span>
+        Rust {course.rustVersion}
+      </LessonMeta>
+      <LessonTools
+        markdown={lesson.markdown}
+        title={lesson.title}
+        rustVersion={course.rustVersion}
+        className="mt-1"
+      />
 
       <Goals
         title="By the end you can"
         goals={lesson.goals}
-        className="mx-auto mt-5 max-w-measure"
+        className="mt-6 max-w-measure"
       />
     </header>
   );
@@ -127,7 +96,7 @@ function Goals({
 }) {
   return (
     <div className={className}>
-      <h2 className={cn(kicker, "text-site-text-tertiary")}>{title}</h2>
+      <h2 className="font-medium text-site-text-secondary text-sm">{title}</h2>
       <ul className="mt-2.5 space-y-1.5 [&_code]:rounded-md [&_code]:border [&_code]:border-site-border [&_code]:bg-site-bg-secondary [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-medium [&_code]:font-mono [&_code]:text-[0.85em]">
         {goals.map((goal) => (
           <li
@@ -164,10 +133,10 @@ export function LessonEnd({
     lessons: place.stage.lessons.map((l) => l.slug),
   };
   return (
-    <footer className="mx-auto mt-10 max-w-measure">
+    <footer className="mt-10">
       <section
         aria-label="Finish the lesson"
-        className="rounded-2xl border border-site-border bg-site-card p-5 sm:p-6 dark:border-white/8"
+        className="rounded-xl border border-site-border bg-site-card p-5 sm:p-6 dark:border-white/8"
       >
         <Goals title="Before you move on, can you" goals={lesson.goals} />
         <div className="mt-6 border-site-border border-t pt-5 dark:border-white/8">
@@ -204,6 +173,7 @@ export function LessonEnd({
           <NavCard
             href={courseHref(course)}
             kicker="That's the last lesson for now"
+            sentence
             title="Back to the course"
             direction="next"
           />
@@ -223,9 +193,12 @@ function NavCard({
   title,
   meta,
   direction,
+  sentence = false,
 }: {
   href: string;
   kicker: string;
+  /** The label is a sentence, not a label: no mono caps. */
+  sentence?: boolean;
   title: string;
   meta?: string;
   direction: "prev" | "next";
@@ -247,7 +220,12 @@ function NavCard({
         />
       )}
       <span className="min-w-0 flex-1">
-        <span className={cn(kicker, "block text-site-text-tertiary")}>
+        <span
+          className={cn(
+            sentence ? "text-sm" : kicker,
+            "block text-site-text-tertiary",
+          )}
+        >
           {label}
         </span>
         <span
@@ -289,7 +267,7 @@ export function WhatsNext({
       id={id}
       aria-labelledby="whats-next-heading"
       className={cn(
-        "scroll-mt-28 rounded-2xl border border-site-border bg-site-bg-secondary/50 p-5 sm:p-6 dark:border-white/6 dark:bg-site-card",
+        "scroll-mt-28 rounded-xl border border-site-border bg-site-bg-secondary/50 p-5 sm:p-6 dark:border-white/8 dark:bg-site-card",
         className,
       )}
     >

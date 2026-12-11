@@ -1,12 +1,13 @@
 "use client";
 
 import {
+  ArrowRightIcon,
   CheckIcon,
-  CopyIcon,
   DotsHorizontalIcon,
   ExternalLinkIcon,
   ResetIcon,
 } from "@radix-ui/react-icons";
+import Link from "next/link";
 import {
   type ReactNode,
   useCallback,
@@ -31,6 +32,7 @@ import { capture } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
 import { AiChip, aiReason } from "./ai-label";
 import type { AiMode } from "./catalog";
+import { itemTitle, kicker } from "./chrome";
 import { CodeEditor } from "./editor/code-editor";
 import type { EditorHandle } from "./editor/codemirror";
 import {
@@ -148,7 +150,7 @@ export function CodeBlock(props: CodeBlockProps) {
     ai,
   } = props;
   const isExercise = kind === "exercise";
-  const { course, lesson, items: manifest, setDone } = useLesson();
+  const { course, lesson, items: manifest, next, setDone } = useLesson();
   const { items, status: storage, report } = useCourseProgress();
   const stored = id ? items[id] : undefined;
 
@@ -179,6 +181,11 @@ export function CodeBlock(props: CodeBlockProps) {
   >("closed");
   const [completed, setCompleted] = useState(false);
   const [testsOpen, setTestsOpen] = useState(false);
+  // After a pass that used the solution: a one-line explanation, or skipped.
+  const [explainState, setExplainState] = useState<
+    "open" | "saved" | "skipped"
+  >("open");
+  const [explanation, setExplanation] = useState("");
   const testsId = useId();
   const hintId = useId();
   const headingId = useId();
@@ -555,6 +562,36 @@ export function CodeBlock(props: CodeBlockProps) {
               : "Not run yet";
 
   const running = !!runner.running;
+  // The code in the editor just passed: the status line points onward and Check steps back.
+  const passedNow =
+    !running &&
+    !notice &&
+    !runner.stale &&
+    runner.last?.mode === "check" &&
+    runner.last.outcome.check === "passed";
+  const exercises = manifest.filter((m) => m.kind === "exercise");
+  const lastExercise = isExercise && exercises.at(-1)?.id === id;
+  const usedSolution = solutionOpen || stored?.revealed === true;
+  const askExplanation =
+    passedNow && usedSolution && !stored?.answer && explainState === "open";
+
+  const saveExplanation = async () => {
+    const text = explanation.trim();
+    if (!id || !text) return;
+    try {
+      await saveItem({
+        course,
+        item: id,
+        kind: "exercise",
+        state: "passed",
+        answer: text,
+      });
+      setExplainState("saved");
+      announce("Saved in this browser.");
+    } catch (error) {
+      report(error);
+    }
+  };
   const shortcut = `${mac ? "⌘" : "Ctrl"}+Enter`;
   const label = isExercise ? "Exercise" : "Playground";
   const testRows = (props.testNames ?? []).map((name) => ({
@@ -610,12 +647,10 @@ export function CodeBlock(props: CodeBlockProps) {
     >
       {/* Header strip */}
       <div className="flex min-h-11 items-center gap-2 border-site-border border-b py-1 pr-1.5 pl-4 sm:pl-5 dark:border-white/8">
-        <p
-          id={headingId}
-          className="font-mono text-site-text-tertiary text-xs uppercase tracking-wider"
-        >
+        <h3 id={headingId} className={cn(kicker, "text-site-text-secondary")}>
           {label}
-        </p>
+          {id && <span className="sr-only">: {itemTitle(id, lesson)}</span>}
+        </h3>
         {isExercise && ai && (
           <AiChip
             mode={ai}
@@ -630,15 +665,6 @@ export function CodeBlock(props: CodeBlockProps) {
           </span>
         )}
         <div className="ml-auto flex items-center">
-          <button
-            type="button"
-            className={iconButton}
-            aria-label="Copy code"
-            title="Copy code"
-            onClick={() => copy(code.current, "Copied the code.")}
-          >
-            {notice?.text === "Copied the code." ? <CheckIcon /> : <CopyIcon />}
-          </button>
           <button
             type="button"
             className={iconButton}
@@ -657,6 +683,12 @@ export function CodeBlock(props: CodeBlockProps) {
               <DotsHorizontalIcon />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className={menuContent}>
+              <DropdownMenuItem
+                className={menuItem}
+                onSelect={() => copy(code.current, "Copied the code.")}
+              >
+                Copy code
+              </DropdownMenuItem>
               <DropdownMenuItem
                 className={menuItem}
                 onSelect={() =>
@@ -800,7 +832,7 @@ export function CodeBlock(props: CodeBlockProps) {
           <>
             <button
               type="button"
-              className={running ? secondaryButton : primaryButton}
+              className={running || passedNow ? secondaryButton : primaryButton}
               onClick={(e) => {
                 if (!runner.running) {
                   primary();
@@ -844,7 +876,34 @@ export function CodeBlock(props: CodeBlockProps) {
           </a>
         )}
         <p className="min-w-0 flex-1 basis-48 text-pretty text-site-text-secondary text-sm">
-          {statusText}
+          {passedNow ? (
+            <>
+              <CheckIcon
+                aria-hidden
+                className="-mt-0.5 mr-1 inline size-4 text-site-success"
+              />
+              <span className="font-medium text-site-text">Passed.</span>{" "}
+              {completed && "The lesson is marked done. "}
+              {!lastExercise ? (
+                "Keep reading."
+              ) : next ? (
+                <Link
+                  href={next.href}
+                  className={cn(
+                    "inline-flex items-center gap-1 rounded-sm font-medium text-site-accent-text underline decoration-site-accent/50 underline-offset-4 hover:decoration-site-accent",
+                    focusRing,
+                  )}
+                >
+                  Next: {next.number} {next.title}
+                  <ArrowRightIcon aria-hidden className="size-3.5" />
+                </Link>
+              ) : (
+                "That's the last lesson for now."
+              )}
+            </>
+          ) : (
+            statusText
+          )}
           {notice?.undo && (
             <>
               {" "}
@@ -894,10 +953,55 @@ export function CodeBlock(props: CodeBlockProps) {
                 <Checklist rows={testRows} />
               </div>
             )}
-            {completed && (
-              <p className="mt-4 flex items-center gap-2 text-site-text text-sm">
-                <CheckIcon aria-hidden className="size-4 text-site-success" />
-                That was the last exercise here, so the lesson is marked done.
+            {askExplanation && (
+              <form
+                className="mt-4 space-y-2 border-site-border border-t pt-4 dark:border-white/8"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  saveExplanation();
+                }}
+              >
+                <label
+                  htmlFor={`${headingId}-explain`}
+                  className="block text-pretty text-site-text text-sm"
+                >
+                  You used the solution, which is fine. In one sentence: what
+                  does its key line do?
+                </label>
+                <textarea
+                  id={`${headingId}-explain`}
+                  rows={2}
+                  value={explanation}
+                  onChange={(e) => setExplanation(e.target.value)}
+                  className={cn(
+                    "block w-full resize-y rounded-lg border border-site-border bg-site-bg px-3 py-2 text-base text-site-text sm:text-sm dark:border-white/10",
+                    focusRing,
+                  )}
+                />
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                  <button
+                    type="submit"
+                    className={secondaryButton}
+                    disabled={!explanation.trim()}
+                  >
+                    Save
+                  </button>
+                  <button
+                    type="button"
+                    className={textButton}
+                    onClick={() => setExplainState("skipped")}
+                  >
+                    Skip
+                  </button>
+                  <span className="text-site-text-tertiary text-xs">
+                    Kept in this browser only.
+                  </span>
+                </div>
+              </form>
+            )}
+            {explainState === "saved" && (
+              <p className="mt-4 text-site-text-secondary text-sm">
+                Saved your explanation in this browser.
               </p>
             )}
             <p className="mt-4 text-site-text-tertiary text-xs">
@@ -912,7 +1016,7 @@ export function CodeBlock(props: CodeBlockProps) {
         expected !== undefined &&
         !stdoutChecked && (
           <div className="border-site-border border-t px-4 py-4 sm:px-5 dark:border-white/8">
-            <p className="font-mono text-2xs text-site-text-tertiary uppercase tracking-wider">
+            <p className={cn(kicker, "text-site-text-tertiary")}>
               Check expects this output
             </p>
             <pre className="lesson-output-pre mt-2 text-site-text">
@@ -947,20 +1051,6 @@ export function CodeBlock(props: CodeBlockProps) {
                 setSolutionState("closed");
                 focusSoon(() => showSolutionButton.current?.focus());
               }}
-            />
-          )}
-          {solutionOpen && solution && (
-            <SolutionPanel
-              id={solutionId}
-              code={solution}
-              onUse={() => {
-                replaceCode(solution);
-                showNotice("Loaded the solution into the editor.", {
-                  undo: !!editor.current,
-                  ms: 10000,
-                });
-              }}
-              onCopy={() => copy(solution, "Copied the solution.")}
             />
           )}
           {testsOpen && tests !== undefined && (
@@ -1012,6 +1102,21 @@ export function CodeBlock(props: CodeBlockProps) {
             </p>
           )}
         </div>
+      )}
+
+      {isExercise && solutionOpen && solution && (
+        <SolutionPanel
+          id={solutionId}
+          code={solution}
+          onUse={() => {
+            replaceCode(solution);
+            showNotice("Loaded the solution into the editor.", {
+              undo: !!editor.current,
+              ms: 10000,
+            });
+          }}
+          onCopy={() => copy(solution, "Copied the solution.")}
+        />
       )}
 
       <p role="status" className="sr-only">

@@ -290,6 +290,8 @@
   --lc-pad-y: 1rem;
   --lc-pad-x: 1rem;
   --lc-gutter: 3rem;
+  /* Taller code scrolls inside, so Run stays near it. */
+  --lc-max-height: min(32rem, 60dvh);
   --code-text: #24292e;
   --code-keyword: #d73a49;
   --code-entity: #6f42c1;
@@ -305,10 +307,12 @@
   --code-string: #9ecbff;
   --code-comment: #8b949e;
 }
-/* 16px stops iOS zooming the page when the editor takes focus. */
+/* 16px stops iOS zooming the page when the editor takes focus. The
+   on-screen keyboard takes about half the screen. */
 @media (pointer: coarse) {
   .lesson-code {
     --lc-font-size: 1rem;
+    --lc-max-height: min(24rem, 50dvh);
   }
 }
 @media (max-width: 639px) {
@@ -324,12 +328,41 @@
   border: 0;
   border-radius: 0;
   background: none;
-  overflow-x: auto;
+  overflow: auto;
+  max-height: var(--lc-max-height);
+  overscroll-behavior: contain;
   font-family: var(--font-mono);
   font-size: var(--lc-font-size);
   line-height: var(--lc-line-height);
   color: var(--code-text);
   white-space: pre;
+}
+/*
+ * Shadows on the top and bottom edges while there is more code that way,
+ * so a cut-off program reads as cut off. Same technique as
+ * .lesson-output-scroll, turned vertical.
+ */
+.lesson-code-static,
+.lesson-code .cm-scroller {
+  --scroll-bg: var(--site-card-bg);
+  --scroll-shadow: color-mix(in oklab, var(--site-text) 18%, transparent);
+  background-image:
+    linear-gradient(var(--scroll-bg) 40%, transparent),
+    linear-gradient(transparent, var(--scroll-bg) 60%),
+    linear-gradient(var(--scroll-shadow), transparent),
+    linear-gradient(transparent, var(--scroll-shadow));
+  background-position:
+    center top,
+    center bottom,
+    center top,
+    center bottom;
+  background-size:
+    100% 2.5rem,
+    100% 2.5rem,
+    100% 0.75rem,
+    100% 0.75rem;
+  background-repeat: no-repeat;
+  background-attachment: local, local, scroll, scroll;
 }
 .lesson-code-static code {
   display: block;
@@ -352,6 +385,7 @@
   margin-left: calc(-1 * var(--lc-gutter));
   padding-right: var(--lc-pad-x);
   text-align: right;
+  text-indent: 0;
   color: var(--site-text-tertiary);
 }
 /* Narrow screens wrap, as the editor does there. */
@@ -365,7 +399,22 @@
   }
   .lesson-code-static .line {
     width: 100%;
+    /* Wrapped rows continue under the line's indent (hanging-indent.tsx). */
+    padding-left: calc(var(--lc-gutter) + var(--indent, 0) * 1ch);
+    text-indent: calc(var(--indent, 0) * -1ch);
   }
+  .lesson-code-static .lc-indent {
+    white-space: pre;
+  }
+}
+/* Code in a hint sits on a tint, not in a third bordered box. */
+.lesson-hint pre.shiki {
+  --code-px: 0.75rem;
+  margin: 0.5rem 0;
+  padding-block: 0.75rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background-color: var(--site-bg-secondary);
 }
 /* Compiler output keeps rustc's columns: never wrap it. */
 .lesson-output-pre {
@@ -585,6 +634,9 @@
 
 .article-prose :not(pre) > code {
   padding: 0.125em 0.375em;
+  /* A chip that wraps keeps its border and padding on both lines. */
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
   border: 1px solid var(--site-border);
   border-radius: 0.375rem;
   background: var(--site-bg-secondary);
@@ -599,6 +651,21 @@
 
 .article-prose > :is(pre.shiki, .code-block) {
   margin-block: 2rem;
+}
+
+/*
+ * Lessons: one left edge. Text keeps the measure; blocks (cards, code,
+ * figures) take the wide column and so break out to the right only. Every
+ * block gets the same vertical rhythm.
+ */
+.lesson-prose > * {
+  margin-inline: 0;
+}
+.lesson-prose > :is(pre.shiki, .code-block, figure) {
+  margin-block: 2.5rem;
+}
+.dark .lesson-prose > :is(pre.shiki, .code-block) {
+  border-color: color-mix(in srgb, var(--color-white) 8%, transparent);
 }
 
 .article-prose figure {

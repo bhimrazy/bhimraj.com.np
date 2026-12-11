@@ -7,6 +7,7 @@ import { Chip } from "@/components/chip";
 import { focusRing } from "@/components/surface";
 import { cn } from "@/lib/utils";
 import type { OutlineStage } from "./catalog";
+import { kicker } from "./chrome";
 import { useCourseProgress } from "./lesson-provider";
 import { type Items, lessonState, nextStep, stageProgress } from "./progress";
 import { StatusMarker } from "./status-marker";
@@ -14,12 +15,17 @@ import { StatusMarker } from "./status-marker";
 const plural = (n: number, one: string, many: string) =>
   `${n} ${n === 1 ? one : many}`;
 
-/** Under the station name; a stage in progress counts its done lessons. */
+/** What the tokenizer can do after a stage, without the "Your tokenizer" every line starts with. */
+function canShort(stage: OutlineStage): string {
+  const rest = stage.can.replace(/^Your tokenizer /, "");
+  return rest.charAt(0).toUpperCase() + rest.slice(1);
+}
+
+/** Under a written station's name; a stage in progress counts its done lessons. */
 function stageFacts(
   stage: OutlineStage,
   marker: ReturnType<typeof stageProgress>,
 ) {
-  if (stage.planned) return stage.optional ? "Optional · planned" : "Planned";
   const total = stage.lessons.length;
   if (marker.state === "started")
     return `${marker.done} of ${total} lessons done`;
@@ -91,7 +97,8 @@ export function RouteMap({ stages }: { stages: OutlineStage[] }) {
             key={g.label}
             className={cn(
               SPAN[g.size],
-              "flex items-center gap-1.5 border-site-border border-b pb-2 font-mono text-2xs text-site-text-tertiary uppercase tracking-[1.5px] dark:border-white/8",
+              kicker,
+              "flex items-center gap-1.5 border-site-border border-b pb-2 text-site-text-tertiary dark:border-white/8",
               g.label === "Optional" &&
                 "border-transparent dark:border-transparent",
             )}
@@ -128,16 +135,23 @@ export function RouteMap({ stages }: { stages: OutlineStage[] }) {
               >
                 {stage.title}
               </span>
-              <span className="mt-1 block font-mono text-2xs text-site-text-tertiary">
-                {stageFacts(stage, marker)
-                  .split(" · ")
-                  .map((part, j) => (
-                    <Fragment key={part}>
-                      {j > 0 && " · "}
-                      <span className="whitespace-nowrap">{part}</span>
-                    </Fragment>
-                  ))}
-              </span>
+              {stage.planned ? (
+                // What the stop gives you says more than "Planned" seven times; the dotted marker says planned.
+                <span className="mt-1 block text-pretty text-site-text-tertiary text-xs leading-snug">
+                  {canShort(stage)}
+                </span>
+              ) : (
+                <span className="mt-1 block font-mono text-2xs text-site-text-tertiary">
+                  {stageFacts(stage, marker)
+                    .split(" · ")
+                    .map((part, j) => (
+                      <Fragment key={part}>
+                        {j > 0 && " · "}
+                        <span className="whitespace-nowrap">{part}</span>
+                      </Fragment>
+                    ))}
+                </span>
+              )}
               <span className="sr-only">
                 {`, stage ${stage.n}, ${where(stage).toLowerCase()}, ${stageStateText(stage, marker)}`}
                 {here === stage.n ? ", you are here" : ""}
@@ -176,7 +190,31 @@ export function RouteMap({ stages }: { stages: OutlineStage[] }) {
           );
         })}
       </ol>
+      <PlannedNote stages={stages} className="mt-6 text-right" />
     </nav>
+  );
+}
+
+/** "Stages 2–7 are planned", said once instead of on every stop. */
+function PlannedNote({
+  stages,
+  className,
+}: {
+  stages: OutlineStage[];
+  className?: string;
+}) {
+  const planned = stages.filter((s) => s.planned && !s.optional);
+  if (planned.length === 0) return null;
+  return (
+    <p className={cn("text-site-text-tertiary text-xs", className)}>
+      <span
+        aria-hidden
+        className="mr-2 inline-block w-5 border-site-text-tertiary/60 border-t-2 border-dotted align-middle"
+      />
+      {planned.length === 1
+        ? `Stage ${planned[0].n} is planned, not written yet`
+        : `Stages ${planned[0].n}–${planned.at(-1)?.n} are planned, not written yet`}
+    </p>
   );
 }
 
@@ -227,6 +265,7 @@ export function StageList({
 }) {
   const { items } = useCourseProgress();
   const here = hereStage(stages, items);
+  const firstPlanned = stages.find((s) => s.planned);
 
   return (
     <ol>
@@ -265,25 +304,34 @@ export function StageList({
               {stage.optional ? <PlusIcon /> : stage.n}
             </StatusMarker>
 
-            <p className="flex items-center gap-1.5 font-mono text-2xs text-site-text-tertiary uppercase tracking-[1.5px]">
-              {stage.optional ? "Extras" : `Stage ${stage.n}`}
-              <span aria-hidden>·</span>
-              {stage.where === "local" && (
-                <DesktopIcon aria-hidden className="size-3" />
-              )}
-              {stage.planned
-                ? stage.optional
-                  ? "Optional, planned"
-                  : "Planned"
-                : where(stage)}
-            </p>
+            {/* Planned stages drop the label: the marker has the number, and "planned" is said once. */}
+            {!stage.planned && (
+              <p
+                className={cn(
+                  kicker,
+                  "flex items-center gap-1.5 text-site-text-tertiary",
+                )}
+              >
+                {`Stage ${stage.n}`}
+                <span aria-hidden>·</span>
+                {stage.where === "local" && (
+                  <DesktopIcon aria-hidden className="size-3" />
+                )}
+                {where(stage)}
+              </p>
+            )}
+            {stage === firstPlanned && (
+              <p className={cn(kicker, "mb-1 text-site-text-tertiary")}>
+                Planned
+              </p>
+            )}
             {/* Planned stages stay one short block: name and ideas. */}
             <h3
               className={cn(
-                "mt-1.5 text-balance font-display font-semibold leading-snug tracking-tight",
+                "text-balance font-display font-semibold leading-snug tracking-tight",
                 stage.planned
-                  ? "text-base text-site-text-secondary"
-                  : "text-site-text text-xl",
+                  ? "pt-1 text-base text-site-text-secondary"
+                  : "mt-1.5 text-site-text text-xl",
               )}
             >
               {stage.title}

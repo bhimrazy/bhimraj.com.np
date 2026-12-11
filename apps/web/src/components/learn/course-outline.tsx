@@ -5,14 +5,16 @@ import Link from "next/link";
 import { focusRing } from "@/components/surface";
 import { cn } from "@/lib/utils";
 import type { OutlineStage } from "./catalog";
-import { useCourseProgress } from "./lesson-provider";
+import { kicker } from "./chrome";
+import { useCourseProgress, useLesson } from "./lesson-provider";
 import { lessonState, stageProgress } from "./progress";
 import { StatusMarker } from "./status-marker";
 
 /**
- * The lesson sidebar (xl) and the outline drawer (below xl): every stage on
- * a rail, the current stage open, the current lesson marked. Planned stages
- * are one muted line and never links.
+ * The lesson sidebar (xl) and the outline drawer (below xl): the written
+ * stages on a rail, the current stage open, the current lesson marked. The
+ * planned stages fold into one line that links to the route on the course
+ * home.
  */
 export function CourseOutline({
   courseSlug,
@@ -30,6 +32,11 @@ export function CourseOutline({
   inDialog?: boolean;
 }) {
   const { items } = useCourseProgress();
+  const { items: lessonItems } = useLesson();
+  // Opening a lesson stores it; it counts as started once something in it is answered or run.
+  const touched = lessonItems.some((item) => items[item.id]);
+  const written = stages.filter((s) => !s.planned);
+  const planned = stages.filter((s) => s.planned && !s.optional);
 
   return (
     <nav
@@ -39,7 +46,8 @@ export function CourseOutline({
       <Link
         href={`/learn/${courseSlug}`}
         className={cn(
-          "-my-1.5 inline-flex min-h-11 items-center gap-1 rounded-sm font-mono text-site-text-secondary text-xs uppercase tracking-[1.5px] transition-colors hover:text-site-accent-text",
+          kicker,
+          "-my-1.5 inline-flex min-h-11 items-center gap-1 rounded-sm text-site-text-secondary transition-colors hover:text-site-accent-text",
           focusRing,
         )}
       >
@@ -48,9 +56,10 @@ export function CourseOutline({
       </Link>
 
       <ol className="mt-6 space-y-1">
-        {stages.map((stage, i) => {
+        {written.map((stage, i) => {
           const startsGroup =
-            !stage.optional && (i === 0 || stages[i - 1].where !== stage.where);
+            !stage.optional &&
+            (i === 0 || written[i - 1].where !== stage.where);
           const isCurrent = stage.lessons.some((l) => l.slug === current);
           const progress = stageProgress(items, stage);
           const heading = (
@@ -72,7 +81,8 @@ export function CourseOutline({
               {startsGroup && (
                 <p
                   className={cn(
-                    "mb-2 flex items-center gap-1.5 font-mono text-2xs text-site-text-tertiary uppercase tracking-[1.5px]",
+                    kicker,
+                    "mb-2 flex items-center gap-1.5 text-site-text-tertiary",
                     i > 0 && "mt-5",
                   )}
                 >
@@ -84,67 +94,77 @@ export function CourseOutline({
                     : "In your browser"}
                 </p>
               )}
-              {stage.optional && (
-                <p className="mt-5 mb-2 font-mono text-2xs text-site-text-tertiary uppercase tracking-[1.5px]">
-                  Optional
-                </p>
-              )}
-              {stage.planned ? (
-                <p className="flex items-start gap-2.5 py-1.5 text-site-text-tertiary">
+              <details open={isCurrent || undefined} className="group/stage">
+                <summary
+                  className={cn(
+                    "flex min-h-11 cursor-pointer list-none items-center gap-2.5 rounded-md py-1.5 font-medium text-site-text [&::-webkit-details-marker]:hidden",
+                    focusRing,
+                  )}
+                >
                   {heading}
-                  <span className="sr-only">, planned</span>
-                </p>
-              ) : (
-                <details open={isCurrent || undefined} className="group/stage">
-                  <summary
-                    className={cn(
-                      "flex min-h-11 cursor-pointer list-none items-center gap-2.5 rounded-md py-1.5 font-medium text-site-text [&::-webkit-details-marker]:hidden",
-                      focusRing,
-                    )}
-                  >
-                    {heading}
-                    <span className="shrink-0 font-mono text-site-text-tertiary text-xs">
-                      {progress.done}/{stage.lessons.length}
-                      <span className="sr-only"> lessons done</span>
-                    </span>
-                  </summary>
-                  <ol className="mt-1 mb-2 ml-2 border-site-border border-l pl-3 dark:border-white/8">
-                    {stage.lessons.map((lesson) => {
-                      const here = lesson.slug === current;
-                      const state = lessonState(items, lesson.slug);
-                      return (
-                        <li key={lesson.slug}>
-                          <Link
-                            href={`/learn/${courseSlug}/${lesson.slug}`}
-                            aria-current={here ? "page" : undefined}
-                            className={cn(
-                              "flex min-h-10 items-start gap-2.5 rounded-md px-2 py-2 transition-colors",
-                              here
-                                ? "bg-site-accent-subtle font-medium text-site-text"
-                                : "text-site-text-secondary hover:bg-site-bg-secondary hover:text-site-text",
-                              focusRing,
-                            )}
-                          >
-                            <StatusMarker state={state} className="mt-0.5" />
-                            <span className="w-6 shrink-0 font-mono text-site-text-tertiary text-xs leading-5">
-                              {lesson.number}
+                  <span className="shrink-0 font-mono text-site-text-tertiary text-xs">
+                    {progress.done}/{stage.lessons.length}
+                    <span className="sr-only"> lessons done</span>
+                  </span>
+                </summary>
+                <ol className="mt-1 mb-2 ml-2 border-site-border border-l pl-3 dark:border-white/8">
+                  {stage.lessons.map((lesson) => {
+                    const here = lesson.slug === current;
+                    const stored = lessonState(items, lesson.slug);
+                    const state =
+                      here && stored === "started" && !touched
+                        ? "todo"
+                        : stored;
+                    return (
+                      <li key={lesson.slug}>
+                        <Link
+                          href={`/learn/${courseSlug}/${lesson.slug}`}
+                          aria-current={here ? "page" : undefined}
+                          className={cn(
+                            "flex min-h-10 items-start gap-2.5 rounded-md px-2 py-2 transition-colors",
+                            here
+                              ? "bg-site-accent-subtle font-medium text-site-text"
+                              : "text-site-text-secondary hover:bg-site-bg-secondary hover:text-site-text",
+                            focusRing,
+                          )}
+                        >
+                          <StatusMarker state={state} className="mt-0.5" />
+                          <span className="w-6 shrink-0 font-mono text-site-text-tertiary text-xs leading-5">
+                            {lesson.number}
+                          </span>
+                          <span className="min-w-0 flex-1 text-pretty leading-snug">
+                            {lesson.title}
+                            <span className="sr-only">
+                              {state === "done" ? ", done" : ""}
                             </span>
-                            <span className="min-w-0 flex-1 text-pretty leading-snug">
-                              {lesson.title}
-                              <span className="sr-only">
-                                {state === "done" ? ", done" : ""}
-                              </span>
-                            </span>
-                          </Link>
-                        </li>
-                      );
-                    })}
-                  </ol>
-                </details>
-              )}
+                          </span>
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ol>
+              </details>
             </li>
           );
         })}
+        {planned.length > 0 && (
+          <li className="mt-4">
+            <Link
+              href={`/learn/${courseSlug}#stage-${planned[0].n}`}
+              className={cn(
+                "flex min-h-11 items-center gap-2.5 rounded-md py-1.5 text-site-text-tertiary transition-colors hover:text-site-text",
+                focusRing,
+              )}
+            >
+              <StatusMarker state="planned" />
+              <span className="min-w-0 flex-1 text-pretty leading-snug">
+                {planned.length === 1
+                  ? `Stage ${planned[0].n} is planned`
+                  : `Stages ${planned[0].n}–${planned.at(-1)?.n} are planned`}
+              </span>
+            </Link>
+          </li>
+        )}
       </ol>
 
       <p className="mt-8 border-site-border border-t pt-4 text-site-text-tertiary text-xs leading-relaxed dark:border-white/8">
