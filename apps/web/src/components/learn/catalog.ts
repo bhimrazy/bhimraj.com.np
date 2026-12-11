@@ -122,6 +122,26 @@ export function buildOutline(
   });
 }
 
+/** Where a lesson sits: its stage, its neighbours, and the stage after. */
+export function locate(stages: OutlineStage[], slug: string) {
+  const flat = stages.flatMap((stage) =>
+    stage.lessons.map((lesson) => ({ stage, lesson })),
+  );
+  const i = flat.findIndex((e) => e.lesson.slug === slug);
+  if (i < 0) return null;
+  const { stage, lesson } = flat[i];
+  return {
+    stage,
+    lesson,
+    index: stage.lessons.indexOf(lesson) + 1,
+    prev: flat[i - 1] ?? null,
+    next: flat[i + 1] ?? null,
+    /** The first stage after this one with nothing written yet. */
+    upcoming:
+      stages.find((s) => s.n > stage.n && s.planned && !s.optional) ?? null,
+  };
+}
+
 // Search engines and llms.txt see a course only once it's live.
 
 /** Sitemap paths for a course: none while it's a draft. */

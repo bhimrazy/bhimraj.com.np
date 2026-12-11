@@ -4,16 +4,12 @@ import { notFound } from "next/navigation";
 import Comments from "@/components/blog/comments";
 import { EndMark } from "@/components/blog/post-end";
 import { Container } from "@/components/container";
-import { lessonHref } from "@/components/learn/catalog";
+import { lessonHref, locate } from "@/components/learn/catalog";
 import { CourseOutline } from "@/components/learn/course-outline";
 import { rustCourse as course } from "@/components/learn/courses";
 import { LessonBar } from "@/components/learn/lesson-bar";
 import { lessonComponents } from "@/components/learn/lesson-components";
-import {
-  LessonEnd,
-  LessonHeader,
-  locate,
-} from "@/components/learn/lesson-parts";
+import { LessonEnd, LessonHeader } from "@/components/learn/lesson-parts";
 import { LessonProvider } from "@/components/learn/lesson-provider";
 import { getLesson, getLessons, getOutline } from "@/components/learn/lessons";
 import { pageMetadata } from "@/lib/metadata";
