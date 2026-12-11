@@ -14,10 +14,17 @@ import { StatusMarker } from "./status-marker";
 const plural = (n: number, one: string, many: string) =>
   `${n} ${n === 1 ? one : many}`;
 
-/** Under the station name: the same text before and after progress loads. */
-function stageFacts(stage: OutlineStage) {
+/** Under the station name; a stage in progress counts its done lessons. */
+function stageFacts(
+  stage: OutlineStage,
+  marker: ReturnType<typeof stageProgress>,
+) {
   if (stage.planned) return stage.optional ? "Optional · planned" : "Planned";
-  return `${plural(stage.lessons.length, "lesson", "lessons")} · ${stage.minutes} min`;
+  const total = stage.lessons.length;
+  if (marker.state === "started") {
+    return `${marker.done} of ${total} lessons done · ${stage.minutes} min`;
+  }
+  return `${plural(total, "lesson", "lessons")} · ${stage.minutes} min`;
 }
 
 /** The state in words, for screen readers; the marker only shows it. */
@@ -123,7 +130,7 @@ export function RouteMap({ stages }: { stages: OutlineStage[] }) {
                 {stage.title}
               </span>
               <span className="mt-1 block font-mono text-2xs text-site-text-tertiary">
-                {stageFacts(stage)
+                {stageFacts(stage, marker)
                   .split(" · ")
                   .map((part, j) => (
                     <Fragment key={part}>
