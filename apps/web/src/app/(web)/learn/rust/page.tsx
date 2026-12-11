@@ -27,6 +27,7 @@ export function generateMetadata(): Metadata {
     description: course.promise,
     path: courseHref(course),
     keywords: ["Rust", "Rust for Python developers", "tokenizer", "BPE"],
+    ownCard: true,
     noindex: course.status === "draft",
   });
 }

@@ -35,6 +35,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description: lesson.summary,
     path: lessonHref(course, lesson.slug),
     keywords: ["Rust", "Rust for Python developers"],
+    ownCard: true,
     noindex: course.status === "draft" || lesson.status === "draft",
   });
 }
