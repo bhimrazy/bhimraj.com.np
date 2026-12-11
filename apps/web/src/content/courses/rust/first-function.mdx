@@ -3,13 +3,13 @@ title: Your first function
 stage: 1
 order: 4
 summary: Move the counting and the top five into functions with typed signatures, and pass their tests.
-minutes: 13
+minutes: 15
 status: published
 ai: ask
 goals:
-  - You can read a function signature and say what goes in and what comes back.
-  - You can return a value from a function with a last line that has no semicolon.
-  - You can write the body of a function from its signature and pass its tests.
+  - Read a function signature and say what goes in and what comes back
+  - Return a value from a function with a last line that has no semicolon
+  - Write the body of a function from its signature and pass its tests
 ---
 
 <Warmup>
@@ -67,7 +67,7 @@ A Rust function gives back the value of its last expression. An expression with 
 
 Rust also has `return`. `return counts;` works here too. Rust code uses `return` mainly to leave a function early. At the end of a function, the usual style is a last line with no semicolon.
 
-Scroll back to the program, remove the semicolon after `counts`, and run it again. It prints `the: 2`.
+Now fix it in the Predict block above, which became an editor when you made your guess. Remove the semicolon after `counts` on line 8 and press **Run your change**. It prints `the: 2`.
 
 ## Read the signature
 
@@ -90,6 +90,32 @@ fn count_words(text: &str) -> HashMap<&str, i32>
 - `i32` is a 32-bit whole number. Rust picks it when you write a number such as `0` and nothing asks for another type. That is where the counts in lesson 2 got their type.
 
 Python lets you leave types out. Rust needs them on every function. That is how the compiler knew the function gave back the wrong thing.
+
+Here is the fixed program. Try to break the signature, one change at a time:
+
+- Call it with a number: `count_words(42)`. You get E0308, "expected `&str`, found integer".
+- Delete `-> HashMap<&str, i32>` from the first line. You get E0308 again, now "expected `()`". With no return type, the function promises to give back nothing.
+
+<Playground id="first-function-signature">
+
+```rust
+use std::collections::HashMap;
+
+fn count_words(text: &str) -> HashMap<&str, i32> {
+    let mut counts = HashMap::new();
+    for word in text.split_whitespace() {
+        *counts.entry(word).or_insert(0) += 1;
+    }
+    counts
+}
+
+fn main() {
+    let counts = count_words("the cat sat on the mat");
+    println!("the: {}", counts["the"]);
+}
+```
+
+</Playground>
 
 ## Read the tests
 
@@ -225,7 +251,31 @@ When all three checks pass, press **Run**. It prints `[(3, "the"), (2, "sat"), (
 
 This one is optional, and nothing checks it. Close the AI tab and give it about ten minutes.
 
-Print the three most common letters in our sentence. `text.chars()` gives each character in turn, like `for ch in text:` in Python. A space is a character too, so do not be surprised if the space wins.
+Print the three most common letters in our sentence. `text.chars()` gives each character in turn, like `for ch in text:` in Python. Its type is `char`, Rust's type for one character. A space is a character too, so do not be surprised if the space wins.
+
+The skeleton below runs and prints the whole map. Fill in the two comments.
+
+<Playground id="first-function-letters" fresh>
+
+```rust
+use std::collections::HashMap;
+
+fn count_letters(text: &str) -> HashMap<char, i32> {
+    let mut counts = HashMap::new();
+    for ch in text.chars() {
+        // count ch here
+    }
+    counts
+}
+
+fn main() {
+    let counts = count_letters("the cat sat on the mat and the dog sat too");
+    // put (count, letter) tuples in a Vec, sort it, keep three, and print it
+    println!("{counts:?}");
+}
+```
+
+</Playground>
 
 If it runs and the answer looks right, stage 1 is yours.
 
