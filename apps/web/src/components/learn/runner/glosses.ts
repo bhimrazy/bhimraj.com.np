@@ -10,6 +10,8 @@ const GLOSSES: Record<string, string> = {
     "A value is used somewhere that needs an ability (a trait) its type doesn't have, such as printing with {} or adding with +.",
   E0308:
     "A value has a different type from the one the code expects here, and Rust won't convert it for you.",
+  E0368:
+    "An operator like `+=` is used on a type that doesn't support it, for example `+=` on a `&str`.",
   E0382:
     "The value was moved to another variable or function, so the old name can't be used any more.",
   E0384:
@@ -22,8 +24,10 @@ const GLOSSES: Record<string, string> = {
     "A value can have only one mutable borrow (`&mut`) at a time, and here a second one starts while the first is still in use.",
   E0502:
     "A value can't be borrowed as mutable while it is also borrowed as read-only (or the other way round) and the first borrow is still in use.",
+  E0594:
+    "The code assigns to something that isn't mutable, such as a field of a variable declared without `let mut`.",
   E0596:
-    "The code borrows this variable to change it, but the variable isn't declared as mutable (`let mut`).",
+    "The code borrows this value to change it, but it isn't mutable: declare the variable with `let mut`, or take a `&mut` reference instead of `&`.",
   E0599:
     "This type has no method with that name: check the spelling, or whether the method belongs to a different type.",
   E0716:

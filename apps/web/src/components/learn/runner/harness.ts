@@ -36,9 +36,15 @@ export function learnerLineCount(learnerCode: string) {
 
 /**
  * Names of the `#[test]` fns in a tests fence, in order, for the checklist
- * shown before the first check. Attributes between `#[test]` and `fn` are allowed.
+ * shown before the first check. Other attributes may come before or after `#[test]`.
  */
 export function testNames(tests: string): string[] {
-  const re = /#\[test\]\s*(?:#\[[^\]]*\]\s*)*fn\s+([A-Za-z_][A-Za-z0-9_]*)/g;
-  return Array.from(normalise(tests).matchAll(re), (m) => m[1]);
+  const re = /((?:#\[[^\]]*\]\s*)+)fn\s+([A-Za-z_][A-Za-z0-9_]*)/g;
+  // Commented-out tests never run, so they must not reach the checklist.
+  const code = normalise(tests)
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/\/\/.*$/gm, "");
+  return Array.from(code.matchAll(re)).flatMap((m) =>
+    /#\[test\]/.test(m[1]) ? [m[2]] : [],
+  );
 }

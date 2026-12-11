@@ -43,6 +43,8 @@ export type RunResult =
     };
 
 // Not plain `^error: `: a failed test run ends with "error: test failed".
+// Both patterns also see the program's own output; a learner printing these
+// exact lines is unlikely enough not to split stderr at cargo's Running line.
 const COMPILE_FAILED =
   /^error\[E\d{4}\]: |^error: could not compile `|^error: aborting due to /m;
 const TESTS_FAILED = /^test result: FAILED\./m;
@@ -84,6 +86,7 @@ export async function runRust({
 }: RunRequest & { signal?: AbortSignal }): Promise<RunResult> {
   if (!PLAYGROUND_RUN_ENABLED)
     return { kind: "unreachable", reason: "disabled" };
+  if (signal?.aborted) return { kind: "cancelled" };
   const controller = new AbortController();
   let timedOut = false;
   const timer = setTimeout(() => {
@@ -91,8 +94,13 @@ export async function runRust({
     controller.abort();
   }, CLIENT_TIMEOUT_MS);
   const onAbort = () => controller.abort();
-  if (signal?.aborted) return { kind: "cancelled" };
   signal?.addEventListener("abort", onAbort, { once: true });
+  const stopped = (): RunResult | null =>
+    timedOut
+      ? { kind: "unreachable", reason: "client-timeout" }
+      : signal?.aborted
+        ? { kind: "cancelled" }
+        : null;
 
   try {
     const res = await fetch(EXECUTE_URL, {
@@ -111,10 +119,11 @@ export async function runRust({
       signal: controller.signal,
     });
     const body: unknown = await res.json().catch(() => null);
-    return classifyResponse(res.status, body);
+    // An abort while the body downloads lands in the catch above, not below.
+    return stopped() ?? classifyResponse(res.status, body);
   } catch (error) {
-    if (timedOut) return { kind: "unreachable", reason: "client-timeout" };
-    if (signal?.aborted) return { kind: "cancelled" };
+    const reason = stopped();
+    if (reason) return reason;
     return {
       kind: "unreachable",
       reason: "network",
@@ -126,9 +135,13 @@ export async function runRust({
   }
 }
 
-/** Results that depend only on the code, so they can be reused for unchanged code. */
-const isLearnerResult = (r: RunResult) =>
-  r.kind !== "cancelled" && r.kind !== "unreachable";
+/**
+ * Results that depend only on the code, so they can be reused for unchanged
+ * code. Not a timeout: under load the Playground can time out a program that
+ * normally finishes.
+ */
+const isReusable = (r: RunResult) =>
+  r.kind !== "cancelled" && r.kind !== "unreachable" && r.kind !== "timeout";
 
 /**
  * One runner per editor: a new run aborts the one in flight, waits out a
@@ -149,9 +162,11 @@ export function createRunner({
   return {
     async run(request: RunRequest): Promise<RunResult> {
       const key = `${request.tests ? "test" : "run"}\n${request.code}`;
+      // Abort first, so a superseded run can't finish after a cached answer.
+      current?.abort();
+      current = null;
       if (last?.key === key) return last.result;
 
-      current?.abort();
       const controller = new AbortController();
       current = controller;
 
@@ -162,9 +177,10 @@ export function createRunner({
       }
 
       const result = await run({ ...request, signal: controller.signal });
-      if (current === controller) current = null;
+      if (current !== controller) return { kind: "cancelled" };
+      current = null;
       if (result.kind !== "cancelled") readyAt = Date.now() + cooldownMs;
-      if (isLearnerResult(result)) last = { key, result };
+      if (isReusable(result)) last = { key, result };
       return result;
     },
     /** Abort the run in flight, e.g. on unmount. */

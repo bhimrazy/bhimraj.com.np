@@ -72,6 +72,14 @@ describe("harness", () => {
       ),
     ).toEqual(["first", "second_one"]);
   });
+
+  it("skips commented-out tests and reads attributes before #[test]", () => {
+    expect(
+      testNames(
+        "// #[test] fn commented() {}\n/* #[test]\nfn blocked() {} */\n#[should_panic]\n#[test]\nfn panics() {}",
+      ),
+    ).toEqual(["panics"]);
+  });
 });
 
 describe("classifyResponse", () => {
@@ -88,21 +96,20 @@ describe("classifyResponse", () => {
     ["tests-fail", "test-failure"],
     ["panic-main", "runtime-error"],
     ["timeout-loop", "timeout"],
+    ["output-flood", "output-limit"],
+    ["tests-unclosed-brace", "compile-error"],
+    ["tests-should-panic-ignored", "success"],
+    ["panic-in-std", "runtime-error"],
   ])("%s → %s", (name, kind) => {
     expect(classify(name).kind).toBe(kind);
   });
 
   it("covers every captured fixture", () => {
     const names = readdirSync(dir).filter((f) => f.endsWith(".json"));
-    expect(names).toHaveLength(12);
+    expect(names).toHaveLength(16);
   });
 
-  it("treats output floods as the program's fault and other errors as unreachable", () => {
-    expect(
-      classifyResponse(500, {
-        error: "Generated 655590 bytes of output, exiting",
-      }),
-    ).toEqual({ kind: "output-limit" });
+  it("treats other errors as unreachable", () => {
     expect(classifyResponse(429, null)).toEqual({
       kind: "unreachable",
       reason: "rate-limited",
@@ -229,6 +236,34 @@ describe("parseStderr", () => {
     });
   });
 
+  it("points an unclosed brace at the learner's code, not the checks", () => {
+    const f = fixture("tests-unclosed-brace");
+    const [d] = parseStderr(
+      ran("tests-unclosed-brace").stderr,
+      learnerLineCount(f.learnerCode),
+    ).diagnostics;
+    // rustc's primary span is line 17, the end of the assembled file.
+    expect(d.snippet).toContain("--> src/main.rs:17:3");
+    expect(d).toMatchObject({
+      message: "this file contains an unclosed delimiter",
+      line: 3,
+      column: 42,
+      inLearnerCode: true,
+    });
+    expect(f.learnerCode.split("\n")[2][41]).toBe("{");
+    expect(d.hint).toMatch(/never closed/);
+  });
+
+  it("does not map a panic inside the standard library to an editor line", () => {
+    expect(parseStderr(ran("panic-in-std").stderr).panic).toEqual({
+      thread: "main",
+      message: "capacity overflow",
+      line: null,
+      column: null,
+      inLearnerCode: false,
+    });
+  });
+
   it("reads output without cargo lines (recorded or local rustc)", () => {
     const out = parseStderr(
       "error[E0384]: cannot assign twice to immutable variable `x`\n --> src/main.rs:3:5\n  |\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0384`.\n",
@@ -286,6 +321,17 @@ describe("parseTestOutput", () => {
     });
   });
 
+  it("reads should-panic and ignored tests", () => {
+    const report = parseTestOutput(ran("tests-should-panic-ignored").stdout);
+    expect(report.consistent).toBe(true);
+    expect(report.summary).toEqual({ passed: 2, failed: 0, ignored: 1 });
+    expect(report.tests.map((t) => [t.title, t.status])).toEqual([
+      ["not ready yet", "ignored"],
+      ["finds the first word", "ok"],
+      ["panics on empty text", "ok"],
+    ]);
+  });
+
   it("flags output whose counts disagree", () => {
     const stdout = ran("tests-pass").stdout.replace("2 passed", "3 passed");
     expect(parseTestOutput(stdout).consistent).toBe(false);
@@ -329,6 +375,8 @@ describe("glosses", () => {
     "E0277",
     "E0106",
     "E0716",
+    "E0594",
+    "E0368",
   ];
 
   it.each(codes)("%s has one sentence", (code) => {
@@ -408,6 +456,33 @@ describe("runRust", () => {
     expect(await pending).toEqual({ kind: "cancelled" });
   });
 
+  it("reports an abort while the body downloads as cancelled", async () => {
+    const controller = new AbortController();
+    vi.stubGlobal("fetch", async () => ({
+      status: 200,
+      json: async () => {
+        controller.abort();
+        throw new DOMException("aborted", "AbortError");
+      },
+    }));
+    expect(
+      await runRust({ code: "", tests: false, signal: controller.signal }),
+    ).toEqual({ kind: "cancelled" });
+  });
+
+  it("returns at once, with no timer left, when already aborted", async () => {
+    vi.useFakeTimers();
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const controller = new AbortController();
+    controller.abort();
+    expect(
+      await runRust({ code: "", tests: false, signal: controller.signal }),
+    ).toEqual({ kind: "cancelled" });
+    expect(vi.getTimerCount()).toBe(0);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("gives up after 20 s and calls it unreachable", async () => {
     vi.useFakeTimers();
     vi.stubGlobal(
@@ -446,16 +521,39 @@ describe("createRunner", () => {
     expect(run).toHaveBeenCalledTimes(2);
   });
 
-  it("does not cache unreachable results", async () => {
-    const run = vi.fn(
-      async (): Promise<RunResult> => ({
-        kind: "unreachable",
-        reason: "network",
-      }),
-    );
+  it.each<RunResult>([
+    { kind: "unreachable", reason: "network" },
+    { kind: "timeout" },
+  ])("does not cache $kind results", async (result) => {
+    const run = vi.fn(async () => result);
     const runner = createRunner({ cooldownMs: 0, run });
     await runner.run({ code: "x", tests: false });
     await runner.run({ code: "x", tests: false });
+    expect(run).toHaveBeenCalledTimes(2);
+  });
+
+  it("aborts a run in flight before answering from the cache", async () => {
+    const pending: ((r: RunResult) => void)[] = [];
+    const run = vi.fn(
+      ({ signal }: { signal?: AbortSignal }) =>
+        new Promise<RunResult>((resolve) => {
+          pending.push(resolve);
+          signal?.addEventListener("abort", () =>
+            resolve({ kind: "cancelled" }),
+          );
+        }),
+    );
+    const runner = createRunner({ cooldownMs: 0, run });
+    const x = runner.run({ code: "x", tests: false });
+    pending[0]({ kind: "success", stdout: "x", stderr: "" });
+    const first = await x;
+    const y = runner.run({ code: "y", tests: false });
+    const again = await runner.run({ code: "x", tests: false });
+    expect(again).toBe(first);
+    expect((await y).kind).toBe("cancelled");
+    // A late answer for y must not replace the cached x.
+    pending[1]({ kind: "success", stdout: "y", stderr: "" });
+    expect(await runner.run({ code: "x", tests: false })).toBe(first);
     expect(run).toHaveBeenCalledTimes(2);
   });
 
