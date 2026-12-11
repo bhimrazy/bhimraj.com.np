@@ -37,8 +37,8 @@ export function WarmupFrame({
       aria-labelledby={headingId}
       className="not-prose my-10 rounded-xl border border-site-border border-dashed bg-site-bg-secondary/40 dark:border-white/10 dark:bg-site-card/50"
     >
-      <div className="flex flex-wrap items-center justify-between gap-x-4 px-4 py-1 sm:px-5">
-        <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 py-2.5">
+      <div className="flex items-center justify-between gap-x-4 px-4 py-1 sm:px-5">
+        <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 py-2.5">
           <h3 id={headingId} className={cn(kicker, "text-site-text-secondary")}>
             Warm-up
           </h3>
@@ -53,7 +53,7 @@ export function WarmupFrame({
           aria-expanded={open}
           aria-controls={bodyId}
           onClick={() => setOpen(!open)}
-          className={textButton}
+          className={cn(textButton, "shrink-0")}
         >
           {open ? "Skip warm-up" : "Show warm-up"}
         </button>

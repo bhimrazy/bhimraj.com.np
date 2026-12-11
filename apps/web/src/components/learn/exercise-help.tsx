@@ -11,6 +11,7 @@ import {
 import { cn } from "@/lib/utils";
 import { kicker } from "./chrome";
 import { CodeEditor } from "./editor/code-editor";
+import { hangingIndent } from "./editor/hanging-indent";
 import { outlineButton, textButton } from "./run-result";
 
 export type HintContent = { title: string; content: ReactNode };
@@ -194,7 +195,7 @@ function ReadOnlyCode({ code, label }: { code: string; label: string }) {
       load
       label={label}
       initialCode={() => code}
-      staticCode={
+      staticCode={hangingIndent(
         <code>
           {lines.map((line, i) => (
             <span
@@ -207,8 +208,8 @@ function ReadOnlyCode({ code, label }: { code: string; label: string }) {
               {i < lines.length - 1 ? "\n" : ""}
             </span>
           ))}
-        </code>
-      }
+        </code>,
+      )}
     />
   );
 }

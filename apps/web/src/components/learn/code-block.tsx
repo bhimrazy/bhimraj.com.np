@@ -350,6 +350,7 @@ export function CodeBlock(props: CodeBlockProps) {
 
   const checkCode = async () => {
     if (runner.running || !id) return;
+    setCompleted(false);
     draft.flush();
     const learner = code.current;
     const useRecorded =

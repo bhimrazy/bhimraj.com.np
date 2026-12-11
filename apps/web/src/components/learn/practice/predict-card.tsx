@@ -7,7 +7,6 @@ import { capture } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
 import { CodeEditor } from "../editor/code-editor";
 import type { EditorHandle } from "../editor/codemirror";
-import { hangingIndent } from "../editor/hanging-indent";
 import { useCourseProgress, useLesson } from "../lesson-provider";
 import { RunResultPanel } from "../run-result";
 import { learnerLineCount } from "../runner/harness";
@@ -177,7 +176,7 @@ export function PredictCard({
                 "focus-visible:-outline-offset-2",
               )}
             >
-              {hangingIndent(codeView)}
+              {codeView}
             </pre>
           </div>
         ) : (

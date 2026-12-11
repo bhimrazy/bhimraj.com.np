@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { shikiCode } from "../code-blocks";
+import { hangingIndent } from "../editor/hanging-indent";
 import { recordedOutput } from "../recorded-outputs";
 import { takeFirstCode } from "./code-children";
 import { PredictCard } from "./predict-card";
@@ -50,7 +51,7 @@ export function Predict({
       expect={expect}
       fresh={fresh}
       code={source}
-      codeView={shikiCode([code]) ?? code}
+      codeView={hangingIndent(shikiCode([code]) ?? code)}
       recorded={fresh ? undefined : recordedOutput(source)}
     >
       {rest}
