@@ -18,6 +18,7 @@ import {
 import { inlineCode } from "./inline-code";
 import {
   checkAnswer,
+  encodeRound,
   freshRound,
   type QuizRound,
   roundFromStored,
@@ -45,20 +46,40 @@ export function Quiz({
   children?: ReactNode;
 }) {
   const { course } = useLesson();
-  const { items } = useCourseProgress();
+  const { items, report } = useCourseProgress();
   const stored = items[id];
   // null: follow what's stored (it loads after the first render).
   const [local, setLocal] = useState<QuizRound | null>(null);
   const round = local ?? roundFromStored(stored, answer, choices.length);
+  // Said when Check is pressed without a new choice.
+  const [nudge, setNudge] = useState<string | null>(null);
   const firstTry = useRef(true);
   const why = useRef<HTMLDivElement>(null);
+  const fieldset = useRef<HTMLFieldSetElement>(null);
   const inWarmup = useInWarmup();
   const legendId = useId();
 
   const { phase, picked, missed } = round;
   const done = phase === "done";
   const right = done && picked === answer;
-  const canCheck = !done && picked !== null && !missed.includes(picked);
+
+  const save = (next: QuizRound, extra: { attempt?: boolean } = {}) => {
+    const shown = next.phase === "done" && next.picked !== answer;
+    saveItem({
+      course,
+      item: id,
+      kind: "quiz",
+      state:
+        next.phase === "open"
+          ? "seen"
+          : next.picked === answer
+            ? "correct"
+            : "wrong",
+      answer: encodeRound(next),
+      ...extra,
+      ...(shown && { revealed: true }),
+    }).catch(report);
+  };
 
   const finish = (next: QuizRound) => {
     setLocal(next);
@@ -67,18 +88,18 @@ export function Quiz({
   };
 
   const check = () => {
-    if (!canCheck) return;
+    if (picked === null || missed.includes(picked)) {
+      setNudge(
+        picked === null
+          ? "Choose an answer first."
+          : "Choose a different answer.",
+      );
+      return;
+    }
+    setNudge(null);
     const next = checkAnswer(round, answer, choices.length);
     const correct = next.picked === answer;
-    saveItem({
-      course,
-      item: id,
-      kind: "quiz",
-      state: correct ? "correct" : "wrong",
-      attempt: true,
-      answer: String(next.picked),
-      ...(next.phase === "done" && !correct && { revealed: true }),
-    }).catch(() => {}); // No storage: the question still works, unsaved.
+    save(next, { attempt: true });
     if (firstTry.current && !stored?.attempts) {
       capture("course_answer", { course, item: id, kind: "quiz", correct });
     }
@@ -88,19 +109,28 @@ export function Quiz({
   };
 
   const showAnswer = () => {
-    const last = missed.at(-1) ?? null;
-    saveItem({
-      course,
-      item: id,
-      kind: "quiz",
-      state: "wrong",
-      revealed: true,
-    }).catch(() => {});
-    finish({ phase: "done", picked: last, missed });
+    const next: QuizRound = {
+      phase: "done",
+      picked: missed.at(-1) ?? null,
+      missed,
+    };
+    setNudge(null);
+    save(next);
+    finish(next);
+  };
+
+  const again = () => {
+    setLocal(freshRound);
+    save(freshRound);
+    // The button that had focus is gone; start again at the choices.
+    requestAnimationFrame(() =>
+      fieldset.current?.querySelector<HTMLInputElement>("input")?.focus(),
+    );
   };
 
   const verdict =
-    phase === "retry" ? (
+    nudge ??
+    (phase === "retry" ? (
       "Not quite. Try once more, or show the answer."
     ) : !done ? null : right ? (
       "Right."
@@ -109,13 +139,20 @@ export function Quiz({
         Not quite. The answer is:{" "}
         <span className="font-medium">{inlineCode(choices[answer])}</span>
       </>
-    );
+    ));
+
+  const explanation = (
+    <>
+      <p className={cn(kicker, "mb-2 text-site-text-tertiary")}>Why</p>
+      <div className={frameProse}>{children}</div>
+    </>
+  );
 
   const body = (
     <div
       className={cn(inWarmup ? "px-4 py-5 sm:px-6" : "px-4 pt-4 pb-5 sm:px-6")}
     >
-      <fieldset className="m-0 min-w-0 border-0 p-0">
+      <fieldset ref={fieldset} className="m-0 min-w-0 border-0 p-0">
         <legend
           id={legendId}
           className="float-left mb-4 w-full text-pretty font-medium text-site-text leading-snug [&_code]:text-[0.85em]"
@@ -129,8 +166,11 @@ export function Quiz({
               key={i}
               name={id}
               checked={picked === i}
-              disabled={done}
-              onSelect={() => setLocal({ ...round, picked: i })}
+              done={done}
+              onSelect={() => {
+                setNudge(null);
+                setLocal({ ...round, picked: i });
+              }}
               mark={
                 done && i === answer
                   ? picked === answer
@@ -148,7 +188,7 @@ export function Quiz({
       </fieldset>
 
       <Verdict
-        live={local !== null}
+        live={local !== null || nudge !== null}
         className="mt-3 text-pretty text-site-text text-sm"
       >
         {verdict}
@@ -156,15 +196,7 @@ export function Quiz({
 
       {!done && (
         <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
-          <button
-            type="button"
-            onClick={check}
-            aria-disabled={!canCheck}
-            className={cn(
-              primaryButton,
-              "aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:hover:bg-site-accent",
-            )}
-          >
+          <button type="button" onClick={check} className={primaryButton}>
             Check answer
           </button>
           {phase === "retry" && (
@@ -173,6 +205,21 @@ export function Quiz({
             </button>
           )}
         </div>
+      )}
+
+      {!done && (
+        // Without JavaScript the buttons do nothing; the answer is still here.
+        <noscript>
+          <details className="mt-4 text-sm">
+            <summary className="cursor-pointer text-site-text-secondary">
+              Show the answer
+            </summary>
+            <p className="mt-2 mb-4 text-site-text">
+              {inlineCode(choices[answer])}
+            </p>
+            {explanation}
+          </details>
+        </noscript>
       )}
 
       {done && (
@@ -185,12 +232,11 @@ export function Quiz({
               reveal,
             )}
           >
-            <p className={cn(kicker, "mb-2 text-site-text-tertiary")}>Why</p>
-            <div className={frameProse}>{children}</div>
+            {explanation}
           </div>
           <button
             type="button"
-            onClick={() => setLocal(freshRound)}
+            onClick={again}
             className={cn(textButton, "mt-2")}
           >
             Answer again
@@ -233,24 +279,29 @@ const MARKS: Record<Exclude<Mark, null>, { icon: ReactNode; text: string }> = {
   },
 };
 
+/**
+ * One option. Once answered the radio becomes a static dot: disabled radios
+ * render too faint to see which one was picked, and the marks say it in words.
+ */
 function Choice({
   name,
   checked,
-  disabled,
+  done,
   onSelect,
   mark,
   children,
 }: {
   name: string;
   checked: boolean;
-  disabled: boolean;
+  done: boolean;
   onSelect: () => void;
   mark: Mark;
   children: ReactNode;
 }) {
   const m = mark ? MARKS[mark] : null;
+  const Row = done ? "div" : "label";
   return (
-    <label
+    <Row
       className={cn(
         "flex min-h-11 items-start gap-3 rounded-lg border px-3 py-2.5 text-[0.9375rem] text-site-text leading-snug transition-colors motion-reduce:transition-none",
         "has-focus-visible:outline-2 has-focus-visible:outline-site-accent has-focus-visible:outline-offset-2",
@@ -261,19 +312,28 @@ function Choice({
             : checked
               ? "border-site-accent bg-site-accent-subtle"
               : "border-site-border dark:border-white/10",
-        disabled
-          ? "cursor-default"
-          : "cursor-pointer hover:border-site-border-hover",
+        !done && "cursor-pointer hover:border-site-border-hover",
       )}
     >
-      <input
-        type="radio"
-        name={name}
-        checked={checked}
-        disabled={disabled}
-        onChange={onSelect}
-        className="mt-0.5 size-4 shrink-0 accent-site-accent disabled:opacity-100"
-      />
+      {done ? (
+        <span
+          aria-hidden
+          className={cn(
+            "mt-0.5 grid size-4 shrink-0 place-items-center rounded-full border",
+            checked ? "border-site-accent" : "border-site-border-hover",
+          )}
+        >
+          {checked && <span className="size-2 rounded-full bg-site-accent" />}
+        </span>
+      ) : (
+        <input
+          type="radio"
+          name={name}
+          checked={checked}
+          onChange={onSelect}
+          className="mt-0.5 size-4 shrink-0 accent-site-accent"
+        />
+      )}
       <span className="min-w-0 flex-1 text-pretty [&_code]:text-[0.85em]">
         {children}
       </span>
@@ -283,6 +343,6 @@ function Choice({
           {m.text}
         </span>
       )}
-    </label>
+    </Row>
   );
 }
