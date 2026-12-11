@@ -2,7 +2,8 @@
  * A lesson as plain Markdown, for "Copy as Markdown" and pasting into an AI
  * chat. Prose is copied from the source as written; lesson components become
  * plain text. Nothing that gives an answer away goes in: hidden tests,
- * solutions, quiz answers, Predict explanations and model answers.
+ * solutions, the last hint, quiz answers, Predict explanations and model
+ * answers.
  */
 import type { Code, Nodes, RootContent } from "mdast";
 import remarkMdx from "remark-mdx";
@@ -107,9 +108,12 @@ function exercise(node: JsxElement, source: string): string {
       parts.push(render(child, source));
     }
   }
-  hintsIn(children).forEach((h, i) => {
-    parts.push(hint(h, source, i + 1));
-  });
+  // Hint 3 is nearly the code, so it stays on the page.
+  hintsIn(children)
+    .slice(0, 2)
+    .forEach((h, i) => {
+      parts.push(hint(h, source, i + 1));
+    });
   return parts.filter(Boolean).join("\n\n");
 }
 

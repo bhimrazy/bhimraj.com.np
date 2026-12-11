@@ -128,7 +128,7 @@ describe("lessonMarkdown", () => {
     expect(md).toContain("**Explain:** Say it in your words.");
   });
 
-  it("keeps playground code, starters, checks, expected output and hints", () => {
+  it("keeps playground code, starters, checks, expected output and two hints", () => {
     expect(md).toContain('```rust\nfn main() { println!("hi"); }\n```');
     expect(md).toContain("```rust\nfn add(a: i32, b: i32) -> i32 { 0 }\n```");
     expect(md).not.toContain("rust starter");
@@ -136,9 +136,12 @@ describe("lessonMarkdown", () => {
     expect(md).toContain("Expected output:\n\n```text\n3 words\n```");
     expect(md).toContain("**Hint 1: Where to look**\n\nLook at the return.");
     expect(md).toContain("**Hint 2: What to use**\n\nUse `+`.");
-    expect(md).toContain(
-      "**Hint 3: Nearly the code**\n\n```rust\na + ...\n```",
-    );
+  });
+
+  it("leaves out hint 3, which is nearly the code", () => {
+    expect(md).not.toContain("Hint 3");
+    expect(md).not.toContain("Nearly the code");
+    expect(md).not.toContain("a + ...");
   });
 
   it("never leaves three blank lines in a row", () => {
