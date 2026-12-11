@@ -31,7 +31,7 @@ export function LessonBar({
   /** "1.2" */
   number: string;
   title: string;
-  /** Place among the stage's lessons, from 1. */
+  /** Place among the stage's required lessons, from 1; 0 if optional. */
   index: number;
   total: number;
   outline: ComponentProps<typeof CourseOutline>;
@@ -118,11 +118,17 @@ export function LessonBar({
             {title}
           </p>
           <p className="shrink-0 font-mono text-site-text-tertiary text-xs">
-            <span className="hidden sm:inline">Lesson </span>
-            {index}
-            <span className="sm:hidden">/</span>
-            <span className="hidden sm:inline"> of </span>
-            {total}
+            {index === 0 ? (
+              "Optional"
+            ) : (
+              <>
+                <span className="hidden sm:inline">Lesson </span>
+                {index}
+                <span className="sm:hidden">/</span>
+                <span className="hidden sm:inline"> of </span>
+                {total}
+              </>
+            )}
           </p>
         </Container>
       </div>

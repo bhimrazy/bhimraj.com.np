@@ -2,7 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Container } from "@/components/container";
-import { courseHref, liveCourses } from "@/components/learn/catalog";
+import {
+  courseHref,
+  liveCourses,
+  requiredLessons,
+} from "@/components/learn/catalog";
 import { kicker } from "@/components/learn/chrome";
 import {
   CourseProgressLine,
@@ -93,7 +97,8 @@ function CourseCard({ course }: { course: Course }) {
                 {stage.title}
                 <span className="text-site-text-tertiary">
                   {" "}
-                  · {stage.lessons.length} lessons · {stage.minutes} min
+                  · {requiredLessons(stage).length} lessons · {stage.minutes}{" "}
+                  min
                 </span>
               </span>
             </li>

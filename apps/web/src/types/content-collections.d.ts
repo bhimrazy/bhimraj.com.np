@@ -103,6 +103,8 @@ declare module "content-collections" {
     status: "draft" | "published";
     ai: import("@/components/learn/catalog").AiMode;
     goals: string[];
+    /** Off the main line: listed, never counted toward the stage. */
+    optional: boolean;
     /** The course slug: the file's directory. */
     course: string;
     /** The file name without `.mdx`. */

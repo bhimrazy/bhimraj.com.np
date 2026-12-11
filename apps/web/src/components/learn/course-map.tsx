@@ -26,10 +26,9 @@ function stageFacts(
   stage: OutlineStage,
   marker: ReturnType<typeof stageProgress>,
 ) {
-  const total = stage.lessons.length;
   if (marker.state === "started")
-    return `${marker.done} of ${total} lessons done`;
-  return `${plural(total, "lesson", "lessons")} · ${stage.minutes} min`;
+    return `${marker.done} of ${marker.total} lessons done`;
+  return `${plural(marker.total, "lesson", "lessons")} · ${stage.minutes} min`;
 }
 
 /** The state in words, for screen readers; the marker only shows it. */
@@ -40,7 +39,7 @@ function stageStateText(
   if (stage.planned) return "planned, not written yet";
   if (marker.state === "done") return "done";
   if (marker.state === "todo") return "not started";
-  return `${marker.done} of ${stage.lessons.length} lessons done`;
+  return `${marker.done} of ${marker.total} lessons done`;
 }
 
 const where = (stage: OutlineStage) =>
@@ -377,6 +376,9 @@ export function StageList({
                                 : ""}
                           </span>
                         </span>
+                        {lesson.optional && (
+                          <Chip tone="neutral">Optional</Chip>
+                        )}
                         {lesson.draft && <Chip tone="neutral">Draft</Chip>}
                         <span className="shrink-0 font-mono text-site-text-tertiary text-xs">
                           {lesson.minutes} min
