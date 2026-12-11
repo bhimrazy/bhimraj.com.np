@@ -281,7 +281,9 @@
  * doesn't move anything. --code-* is the GitHub palette Shiki uses, for
  * CodeMirror's highlighter.
  */
+/* No ligatures: a learner should see the `->` they have to type. */
 .lesson-code {
+  font-variant-ligatures: none;
   --lc-font-size: 0.8125rem;
   --lc-line-height: 1.7;
   --lc-pad-y: 1rem;
@@ -367,6 +369,7 @@
 /* Compiler output keeps rustc's columns: never wrap it. */
 .lesson-output-pre {
   margin: 0;
+  font-variant-ligatures: none;
   overflow-x: auto;
   font-family: var(--font-mono);
   font-size: 0.8125rem;
@@ -651,6 +654,10 @@
   }
   .article-prose pre.shiki {
     padding-block: 1.25rem;
+  }
+  /* The editor's stand-in keeps the editor's padding. */
+  .article-prose pre.lesson-code-static {
+    padding-block: var(--lc-pad-y);
   }
 }
 

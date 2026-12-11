@@ -73,6 +73,43 @@ const highlight = HighlightStyle.define([
   { tag: [t.lineComment, t.blockComment], color: "var(--code-comment)" },
 ]);
 
+/** Metrics from `.lesson-code` in globals.css, shared with the Shiki block. */
+const theme = EditorView.theme({
+  "&": {
+    color: "var(--code-text)",
+    backgroundColor: "transparent",
+    fontSize: "var(--lc-font-size)",
+  },
+  "&.cm-focused": { outline: "none" },
+  ".cm-scroller": {
+    fontFamily: "var(--font-mono)",
+    lineHeight: "var(--lc-line-height)",
+  },
+  ".cm-content": {
+    padding: "var(--lc-pad-y) 0",
+    caretColor: "var(--site-text)",
+  },
+  ".cm-line": { padding: "0 var(--lc-pad-x) 0 0" },
+  ".cm-gutters": {
+    backgroundColor: "transparent",
+    border: "none",
+    color: "var(--site-text-tertiary)",
+  },
+  ".cm-lineNumbers .cm-gutterElement": {
+    boxSizing: "border-box",
+    minWidth: "var(--lc-gutter)",
+    padding: "0 var(--lc-pad-x) 0 0",
+  },
+  ".cm-cursor, .cm-dropCursor": { borderLeftColor: "var(--site-text)" },
+  ".cm-target-line": {
+    backgroundColor: "var(--site-accent-subtle)",
+    boxShadow: "inset 2px 0 var(--site-accent)",
+  },
+  "&.cm-focused .cm-matchingBracket": {
+    backgroundColor: "var(--site-bg-tertiary)",
+  },
+});
+
 /** Marks the line "Go to line" jumped to, until the next edit. */
 const markLine = StateEffect.define<number | null>();
 const targetLine = StateField.define({
@@ -125,6 +162,7 @@ export function createEditor(options: EditorOptions): EditorHandle {
   const wrapping = new Compartment();
   const extensions: Extension[] = [
     lineNumbers(),
+    theme,
     syntaxHighlighting(highlight),
     rust(),
     targetLine,

@@ -120,7 +120,7 @@ const plural = (n: number, one: string, many = `${one}s`) =>
 const seconds = (ms: number) =>
   `${(ms / 1000).toFixed(1).replace(/\.0$/, "")} s`;
 
-export function diagnosticView(d: Diagnostic): DiagnosticView {
+function diagnosticView(d: Diagnostic): DiagnosticView {
   const line = d.inLearnerCode ? d.line : null;
   return {
     code: d.code,
@@ -273,7 +273,14 @@ export function runOutcome(
   if (isCheck && ctx.check === "tests") {
     const report = parseTestOutput(result.stdout);
     if (result.kind === "success" || result.kind === "test-failure") {
-      const rows = report.tests.map(testRow);
+      // In the author's order, not libtest's alphabetical one.
+      const order = (r: TestRow) => {
+        const i = ctx.testNames?.indexOf(r.name.split("::").at(-1) ?? "");
+        return i === undefined || i < 0 ? Number.MAX_SAFE_INTEGER : i;
+      };
+      const rows = report.tests
+        .map(testRow)
+        .sort((a, b) => order(a) - order(b));
       const passed = rows.filter((r) => r.status === "passed").length;
       const trusted = report.consistent && rows.length > 0;
       const allPass =

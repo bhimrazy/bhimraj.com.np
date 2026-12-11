@@ -19,7 +19,7 @@ const REUSED_MS = 60;
 
 export type RunMode = "run" | "check";
 
-export type LastRun = {
+type LastRun = {
   outcome: RunOutcome;
   mode: RunMode;
   /** The learner code the result belongs to. */
@@ -145,7 +145,8 @@ const PHASES = [
 
 /** The status line while a run is in flight; says the compile step out loud. */
 export function useRunPhase(startedAt: number | null): string {
-  const [now, setNow] = useState(() => Date.now());
+  // Not Date.now() here: prerendering forbids reading the clock in render.
+  const [now, setNow] = useState(0);
   useEffect(() => {
     if (startedAt === null) return;
     setNow(Date.now());
@@ -158,6 +159,6 @@ export function useRunPhase(startedAt: number | null): string {
     return () => timers.forEach(window.clearTimeout);
   }, [startedAt]);
   if (startedAt === null) return "";
-  const elapsed = now - startedAt;
+  const elapsed = Math.max(now, startedAt) - startedAt;
   return PHASES.filter((p) => elapsed >= p.after).at(-1)?.text ?? "";
 }

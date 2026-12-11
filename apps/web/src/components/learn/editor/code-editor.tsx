@@ -86,6 +86,8 @@ export function CodeEditor({
     return () => observer.disconnect();
   }, [wanted]);
 
+  // Created once; later prop changes reach it through `callbacks`.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: re-creating the editor would drop the learner's undo history and focus.
   useEffect(() => {
     if (!wanted) return;
     let editor: EditorHandle | null = null;
@@ -124,7 +126,7 @@ export function CodeEditor({
       callbacks.current.onReady?.(null);
       editor?.destroy();
     };
-  }, [wanted, readOnly, label, initialCode, describedBy]);
+  }, [wanted]);
 
   return (
     <div ref={root} className={cn("lesson-code relative", className)}>

@@ -70,13 +70,25 @@ function Mono({
       tabIndex={0}
       aria-label={name}
       className={cn(
-        "lesson-output-pre rounded-lg bg-site-bg-secondary px-3 py-2.5 text-site-text",
+        "lesson-output-pre rounded-lg border border-site-border/60 bg-site-bg-secondary px-3 py-2.5 text-site-text dark:border-white/8",
         focusRing,
         className,
       )}
     >
       {children}
     </section>
+  );
+}
+
+/** `code` in a gloss or help line as inline code; still text, never HTML. */
+function Prose({ text }: { text: string }) {
+  return text.split(/(`[^`]+`)/).map((part, i) =>
+    part.startsWith("`") && part.endsWith("`") && part.length > 2 ? (
+      // biome-ignore lint/suspicious/noArrayIndexKey: parts are positional.
+      <code key={i}>{part.slice(1, -1)}</code>
+    ) : (
+      part
+    ),
   );
 }
 
@@ -142,7 +154,8 @@ function ErrorCard({
       </p>
       {error.gloss && (
         <p className="text-pretty text-site-text-secondary text-sm leading-relaxed">
-          <span className="text-site-text">In plain words:</span> {error.gloss}
+          <span className="text-site-text">In plain words:</span>{" "}
+          <Prose text={error.gloss} />
         </p>
       )}
       <Mono name="Compiler output">
@@ -221,7 +234,7 @@ function CompileErrors({
         />
       )}
       {rest.length > 0 && (
-        <>
+        <div className="flex flex-col items-start gap-4">
           <button
             type="button"
             className={textButton}
@@ -233,7 +246,7 @@ function CompileErrors({
               ? "Show only the first error"
               : `Show all ${view.errors.length} errors (later ones are often caused by the first)`}
           </button>
-          <div id={id} hidden={!all} className="space-y-4">
+          <div id={id} hidden={!all} className="space-y-4 self-stretch">
             {rest.map((e, i) => (
               <ErrorCard
                 // biome-ignore lint/suspicious/noArrayIndexKey: errors never reorder within one result.
@@ -244,7 +257,7 @@ function CompileErrors({
               />
             ))}
           </div>
-        </>
+        </div>
       )}
       <Warnings warnings={view.warnings} />
     </div>
@@ -628,6 +641,7 @@ function ViewBody({
 export function RunResultPanel({
   state,
   idle,
+  idleLabel,
   footer,
   onGoToLine,
   actions,
@@ -636,6 +650,7 @@ export function RunResultPanel({
   state: Pick<RunnerState, "running" | "last" | "stale">;
   /** Shown before the first run. */
   idle?: ReactNode;
+  idleLabel?: string;
   footer?: ReactNode;
   onGoToLine?: (line: number, column: number | null) => void;
   actions: FallbackActions;
@@ -643,11 +658,11 @@ export function RunResultPanel({
 }) {
   const { running, last, stale } = state;
   const old = !!last && (stale || !!running);
-  const heading =
+  const checked =
     last?.outcome.view.kind === "tests" ||
-    (last?.mode === "check" && last.outcome.view.kind === "stdout-check")
-      ? "Checks"
-      : "Output";
+    (last?.mode === "check" && last.outcome.view.kind === "stdout-check");
+  const heading =
+    !last && idleLabel ? idleLabel : checked ? "Checks" : "Output";
   return (
     <section
       ref={panelRef}
