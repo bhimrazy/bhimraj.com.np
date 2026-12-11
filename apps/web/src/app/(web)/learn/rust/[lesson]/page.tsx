@@ -93,7 +93,7 @@ export default async function LessonPage({ params }: Props) {
           number={place.lesson.number}
           title={lesson.title}
           index={place.index}
-          total={place.stage.lessons.length}
+          total={place.total}
           outline={outline}
         />
         <Container className="px-5 pt-10 sm:px-8 sm:pt-14 xl:pt-10">

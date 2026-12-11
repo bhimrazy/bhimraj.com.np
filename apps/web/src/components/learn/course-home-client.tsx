@@ -7,7 +7,7 @@ import { BackupControls } from "@/components/resources/backup-controls";
 import { problemMessage } from "@/components/resources/learning-db";
 import { focusRing } from "@/components/surface";
 import { cn } from "@/lib/utils";
-import type { OutlineStage } from "./catalog";
+import { type OutlineStage, requiredLessons } from "./catalog";
 import { useCourseProgress } from "./lesson-provider";
 import { lessonState, nextStep } from "./progress";
 
@@ -92,7 +92,7 @@ export function StartButton({
 /** "2 of 4 lessons done" for a course card; nothing until there is progress. */
 export function CourseProgressLine({ stages }: { stages: OutlineStage[] }) {
   const { items } = useCourseProgress();
-  const lessons = stages.flatMap((s) => s.lessons);
+  const lessons = stages.flatMap(requiredLessons);
   const done = lessons.filter(
     (l) => lessonState(items, l.slug) === "done",
   ).length;

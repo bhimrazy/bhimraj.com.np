@@ -9,6 +9,7 @@ import {
   lessonHref,
   type locate,
   type OutlineStage,
+  requiredLessons,
 } from "./catalog";
 import { kicker } from "./chrome";
 import type { Course } from "./courses";
@@ -49,7 +50,9 @@ export function LessonHeader({
           Stage {place.stage.n} · {place.stage.title}
           <span className="text-site-text-tertiary">
             {" "}
-            · Lesson {place.index} of {place.stage.lessons.length}
+            {place.index === 0
+              ? " · Optional lesson"
+              : ` · Lesson ${place.index} of ${place.total}`}
           </span>
         </p>
         {draft && <DraftNote />}
@@ -117,12 +120,11 @@ export function LessonEnd({
   lesson: Lesson;
   place: Place;
 }) {
-  const lastOfStage = place.next?.stage.n !== place.stage.n;
   const stage = {
     n: place.stage.n,
     can: place.stage.can,
     complete: place.stage.complete,
-    lessons: place.stage.lessons.map((l) => l.slug),
+    lessons: requiredLessons(place.stage).map((l) => l.slug),
   };
   return (
     <footer className="mt-10">
@@ -136,7 +138,7 @@ export function LessonEnd({
         </div>
       </section>
 
-      {lastOfStage && <StageMilestone stage={stage} />}
+      {place.closesStage && <StageMilestone stage={stage} />}
 
       <nav
         aria-label="Lessons"
@@ -172,7 +174,8 @@ export function LessonEnd({
         )}
       </nav>
 
-      {!place.next && place.upcoming && (
+      {/* The newsletter goes where the written main line ends, so an optional lesson after it doesn't hide it. */}
+      {place.closesStage && place.endsMainLine && place.upcoming && (
         <WhatsNext stage={place.upcoming} className="mt-10" />
       )}
     </footer>

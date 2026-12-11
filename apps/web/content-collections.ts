@@ -103,6 +103,11 @@ const Lesson = defineCollection({
     /** How to use an AI assistant in this lesson; see `ai-label.tsx`. */
     ai: z.enum(AI_MODES),
     goals: z.array(z.string()).min(1).max(4),
+    /**
+     * Off the main line: listed with an "Optional" marker, never counted
+     * toward the stage, its milestone or Continue.
+     */
+    optional: z.boolean().default(false),
   }),
   transform: async (document, context) => {
     const mdx = await compileMDX(context, document, lessonMdxOptions);
