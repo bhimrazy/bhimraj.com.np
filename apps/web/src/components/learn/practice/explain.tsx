@@ -1,7 +1,12 @@
 "use client";
 
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
-import { saveItem } from "@/components/resources/learning-db";
+import {
+  problemMessage,
+  type StorageProblem,
+  saveItem,
+  storageProblem,
+} from "@/components/resources/learning-db";
 import { focusRing } from "@/components/surface";
 import { cn } from "@/lib/utils";
 import { useCourseProgress, useLesson } from "../lesson-provider";
@@ -23,6 +28,7 @@ import { inlineCode } from "./inline-code";
 /** About a sentence; enough that comparing means something. */
 const MIN_CHARS = 20;
 const SAVE_DELAY_MS = 800;
+const NOT_SAVED = "Not saved: this browser blocks storage.";
 
 /**
  * Self-explanation: the learner writes, then compares with one good answer
@@ -43,14 +49,17 @@ export function Explain({
   children?: ReactNode;
 }) {
   const { course } = useLesson();
-  const { items } = useCourseProgress();
+  const { items, status: storage, report } = useCourseProgress();
   const stored = items[id];
   // null: follow what's stored (it loads after the first render).
   const [draft, setDraft] = useState<ExplainAnswer | null>(null);
   const value = draft ?? decodeExplain(stored?.answer);
   const [opened, setOpened] = useState(false);
   const shown = opened || stored?.revealed === true;
-  const [status, setStatus] = useState<"idle" | "saved" | "failed">("idle");
+  const [saved, setSaved] = useState<"idle" | "saved" | StorageProblem>("idle");
+  // "Saved" is said once per visit to the field, not after every pause.
+  const [spoken, setSpoken] = useState("");
+  const announced = useRef(false);
   const timer = useRef<number>(undefined);
   const pending = useRef<ExplainAnswer | null>(null);
   const model = useRef<HTMLDivElement>(null);
@@ -68,24 +77,74 @@ export function Explain({
       answer: encodeExplain(next),
       ...(revealed && { revealed }),
     })
-      .then(() => setStatus("saved"))
-      .catch(() => setStatus("failed"));
+      .then(() => {
+        setSaved("saved");
+        if (!announced.current) {
+          announced.current = true;
+          setSpoken("Saved");
+        }
+      })
+      .catch((error: unknown) => {
+        report(error);
+        const problem = storageProblem(error);
+        setSaved(problem);
+        setSpoken(problemMessage(problem, NOT_SAVED));
+      });
   };
 
-  // Leaving the page mid-pause still saves what was typed.
-  const latest = useRef(persist);
-  latest.current = persist;
-  useEffect(
-    () => () => {
-      if (pending.current) latest.current(pending.current);
-    },
-    [],
-  );
+  // Typing then leaving inside the save delay still saves: on blur, on
+  // unmount (client-side navigation), and when the page is hidden or closed.
+  // An IndexedDB write started while the page unloads can be dropped, so
+  // that last case also parks the text in localStorage, synchronously, and
+  // the next visit saves it properly.
+  const parked = `learn-explain:${course}:${id}`;
+  const flush = useRef((_unloading?: boolean) => {});
+  flush.current = (unloading) => {
+    const next = pending.current;
+    if (!next) return;
+    if (unloading) {
+      try {
+        localStorage.setItem(parked, encodeExplain(next));
+      } catch {
+        // No storage at all; nothing more to try.
+      }
+    }
+    persist(next);
+  };
+  const resume = useRef((_text: string) => {});
+  resume.current = (text) => {
+    const next = decodeExplain(text);
+    setDraft(next);
+    announced.current = true; // Nothing to announce on page load.
+    persist(next);
+  };
+  useEffect(() => {
+    try {
+      const text = localStorage.getItem(parked);
+      if (text !== null) {
+        localStorage.removeItem(parked);
+        resume.current(text);
+      }
+    } catch {
+      // localStorage blocked: nothing was parked.
+    }
+    const onHide = () => flush.current(true);
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") flush.current(true);
+    };
+    window.addEventListener("pagehide", onHide);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.removeEventListener("pagehide", onHide);
+      document.removeEventListener("visibilitychange", onVisibility);
+      flush.current();
+    };
+  }, [parked]);
 
   const type = (text: string) => {
     const next = { ...value, text };
     setDraft(next);
-    setStatus("idle");
+    if (saved === "saved") setSaved("idle");
     pending.current = next;
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => persist(next), SAVE_DELAY_MS);
@@ -107,6 +166,20 @@ export function Explain({
     requestAnimationFrame(() => model.current?.focus());
   };
 
+  // A problem the page already knows about (another tab, no storage) shows
+  // before the first save fails.
+  const problem: StorageProblem | null =
+    saved !== "idle" && saved !== "saved"
+      ? saved
+      : storage === "loading" || storage === "ready"
+        ? null
+        : storage;
+  const note = problem
+    ? problemMessage(problem, NOT_SAVED)
+    : saved === "saved"
+      ? "Saved"
+      : null;
+
   const ready = value.text.trim().length >= MIN_CHARS;
 
   return (
@@ -122,6 +195,11 @@ export function Explain({
           id={fieldId}
           value={value.text}
           onChange={(e) => type(e.target.value)}
+          onFocus={() => {
+            announced.current = false;
+            setSpoken("");
+          }}
+          onBlur={() => flush.current()}
           rows={3}
           aria-describedby={noteId}
           className={cn(
@@ -131,14 +209,16 @@ export function Explain({
         />
         <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-site-text-tertiary text-xs">
           <p id={noteId}>Stays in this browser. Never sent anywhere.</p>
-          <p aria-live="polite">
-            {status === "saved"
-              ? "Saved"
-              : status === "failed"
-                ? "Not saved: this browser blocks storage"
-                : null}
+          <p>{note}</p>
+          <p aria-live="polite" className="sr-only">
+            {spoken}
           </p>
         </div>
+        {!shown && !ready && value.text.trim().length > 0 && (
+          <p className="mt-2 text-site-text-tertiary text-xs">
+            Write a sentence first, or skip.
+          </p>
+        )}
 
         {!shown && (
           <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
@@ -148,12 +228,24 @@ export function Explain({
               disabled={!ready}
               className={secondaryButton}
             >
-              Compare with my answer
+              Compare with one good answer
             </button>
             <button type="button" onClick={show} className={textButton}>
               Skip and show it
             </button>
           </div>
+        )}
+
+        {!shown && (
+          // Without JavaScript the buttons do nothing; the answer is still here.
+          <noscript>
+            <details className="mt-4 text-sm">
+              <summary className="cursor-pointer text-site-text-secondary">
+                Show one good answer
+              </summary>
+              <div className={cn(frameProse, "mt-2")}>{children}</div>
+            </details>
+          </noscript>
         )}
 
         {shown && (
