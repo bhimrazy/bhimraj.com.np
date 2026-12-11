@@ -45,49 +45,14 @@ BPE training starts with a plain question: which words are in the text, and how 
 
 ## Read the program
 
-<div className="overflow-x-auto">
-<table>
-<thead>
-<tr>
-<th>Rust</th>
-<th>Python</th>
-<th>Note</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>`fn main() { … }`</td>
-<td>the top of the file</td>
-<td>Rust starts in the function named `main`. `fn` is `def`.</td>
-</tr>
-<tr>
-<td>`let text = "…";`</td>
-<td>`text = "…"`</td>
-<td>`let` makes a variable.</td>
-</tr>
-<tr>
-<td>`text.split_whitespace()`</td>
-<td>`text.split()`</td>
-<td>Splits at spaces, tabs and line breaks.</td>
-</tr>
-<tr>
-<td>`for word in … { … }`</td>
-<td>`for word in …:`</td>
-<td>Braces mark the block, not indentation.</td>
-</tr>
-<tr>
-<td>`println!("{word}");`</td>
-<td>`print(f"{word}")`</td>
-<td>The `!` means a macro. Read it as "print".</td>
-</tr>
-<tr>
-<td>`;` at the end of a line</td>
-<td>nothing</td>
-<td>A block in braces, such as the loop, needs none.</td>
-</tr>
-</tbody>
-</table>
-</div>
+| Rust | Python | Note |
+| --- | --- | --- |
+| `fn main() { … }` | the top of the file | Rust starts in the function named `main`. `fn` is `def`. |
+| `let text = "…";` | `text = "…"` | `let` makes a variable. |
+| `text.split_whitespace()` | `text.split()` | Splits at spaces, tabs and line breaks. |
+| `for word in … { … }` | `for word in …:` | Braces mark the block, not indentation. |
+| `println!("{word}");` | `print(f"{word}")` | The `!` means a macro. Read it as "print". |
+| `;` at the end of a line | nothing | A block in braces, such as the loop, needs none. |
 
 ## Count the words
 

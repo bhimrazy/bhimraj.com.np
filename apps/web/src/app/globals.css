@@ -689,10 +689,10 @@
 .lesson-prose > * {
   margin-inline: 0;
 }
-.lesson-prose > :is(pre.shiki, .code-block, figure) {
+.lesson-prose > :is(pre.shiki, .code-block, figure, .table-wrap) {
   margin-block: 2.5rem;
 }
-.dark .lesson-prose > :is(pre.shiki, .code-block) {
+.dark .lesson-prose > :is(pre.shiki, .code-block, .table-wrap) {
   border-color: color-mix(in srgb, var(--color-white) 8%, transparent);
 }
 
