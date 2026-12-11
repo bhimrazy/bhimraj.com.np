@@ -9,10 +9,10 @@ export const SENTENCE = "the cat sat on the mat and the dog sat too";
 export const VOTES = "yes no yes yes no maybe";
 
 /** `text.split_whitespace()`. */
-export const words = (text: string) => text.split(/\s+/).filter(Boolean);
+const words = (text: string) => text.split(/\s+/).filter(Boolean);
 
 /** `*counts.entry(w).or_insert(0) += 1` over the words; keys in first-seen order. */
-export function countWords(text: string): Map<string, number> {
+function countWords(text: string): Map<string, number> {
   const counts = new Map<string, number>();
   for (const w of words(text)) counts.set(w, (counts.get(w) ?? 0) + 1);
   return counts;
@@ -27,7 +27,7 @@ function compareTuples(a: Pair, b: Pair): number {
 }
 
 /** Rust's `{:?}` for a `(i32, &str)` tuple. */
-export const rustTuple = ([n, w]: Pair) => `(${n}, ${JSON.stringify(w)})`;
+const rustTuple = ([n, w]: Pair) => `(${n}, ${JSON.stringify(w)})`;
 export const rustVec = (pairs: readonly Pair[]) =>
   `[${pairs.map(rustTuple).join(", ")}]`;
 
@@ -143,7 +143,7 @@ export function trainBpe(text: string, rounds: number): Bpe {
 }
 
 /** Word-level ids: each new word gets the next number. */
-export function wordIds(text: string): Map<string, number> {
+function wordIds(text: string): Map<string, number> {
   const ids = new Map<string, number>();
   for (const w of words(text)) if (!ids.has(w)) ids.set(w, ids.size);
   return ids;

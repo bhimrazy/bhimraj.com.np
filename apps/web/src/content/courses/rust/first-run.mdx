@@ -35,11 +35,7 @@ Now put a sentence of your own between the quotes and run it again. Keep both do
 
 This course builds a tokenizer, the part of a language model that turns text into numbers. Ours is a byte-pair encoding (BPE) tokenizer, the kind GPT-style models use.
 
-BPE learns its tokens from text. It splits each word into bytes, finds the pair of neighbouring tokens that appears most often, merges that pair into one new token, and repeats. After many merges, a common word such as `the` is one token, and a rare word is a few pieces.
-
-The tokenizers you `pip install`, tiktoken and Hugging Face `tokenizers`, do this in a core written in Rust. This course builds a small one the same way, one stage at a time:
-
-<TokenizerJourney compact />
+The tokenizers you `pip install`, tiktoken and Hugging Face `tokenizers`, do this in a core written in Rust. This course builds a small one the same way, one stage at a time.
 
 BPE training starts with a plain question: which words are in the text, and how often does each one appear? Stage 1 answers it. New to tokenizers? [BPE in five minutes](/learn/rust/bpe-in-five-minutes) runs the whole algorithm on this sentence, with no Rust (optional, about 7 min).
 
@@ -191,6 +187,8 @@ for word in text.split_whitespace() {
 </Exercise>
 
 We know the sentence has 11 words, but not which words repeat. The next lesson counts each word.
+
+<TokenizerJourney />
 
 **Read more in the Rust Book:**
 

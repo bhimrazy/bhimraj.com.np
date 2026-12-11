@@ -52,13 +52,7 @@ function byStage(segments: Segment[]) {
  * Vertical in a narrow container, one row at 42rem and up. The server and
  * the first client render show no progress; colours arrive with it.
  */
-export function JourneyStrip({
-  segments,
-  compact,
-}: {
-  segments: Segment[];
-  compact: boolean;
-}) {
+export function JourneyStrip({ segments }: { segments: Segment[] }) {
   const { status, items } = useCourseProgress();
   const { states, current } = journeyStates(
     segments,
@@ -136,11 +130,6 @@ export function JourneyStrip({
                           {isCurrent ? ", you are here" : ""}
                         </span>
                       </p>
-                      {!compact && (
-                        <p className="@2xl:mt-0.5 min-w-0 truncate font-mono text-3xs text-site-text-tertiary">
-                          {s.sample}
-                        </p>
-                      )}
                     </div>
                   </li>
                 );

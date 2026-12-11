@@ -11,7 +11,7 @@ import {
 } from "@/components/learn/course-home-client";
 import { RouteMap, StageList } from "@/components/learn/course-map";
 import { rustCourse as course } from "@/components/learn/courses";
-import { TokenizeDemo, TokenizerJourney } from "@/components/learn/figures";
+import { TokenizeDemo } from "@/components/learn/figures";
 import { DraftNote, WhatsNext } from "@/components/learn/lesson-parts";
 import { CourseProgressProvider } from "@/components/learn/lesson-provider";
 import { getOutline } from "@/components/learn/lessons";
@@ -111,10 +111,7 @@ export default function RustCoursePage() {
               <p className={lead}>
                 Each stage ends with your tokenizer able to do something new.
               </p>
-              <div className="mt-8 [&>figure]:my-0">
-                <TokenizerJourney />
-              </div>
-              <div className="mt-10">
+              <div className="mt-8">
                 <StageList stages={stages} courseSlug={course.slug} />
               </div>
             </section>
