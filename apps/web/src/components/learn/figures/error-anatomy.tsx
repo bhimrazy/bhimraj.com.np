@@ -66,10 +66,10 @@ function Note({ n, name }: { n: 1 | 2 | 3 | 4; name: string }) {
   );
 }
 
-/** Lesson 1's real E0384 output with its four parts numbered and named. */
+/** Lesson 1's real E0384 output with its parts numbered and named. */
 export function ErrorAnatomy({
   label = "Anatomy of a compiler error",
-  caption = "Every rustc error has these four parts. Read it from the top.",
+  caption = "The first three parts are in every error; the suggestion appears when the compiler has one. Read it from the top.",
 }: {
   label?: string;
   caption?: ReactNode;
