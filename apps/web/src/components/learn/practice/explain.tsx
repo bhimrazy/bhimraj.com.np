@@ -78,6 +78,8 @@ export function Explain({
       ...(revealed && { revealed }),
     })
       .then(() => {
+        // A skip with an empty box keeps nothing of theirs: no "Saved".
+        if (!next.text.trim() && next.checked.length === 0) return;
         setSaved("saved");
         if (!announced.current) {
           announced.current = true;
