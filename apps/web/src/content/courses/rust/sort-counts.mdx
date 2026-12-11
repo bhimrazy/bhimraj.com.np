@@ -135,7 +135,7 @@ A `Vec` is Rust's list. It keeps items in the order you add them, and it can sor
 
 Why put the count first? Tuples sort by their first item, then by their second, in Rust and in Python. With the count first, a plain `sort()` orders by count, and ties go by the word:
 
-<SortSteps />
+<SortSteps text="yes no yes maybe yes no abstain" keep={3} />
 
 Here it is with a new set of votes, keeping the top three:
 
