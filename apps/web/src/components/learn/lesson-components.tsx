@@ -3,6 +3,11 @@ import { CodeWalkthrough, Step } from "@/components/mdx/code-walkthrough";
 import { CopyButton } from "@/components/mdx/copy-button";
 import { Figure } from "@/components/mdx/figure";
 import { cn } from "@/lib/utils";
+import { Compare } from "./practice/compare";
+import { Explain } from "./practice/explain";
+import { Predict } from "./practice/predict";
+import { Quiz } from "./practice/quiz";
+import { Warmup } from "./practice/warmup";
 
 /** Code blocks get a copy button, as on the blog. */
 function Pre({
@@ -29,4 +34,9 @@ export const lessonComponents = {
   Figure,
   CodeWalkthrough,
   Step,
+  Quiz,
+  Predict,
+  Warmup,
+  Explain,
+  Compare,
 };
