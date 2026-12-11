@@ -30,7 +30,10 @@ const V1_COURSE = {
   updatedAt: "2026-10-01T00:00:00.000Z",
 };
 
-function seedV1(): Promise<void> {
+/** Seeds v1; with `keepOpen` the connection stays open, as in an old tab. */
+function seedV1(keepOpen?: {
+  onVersionChange: boolean;
+}): Promise<IDBDatabase | undefined> {
   return new Promise((resolve, reject) => {
     const req = indexedDB.open("bhimraj-learning", 1);
     req.onupgradeneeded = () => {
@@ -46,8 +49,14 @@ function seedV1(): Promise<void> {
       tx.objectStore("lectures").put(V1_LECTURE);
       tx.objectStore("courses").put(V1_COURSE);
       tx.oncomplete = () => {
-        raw.close();
-        resolve();
+        if (!keepOpen) {
+          raw.close();
+          resolve(undefined);
+          return;
+        }
+        // Today's shipped code closes on versionchange; a stuck tab doesn't.
+        if (keepOpen.onVersionChange) raw.onversionchange = () => raw.close();
+        resolve(raw);
       };
       tx.onerror = () => reject(tx.error);
     };
@@ -89,7 +98,47 @@ describe("schema upgrade", () => {
       };
     });
     const error = await db.readItems(COURSE).catch((e: unknown) => e);
-    expect(db.isOutOfDate(error)).toBe(true);
+    expect(db.storageProblem(error)).toBe("outdated");
+  });
+});
+
+describe("other tabs", () => {
+  it("upgrades past an open v1 tab that closes on versionchange", async () => {
+    const old = await seedV1({ onVersionChange: true });
+    expect(old).toBeDefined();
+    expect((await db.readCourse("cs336")).lectures.abc).toEqual(V1_LECTURE);
+  });
+
+  it("reports a blocking v1 tab, then recovers once it closes", async () => {
+    const old = await seedV1({ onVersionChange: false });
+    const listener = vi.fn();
+    const unsubscribe = db.subscribe(listener);
+    const error = await db.readItems(COURSE).catch((e: unknown) => e);
+    expect(db.storageProblem(error)).toBe("blocked");
+    // Later calls fail fast instead of queueing more opens.
+    const again = await db.readItems(COURSE).catch((e: unknown) => e);
+    expect(db.storageProblem(again)).toBe("blocked");
+
+    old?.close();
+    await vi.waitFor(() => expect(listener).toHaveBeenCalled());
+    expect(await db.readItems(COURSE)).toEqual({});
+    expect((await db.readCourse("cs336")).lectures.abc).toEqual(V1_LECTURE);
+    unsubscribe();
+  });
+
+  it("reports a write in a tab another tab has upgraded past", async () => {
+    await db.openLesson(COURSE, "first-run");
+    await new Promise<void>((resolve) => {
+      const req = indexedDB.open("bhimraj-learning", 3);
+      req.onsuccess = () => {
+        req.result.close();
+        resolve();
+      };
+    });
+    const error = await db
+      .setLessonDone(COURSE, "first-run", true)
+      .catch((e: unknown) => e);
+    expect(db.storageProblem(error)).toBe("outdated");
   });
 });
 
@@ -163,6 +212,56 @@ describe("backups", () => {
     expect(await db.readDraft(COURSE, "d")).toBeNull();
   });
 
+  it("keeps a stored lecture that is newer than the backup's", async () => {
+    await seedV1();
+    const newer = {
+      ...V1_LECTURE,
+      positionSec: 999,
+      updatedAt: "2026-12-01T00:00:00.000Z",
+    };
+    await db.importBackup({
+      format: "bhimraj.com.np/learning",
+      version: 2,
+      lectures: [newer],
+      courses: [],
+    });
+    const restored = await db.importBackup({
+      format: "bhimraj.com.np/learning",
+      version: 2,
+      lectures: [V1_LECTURE],
+      courses: [V1_COURSE],
+      items: [],
+      drafts: [],
+    });
+    expect(restored).toEqual({ lectures: 0, items: 0 });
+    expect((await db.readCourse("cs336")).lectures.abc.positionSec).toBe(999);
+  });
+
+  it("collapses repeated keys and drops non-UTC timestamps", async () => {
+    const restored = await db.importBackup({
+      format: "bhimraj.com.np/learning",
+      version: 2,
+      lectures: [
+        { ...V1_LECTURE, updatedAt: "yesterday" },
+        { ...V1_LECTURE, video: "def", updatedAt: "2026-10-01T00:00:00+05:45" },
+      ],
+      courses: [],
+      items: [
+        item({ state: "passed", attempts: 2 }),
+        item({
+          state: "wrong",
+          attempts: 5,
+          updatedAt: "2026-12-09T00:00:00.000Z",
+        }),
+      ],
+    });
+    expect(restored).toEqual({ lectures: 0, items: 1 });
+    expect((await db.readItems(COURSE))["count-words-total"]).toMatchObject({
+      state: "passed",
+      attempts: 5,
+    });
+  });
+
   it("rejects other files and newer versions", async () => {
     await expect(db.importBackup({ hello: 1 })).rejects.toThrow(db.BackupError);
     await expect(
@@ -212,7 +311,7 @@ describe("merging items", () => {
     expect(merged.state).toBe("passed");
   });
 
-  it("keeps a lesson done when an older backup says only seen", async () => {
+  it("keeps a lesson done when a backup with a later record says only seen", async () => {
     await db.setLessonDone(COURSE, "first-run", true);
     await db.importBackup({
       format: "bhimraj.com.np/learning",
@@ -246,6 +345,13 @@ describe("merging items", () => {
     expect(items[db.lessonItemId("first-run")].state).toBe("seen");
   });
 
+  it("setLessonDone reports only the first completion, even after Undo", async () => {
+    expect(await db.setLessonDone(COURSE, "first-run", true)).toBe(true);
+    expect(await db.setLessonDone(COURSE, "first-run", true)).toBe(false);
+    await db.setLessonDone(COURSE, "first-run", false);
+    expect(await db.setLessonDone(COURSE, "first-run", true)).toBe(false);
+  });
+
   it("openLesson is true only the first time and never undoes done", async () => {
     expect(await db.openLesson(COURSE, "first-run")).toBe(true);
     await db.setLessonDone(COURSE, "first-run", true);
@@ -256,6 +362,12 @@ describe("merging items", () => {
 });
 
 describe("resetCourse", () => {
+  it("still clears a resource course's v1 lectures after the upgrade", async () => {
+    await seedV1();
+    await db.resetCourse("cs336");
+    expect(await db.readCourse("cs336")).toEqual({ lectures: {}, state: null });
+  });
+
   it("clears items and drafts for that course only", async () => {
     await db.openLesson(COURSE, "first-run");
     await db.saveDraft({ course: COURSE, item: "ex", code: "x", rev: "r" });
