@@ -2,8 +2,8 @@
 title: Your first function
 stage: 1
 order: 4
-summary: Move the counting and the top five into functions with typed signatures, and pass their tests.
-minutes: 15
+summary: Move the counting and the top words into functions with typed signatures, and pass their tests.
+minutes: 18
 status: published
 ai: ask
 goals:
@@ -30,11 +30,55 @@ Tuples sort by the first item, then by the second. The two tuples with 1 come fi
 
 ## The problem
 
-Our program works, but it is one long `main`. The tokenizer will need these steps again: count the words, then find the top words. In stage 2 they are building blocks. So each step becomes a function.
+Our program works, but it is one long `main`. The tokenizer will need these steps again, so each step becomes a function. A function can also be tested: a test calls it with a small input and checks the answer. From this lesson on, **Check** runs tests.
 
-There is a second reason. A function can be tested. A test calls the function with a small input and checks the answer. From this lesson on, the exercises have tests, and **Check** runs them.
+## Read a signature
 
-You have used one function since lesson 1: `main`. Here is the counting code from lesson 2 as a function named `count_words`. It has one small difference from the Python you would write. Make a guess.
+The first line of a function is its signature. It says what goes in and what comes back. Here is the counting code from lesson 2 as a function. With Python type hints, and then in Rust, its signature is:
+
+```python
+def count_words(text: str) -> dict[str, int]:
+```
+
+```rust ignore
+fn count_words(text: &str) -> HashMap<&str, i32>
+```
+
+<div className="overflow-x-auto">
+<table>
+<thead>
+<tr>
+<th>Python</th>
+<th>Rust</th>
+<th>What it says</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>`def count_words(…)`</td>
+<td>`fn count_words(…)`</td>
+<td>A function named `count_words`.</td>
+</tr>
+<tr>
+<td>`text: str`</td>
+<td>`text: &str`</td>
+<td>It takes some text. `&str` is the type of text in quotes, from lesson 2.</td>
+</tr>
+<tr>
+<td>`-> dict[str, int]`</td>
+<td>`-> HashMap<&str, i32>`</td>
+<td>It gives back a map from words to counts. The angle brackets hold the key type and the value type.</td>
+</tr>
+<tr>
+<td>`int`</td>
+<td>`i32`</td>
+<td>A 32-bit whole number. Rust picks it for a number such as `0` when nothing asks for another type.</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+Python lets you leave types out. Rust needs them in every signature, so the compiler can check what goes in and what comes back. Here is the function in a program. It has one small difference from the Python you would write. Make a guess.
 
 <Predict id="first-function-predict-semicolon" question="What happens when this runs?" choices={["It does not compile", "It prints the: 2", "It runs, then stops with a panic when main reads the map"]} answer={0} expect="E0308">
 
@@ -61,40 +105,23 @@ It does not compile. The error is E0308 again, `mismatched types`. The function 
 
 ## Read the error
 
-The first line of the function promises a `HashMap<&str, i32>`. The error says the function gives back `()`, Rust's empty value. A Python function with no `return` gives back `None`. A Rust function with no final value gives back `()`.
+The signature promises a `HashMap<&str, i32>`. The error says the function gives back `()`, Rust's empty value, like Python's `None`.
 
-A Rust function gives back the value of its last expression. An expression with a semicolon after it becomes a statement, and a statement gives back nothing. So `counts;` gives back nothing, and `counts` gives back the map. The compiler says the same in its help line: "remove this semicolon to return this value".
+A Rust function gives back the value of its last expression. A semicolon turns an expression into a statement, and a statement gives back nothing. So `counts;` gives back nothing, and `counts` gives back the map. The help line says the same: "remove this semicolon to return this value".
 
-Rust also has `return`. `return counts;` works here too. Rust code uses `return` mainly to leave a function early. At the end of a function, the usual style is a last line with no semicolon.
+Fix it in the Predict block above, which became an editor when you made your guess. Remove the semicolon after `counts` on line 8 and press **Run your change**. It prints `the: 2`.
 
-Now fix it in the Predict block above, which became an editor when you made your guess. Remove the semicolon after `counts` on line 8 and press **Run your change**. It prints `the: 2`.
+<details>
+<summary>More detail: `return`</summary>
 
-## Read the signature
+Rust also has `return`, and `return counts;` works here too. Rust code uses `return` mainly to leave a function early. At the end of a function, the usual style is a last line with no semicolon.
 
-The first line of a function is its signature. With type hints, the Python is:
+</details>
 
-```python
-def count_words(text: str) -> dict[str, int]:
-    ...
-```
+**Break the signature.** One change at a time, then read what the error expected and what it found:
 
-The Rust has the same shape:
-
-```rust ignore
-fn count_words(text: &str) -> HashMap<&str, i32>
-```
-
-- `fn count_words(...)` is `def count_words(...)`.
-- `text: &str` says the function takes some text. In Rust, every argument has a written type. `&str` is text that the function borrows. Stage 3 explains borrowing.
-- `-> HashMap<&str, i32>` is what comes back: a map from words to counts. The types in angle brackets are the key type and the value type, like the square brackets in `dict[str, int]`.
-- `i32` is a 32-bit whole number. Rust picks it when you write a number such as `0` and nothing asks for another type. That is where the counts in lesson 2 got their type.
-
-Python lets you leave types out. Rust needs them on every function. That is how the compiler knew the function gave back the wrong thing.
-
-Here is the fixed program. Try to break the signature, one change at a time:
-
-- Call it with a number: `count_words(42)`. You get E0308, "expected `&str`, found integer".
-- Delete `-> HashMap<&str, i32>` from the first line. You get E0308 again, now "expected `()`". With no return type, the function promises to give back nothing.
+1. Call it with a number: `count_words(42)`.
+2. Delete `-> HashMap<&str, i32>` from the first line.
 
 <Playground id="first-function-signature">
 
@@ -106,6 +133,7 @@ fn count_words(text: &str) -> HashMap<&str, i32> {
     for word in text.split_whitespace() {
         *counts.entry(word).or_insert(0) += 1;
     }
+    // no semicolon: this is the result
     counts
 }
 
@@ -128,27 +156,46 @@ fn keeps_only_k_words() {
 }
 ```
 
-- `#[test]` marks the function as a test. **Check** runs every function marked this way. **Run** does not; it runs `main`.
-- `assert_eq!(a, b)` is `assert a == b` in Python.
-- `vec![...]` writes a `Vec` with items already in it, like a list in square brackets.
-- `assert_eq!` and `vec!` end in `!`, like `println!`. All three are macros. For now, read them as functions.
+<div className="overflow-x-auto">
+<table>
+<thead>
+<tr>
+<th>Rust</th>
+<th>Python</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>`#[test]` on a function</td>
+<td>a `test_…` function for pytest. **Check** runs every one; **Run** runs `main`.</td>
+</tr>
+<tr>
+<td>`assert_eq!(a, b)`</td>
+<td>`assert a == b`</td>
+</tr>
+<tr>
+<td>`vec![…]`</td>
+<td>`[…]`, a list with items in it</td>
+</tr>
+</tbody>
+</table>
+</div>
 
-When a check fails, the output shows two values. `left` is what your function gave back. `right` is what the test expected. For example:
+`assert_eq!` and `vec!` end in `!`, like `println!`. All three are macros. For now, read them as functions.
 
-```text
-assertion `left == right` failed
-  left: []
- right: [(2, "a")]
-```
+<CheckFlow />
+
+When a check fails, the page shows your result and the expected value. On your own machine Rust calls them `left` and `right`.
 
 ## Exercise: the top words
 
 Write the body of `top_words`. It takes the text and `k`, the number of words to keep. It gives back `(count, word)` tuples, biggest count first. `count_words` is done.
 
-- `usize` is Rust's type for sizes and positions. `truncate` takes a `usize`.
-- `Vec<(i32, &str)>` is `list[tuple[int, str]]` in Python type hints.
+Two types are new. `usize` is Rust's type for sizes and positions, and `truncate` takes one. `Vec<(i32, &str)>` is `list[tuple[int, str]]` in Python type hints.
 
-The starter compiles and gives back an empty list, so all three checks fail. The compiler also shows a few warnings, such as `unused variable: k`. Warnings are not errors. They go away as you fill in the body.
+Words with the same count come out in reverse alphabetical order, as in lesson 3. The last check tests this.
+
+The starter compiles with a few warnings, such as `unused variable: k`, and fails all four checks. The warnings go away as you fill in the body.
 
 <Exercise id="first-function-top-words" ai="ask" check="tests">
 
@@ -178,10 +225,9 @@ fn main() {
 
 ```rust tests
 #[test]
-fn finds_the_top_five() {
+fn finds_the_top_two() {
     let text = "the cat sat on the mat and the dog sat too";
-    let expected = vec![(3, "the"), (2, "sat"), (1, "too"), (1, "on"), (1, "mat")];
-    assert_eq!(top_words(text, 5), expected);
+    assert_eq!(top_words(text, 2), vec![(3, "the"), (2, "sat")]);
 }
 
 #[test]
@@ -192,6 +238,11 @@ fn keeps_only_k_words() {
 #[test]
 fn copes_with_fewer_words_than_k() {
     assert_eq!(top_words("a", 5), vec![(1, "a")]);
+}
+
+#[test]
+fn orders_ties_z_to_a() {
+    assert_eq!(top_words("b a c", 3), vec![(1, "c"), (1, "b"), (1, "a")]);
 }
 ```
 
@@ -228,7 +279,7 @@ The new lines go between `let mut top = Vec::new();` and `top`. They are the lin
 </Hint>
 
 <Hint title="What to use">
-A loop `for (word, n) in count_words(text)` with `top.push((n, word));` inside it. Then `top.sort();`, `top.reverse();`, and `top.truncate(k);`. Keep `top` as the last line, with no semicolon. If the compiler says `expected Vec<(i32, &str)>, found Vec<(&str, i32)>`, your tuple is word first. Swap it to `(n, word)`.
+A loop `for (word, n) in count_words(text)` with `top.push((n, word));` inside it. Then `top.sort();`, `top.reverse();`, and `top.truncate(k);`. Keep `top` as the last line, with no semicolon. If the compiler says `expected Vec<(i32, &str)>, found Vec<(&str, i32)>`, your tuple is word first. Swap it to `(n, word)`. If only `orders_ties_z_to_a` fails, sort the whole tuple with `sort()`, not by the count alone.
 </Hint>
 
 <Hint title="Nearly the code">
@@ -245,48 +296,81 @@ A loop `for (word, n) in count_words(text)` with `top.push((n, word));` inside i
 </Hint>
 </Exercise>
 
-When all three checks pass, press **Run**. It prints `[(3, "the"), (2, "sat"), (1, "too"), (1, "on"), (1, "mat")]`.
+When all four checks pass, press **Run**. It prints `[(3, "the"), (2, "sat"), (1, "too"), (1, "on"), (1, "mat")]`.
 
-## Try it yourself, AI off
+One more, about signatures. The body of `different_words` is done, but its signature has no return type. Press **Check** and read the error. It offers two fixes: a semicolon, or a return type. You want the return type.
 
-This one is optional, and nothing checks it. Close the AI tab and give it about ten minutes.
+<Exercise id="first-function-different-words" ai="ask" check="tests">
 
-Print the three most common letters in our sentence. `text.chars()` gives each character in turn, like `for ch in text:` in Python. Its type is `char`, Rust's type for one character. A space is a character too, so do not be surprised if the space wins.
-
-The skeleton below runs. It prints the map, which stays empty until you fill in the first comment. Then do the second.
-
-<Playground id="first-function-letters" fresh>
-
-```rust
+```rust starter compile_fail=E0308
 use std::collections::HashMap;
 
-fn count_letters(text: &str) -> HashMap<char, i32> {
+fn count_words(text: &str) -> HashMap<&str, i32> {
     let mut counts = HashMap::new();
-    for ch in text.chars() {
-        // count ch here
+    for word in text.split_whitespace() {
+        *counts.entry(word).or_insert(0) += 1;
     }
     counts
 }
 
+fn different_words(text: &str) {
+    count_words(text).len()
+}
+
 fn main() {
-    let counts = count_letters("the cat sat on the mat and the dog sat too");
-    // put (count, letter) tuples in a Vec, sort it, keep three, and print it
-    println!("{counts:?}");
+    let text = "the cat sat on the mat and the dog sat too";
+    println!("{} different", different_words(text));
 }
 ```
 
-</Playground>
+```rust tests
+#[test]
+fn counts_each_word_once() {
+    assert_eq!(different_words("a b a c"), 3);
+}
+```
 
-If it runs and the answer looks right, stage 1 is yours.
+```rust solution
+use std::collections::HashMap;
 
-## Where your tokenizer is now
+fn count_words(text: &str) -> HashMap<&str, i32> {
+    let mut counts = HashMap::new();
+    for word in text.split_whitespace() {
+        *counts.entry(word).or_insert(0) += 1;
+    }
+    counts
+}
 
-Your program can now split text into words, count each word, and list the most common words in a fixed order. That is the first step of BPE training: a table of words and how often each one appears.
+fn different_words(text: &str) -> usize {
+    count_words(text).len()
+}
 
-Three things in stage 1 worked before I explained them. Stage 3 explains all three:
+fn main() {
+    let text = "the cat sat on the mat and the dog sat too";
+    println!("{} different", different_words(text));
+}
+```
 
-- the `*` in the counting line,
-- `&str`, and what it means to borrow text,
-- why the `for` loop over `counts` used up the map.
+<Hint title="Where to look">
+The first line of `different_words`, after the closing bracket of `(text: &str)`.
+</Hint>
 
-Stage 2 starts from the two functions you have now, `count_words` and `top_words`. It turns text into token ids, the numbers a model reads. Stage 2 is being written.
+<Hint title="What to use">
+`->` and a type. The error says what it found: the type that `len()` gives back.
+</Hint>
+
+<Hint title="Nearly the code">
+
+```rust ignore
+fn different_words(text: &str) -> /* the type len() gives */ {
+```
+
+</Hint>
+</Exercise>
+
+That is all the Rust of stage 1. The [wrap-up](/learn/rust/stage-1-wrap-up) puts it on one page and ends with one last task, with the AI off.
+
+**Read more in the Rust Book:**
+
+- [ch. 3.3 Functions: functions with return values](https://doc.rust-lang.org/book/ch03-03-how-functions-work.html#functions-with-return-values)
+- [ch. 11.1 How to Write Tests](https://doc.rust-lang.org/book/ch11-01-writing-tests.html)

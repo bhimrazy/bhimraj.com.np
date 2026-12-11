@@ -3,7 +3,7 @@ title: Run your first Rust program
 stage: 1
 order: 1
 summary: Run a small Rust program, change it, and read your first compiler error.
-minutes: 10
+minutes: 14
 status: published
 ai: use
 goals:
@@ -27,30 +27,71 @@ fn main() {
 
 </Playground>
 
-Now put a sentence of your own between the quotes and run it again. Keep the two double quotes, and do not put a double quote inside your sentence. You have now changed a Rust program and run it.
+Now put a sentence of your own between the quotes and run it again. Keep both double quotes, and leave out any `"` inside your sentence.
 
 ## What we are building
 
-This course builds a tokenizer. A tokenizer is the part of a language model that turns text into numbers. We will build a byte-pair encoding (BPE) tokenizer, the kind GPT-style models use, one small step at a time.
+<TokenizeDemo />
 
-BPE training starts with a plain question: which words are in the text, and how often does each one appear? Stage 1 answers that question. At the end of lesson 3, your program prints the five most common words. Those word counts are the first thing a BPE trainer needs.
+This course builds a tokenizer, the part of a language model that turns text into numbers. Ours is a byte-pair encoding (BPE) tokenizer, the kind GPT-style models use.
+
+BPE learns its tokens from text. It splits each word into bytes, finds the pair of neighbouring tokens that appears most often, merges that pair into one new token, and repeats. After many merges, a common word such as `the` is one token, and a rare word is a few pieces.
+
+The tokenizers you `pip install`, tiktoken and Hugging Face `tokenizers`, do this in a core written in Rust. This course builds a small one the same way, one stage at a time:
+
+<TokenizerJourney compact />
+
+BPE training starts with a plain question: which words are in the text, and how often does each one appear? Stage 1 answers it. New to tokenizers? [BPE in five minutes](/learn/rust/bpe-in-five-minutes) runs the whole algorithm on this sentence, with no Rust (optional, about 7 min).
 
 ## Read the program
 
-You ran the program before you read it. Here is what each part does:
-
-- `fn main() { ... }` is where the program starts. `fn` makes a function, like `def`. Python runs a file from the top. Rust runs the function named `main`.
-- `let text = "...";` makes a variable named `text`.
-- `text.split_whitespace()` splits the text at spaces, tabs, and line breaks. It does the same job as `text.split()` in Python.
-- `for word in ... { ... }` runs the block once for each word. Rust uses braces to mark the block. Python uses indentation.
-- `println!("{word}");` prints one line. `{word}` puts the value of `word` into the text, like `{word}` in a Python f-string. One difference: only a plain name fits between the braces. `{n + 1}` works in Python and does not work in Rust. The `!` means `println!` is a macro. For now, read it as "print".
-- Lines such as `let ...;` and `println!(...);` end with a semicolon. A block in braces, such as the `for` loop, does not need one.
+<div className="overflow-x-auto">
+<table>
+<thead>
+<tr>
+<th>Rust</th>
+<th>Python</th>
+<th>Note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>`fn main() { … }`</td>
+<td>the top of the file</td>
+<td>Rust starts in the function named `main`. `fn` is `def`.</td>
+</tr>
+<tr>
+<td>`let text = "…";`</td>
+<td>`text = "…"`</td>
+<td>`let` makes a variable.</td>
+</tr>
+<tr>
+<td>`text.split_whitespace()`</td>
+<td>`text.split()`</td>
+<td>Splits at spaces, tabs and line breaks.</td>
+</tr>
+<tr>
+<td>`for word in … { … }`</td>
+<td>`for word in …:`</td>
+<td>Braces mark the block, not indentation.</td>
+</tr>
+<tr>
+<td>`println!("{word}");`</td>
+<td>`print(f"{word}")`</td>
+<td>The `!` means a macro. Read it as "print".</td>
+</tr>
+<tr>
+<td>`;` at the end of a line</td>
+<td>nothing</td>
+<td>A block in braces, such as the loop, needs none.</td>
+</tr>
+</tbody>
+</table>
+</div>
 
 ## Count the words
 
-The next step is to count the words. In Python, you start a counter at 0 and add 1 in the loop. The program below does the same thing in Rust.
-
-Before you run it, make a guess. A guess is fine. Nothing here is scored.
+The next step is to count the words. In Python you start a counter at 0 and add 1 in the loop. Here is the same in Rust. Make a guess before it runs. Nothing here is scored.
 
 <Predict id="first-run-predict-total" question="What happens when this runs?" choices={["It does not compile", "It prints the words, then 11 words", "It prints the words, then 0 words"]} answer={0} expect="E0384">
 
@@ -66,42 +107,19 @@ fn main() {
 }
 ```
 
-It does not compile. In Rust, a variable keeps the value that `let` gives it. You cannot change it later unless you mark it with `mut`. Python has no rule like this, so a Python developer usually expects this program to print `11 words`.
+It does not compile. In Rust, a variable keeps the value that `let` gives it. You cannot change it later unless you mark it with `mut`. Python has no rule like this, so a Python developer usually expects `11 words`.
 
 </Predict>
 
 ## Read the error
 
-This is the error from the program above:
+Every Rust error has the same four parts. Here they are on the error you just saw:
 
-```text
-error[E0384]: cannot assign twice to immutable variable `total`
- --> src/main.rs:6:9
-  |
-3 |     let total = 0;
-  |         ----- first assignment to `total`
-...
-6 |         total += 1;
-  |         ^^^^^^^^^^ cannot assign twice to immutable variable
-  |
-help: consider making this binding mutable
-  |
-3 |     let mut total = 0;
-  |         +++
-```
+<ErrorAnatomy />
 
-Read it from the top. It has four parts:
+In plain words: you changed a variable that you did not mark as changeable. The compiler told you what to type, and that happens often in Rust. Reading this box is the main skill for the next three stages.
 
-1. **What went wrong.** `error[E0384]` is the error code. Most errors have one, and every code has a page in the Rust error index. The message says you assigned to `total` twice. "Immutable" means "cannot change".
-2. **Where.** `src/main.rs:6:9` means line 6, column 9. `src/main.rs` is the file name that the Playground uses.
-3. **The code.** `^^^^` sits under the exact code that broke the rule. `-----` marks other code that is part of the story. Here it is on line 3, where `total` got its first value.
-4. **The suggestion.** `help:` shows a fix. The `+++` marks where the new text goes: `mut`, after `let`.
-
-In plain words: you changed a variable that you did not mark as changeable.
-
-The compiler told you what to type. That happens often in Rust. Reading this box is the main skill for the next three stages.
-
-Now fix it. Since you made your guess, the program in the Predict block above is an editor. Add `mut` on line 3 there, as the help line shows, and press **Run your change**. It prints the words, then `11 words`.
+Now fix it. Since you made your guess, the Predict block above is an editor. Add `mut` on line 3, as the help line shows, and press **Run your change**. It prints the words, then `11 words`.
 
 Why does Rust work this way? A variable without `mut` keeps its value for its whole life. When you read a long function, that is one less thing to track. The few variables that do change carry the `mut` label.
 
@@ -121,6 +139,7 @@ print(total, "words")
 ```rust
 fn main() {
     let text = "the cat sat on the mat";
+    // mut: this value will change
     let mut total = 0;
     for word in text.split_whitespace() {
         println!("{word}");
@@ -132,15 +151,19 @@ fn main() {
 
 </Compare>
 
-Three other things you may see while you edit:
+<details>
+<summary>More detail: other messages you may see while you edit</summary>
 
-- **A warning.** For example, `unused variable` means you made a variable and did not use it. A warning does not stop your program. It still runs.
-- **E0425, `cannot find value`.** This is usually a typo in a name, such as `{wrod}` for `{word}`. The compiler often suggests the name you meant.
-- **`expected ';'`.** You left out a semicolon. This error has no code, but its help line says `add ';' here` and points at the place.
+- **A warning**, such as `unused variable`. A warning does not stop the program. It still runs.
+- **E0425, `cannot find value`.** Usually a typo in a name, such as `{wrod}` for `{word}`. The compiler often suggests the name you meant.
+- **`expected ';'`.** A missing semicolon. Its help line points at the place.
+- **`expected one of …, found …`** after you edited the sentence. A `"` inside the text ended the string early. Take it out.
+
+</details>
 
 ## Exercise: number the words
 
-Print each word with its number in front of it. Then print the total. The output must match this exactly.
+Print each word with its number in front of it, then the total. The output must match exactly.
 
 <Exercise id="first-run-number-words" ai="use" check="stdout">
 
@@ -202,4 +225,9 @@ for word in text.split_whitespace() {
 </Hint>
 </Exercise>
 
-We know the sentence has 11 words. We do not know yet which words repeat. In the next lesson, we count each word.
+We know the sentence has 11 words, but not which words repeat. The next lesson counts each word.
+
+**Read more in the Rust Book:**
+
+- [ch. 3.1 Variables and Mutability](https://doc.rust-lang.org/book/ch03-01-variables-and-mutability.html)
+- [ch. 3.5 Control Flow: looping through a collection with `for`](https://doc.rust-lang.org/book/ch03-05-control-flow.html#looping-through-a-collection-with-for)

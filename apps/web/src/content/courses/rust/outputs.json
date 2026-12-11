@@ -11,32 +11,44 @@
     "success": true,
     "rustVersion": "1.100.1"
   },
+  "25ec8552808791e77cca4ea036d7e07dd8299d80ce8a6b8de00f321681300d84": {
+    "stdout": "",
+    "stderr": "error[E0308]: mismatched types\n  --> src/main.rs:12:5\n   |\n12 |     count_words(text).len()\n   |     ^^^^^^^^^^^^^^^^^^^^^^^ expected `()`, found `usize`\n   |\nhelp: consider using a semicolon here\n   |\n12 |     count_words(text).len();\n   |                            +\nhelp: try adding a return type\n   |\n11 | fn different_words(text: &str) -> usize {\n   |                                ++++++++\n\nerror[E0277]: `()` doesn't implement `std::fmt::Display`\n  --> src/main.rs:17:30\n   |\n17 |     println!(\"{} different\", different_words(text));\n   |               --             ^^^^^^^^^^^^^^^^^^^^^ `()` cannot be formatted with the default formatter\n   |               |\n   |               required by this formatting parameter\n   |\n   = help: the trait `std::fmt::Display` is not implemented for `()`\n   = note: in format strings you may be able to use `{:?}` (or `{:#?}` for pretty-print) instead\n\nerror[E0308]: mismatched types\n  --> src/main.rs:27:44\n   |\n27 |     assert_eq!(different_words(\"a b a c\"), 3);\n   |                                            ^ expected `()`, found integer",
+    "success": false,
+    "rustVersion": "1.100.1"
+  },
+  "28f793e84bb739abb9fad71ad1c510d9631c7b8b529cb417eab8ce57747c14a2": {
+    "stdout": "the: 2\n",
+    "stderr": "",
+    "success": true,
+    "rustVersion": "1.100.1"
+  },
   "2c7626f6705ece4db985d335663ac35d83e47a9e375ff88715103b5d5bf7c6b1": {
     "stdout": "11 words\n",
     "stderr": "",
     "success": true,
     "rustVersion": "1.100.1"
   },
-  "493c27ba09cd7df9ff81db170a801989144e5ec6741a69d512334c8795286b2a": {
-    "stdout": "the: 2\n",
+  "4ec926875329875bbdc724e93e6dc4607dd775c74395880ae88e36ee512d7f5c": {
+    "stdout": "11 words, 8 different\nthe: 3\n",
     "stderr": "",
     "success": true,
     "rustVersion": "1.100.1"
   },
-  "5ce328ed69a403d84e68f6af7e34f09a429fedf22ed0b01a27b6fa8b97134d03": {
-    "stdout": "\nrunning 3 tests\ntest __checks::copes_with_fewer_words_than_k ... FAILED\ntest __checks::finds_the_top_five ... FAILED\ntest __checks::keeps_only_k_words ... FAILED\n\nfailures:\n\n---- __checks::copes_with_fewer_words_than_k stdout ----\n\nthread '__checks::copes_with_fewer_words_than_k' panicked at src/main.rs:42:5:\nassertion `left == right` failed\n  left: []\n right: [(1, \"a\")]\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- __checks::finds_the_top_five stdout ----\n\nthread '__checks::finds_the_top_five' panicked at src/main.rs:32:5:\nassertion `left == right` failed\n  left: []\n right: [(3, \"the\"), (2, \"sat\"), (1, \"too\"), (1, \"on\"), (1, \"mat\")]\n\n---- __checks::keeps_only_k_words stdout ----\n\nthread '__checks::keeps_only_k_words' panicked at src/main.rs:37:5:\nassertion `left == right` failed\n  left: []\n right: [(2, \"a\")]\n\n\nfailures:\n    __checks::copes_with_fewer_words_than_k\n    __checks::finds_the_top_five\n    __checks::keeps_only_k_words\n\ntest result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out\n\n",
+  "5f5e6c7b9233388ad7b3165f038b0c1ec2e8a61389d5ab8a0d8ee2c45b70338e": {
+    "stdout": "\nrunning 4 tests\ntest __checks::finds_the_top_two ... FAILED\ntest __checks::keeps_only_k_words ... FAILED\ntest __checks::copes_with_fewer_words_than_k ... FAILED\ntest __checks::orders_ties_z_to_a ... FAILED\n\nfailures:\n\n---- __checks::finds_the_top_two stdout ----\n\nthread '__checks::finds_the_top_two' panicked at src/main.rs:31:5:\nassertion `left == right` failed\n  left: []\n right: [(3, \"the\"), (2, \"sat\")]\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- __checks::keeps_only_k_words stdout ----\n\nthread '__checks::keeps_only_k_words' panicked at src/main.rs:36:5:\nassertion `left == right` failed\n  left: []\n right: [(2, \"a\")]\n\n---- __checks::copes_with_fewer_words_than_k stdout ----\n\nthread '__checks::copes_with_fewer_words_than_k' panicked at src/main.rs:41:5:\nassertion `left == right` failed\n  left: []\n right: [(1, \"a\")]\n\n---- __checks::orders_ties_z_to_a stdout ----\n\nthread '__checks::orders_ties_z_to_a' panicked at src/main.rs:46:5:\nassertion `left == right` failed\n  left: []\n right: [(1, \"c\"), (1, \"b\"), (1, \"a\")]\n\n\nfailures:\n    __checks::copes_with_fewer_words_than_k\n    __checks::finds_the_top_two\n    __checks::keeps_only_k_words\n    __checks::orders_ties_z_to_a\n\ntest result: FAILED. 0 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out\n\n",
     "stderr": "warning: variable does not need to be mutable\n  --> src/main.rs:12:9\n   |\n12 |     let mut top = Vec::new();\n   |         ----^^^\n   |         |\n   |         help: remove this `mut`\n   |\n   = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default\n\nwarning: unused variable: `text`\n  --> src/main.rs:11:14\n   |\n11 | fn top_words(text: &str, k: usize) -> Vec<(i32, &str)> {\n   |              ^^^^ help: if this is intentional, prefix it with an underscore: `_text`\n   |\n   = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default\n\nwarning: unused variable: `k`\n  --> src/main.rs:11:26\n   |\n11 | fn top_words(text: &str, k: usize) -> Vec<(i32, &str)> {\n   |                          ^ help: if this is intentional, prefix it with an underscore: `_k`\n\nwarning: function `count_words` is never used\n --> src/main.rs:3:4\n  |\n3 | fn count_words(text: &str) -> HashMap<&str, i32> {\n  |    ^^^^^^^^^^^\n  |\n  = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default",
     "success": false,
     "rustVersion": "1.100.1"
   },
-  "643866a1c95dd6ff4bf03aa08b6e9fc0603ce25c6518b0ada469cc7748eb6f28": {
-    "stdout": "[(3, \"yes\"), (2, \"no\"), (1, \"maybe\")]\n",
-    "stderr": "",
+  "64b59b5f9398ae84420b92f2b7ba205ccf4a985b8c21fadd26b708524fc9c9bb": {
+    "stdout": "",
+    "stderr": "warning: variable does not need to be mutable\n --> src/main.rs:4:9\n  |\n4 |     let mut counts = HashMap::new();\n  |         ----^^^^^^\n  |         |\n  |         help: remove this `mut`\n  |\n  = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default\n\nwarning: unused variable: `ch`\n --> src/main.rs:5:9\n  |\n5 |     for ch in text.chars() {\n  |         ^^ help: if this is intentional, prefix it with an underscore: `_ch`\n  |\n  = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default\n\nwarning: unused variable: `counts`\n  --> src/main.rs:12:9\n   |\n12 |     let counts = count_letters(\"the cat sat on the mat and the dog sat too\");\n   |         ^^^^^^ help: if this is intentional, prefix it with an underscore: `_counts`",
     "success": true,
     "rustVersion": "1.100.1"
   },
   "659ac30afe3bcbabc61cb048b333ddedcce995c62adfd661ead84b0bf62a9b62": {
-    "stdout": "2 sat\n1 and\n1 dog\n1 too\n1 cat\n1 mat\n3 the\n1 on\n",
+    "stdout": "1 and\n2 sat\n1 mat\n3 the\n1 cat\n1 dog\n1 too\n1 on\n",
     "stderr": "",
     "success": true,
     "rustVersion": "1.100.1"
@@ -53,8 +65,32 @@
     "success": false,
     "rustVersion": "1.100.1"
   },
-  "ac42e7700425dcdf37d1b5651afa2bd0dbf334301cd13b25bb0830a83f2cb46f": {
+  "8848da6816950d61d787b170b0410a2b6de1cf0351e11692183852bcdaa5c8a7": {
+    "stdout": "[(3, \"yes\"), (2, \"no\"), (1, \"maybe\")]\n",
+    "stderr": "",
+    "success": true,
+    "rustVersion": "1.100.1"
+  },
+  "ae4e2489a06e1c07a981d8b7f82a59b1e62d2918868d3a68940ffd064c653570": {
+    "stdout": "3 the\n2 sat\n1 too\n1 on\n1 mat\n",
+    "stderr": "",
+    "success": true,
+    "rustVersion": "1.100.1"
+  },
+  "c2e6ec8ddcc014904e9e6fe4d70a463a8b3bfde711b5a35b95d58ea3340698c1": {
+    "stdout": "",
+    "stderr": "error[E0282]: type annotations needed for `HashMap<_, _>`\n --> src/main.rs:5:9\n  |\n5 |     let mut counts = HashMap::new();\n  |         ^^^^^^^^^^   -------------- type must be known at this point\n  |\nhelp: consider giving `counts` an explicit type, where the type for type parameter `K` is specified\n  |\n5 |     let mut counts: HashMap<K, V> = HashMap::new();\n  |                   +++++++++++++++",
+    "success": false,
+    "rustVersion": "1.100.1"
+  },
+  "c967996e44c2243cadaa07e61aefa8c9300252d8fc92a84e7ce99697a0544e11": {
     "stdout": "yes: 3\n3 different\n",
+    "stderr": "",
+    "success": true,
+    "rustVersion": "1.100.1"
+  },
+  "fc812714b06bd939ec9376cef51e649f7a2c10ddbe560feffc4670e037615ca9": {
+    "stdout": "[(4, ('a', 't')), (3, ('t', 'h')), (3, ('h', 'e'))]\n",
     "stderr": "",
     "success": true,
     "rustVersion": "1.100.1"
