@@ -1,137 +1,29 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import {
-  type RunContext,
-  type RunOutcome,
-  recordedResult,
-  runOutcome,
-} from "./run-view";
-import {
-  createRunner,
-  type RecordedOutput,
-  type RunRequest,
-} from "./runner/playground";
+import { useEffect, useState } from "react";
+import { createRunSession, type RunnerState } from "./run-session";
 
-const COOLDOWN_MS = 1_000;
-/** Faster than this, the runner reused the last result; a time would mislead. */
-const REUSED_MS = 60;
+export type { RunMode, RunnerState } from "./run-session";
 
-export type RunMode = "run" | "check";
-
-type LastRun = {
-  outcome: RunOutcome;
-  mode: RunMode;
-  /** The learner code the result belongs to. */
-  code: string;
-};
-
-export type RunnerState = {
-  /** Set while a request is in flight. */
-  running: { mode: RunMode; startedAt: number } | null;
-  last: LastRun | null;
-  /** The code changed since `last`. */
-  stale: boolean;
-};
-
-/**
- * One block's runs: one request at a time, abort on Stop or unmount, and the
- * previous result kept (dimmed when stale) until the next one replaces it.
- * `fresh` is for code whose output changes from run to run (HashMap order):
- * no recorded output and no reuse of the last result.
- */
+/** One block's runs; the logic lives in `createRunSession`. */
 export function useRunner({ fresh = false }: { fresh?: boolean } = {}) {
   const [state, setState] = useState<RunnerState>({
     running: null,
     last: null,
     stale: false,
   });
-  const runner = useRef<ReturnType<typeof createRunner> | null>(null);
-  const readyAt = useRef(0);
-  const busy = useRef(false);
-
-  useEffect(() => () => runner.current?.cancel(), []);
-
-  const run = useCallback(
-    async (
-      request: RunRequest,
-      ctx: Omit<RunContext, "elapsedMs" | "offline" | "mode">,
-      opts: { mode: RunMode; code: string; recorded?: RecordedOutput },
-    ): Promise<RunOutcome | null> => {
-      if (busy.current) return null;
-      const full = { ...ctx, mode: opts.mode };
-
-      if (opts.recorded && !fresh) {
-        const outcome = runOutcome(recordedResult(opts.recorded), full);
-        if (outcome) {
-          outcome.recorded = `Recorded on Rust ${opts.recorded.rustVersion}`;
-          setState({
-            running: null,
-            last: { outcome, mode: opts.mode, code: opts.code },
-            stale: false,
-          });
-        }
-        return outcome;
-      }
-
-      busy.current = true;
-      setState((s) => ({
-        ...s,
-        running: { mode: opts.mode, startedAt: Date.now() },
-      }));
-      if (fresh || !runner.current) {
-        runner.current?.cancel();
-        // A new runner forgets the last result; the cooldown is kept here.
-        runner.current = createRunner({ cooldownMs: fresh ? 0 : COOLDOWN_MS });
-        const wait = readyAt.current - Date.now();
-        if (fresh && wait > 0) await new Promise((r) => setTimeout(r, wait));
-      }
-      const current = runner.current;
-      const started = performance.now();
-      const result = await current.run(request);
-      const elapsed = performance.now() - started;
-      busy.current = false;
-      readyAt.current = Date.now() + COOLDOWN_MS;
-
-      if (result.kind === "cancelled") {
-        if (runner.current === current) {
-          setState((s) => ({ ...s, running: null }));
-        }
-        return null;
-      }
-      const outcome = runOutcome(result, {
-        ...full,
-        elapsedMs: elapsed < REUSED_MS ? undefined : elapsed,
-        offline: typeof navigator !== "undefined" && !navigator.onLine,
-      });
-      setState(
-        outcome
-          ? {
-              running: null,
-              last: { outcome, mode: opts.mode, code: opts.code },
-              stale: false,
-            }
-          : (s) => ({ ...s, running: null }),
-      );
-      return outcome;
-    },
-    [fresh],
+  // One session per block: `fresh` is fixed by the lesson source.
+  const [session] = useState(() =>
+    createRunSession({ fresh, onChange: setState }),
   );
+  useEffect(() => () => session.dispose(), [session]);
 
-  const stop = useCallback(() => {
-    runner.current?.cancel();
-    busy.current = false;
-    setState((s) => ({ ...s, running: null }));
-  }, []);
-
-  /** Call on every edit: the result on screen no longer matches the code. */
-  const edited = useCallback((code: string) => {
-    setState((s) =>
-      s.last && !s.stale && s.last.code !== code ? { ...s, stale: true } : s,
-    );
-  }, []);
-
-  return { ...state, run, stop, edited };
+  return {
+    ...state,
+    run: session.run,
+    stop: session.stop,
+    edited: session.edited,
+  };
 }
 
 const PHASES = [
