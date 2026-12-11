@@ -4,6 +4,7 @@ import { CopyButton } from "@/components/mdx/copy-button";
 import { Figure } from "@/components/mdx/figure";
 import { cn } from "@/lib/utils";
 import { Exercise, Hint, Playground } from "./code-blocks";
+import * as figures from "./figures";
 import { Compare } from "./practice/compare";
 import { Explain } from "./practice/explain";
 import { Predict } from "./practice/predict";
@@ -42,4 +43,5 @@ export const lessonComponents = {
   Warmup,
   Explain,
   Compare,
+  ...figures,
 };
