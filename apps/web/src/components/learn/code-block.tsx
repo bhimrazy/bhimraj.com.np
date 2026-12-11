@@ -51,7 +51,7 @@ import {
   textButton,
 } from "./run-result";
 import { meansStop } from "./run-session";
-import { type RunOutcome, tutorPrompt } from "./run-view";
+import { errorTutorPrompt, type RunOutcome } from "./run-view";
 import { assembleTestProgram, learnerLineCount } from "./runner/harness";
 import {
   PLAYGROUND_RUN_ENABLED,
@@ -485,7 +485,7 @@ export function CodeBlock(props: CodeBlockProps) {
               : "Ask AI for a nudge (copies a prompt)",
             onSelect: () =>
               copy(
-                tutorPrompt({
+                errorTutorPrompt({
                   code: code.current,
                   check,
                   expectedStdout: expected,

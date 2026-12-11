@@ -1,11 +1,11 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
+  errorTutorPrompt,
   type RunContext,
   type RunOutcome,
   recordedResult,
   runOutcome,
-  tutorPrompt,
 } from "@/components/learn/run-view";
 import { learnerLineCount, testNames } from "@/components/learn/runner/harness";
 import {
@@ -265,10 +265,10 @@ describe("recordedResult", () => {
   });
 });
 
-describe("tutorPrompt", () => {
+describe("errorTutorPrompt", () => {
   it("puts the rules first and never asks for the solution", () => {
     const { out } = outcome("compile-error-e0382");
-    const prompt = tutorPrompt({ code: "fn main() {}\n", outcome: out });
+    const prompt = errorTutorPrompt({ code: "fn main() {}\n", outcome: out });
     expect(prompt.indexOf("Don't write the solution")).toBeLessThan(
       prompt.indexOf("My code:"),
     );
@@ -280,7 +280,7 @@ describe("tutorPrompt", () => {
   it("gives the task and the first failing check, not the tests", () => {
     const { out, f } = outcome("tests-fail");
     const names = testNames(f.testsFence ?? "");
-    const prompt = tutorPrompt({
+    const prompt = errorTutorPrompt({
       code: f.learnerCode,
       check: "tests",
       testNames: names,
@@ -302,7 +302,7 @@ describe("tutorPrompt", () => {
       check: "stdout",
       expectedStdout: "Hello, Ferris!\n",
     });
-    const prompt = tutorPrompt({
+    const prompt = errorTutorPrompt({
       code: "fn main() {}",
       check: "stdout",
       expectedStdout: "Hello, Ferris!\n",
@@ -317,10 +317,14 @@ describe("tutorPrompt", () => {
 
   it("leaves out an error in the hidden checks, and works with no result", () => {
     const { out } = outcome("tests-renamed-fn");
-    const prompt = tutorPrompt({ code: "x", check: "tests", outcome: out });
+    const prompt = errorTutorPrompt({
+      code: "x",
+      check: "tests",
+      outcome: out,
+    });
     expect(prompt).not.toContain("The compiler says");
     expect(prompt).toContain("My checks don't pass yet.");
-    expect(tutorPrompt({ code: "x", check: "stdout" })).toContain(
+    expect(errorTutorPrompt({ code: "x", check: "stdout" })).toContain(
       "My output doesn't match yet.",
     );
   });

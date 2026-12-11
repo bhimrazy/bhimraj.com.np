@@ -3,8 +3,8 @@
 import { CheckIcon, CopyIcon } from "@radix-ui/react-icons";
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
+import { lessonTutorPrompt } from "../tutor-prompt";
 import { secondaryButton } from "./frame";
-import { tutorPrompt } from "./tutor-prompt";
 
 type Copied = "markdown" | "prompt" | null;
 
@@ -32,7 +32,7 @@ export function LessonTools({
     const text =
       what === "markdown"
         ? markdown
-        : tutorPrompt(markdown, { title, rustVersion });
+        : lessonTutorPrompt(markdown, { title, rustVersion });
     try {
       await navigator.clipboard.writeText(text);
     } catch {

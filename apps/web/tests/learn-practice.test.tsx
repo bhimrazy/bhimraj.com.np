@@ -17,7 +17,7 @@ import {
   freshRound,
   roundFromStored,
 } from "@/components/learn/practice/quiz-logic";
-import { tutorPrompt } from "@/components/learn/practice/tutor-prompt";
+import { lessonTutorPrompt } from "@/components/learn/tutor-prompt";
 import type { ItemProgress } from "@/components/resources/learning-db";
 
 const html = (node: ReactNode) => renderToStaticMarkup(node);
@@ -146,8 +146,8 @@ describe("explain answers", () => {
   });
 });
 
-describe("tutorPrompt", () => {
-  const prompt = tutorPrompt("# Count each word\n\nBody.\n", {
+describe("lessonTutorPrompt", () => {
+  const prompt = lessonTutorPrompt("# Count each word\n\nBody.\n", {
     title: "Count each word",
     rustVersion: "1.100",
   });

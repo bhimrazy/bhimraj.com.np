@@ -12,6 +12,8 @@ import {
   type StdoutComparison,
 } from "./runner/output";
 import type { RecordedOutput, RunResult } from "./runner/playground";
+import { RUST_VERSION } from "./rust-version";
+import { tutorRules } from "./tutor-prompt";
 
 type Diagnostic = ParsedOutput["diagnostics"][number];
 type Panic = NonNullable<ParsedOutput["panic"]>;
@@ -420,7 +422,7 @@ const fence = (lang: string, body: string) =>
  * an error outside the learner's code (in the hidden checks) is left out.
  * Never the tests or the solution.
  */
-export function tutorPrompt(input: {
+export function errorTutorPrompt(input: {
   code: string;
   check?: "tests" | "stdout";
   expectedStdout?: string;
@@ -437,8 +439,7 @@ export function tutorPrompt(input: {
     error
       ? "- Explain what the error means and where to look, in plain words."
       : "- Help me see why my result doesn't match yet and where to look, in plain words.",
-    "- Don't write the solution or corrected code for me. Give me a hint or ask me a question instead.",
-    "- Keep it short.",
+    ...tutorRules(RUST_VERSION),
   ];
   if (input.check === "stdout" && input.expectedStdout !== undefined) {
     parts.push(
