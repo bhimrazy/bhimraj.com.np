@@ -27,14 +27,26 @@ export function generateStaticParams() {
   return getLessons(course).map((l) => ({ lesson: l.slug }));
 }
 
+/**
+ * The summary alone is short for a search snippet; add where the lesson sits,
+ * unless that runs past what results show.
+ */
+function lessonDescription(summary: string, number: string): string {
+  const full = `${summary} Lesson ${number} of a free Rust course for Python developers.`;
+  return full.length <= 160 ? full : summary;
+}
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const lesson = getLesson(course, (await params).lesson);
-  if (!lesson) return { title: "Not found" };
+  const place = lesson && locate(getOutline(course), lesson.slug);
+  if (!lesson || !place) return { title: "Not found" };
   return pageMetadata({
-    title: lesson.title,
-    description: lesson.summary,
+    // Lesson titles don't say Rust; the results page should.
+    title: `${lesson.title} · Rust course`,
+    description: lessonDescription(lesson.summary, place.lesson.number),
     path: lessonHref(course, lesson.slug),
     keywords: ["Rust", "Rust for Python developers"],
+    type: "article",
     ownCard: true,
     noindex: course.status === "draft" || lesson.status === "draft",
   });
