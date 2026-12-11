@@ -26,6 +26,9 @@ export type Course = {
   title: string;
   promise: string;
   forWho: string;
+  /** For structured data: the level and what to know before starting. */
+  level: "Beginner" | "Intermediate" | "Advanced";
+  prerequisites: string[];
   /** Draft: pages render but stay out of search, the sitemap and llms.txt. */
   status: "draft" | "live";
   /** The stable release the lessons are written and checked against. */
@@ -41,6 +44,8 @@ export const rustCourse: Course = {
     "For Python developers. You build the byte-pair tokenizer behind GPT-style models, one small step at a time, and finish by importing it from Python.",
   forWho:
     "You write Python and are at home with functions, dicts and classes. No C or systems background needed.",
+  level: "Beginner",
+  prerequisites: ["Python"],
   status: "draft",
   rustVersion: "1.100",
   stages: [

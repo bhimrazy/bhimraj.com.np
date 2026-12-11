@@ -142,6 +142,13 @@ export function locate(stages: OutlineStage[], slug: string) {
   };
 }
 
+/** What the written stages teach, one idea each; planned stages don't count. */
+export function courseTeaches(course: Course): string[] {
+  return course.stages
+    .filter((s) => s.status === "written")
+    .flatMap((s) => s.ideas.split(",").map((idea) => idea.trim()));
+}
+
 // Search engines and llms.txt see a course only once it's live.
 
 /** Sitemap paths for a course: none while it's a draft. */

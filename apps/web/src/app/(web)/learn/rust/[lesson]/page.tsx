@@ -4,7 +4,8 @@ import { notFound } from "next/navigation";
 import Comments from "@/components/blog/comments";
 import { EndMark } from "@/components/blog/post-end";
 import { Container } from "@/components/container";
-import { lessonHref, locate } from "@/components/learn/catalog";
+import { JsonLd } from "@/components/json-ld";
+import { courseHref, lessonHref, locate } from "@/components/learn/catalog";
 import { CourseOutline } from "@/components/learn/course-outline";
 import { rustCourse as course } from "@/components/learn/courses";
 import { LessonBar } from "@/components/learn/lesson-bar";
@@ -13,6 +14,10 @@ import { LessonEnd, LessonHeader } from "@/components/learn/lesson-parts";
 import { LessonProvider } from "@/components/learn/lesson-provider";
 import { getLesson, getLessons, getOutline } from "@/components/learn/lessons";
 import { pageMetadata } from "@/lib/metadata";
+import {
+  buildBreadcrumbJsonLd,
+  buildLessonJsonLd,
+} from "@/lib/structured-data";
 
 type Props = { params: Promise<{ lesson: string }> };
 
@@ -53,6 +58,24 @@ export default async function LessonPage({ params }: Props) {
     // components; until then a lesson has none.
     <LessonProvider course={course.id} lesson={lesson.slug} items={[]}>
       <main className="pt-16 pb-24">
+        <JsonLd
+          data={[
+            buildLessonJsonLd({
+              title: lesson.title,
+              description: lesson.summary,
+              path: lessonHref(course, lesson.slug),
+              minutes: lesson.minutes,
+              goals: lesson.goals,
+              educationalLevel: course.level,
+              course: { title: course.title, path: courseHref(course) },
+            }),
+            buildBreadcrumbJsonLd([
+              { name: "Home", path: "/" },
+              { name: course.title, path: courseHref(course) },
+              { name: lesson.title, path: lessonHref(course, lesson.slug) },
+            ]),
+          ]}
+        />
         <LessonBar
           number={place.lesson.number}
           title={lesson.title}
