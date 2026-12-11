@@ -8,7 +8,7 @@ import {
   visibleLessons,
 } from "@/components/learn/catalog";
 import { type Course, rustCourse } from "@/components/learn/courses";
-import { nextStep } from "@/components/learn/progress";
+import { nextStep, stageProgress } from "@/components/learn/progress";
 import type { ItemProgress } from "@/components/resources/learning-db";
 import { buildLlmsTxt } from "@/lib/llms";
 import { pageMetadata } from "@/lib/metadata";
@@ -139,16 +139,27 @@ describe("nextStep", () => {
     });
   });
 
-  it("is caught up when every written lesson is done and stages are planned", () => {
+  it("only reviews while a stage still has draft lessons", () => {
     const items = {
       ...seen("first-run", "1", "done"),
       ...seen("count-words", "2", "done"),
       ...seen("top-five", "3", "done"),
     };
-    expect(nextStep(outline, items)).toMatchObject({
+    expect(nextStep(outline, items)?.kind).toBe("review");
+    expect(stageProgress(items, outline[0]).state).not.toBe("done");
+  });
+
+  it("is caught up when every lesson of complete stages is done", () => {
+    const published = buildOutline(live, visibleLessons(live, LESSONS));
+    const items = {
+      ...seen("first-run", "1", "done"),
+      ...seen("top-five", "3", "done"),
+    };
+    expect(nextStep(published, items)).toMatchObject({
       kind: "caught-up",
       stage: { n: 1 },
     });
+    expect(stageProgress(items, published[0]).state).toBe("done");
   });
 
   it("never counts planned stages as lessons", () => {

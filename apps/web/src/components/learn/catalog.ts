@@ -37,6 +37,11 @@ export type OutlineStage = Stage & {
   lessons: OutlineLesson[];
   /** Nothing to open yet: shown, never linked, never counted. */
   planned: boolean;
+  /**
+   * Finished as a stage: marked written and every lesson published. Only
+   * then can it be "done" or earn its milestone.
+   */
+  complete: boolean;
   minutes: number;
 };
 
@@ -108,6 +113,10 @@ export function buildOutline(
       ...stage,
       lessons,
       planned: lessons.length === 0,
+      complete:
+        stage.status === "written" &&
+        lessons.length > 0 &&
+        lessons.every((l) => !l.draft),
       minutes: lessons.reduce((sum, l) => sum + l.minutes, 0),
     };
   });

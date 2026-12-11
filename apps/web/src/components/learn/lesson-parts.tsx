@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 import { AiNote } from "./ai-label";
 import { courseHref, lessonHref, type OutlineStage } from "./catalog";
 import type { Course } from "./courses";
-import { MarkDone } from "./mark-done";
+import { MarkDone, StageMilestone } from "./mark-done";
 
 const kicker = "font-medium font-mono text-[11px] uppercase tracking-[1.5px]";
 
@@ -64,18 +64,21 @@ export function LessonHeader({
   const draft = course.status === "draft" || lesson.status === "draft";
   return (
     <header className="mx-auto mb-10 max-w-measure sm:mb-12">
-      <Link
-        href={courseHref(course)}
-        className={cn(
-          kicker,
-          "-mt-3.5 mb-5 inline-flex items-center gap-1 rounded-sm py-3.5 text-site-text-secondary transition-colors hover:text-site-accent-text xl:hidden",
-          focusRing,
-        )}
-      >
-        <ChevronLeftIcon aria-hidden className="size-3.5" />
-        Rust course
-      </Link>
-      {draft && <DraftNote className="mb-5 flex w-fit" />}
+      {/* One row for the way back and the draft chip; at xl the sidebar has the way back. */}
+      <div className="-mt-3.5 mb-5 flex min-h-11 flex-wrap items-center justify-between gap-x-4 gap-y-2 xl:mt-0 xl:min-h-0 xl:justify-start">
+        <Link
+          href={courseHref(course)}
+          className={cn(
+            kicker,
+            "inline-flex min-h-11 items-center gap-1 rounded-sm text-site-text-secondary transition-colors hover:text-site-accent-text xl:hidden",
+            focusRing,
+          )}
+        >
+          <ChevronLeftIcon aria-hidden className="size-3.5" />
+          Rust course
+        </Link>
+        {draft && <DraftNote />}
+      </div>
 
       <p className={cn(kicker, "text-site-accent-text")}>
         Stage {place.stage.n} · {place.stage.title}
@@ -148,6 +151,12 @@ export function LessonEnd({
   place: Place;
 }) {
   const lastOfStage = place.next?.stage.n !== place.stage.n;
+  const stage = {
+    n: place.stage.n,
+    can: place.stage.can,
+    complete: place.stage.complete,
+    lessons: place.stage.lessons.map((l) => l.slug),
+  };
   return (
     <footer className="mx-auto mt-10 max-w-measure">
       <section
@@ -156,21 +165,11 @@ export function LessonEnd({
       >
         <Goals title="Can you now…" goals={lesson.goals} className="" />
         <div className="mt-6 border-site-border border-t pt-5 dark:border-white/8">
-          <MarkDone
-            stage={place.stage.n}
-            stageLessons={place.stage.lessons.map((l) => l.slug)}
-          />
+          <MarkDone stage={stage} />
         </div>
       </section>
 
-      {lastOfStage && place.stage.status === "written" && (
-        <p className="mt-6 text-pretty text-site-text-secondary text-sm leading-relaxed">
-          <span className="font-medium text-site-text">
-            End of stage {place.stage.n}.
-          </span>{" "}
-          {place.stage.can}
-        </p>
-      )}
+      {lastOfStage && <StageMilestone stage={stage} />}
 
       <nav
         aria-label="Lessons"
@@ -200,11 +199,6 @@ export function LessonEnd({
             href={courseHref(course)}
             kicker="That's the last lesson for now"
             title="Back to the course"
-            meta={
-              place.upcoming
-                ? `Stage ${place.upcoming.n} is being written`
-                : undefined
-            }
             direction="next"
           />
         )}

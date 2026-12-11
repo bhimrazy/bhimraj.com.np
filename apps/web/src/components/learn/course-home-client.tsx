@@ -4,7 +4,7 @@ import { ArrowRightIcon } from "@radix-ui/react-icons";
 import Link from "next/link";
 import { useState } from "react";
 import { BackupControls } from "@/components/resources/backup-controls";
-import { OUT_OF_DATE_MESSAGE } from "@/components/resources/learning-db";
+import { problemMessage } from "@/components/resources/learning-db";
 import { focusRing } from "@/components/surface";
 import { cn } from "@/lib/utils";
 import type { OutlineStage } from "./catalog";
@@ -14,14 +14,19 @@ import { nextStep } from "./progress";
 const LABELS = {
   start: "Start the course",
   continue: "Continue",
+  review: "Review",
   "caught-up": "Review",
   finished: "Review the course",
 } as const;
 
+const NO_STORAGE =
+  "This browser isn't letting the page save progress (private browsing can do this).";
+
 /**
  * The hero's one action. The server renders "Start the course"; once
  * progress loads it may become Continue or Review. Fixed width, so the
- * swap doesn't move the line beside it.
+ * swap doesn't move the line beside it. Not a live region: it changes on
+ * load, not in answer to anything the visitor did.
  */
 export function StartButton({
   stages,
@@ -35,19 +40,32 @@ export function StartButton({
   if (!step) return null;
 
   const upcoming = stages.find((s) => s.planned && !s.optional);
-  const line =
-    status === "unavailable"
-      ? "This browser can't save progress, so it won't remember where you were."
-      : status === "outdated"
-        ? OUT_OF_DATE_MESSAGE
-        : step.kind === "start"
-          ? `Lesson ${step.lesson.number} · about ${step.lesson.minutes} min`
-          : step.kind === "continue"
-            ? `${step.lesson.number} ${step.lesson.title}`
-            : step.kind === "caught-up"
-              ? `You're caught up.${upcoming ? ` Stage ${upcoming.n} is being written.` : ""}`
-              : "You finished the course.";
   const primary = step.kind === "start" || step.kind === "continue";
+  const line =
+    status !== "loading" && status !== "ready" ? (
+      problemMessage(status, NO_STORAGE)
+    ) : step.kind === "start" ? (
+      `Lesson ${step.lesson.number} · about ${step.lesson.minutes} min`
+    ) : step.kind === "continue" || step.kind === "review" ? (
+      `${step.lesson.number} ${step.lesson.title}`
+    ) : step.kind === "caught-up" ? (
+      <>
+        You&apos;re caught up.{" "}
+        {upcoming && (
+          <a
+            href="#next-stage"
+            className={cn(
+              "rounded-sm underline underline-offset-4 transition-colors hover:text-site-text",
+              focusRing,
+            )}
+          >
+            Stage {upcoming.n} is being written
+          </a>
+        )}
+      </>
+    ) : (
+      "You finished the course."
+    );
 
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-5">
@@ -66,12 +84,7 @@ export function StartButton({
           : LABELS[step.kind]}
         <ArrowRightIcon aria-hidden className="size-4" />
       </Link>
-      <p
-        aria-live="polite"
-        className="font-mono text-site-text-tertiary text-xs"
-      >
-        {line}
-      </p>
+      <p className="font-mono text-site-text-tertiary text-xs">{line}</p>
     </div>
   );
 }
@@ -81,6 +94,7 @@ export function ProgressTools() {
   const { course, status, items } = useCourseProgress();
   const [message, setMessage] = useState("");
   const hasProgress = Object.keys(items).length > 0;
+  const problem = status !== "loading" && status !== "ready" ? status : null;
 
   return (
     <div className="text-site-text-secondary text-sm">
@@ -96,12 +110,13 @@ export function ProgressTools() {
           without a visit. A backup keeps it safe.
         </p>
       )}
+      {problem && (
+        <p className="mt-2 text-site-text-secondary text-xs">
+          {problemMessage(problem, NO_STORAGE)}
+        </p>
+      )}
       <p aria-live="polite" className="mt-2 text-site-text-secondary text-xs">
-        {status === "unavailable"
-          ? "This browser isn't letting the page save progress (private browsing can do this)."
-          : status === "outdated"
-            ? OUT_OF_DATE_MESSAGE
-            : message}
+        {message}
       </p>
     </div>
   );
