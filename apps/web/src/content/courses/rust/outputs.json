@@ -89,12 +89,6 @@
     "success": true,
     "rustVersion": "1.100.1"
   },
-  "f32cad3857d21b47aee8786e0c7599e7906adb4e85b31c55afc6803d4d3910f8": {
-    "stdout": "the\ncat\nsat\non\nthe\nmat\nand\nthe\ndog\nsat\ntoo\n",
-    "stderr": "",
-    "success": true,
-    "rustVersion": "1.100.1"
-  },
   "fc812714b06bd939ec9376cef51e649f7a2c10ddbe560feffc4670e037615ca9": {
     "stdout": "[(4, ('a', 't')), (3, ('t', 'h')), (3, ('h', 'e'))]\n",
     "stderr": "",
