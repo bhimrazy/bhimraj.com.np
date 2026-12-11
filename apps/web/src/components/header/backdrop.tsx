@@ -27,7 +27,7 @@ export default function HeaderBackdrop() {
       )}
       style={{
         background: scrolled
-          ? "color-mix(in srgb, var(--site-bg) 92%, transparent)"
+          ? "color-mix(in srgb, var(--site-bg) 95%, transparent)"
           : "transparent",
       }}
     />

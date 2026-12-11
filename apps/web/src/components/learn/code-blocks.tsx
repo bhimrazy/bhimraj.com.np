@@ -6,7 +6,7 @@ import {
 } from "react";
 import type { AiMode } from "./catalog";
 import { CodeBlock } from "./code-block";
-import { dedentCode } from "./editor/hanging-indent";
+import { dedentCode, hangingIndent } from "./editor/hanging-indent";
 import type { HintContent } from "./exercise-help";
 import { recordedOutput } from "./recorded-outputs";
 import { assembleTestProgram, testNames } from "./runner/harness";
@@ -83,7 +83,7 @@ export function Playground({
       kind="playground"
       id={id}
       code={code}
-      staticCode={shikiCode(children) ?? plainCode(code)}
+      staticCode={hangingIndent(shikiCode(children) ?? plainCode(code))}
       expect={expect}
       fresh={fresh}
       recorded={run ? { run } : undefined}
@@ -130,7 +130,7 @@ export function Exercise({
       kind="exercise"
       id={id}
       code={starter}
-      staticCode={shikiCode(children) ?? plainCode(starter)}
+      staticCode={hangingIndent(shikiCode(children) ?? plainCode(starter))}
       expect={starterCompileFail}
       fresh={fresh}
       recorded={recorded}
