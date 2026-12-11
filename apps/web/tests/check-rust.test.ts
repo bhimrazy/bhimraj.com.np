@@ -1,11 +1,13 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { parseLessonCode } from "@/components/learn/lesson-code";
 import { RUST_VERSION } from "@/components/learn/rust-version";
 import {
   type Backend,
   type Execution,
   judge,
+  lessonJobs,
   main,
   stableText,
   staleOutputs,
@@ -79,6 +81,29 @@ describe("check-rust", () => {
     const { code, output } = await runCli(["--print-rust-version"], replay());
     expect(output).toBe(RUST_VERSION);
     expect(code).toBe(0);
+  });
+});
+
+describe("lessonJobs", () => {
+  it("checks fresh blocks but doesn't record them", () => {
+    const hints = ["a", "b", "c"]
+      .map((t) => `<Hint title="${t}">x</Hint>`)
+      .join("\n\n");
+    const source = [
+      "<Playground fresh>\n\n```rust\nfn main() {}\n```\n\n</Playground>",
+      '<Predict id="p" fresh expect="E0384">\n\n```rust\nfn main() {}\n```\n\n</Predict>',
+      "<Playground>\n\n```rust\nfn main() { }\n```\n\n</Playground>",
+      `<Exercise id="e" check="stdout" fresh>\n\n\`\`\`rust starter\nfn main() {}\n\`\`\`\n\n\`\`\`text expected\nx\n\`\`\`\n\n\`\`\`rust solution\nfn main() {}\n\`\`\`\n\n${hints}\n\n</Exercise>`,
+    ].join("\n\n");
+    const { prose, items } = parseLessonCode(source);
+    const { jobs } = lessonJobs("x.mdx", prose, items);
+    expect(jobs.map((j) => [j.label, j.expect.type, j.record])).toEqual([
+      ["Playground", "runs", false],
+      ['Predict "p"', "compile_fail", false],
+      ["Playground", "runs", true],
+      ['Exercise "e" solution', "stdout", false],
+      ['Exercise "e" starter', "starter", false],
+    ]);
   });
 });
 

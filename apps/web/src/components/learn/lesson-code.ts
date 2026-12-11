@@ -39,6 +39,8 @@ type PlaygroundItem = {
   line: number;
   /** Error code the code is meant to fail with, e.g. `E0384`. */
   expect?: string;
+  /** Output differs between runs: checked, never recorded. */
+  fresh?: boolean;
   code: string;
 };
 
@@ -57,6 +59,8 @@ export type ExerciseItem = {
   solution: string;
   /** Error code the starter is meant to fail with, when it isn't meant to compile. */
   starterCompileFail?: string;
+  /** Output differs between runs: checked, never recorded. */
+  fresh?: boolean;
   /** `title` of each `<Hint>`, in order. */
   hints: string[];
 };
@@ -67,6 +71,7 @@ type PredictItem = {
   line: number;
   /** Same meaning as on `<Playground>`. */
   expect?: string;
+  fresh?: boolean;
   code: string;
 };
 
@@ -126,6 +131,22 @@ function attr(
     return undefined;
   }
   return undefined;
+}
+
+/** A boolean prop: bare (`fresh`) or `fresh={true}` / `fresh={false}`. */
+function flag(node: AnyJsxElement, name: string, problems: string[]): boolean {
+  for (const a of node.attributes) {
+    if (a.type !== "mdxJsxAttribute" || a.name !== name) continue;
+    if (a.value === null || a.value === undefined) return true;
+    if (typeof a.value !== "string" && /^(true|false)$/.test(a.value.value)) {
+      return a.value.value === "true";
+    }
+    problems.push(
+      `line ${lineOf(node)}: <${node.name} ${name}> is a flag: write ${name} on its own.`,
+    );
+    return false;
+  }
+  return false;
 }
 
 /**
@@ -210,9 +231,10 @@ function readRunnable(
     return null;
   }
   const code = fences[0].node.value;
+  const extra = flag(node, "fresh", problems) ? { fresh: true } : {};
   return node.name === "Predict" && id
-    ? { kind: "predict", id, line, expect, code }
-    : { kind: "playground", id, line, expect, code };
+    ? { kind: "predict", id, line, expect, ...extra, code }
+    : { kind: "playground", id, line, expect, ...extra, code };
 }
 
 const EXERCISE_ROLES: Record<string, string> = {
@@ -236,6 +258,7 @@ function readExercise(
     );
   }
   const ai = attr(node, "ai", problems);
+  const fresh = flag(node, "fresh", problems);
   if (ai !== undefined && !AI_LEVELS.has(ai)) {
     problems.push(
       `line ${line}: <Exercise id="${id}"> ai="${ai}" must be one of ${[...AI_LEVELS].join(", ")}.`,
@@ -324,6 +347,7 @@ function readExercise(
     check: check as ExerciseItem["check"],
     starter: byRole.get("starter") as string,
     ...(starterCompileFail ? { starterCompileFail } : {}),
+    ...(fresh ? { fresh } : {}),
     ...(tests !== undefined ? { tests, testNames: testNames(tests) } : {}),
     ...(byRole.has("expected") ? { expected: byRole.get("expected") } : {}),
     solution: byRole.get("solution") as string,

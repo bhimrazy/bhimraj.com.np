@@ -141,7 +141,7 @@ export function lessonJobs(
         expect: item.expect
           ? { type: "compile_fail", code: item.expect }
           : { type: "runs" },
-        record: true,
+        record: !item.fresh,
       });
     } else if (item.kind === "exercise") {
       const tests = item.tests;
@@ -171,7 +171,7 @@ export function lessonJobs(
           expected: item.expected,
           compileFail: item.starterCompileFail,
         },
-        record: true,
+        record: !item.fresh,
       });
     }
   }

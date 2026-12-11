@@ -238,6 +238,25 @@ describe("parseLessonCode errors", () => {
     expect(items[0]).toMatchObject({ starterCompileFail: "E0425" });
   });
 
+  it("reads fresh on Playground, Predict and Exercise", () => {
+    const { items } = parseLessonCode(
+      `<Playground fresh>\n\n${fence("rust")}\n\n</Playground>\n\n<Predict id="p" fresh={true}>\n\n${fence("rust")}\n\n</Predict>\n\n<Playground fresh={false}>\n\n${fence("rust")}\n\n</Playground>\n\n<Exercise id="e" check="stdout" fresh>\n\n${fence("rust starter")}\n\n${fence("text expected", "x")}\n\n${fence("rust solution")}\n\n${HINTS}\n\n</Exercise>`,
+    );
+    expect(items.map((i) => "fresh" in i && i.fresh)).toEqual([
+      true,
+      true,
+      false,
+      true,
+    ]);
+    expect(
+      problemsOf(
+        `<Playground fresh="yes">\n\n${fence("rust")}\n\n</Playground>`,
+      ),
+    ).toEqual([
+      "line 1: <Playground fresh> is a flag: write fresh on its own.",
+    ]);
+  });
+
   it("keeps file line numbers when there is frontmatter", () => {
     expect(problemsOf(`---\ntitle: x\n---\n\n${fence("rust nope")}`)).toEqual([
       expect.stringMatching(/^line 5: /),
@@ -304,6 +323,13 @@ describe("remarkLessonCode", () => {
       solution: "fn f() { }",
     });
     expect(fences).toHaveLength(1);
+  });
+
+  it("passes a starter's expected compile error as a prop", () => {
+    const tree = run(
+      `<Exercise id="e" check="tests">\n\n${fence("rust starter compile_fail=E0425")}\n\n${fence("rust tests", "#[test]\nfn t() {}")}\n\n${fence("rust solution")}\n\n${HINTS}\n\n</Exercise>`,
+    );
+    expect(attributes(tree, "Exercise").attrs.starterCompileFail).toBe("E0425");
   });
 
   it("copies Playground and Predict code to a code prop and keeps the fence", () => {
