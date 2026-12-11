@@ -46,11 +46,15 @@ export function usePredict(): PredictState {
   return value;
 }
 
-function storedPrediction(answer: string | undefined): Prediction | null {
-  if (answer === undefined) return null;
+export function storedPrediction(
+  answer: string | undefined,
+  choices: number,
+): Prediction | null {
+  if (!answer) return null;
   if (answer === "unsure") return "unsure";
   const n = Number(answer);
-  return Number.isInteger(n) && n >= 0 ? n : null;
+  // Out of range when choices were edited after the learner answered.
+  return Number.isInteger(n) && n >= 0 && n < choices ? n : null;
 }
 
 /**
@@ -80,12 +84,14 @@ export function PredictCard({
   children?: ReactNode;
 }) {
   const { course } = useLesson();
-  const { items } = useCourseProgress();
+  const { items, report } = useCourseProgress();
   const stored = items[id];
   const [local, setLocal] = useState<Prediction | null>(null);
   const prediction =
     local ??
-    (stored?.kind === "predict" ? storedPrediction(stored.answer) : null);
+    (stored?.kind === "predict"
+      ? storedPrediction(stored.answer, choices.length)
+      : null);
   const fresh = local !== null;
   const after = useRef<HTMLDivElement>(null);
   const questionId = useId();
@@ -102,7 +108,7 @@ export function PredictCard({
       attempt: true,
       answer: String(choice),
       ...(unsure && { revealed: true }),
-    }).catch(() => {}); // No storage: the reveal still works, unsaved.
+    }).catch(report); // The reveal still works, unsaved.
     if (!stored?.attempts) {
       capture("course_answer", {
         course,
@@ -167,32 +173,45 @@ export function PredictCard({
                 Not sure, show me
               </button>
             </fieldset>
-          ) : (
-            <Verdict
-              live={fresh}
-              className="mt-3 text-pretty text-site-text-secondary text-sm leading-relaxed [&_code]:text-[0.85em]"
-            >
-              {prediction === "unsure" ? (
-                <>
+          ) : null}
+
+          {/* Rendered (empty) before the prediction, so screen readers announce it. */}
+          <Verdict
+            live={fresh}
+            className="mt-3 text-pretty text-site-text-secondary text-sm leading-relaxed [&_code]:text-[0.85em]"
+          >
+            {prediction === null ? null : prediction === "unsure" ? (
+              <>
+                What happens:{" "}
+                <span className="font-medium text-site-text">{actual}</span>
+              </>
+            ) : (
+              <>
+                <span className="block">
+                  You predicted:{" "}
+                  <span className="text-site-text">
+                    {inlineCode(choices[prediction] ?? "")}
+                  </span>
+                </span>
+                <span className="block">
                   What happens:{" "}
                   <span className="font-medium text-site-text">{actual}</span>
-                </>
-              ) : (
-                <>
-                  <span className="block">
-                    You predicted:{" "}
-                    <span className="text-site-text">
-                      {inlineCode(choices[prediction] ?? "")}
-                    </span>
-                  </span>
-                  <span className="block">
-                    What happens:{" "}
-                    <span className="font-medium text-site-text">{actual}</span>
-                    {prediction === answer && " That's what you predicted."}
-                  </span>
-                </>
-              )}
-            </Verdict>
+                  {prediction === answer && " That's what you predicted."}
+                </span>
+              </>
+            )}
+          </Verdict>
+
+          {prediction === null && (
+            <noscript>
+              <details className="mt-4 text-sm">
+                <summary className="cursor-pointer text-site-text-secondary">
+                  Reveal what happens
+                </summary>
+                <p className="mt-2 mb-3 font-medium text-site-text">{actual}</p>
+                <div className={frameProse}>{children}</div>
+              </details>
+            </noscript>
           )}
 
           {prediction !== null && (
