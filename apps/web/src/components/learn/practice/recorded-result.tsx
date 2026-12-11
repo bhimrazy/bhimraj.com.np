@@ -14,7 +14,12 @@ export function RecordedResult({
   output: RecordedOutput;
   expect?: string;
 }) {
-  const text = (output.success ? output.stdout : output.stderr).trimEnd();
+  // Both streams, in the order a terminal shows them for a short program:
+  // what it printed, then the panic, warning or `dbg!` line.
+  const text = [output.stdout, output.stderr]
+    .map((part) => part.trimEnd())
+    .filter(Boolean)
+    .join("\n");
   const label =
     !output.success && expect
       ? "Output · the error this lesson is about"
@@ -34,13 +39,16 @@ export function RecordedResult({
           </span>
         )}
       </p>
-      <pre
+      <section
+        aria-label="Program output"
         // biome-ignore lint/a11y/noNoninteractiveTabindex: long compiler lines scroll sideways; the keyboard needs to reach them
         tabIndex={0}
-        className="m-0 overflow-x-auto bg-transparent px-3 py-3 font-mono text-[0.8125rem] text-site-text leading-relaxed"
+        className="overflow-x-auto rounded-b-lg focus-visible:outline-2 focus-visible:outline-site-accent focus-visible:-outline-offset-2"
       >
-        {text || "(no output)"}
-      </pre>
+        <pre className="m-0 w-max min-w-full bg-transparent px-3 py-3 font-mono text-[0.8125rem] text-site-text leading-relaxed">
+          {text || "(no output)"}
+        </pre>
+      </section>
     </div>
   );
 }
