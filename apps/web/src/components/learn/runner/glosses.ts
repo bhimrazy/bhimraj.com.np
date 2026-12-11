@@ -10,11 +10,11 @@ const GLOSSES: Record<string, string> = {
   E0277:
     "A value is used somewhere that needs an ability (a trait) its type doesn't have, such as printing with {} or adding with +.",
   E0282:
-    "Rust can't work out a type here and asks you to write it. Often a line that would have told it, such as one adding to a collection, is missing or wrong.",
+    "Rust can't work out a type here. A line that tells it, such as the one that adds to the collection, is missing: fix that, not the type.",
   E0308:
     "A value has a different type from the one the code expects here, and Rust won't convert it for you.",
   E0368:
-    "An operator like `+=` is used on a type that doesn't support it, for example `+=` on a `&str`.",
+    "This `+=` isn't on a plain number. If the compiler's help shows a `*`, add it: `*` means \"the number in that slot\".",
   E0382:
     "The value was moved to another variable or function, so the old name can't be used any more.",
   E0384:
@@ -41,6 +41,11 @@ const GLOSSES: Record<string, string> = {
 
 /** Errors rustc gives no code, matched by the start of the message. */
 const MESSAGE_GLOSSES: [RegExp, string][] = [
+  [
+    // A `"` inside a string ends it early; what follows is the "found" token.
+    /^expected .+, found `"/,
+    'A string ended earlier than you meant. Look for a `"` inside the text: write it as `\\"`, or use other words.',
+  ],
   [
     /^invalid format string/,
     "Inside `{}` goes a plain name or nothing, not `n + 1` or `counts.len()`. Work the value out first (`let next = n + 1;`), then print `{next}`.",
