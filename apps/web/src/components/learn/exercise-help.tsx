@@ -232,13 +232,16 @@ export function TestsPanel({ id, tests }: { id: string; tests: string }) {
 export type StuckAction = {
   label: string;
   onSelect: () => void;
-  /** The action focuses something itself; the menu must not refocus "Stuck?". */
+  /**
+   * The action focuses something itself. It runs once the menu has closed:
+   * an open menu traps focus, and closing it would refocus "Stuck?".
+   */
   movesFocus?: boolean;
 };
 
 /** "Stuck?": every way forward in one place. */
 export function StuckMenu({ actions }: { actions: StuckAction[] }) {
-  const moved = useRef(false);
+  const afterClose = useRef<(() => void) | null>(null);
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -254,9 +257,11 @@ export function StuckMenu({ actions }: { actions: StuckAction[] }) {
         align="start"
         className={menuContent}
         onCloseAutoFocus={(e) => {
-          if (!moved.current) return;
-          moved.current = false;
+          const run = afterClose.current;
+          if (!run) return;
+          afterClose.current = null;
           e.preventDefault();
+          run();
         }}
       >
         {actions.map((a) => (
@@ -264,8 +269,8 @@ export function StuckMenu({ actions }: { actions: StuckAction[] }) {
             key={a.label}
             className={menuItem}
             onSelect={() => {
-              moved.current = !!a.movesFocus;
-              a.onSelect();
+              if (a.movesFocus) afterClose.current = a.onSelect;
+              else a.onSelect();
             }}
           >
             {a.label}
