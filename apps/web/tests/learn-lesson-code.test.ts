@@ -29,6 +29,9 @@ const problemsOf = (source: string) => {
 
 const fence = (meta: string, code = "fn main() {}") =>
   `\`\`\`${meta}\n${code}\n\`\`\``;
+const HINTS = ["a", "b", "c"]
+  .map((t) => `<Hint title="${t}">x</Hint>`)
+  .join("\n\n");
 
 describe("parseLessonCode", () => {
   const { prose, items } = parseLessonCode(lesson);
@@ -39,7 +42,7 @@ describe("parseLessonCode", () => {
       ["compile_fail", "E0384", 24],
       ["ignore", undefined, 34],
       // The fence inside <Hint> is prose, not an exercise role.
-      ["ignore", undefined, 91],
+      ["ignore", undefined, 92],
     ]);
     expect(prose[0].code).toContain('println!("{words} words");');
   });
@@ -64,7 +67,7 @@ describe("parseLessonCode", () => {
       check: "stdout",
       ai: "ask",
       expected: "Total words: 6",
-      hints: ["Where to look", "Nearly the code"],
+      hints: ["Where to look", "What to use", "Nearly the code"],
     });
     expect(stdout.tests).toBeUndefined();
     expect(stdout.starter).toMatch(/^fn main\(\) \{\n {4}let text/);
@@ -74,7 +77,7 @@ describe("parseLessonCode", () => {
       check: "tests",
       ai: "no-ai",
       testNames: ["counts_three_words", "empty_text_has_no_words"],
-      hints: [],
+      hints: ["Where to look", "What to use", "Nearly the code"],
     });
     expect(tests.solution).toContain("split_whitespace().count()");
   });
@@ -122,7 +125,7 @@ describe("parseLessonCode errors", () => {
   it("checks exercise fences against check=", () => {
     const exercise = (attrs: string, ...fences: string[]) =>
       problemsOf(
-        `<Exercise ${attrs}>\n\n${fences.join("\n\n")}\n\n</Exercise>`,
+        `<Exercise ${attrs}>\n\n${fences.join("\n\n")}\n\n${HINTS}\n\n</Exercise>`,
       );
 
     expect(
@@ -193,6 +196,48 @@ describe("parseLessonCode errors", () => {
     ).toContain("line 3: <Playground> can't be inside <Exercise>.");
   });
 
+  it("rejects rs fences and items written inline", () => {
+    expect(problemsOf(fence("rs"))).toEqual([
+      "line 1: write ```rust, not ```rs, so the block is checked.",
+    ]);
+    expect(
+      problemsOf('Text <Quiz id="q" /> and\n<Explain id="e" /> more'),
+    ).toEqual([
+      "line 1: put <Quiz> on its own lines, with a blank line before and after.",
+      "line 2: put <Explain> on its own lines, with a blank line before and after.",
+    ]);
+  });
+
+  it("wants three titled hints and one role word per fence", () => {
+    const body = [
+      fence("rust starter"),
+      fence("text expected", "x"),
+      fence("rust solution"),
+    ].join("\n\n");
+    expect(
+      problemsOf(
+        `<Exercise id="e" check="stdout">\n\n${body}\n\n<Hint>x</Hint>\n\n</Exercise>`,
+      ),
+    ).toEqual([
+      'line 1: <Exercise id="e"> has a <Hint> with no title.',
+      'line 1: <Exercise id="e"> needs 3 <Hint>s, found 1.',
+    ]);
+    expect(
+      problemsOf(
+        `<Exercise id="e" check="stdout">\n\n${fence("rust solution extra")}\n\n</Exercise>`,
+      ),
+    ).toContain(
+      'line 3: <Exercise id="e"> fence takes one role word (a starter may add compile_fail=EXXXX), got "solution extra".',
+    );
+  });
+
+  it("lets a starter say it is meant not to compile", () => {
+    const { items } = parseLessonCode(
+      `<Exercise id="e" check="tests">\n\n${fence("rust starter compile_fail=E0425")}\n\n${fence("rust tests", "#[test]\nfn t() {}")}\n\n${fence("rust solution")}\n\n${HINTS}\n\n</Exercise>`,
+    );
+    expect(items[0]).toMatchObject({ starterCompileFail: "E0425" });
+  });
+
   it("keeps file line numbers when there is frontmatter", () => {
     expect(problemsOf(`---\ntitle: x\n---\n\n${fence("rust nope")}`)).toEqual([
       expect.stringMatching(/^line 5: /),
@@ -250,7 +295,7 @@ describe("remarkLessonCode", () => {
 
   it("adds tests for a tests exercise", () => {
     const tree = run(
-      `<Exercise id="e" check="tests">\n\n${fence("rust starter", "fn f() {}")}\n\n${fence("rust tests", "#[test]\nfn t() { f(); }")}\n\n${fence("rust solution", "fn f() { }")}\n\n</Exercise>`,
+      `<Exercise id="e" check="tests">\n\n${fence("rust starter", "fn f() {}")}\n\n${fence("rust tests", "#[test]\nfn t() { f(); }")}\n\n${fence("rust solution", "fn f() { }")}\n\n${HINTS}\n\n</Exercise>`,
     );
     const { attrs, fences } = attributes(tree, "Exercise");
     expect(attrs).toMatchObject({

@@ -55,6 +55,8 @@ export type ExerciseItem = {
   /** Expected stdout, present when `check="stdout"`. */
   expected?: string;
   solution: string;
+  /** Error code the starter is meant to fail with, when it isn't meant to compile. */
+  starterCompileFail?: string;
   /** `title` of each `<Hint>`, in order. */
   hints: string[];
 };
@@ -159,23 +161,15 @@ function readProse(node: Code, problems: string[]): ProseBlock | null {
   return block;
 }
 
-type Fence = { node: Code; role: string | null };
+type Fence = { node: Code; role: string | null; rest: string[] };
 
-/** Fences directly inside a component, with their role word. */
-function fencesOf(node: JsxElement, problems: string[]): Fence[] {
-  const fences: Fence[] = [];
-  for (const child of node.children) {
-    if (child.type !== "code") continue;
-    const words = metaWords(child.meta);
-    if (words.length > 1) {
-      problems.push(
-        `line ${lineOf(child)}: a fence in <${node.name}> takes one role word, got "${words.join(" ")}".`,
-      );
-    }
-    fences.push({ node: child, role: words[0] ?? null });
-  }
-  return fences;
-}
+/** Fences directly inside a component: role word first, then any others. */
+const fencesOf = (node: JsxElement): Fence[] =>
+  node.children.flatMap((child) => {
+    if (child.type !== "code") return [];
+    const [role = null, ...rest] = metaWords(child.meta);
+    return [{ node: child, role, rest }];
+  });
 
 /**
  * `title` of each `<Hint>` in an element. Hints written on consecutive lines
@@ -192,6 +186,9 @@ function hintTitles(node: Nodes, problems: string[]): string[] {
   );
 }
 
+/** The hint ladder: three named rungs (where to look, what to use, nearly the code). */
+const HINT_COUNT = 3;
+
 /** `<Playground>` and `<Predict>`: one plain rust fence, optional `expect`. */
 function readRunnable(
   node: JsxElement,
@@ -199,7 +196,7 @@ function readRunnable(
   id: string | undefined,
 ): PlaygroundItem | PredictItem | null {
   const line = lineOf(node);
-  const fences = fencesOf(node, problems);
+  const fences = fencesOf(node);
   const expect = attr(node, "expect", problems);
   if (expect !== undefined && !ERROR_CODE.test(expect)) {
     problems.push(
@@ -246,8 +243,18 @@ function readExercise(
   }
 
   const byRole = new Map<string, string>();
-  for (const { node: fence, role } of fencesOf(node, problems)) {
+  let starterCompileFail: string | undefined;
+  for (const { node: fence, role, rest } of fencesOf(node)) {
     const where = `line ${lineOf(fence)}: <Exercise id="${id}">`;
+    // A starter meant not to compile says so: ```rust starter compile_fail=E0425
+    const fail = /^compile_fail=(E\d{4})$/.exec(rest[0] ?? "");
+    if (role === "starter" && rest.length === 1 && fail) {
+      starterCompileFail = fail[1];
+    } else if (rest.length > 0) {
+      problems.push(
+        `${where} fence takes one role word (a starter may add compile_fail=EXXXX), got "${[role, ...rest].join(" ")}".`,
+      );
+    }
     if (!role || !(role in EXERCISE_ROLES)) {
       problems.push(
         `${where} fence needs a role: starter, tests, expected or solution.`,
@@ -296,6 +303,17 @@ function readExercise(
       `line ${line}: <Exercise id="${id}"> tests fence has no #[test] fn.`,
     );
   }
+  const hints = hintTitles(node, problems);
+  if (hints.some((title) => title === "")) {
+    problems.push(
+      `line ${line}: <Exercise id="${id}"> has a <Hint> with no title.`,
+    );
+  }
+  if (hints.length !== HINT_COUNT) {
+    problems.push(
+      `line ${line}: <Exercise id="${id}"> needs ${HINT_COUNT} <Hint>s, found ${hints.length}.`,
+    );
+  }
   if (problems.length > before) return null;
 
   return {
@@ -305,10 +323,11 @@ function readExercise(
     ai: ai as AiLevel | undefined,
     check: check as ExerciseItem["check"],
     starter: byRole.get("starter") as string,
+    ...(starterCompileFail ? { starterCompileFail } : {}),
     ...(tests !== undefined ? { tests, testNames: testNames(tests) } : {}),
     ...(byRole.has("expected") ? { expected: byRole.get("expected") } : {}),
     solution: byRole.get("solution") as string,
-    hints: hintTitles(node, problems),
+    hints,
   };
 }
 
@@ -330,7 +349,11 @@ export function readLessonTree(
 
   const visit = (node: Root | RootContent, inside: string | null) => {
     if (node.type === "code") {
-      if (node.lang?.includes(",")) {
+      if (node.lang === "rs") {
+        problems.push(
+          `line ${lineOf(node)}: write \`\`\`rust, not \`\`\`rs, so the block is checked.`,
+        );
+      } else if (node.lang?.includes(",")) {
         problems.push(
           `line ${lineOf(node)}: fence language "${node.lang}" has a comma; write \`\`\`rust ignore, not \`\`\`rust,ignore.`,
         );
@@ -338,6 +361,17 @@ export function readLessonTree(
         const block = readProse(node, problems);
         if (block) prose.push(block);
       }
+      return;
+    }
+    if (
+      node.type === "mdxJsxTextElement" &&
+      node.name &&
+      (CODE_COMPONENTS.has(node.name) || node.name in ID_COMPONENTS)
+    ) {
+      // Inline, it would render inside a <p> and skip the id checks.
+      problems.push(
+        `line ${lineOf(node)}: put <${node.name}> on its own lines, with a blank line before and after.`,
+      );
       return;
     }
     if (node.type === "mdxJsxFlowElement" && node.name) {
