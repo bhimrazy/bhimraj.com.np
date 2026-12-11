@@ -5,14 +5,18 @@ import { Figure } from "@/components/mdx/figure";
 import { cn } from "@/lib/utils";
 import { Exercise, Hint, Playground } from "./code-blocks";
 
-/** Code blocks get a copy button, as on the blog. */
+/**
+ * Code blocks get a copy button, as on the blog. Out of the tab order (the
+ * copy button is the stop), so a lesson's many snippets don't stand between
+ * one runnable block and the next.
+ */
 function Pre({
   className,
   children,
   ...props
 }: ComponentPropsWithoutRef<"pre">) {
   return (
-    <pre className={cn("group relative", className)} {...props}>
+    <pre className={cn("group relative", className)} {...props} tabIndex={-1}>
       {children}
       <CopyButton />
     </pre>
