@@ -3,12 +3,12 @@ title: Sort the counts
 stage: 1
 order: 3
 summary: Find out why a HashMap has no useful order, then sort the counts in a Vec and keep the top five.
-minutes: 12
+minutes: 13
 status: published
 ai: ask
 goals:
-  - You can say why a `HashMap` prints its entries in an order you cannot rely on.
-  - You can build a `Vec` of tuples, sort it, and keep the first five.
+  - Say why a `HashMap` prints its entries in an order you cannot rely on
+  - Build a `Vec` of tuples, sort it, and keep the first five
 ---
 
 <Warmup>
@@ -58,7 +58,7 @@ fn main() {
 }
 ```
 
-The two maps print in different orders, in the same run of the same program. On your own machine, the orders would also change every time you run it.
+The two maps print in different orders, in the same run of the same program. Press **Run it again**: the orders change on every run.
 
 A Python dict keeps its keys in the order you added them. A Rust `HashMap` makes no promise about order. Each new map starts with its own random number, called a seed, and mixes it into every hash. This protects a program from input that is made to slow it down. The order follows the hashes, so it differs from map to map.
 
@@ -78,7 +78,7 @@ A `Vec` is Rust's list. It keeps items in the order you add them, and it can sor
 
 Why put the count first? Tuples sort by their first item, then by their second item. That is true in Rust and in Python. With the count first, `sort()` orders the tuples by count with no extra code. Tuples with the same count are then ordered by the word, so the result is the same on every run.
 
-Here it is with the votes from lesson 2, keeping the top three:
+Here it is with a new set of votes, keeping the top three:
 
 <Compare wide>
 
@@ -133,6 +133,36 @@ Line by line:
 `maybe` and `abstain` both have the count 1. After the sort, `(1, "abstain")` comes before `(1, "maybe")`. After the reverse, `maybe` comes first, so it is the one that stays. Words with the same count end up in reverse alphabetical order.
 
 `most_common` in Python orders words with the same count by first appearance. Our version orders them by the word. Both are fair. Ours does not depend on the order of the text.
+
+Run the Rust here, then try to break it, one change at a time:
+
+- Delete `top.reverse();`. It still runs, but the smallest counts now come first: `[(1, "abstain"), (1, "maybe"), (2, "no")]`.
+- Add `println!("{}", counts.len());` as the last line of `main`. You get E0382, "borrow of moved value": the loop used up the map, as the list above says.
+
+<Playground id="sort-counts-votes">
+
+```rust
+use std::collections::HashMap;
+
+fn main() {
+    let votes = "yes no yes maybe yes no abstain";
+    let mut counts = HashMap::new();
+    for vote in votes.split_whitespace() {
+        *counts.entry(vote).or_insert(0) += 1;
+    }
+
+    let mut top = Vec::new();
+    for (vote, n) in counts {
+        top.push((n, vote));
+    }
+    top.sort();
+    top.reverse();
+    top.truncate(3);
+    println!("{top:?}");
+}
+```
+
+</Playground>
 
 ## Exercise: the top five words
 
