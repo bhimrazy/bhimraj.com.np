@@ -1,0 +1,214 @@
+---
+title: Stage 1 wrap-up
+stage: 1
+order: 5
+summary: Everything stage 1 taught on one page, the errors you can now read, and one last task with the AI off.
+minutes: 15
+status: published
+ai: no-ai
+goals:
+  - Find each stage 1 construct and its Python twin on one page
+  - Say what each stage 1 error asks you to change
+  - Count, sort and print the three most common letters on your own
+---
+
+Your program splits text into words, counts each word, and lists the most common words in a fixed order. That is the first step of BPE training: a table of words and how often each one appears.
+
+## What you can read and write now
+
+| Rust | Python | Lesson |
+|---|---|---|
+| `let x = 0;` | `x = 0` | 1.1 |
+| `let mut x = 0;` | `x = 0`, changed later | 1.1 |
+| `for word in text.split_whitespace() { … }` | `for word in text.split():` | 1.1 |
+| `println!("{x}");` | `print(f"{x}")` | 1.1 |
+| `println!("{}", counts.len());` | `print(len(counts))` | 1.2 |
+| `use std::collections::HashMap;` | `from collections import Counter` | 1.2 |
+| `let mut counts = HashMap::new();` | `counts = {}` | 1.2 |
+| `*counts.entry(w).or_insert(0) += 1;` | `counts[w] = counts.get(w, 0) + 1` | 1.2 |
+| `counts["the"]`, a panic if missing | `counts["the"]`, a `KeyError` if missing | 1.2 |
+| `println!("{top:?}");` | `print(top)` | 1.3 |
+| `let mut top = Vec::new();` | `top = []` | 1.3 |
+| `top.push((n, w));` | `top.append((n, w))` | 1.3 |
+| `for (w, n) in counts { … }` | `for w, n in counts.items():` | 1.3 |
+| `top.sort(); top.reverse(); top.truncate(5);` | `top.sort(); top.reverse(); del top[5:]` | 1.3 |
+| `fn f(text: &str) -> i32 { … }` | `def f(text: str) -> int:` | 1.4 |
+| a last line with no `;` | `return …` | 1.4 |
+| `#[test]` and `assert_eq!(a, b);` | a pytest test and `assert a == b` | 1.4 |
+
+## Errors you can now read
+
+| Error | What it says | The usual fix |
+|---|---|---|
+| [E0384](https://doc.rust-lang.org/error_codes/E0384.html) | cannot assign twice to immutable variable | Add `mut` after `let`. |
+| [E0596](https://doc.rust-lang.org/error_codes/E0596.html) | cannot borrow as mutable | The map needs `let mut`. |
+| [E0308](https://doc.rust-lang.org/error_codes/E0308.html) | mismatched types | Keep one type per variable, match the signature, or drop a last `;`. |
+| [E0282](https://doc.rust-lang.org/error_codes/E0282.html) | type annotations needed | Fix the line that fills the map. |
+| [E0368](https://doc.rust-lang.org/error_codes/E0368.html) | `+=` cannot be applied | Put the `*` back on the counting line. |
+| [E0382](https://doc.rust-lang.org/error_codes/E0382.html) | borrow of moved value | A loop used up the map. Use it before the loop. Stage 3 explains. |
+
+## Your program
+
+This is stage 1 in one program: the two functions from lesson 4 and a `main` that prints the top five.
+
+```rust
+use std::collections::HashMap;
+
+fn count_words(text: &str) -> HashMap<&str, i32> {
+    let mut counts = HashMap::new();
+    for word in text.split_whitespace() {
+        *counts.entry(word).or_insert(0) += 1;
+    }
+    counts
+}
+
+fn top_words(text: &str, k: usize) -> Vec<(i32, &str)> {
+    let mut top = Vec::new();
+    for (word, n) in count_words(text) {
+        top.push((n, word));
+    }
+    top.sort();
+    top.reverse();
+    top.truncate(k);
+    top
+}
+
+fn main() {
+    let text = "the cat sat on the mat and the dog sat too";
+    println!("{:?}", top_words(text, 5));
+}
+```
+
+To run it on your own machine, [install Rust](https://rustup.rs), then make a project, paste the program into `src/main.rs`, and run it:
+
+```sh
+cargo new words
+cd words
+cargo run
+```
+
+## One last task, AI off
+
+Close the AI tab for this one and give it about ten minutes. Everything you need is on this page.
+
+Print the three most common letters in our sentence. `text.chars()` gives each character in turn, like `for ch in text:` in Python. Its type is `char`, Rust's type for one character. A space is a character too, so the space may win.
+
+The starter runs and prints nothing. Fill in the two comments.
+
+<Exercise id="stage-1-wrap-up-letters" ai="no-ai" check="stdout">
+
+```rust starter
+use std::collections::HashMap;
+
+fn count_letters(text: &str) -> HashMap<char, i32> {
+    let mut counts = HashMap::new();
+    for ch in text.chars() {
+        // count ch here
+    }
+    counts
+}
+
+fn main() {
+    let counts = count_letters("the cat sat on the mat and the dog sat too");
+    // put (count, letter) tuples in a Vec, sort it, keep three, print the Vec
+}
+```
+
+```text expected
+[(10, ' '), (8, 't'), (5, 'a')]
+```
+
+```rust solution
+use std::collections::HashMap;
+
+fn count_letters(text: &str) -> HashMap<char, i32> {
+    let mut counts = HashMap::new();
+    for ch in text.chars() {
+        *counts.entry(ch).or_insert(0) += 1;
+    }
+    counts
+}
+
+fn main() {
+    let counts = count_letters("the cat sat on the mat and the dog sat too");
+    let mut top = Vec::new();
+    for (ch, n) in counts {
+        top.push((n, ch));
+    }
+    top.sort();
+    top.reverse();
+    top.truncate(3);
+    println!("{top:?}");
+}
+```
+
+<Hint title="Where to look">
+Two places. Inside the loop in `count_letters`, count `ch` the way lesson 2 counted words. In `main`, after the call, build the `Vec` the way lesson 3 did.
+</Hint>
+
+<Hint title="What to use">
+The counting line with `ch` as the key. Then a `Vec` of `(n, ch)` tuples, `sort`, `reverse`, `truncate(3)`, and `println!("{top:?}");` to print it.
+</Hint>
+
+<Hint title="Nearly the code">
+
+```rust ignore
+    let mut top = Vec::new();
+    for (ch, n) in counts {
+        top.push((n, ch));
+    }
+    // sort, reverse, keep three, print
+```
+
+</Hint>
+</Exercise>
+
+## Where this goes
+
+Three things in stage 1 worked before I explained them. Stage 3 explains all three:
+
+- the `*` in the counting line,
+- `&str`, and what it means to borrow text,
+- why the `for` loop over `counts` used up the map.
+
+Stage 3 is where this starts to look like a tokenizer. The program below counts pairs of neighbouring letters inside each word, as BPE training does. You do not need to read every line yet. Press **Run**.
+
+<Playground id="stage-1-wrap-up-pairs">
+
+```rust
+use std::collections::HashMap;
+
+fn main() {
+    let text = "the cat sat on the mat and the dog sat too";
+    let mut pairs = HashMap::new();
+    for word in text.split_whitespace() {
+        let letters: Vec<char> = word.chars().collect();
+        // each letter with the one before it
+        for i in 1..letters.len() {
+            let pair = (letters[i - 1], letters[i]);
+            *pairs.entry(pair).or_insert(0) += 1;
+        }
+    }
+
+    let mut top = Vec::new();
+    for (pair, n) in pairs {
+        top.push((n, pair));
+    }
+    top.sort();
+    top.reverse();
+    top.truncate(3);
+    println!("{top:?}");
+}
+```
+
+</Playground>
+
+`a t` wins with 4, from `cat`, `sat` twice and `mat`. So BPE's first merge would join `a` and `t` into one new token, `at`. [BPE in five minutes](/learn/rust/bpe-in-five-minutes) runs the same merges by hand.
+
+Stage 2 starts from the two functions you have now, `count_words` and `top_words`. It turns text into token ids, the numbers a model reads. Stage 2 is being written.
+
+**Read more in the Rust Book:**
+
+- [ch. 1.3 Hello, Cargo!](https://doc.rust-lang.org/book/ch01-03-hello-cargo.html), to run your program on your machine
+- [ch. 3 Common Programming Concepts](https://doc.rust-lang.org/book/ch03-00-common-programming-concepts.html) and [ch. 8 Common Collections](https://doc.rust-lang.org/book/ch08-00-common-collections.html), the chapters stage 1 drew from
+- [ch. 4 Understanding Ownership](https://doc.rust-lang.org/book/ch04-00-understanding-ownership.html), a first look at stage 3
