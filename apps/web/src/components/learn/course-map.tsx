@@ -64,7 +64,7 @@ function groups(stages: OutlineStage[]) {
 }
 
 /** The "you are here" stage: where Continue points. */
-function useHere(stages: OutlineStage[], items: Items) {
+function hereStage(stages: OutlineStage[], items: Items) {
   const step = nextStep(stages, items);
   return step?.kind === "continue" ? step.stage.n : null;
 }
@@ -75,7 +75,7 @@ function useHere(stages: OutlineStage[], items: Items) {
  */
 export function RouteMap({ stages }: { stages: OutlineStage[] }) {
   const { items } = useCourseProgress();
-  const here = useHere(stages, items);
+  const here = hereStage(stages, items);
 
   return (
     <nav aria-label="Course route" className="hidden lg:block">
@@ -86,7 +86,8 @@ export function RouteMap({ stages }: { stages: OutlineStage[] }) {
             className={cn(
               SPAN[g.size],
               "flex items-center gap-1.5 border-site-border border-b pb-2 font-mono text-2xs text-site-text-tertiary uppercase tracking-[1.5px] dark:border-white/8",
-              g.label === "Optional" && "border-transparent",
+              g.label === "Optional" &&
+                "border-transparent dark:border-transparent",
             )}
           >
             {g.label === "On your machine" && (
@@ -219,7 +220,7 @@ export function StageList({
   courseSlug: string;
 }) {
   const { items } = useCourseProgress();
-  const here = useHere(stages, items);
+  const here = hereStage(stages, items);
 
   return (
     <ol>
@@ -230,7 +231,10 @@ export function StageList({
           <li
             key={stage.n}
             id={`stage-${stage.n}`}
-            className="relative scroll-mt-28 pb-10 pl-12 last:pb-0 sm:pl-14"
+            className={cn(
+              "relative scroll-mt-28 pl-12 last:pb-0 sm:pl-14",
+              stage.planned ? "pb-6" : "pb-10",
+            )}
           >
             {next && (
               <span
@@ -267,10 +271,13 @@ export function StageList({
                   : "Planned"
                 : where(stage)}
             </p>
+            {/* Planned stages stay one short block: name and ideas. */}
             <h3
               className={cn(
-                "mt-1.5 text-balance font-display font-semibold text-xl leading-snug tracking-tight",
-                stage.planned ? "text-site-text-secondary" : "text-site-text",
+                "mt-1.5 text-balance font-display font-semibold leading-snug tracking-tight",
+                stage.planned
+                  ? "text-base text-site-text-secondary"
+                  : "text-site-text text-xl",
               )}
             >
               {stage.title}
@@ -286,7 +293,7 @@ export function StageList({
                   : "text-site-text-secondary",
               )}
             >
-              {stage.ideas}. {stage.can}
+              {stage.planned ? stage.ideas : `${stage.ideas}. ${stage.can}`}
             </p>
 
             {stage.lessons.length > 0 && (

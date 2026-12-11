@@ -8,8 +8,14 @@ import {
   BackupError,
   exportBackup,
   importBackup,
+  problemMessage,
   resetCourse,
+  storageProblem,
 } from "./learning-db";
+
+/** The stale-page and blocked messages win over a generic failure. */
+const failure = (error: unknown, fallback: string) =>
+  problemMessage(storageProblem(error), fallback);
 
 const plural = (n: number, one: string, many: string) =>
   `${n} ${n === 1 ? one : many}`;
@@ -68,8 +74,8 @@ export function BackupControls({
         items: data.items.length,
       });
       onMessage("Backup downloaded. It covers every course on this site.");
-    } catch {
-      onMessage("Couldn't create the backup.");
+    } catch (error) {
+      onMessage(failure(error, "Couldn't create the backup."));
     }
   };
 
@@ -82,7 +88,7 @@ export function BackupControls({
       onMessage(
         error instanceof BackupError
           ? error.message
-          : "Couldn't read that file.",
+          : failure(error, "Couldn't read that file."),
       );
     }
   };
@@ -93,8 +99,8 @@ export function BackupControls({
       await resetCourse(course);
       capture("progress_reset", { course });
       onMessage("Progress for this course cleared.");
-    } catch {
-      onMessage("Couldn't clear progress.");
+    } catch (error) {
+      onMessage(failure(error, "Couldn't clear progress."));
     }
   };
 

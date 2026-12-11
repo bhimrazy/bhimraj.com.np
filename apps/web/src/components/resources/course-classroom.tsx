@@ -9,9 +9,12 @@ import { cn } from "@/lib/utils";
 import { BackupControls } from "./backup-controls";
 import {
   type CourseProgress,
+  problemMessage,
   readCourse,
   requestPersistence,
+  type StorageProblem,
   saveLecture,
+  storageProblem,
   subscribe,
 } from "./learning-db";
 import type { MaterialLink } from "./materials";
@@ -31,9 +34,11 @@ export type ClassroomLecture = {
 /** Counted as watched past this share of the video (end credits, Q&A tails). */
 const DONE_AT = 0.9;
 
-type Loaded = CourseProgress & { status: "loading" | "ready" | "unavailable" };
+type Loaded = CourseProgress & {
+  status: "loading" | "ready" | StorageProblem;
+};
 
-function useCourseProgress(course: string): Loaded {
+function useCourseProgress(course: string): [Loaded, (error: unknown) => void] {
   const [progress, setProgress] = useState<Loaded>({
     status: "loading",
     lectures: {},
@@ -45,7 +50,9 @@ function useCourseProgress(course: string): Loaded {
       readCourse(course)
         .then((p) => live && setProgress({ ...p, status: "ready" }))
         .catch(
-          () => live && setProgress((p) => ({ ...p, status: "unavailable" })),
+          (error: unknown) =>
+            live &&
+            setProgress((p) => ({ ...p, status: storageProblem(error) })),
         );
     load();
     const unsubscribe = subscribe(load);
@@ -54,7 +61,14 @@ function useCourseProgress(course: string): Loaded {
       unsubscribe();
     };
   }, [course]);
-  return progress;
+  // A failed write can be the first sign that the page is stale or blocked.
+  const report = useCallback((error: unknown) => {
+    const problem = storageProblem(error);
+    if (problem !== "unavailable") {
+      setProgress((p) => ({ ...p, status: problem }));
+    }
+  }, []);
+  return [progress, report];
 }
 
 /** Where to start a lecture: its saved spot, unless barely begun or nearly over. */
@@ -75,7 +89,7 @@ export function CourseClassroom({
   course: string;
   lectures: ClassroomLecture[];
 }) {
-  const progress = useCourseProgress(course);
+  const [progress, report] = useCourseProgress(course);
   const [current, setCurrent] = useState<string | null>(null);
   const playerRef = useRef<HTMLDivElement>(null);
   const [message, setMessage] = useState("");
@@ -124,8 +138,9 @@ export function CourseClassroom({
         asked.current = true;
         requestPersistence();
       }
-    } catch {
+    } catch (error) {
       // Storage refused (private mode, quota): playback still works.
+      report(error);
     }
   };
 
@@ -172,7 +187,11 @@ export function CourseClassroom({
   const lectureIndex = lecture ? indexOf(lecture.id) : -1;
   const last = progress.state?.lastVideo;
   const lastLecture = last ? lectures[indexOf(last)] : undefined;
-  const storageOff = progress.status === "unavailable";
+  const problem =
+    progress.status === "loading" || progress.status === "ready"
+      ? null
+      : progress.status;
+  const storageOff = problem !== null;
 
   return (
     <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-10">
@@ -500,8 +519,11 @@ export function CourseClassroom({
           onMessage={setMessage}
         />
         <p aria-live="polite" className="mt-2 text-site-text-secondary text-xs">
-          {storageOff
-            ? "This browser isn't letting the page save progress (private browsing can do this), so checkmarks are off."
+          {problem
+            ? problemMessage(
+                problem,
+                "This browser isn't letting the page save progress (private browsing can do this), so checkmarks are off.",
+              )
             : message}
         </p>
       </div>
