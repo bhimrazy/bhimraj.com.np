@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { shikiCode } from "../code-blocks";
 import { recordedOutput } from "../recorded-outputs";
 import { takeFirstCode } from "./code-children";
 import { PredictCard } from "./predict-card";
@@ -49,7 +50,7 @@ export function Predict({
       expect={expect}
       fresh={fresh}
       code={source}
-      codeView={code}
+      codeView={shikiCode([code]) ?? code}
       recorded={fresh ? undefined : recordedOutput(source)}
     >
       {rest}
