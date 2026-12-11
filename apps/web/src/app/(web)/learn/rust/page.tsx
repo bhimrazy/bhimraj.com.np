@@ -98,8 +98,11 @@ export default function RustCoursePage() {
             </div>
           </div>
 
-          <div className="mt-14">
-            <RouteMap stages={stages} />
+          {/* Spans both columns so it ends where the side column does. Shown from lg, like the map. */}
+          <div className={cn(columns, "mt-14 hidden lg:grid")}>
+            <div className="min-w-0 lg:col-span-2">
+              <RouteMap stages={stages} />
+            </div>
           </div>
 
           {/* At lg the facts and "being written" sit beside the stages, so the right side isn't empty for the whole scroll. */}
