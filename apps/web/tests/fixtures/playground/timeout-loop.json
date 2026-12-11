@@ -1,0 +1,19 @@
+{
+  "capturedAt": "2026-12-11T16:07:34.187Z",
+  "learnerCode": "fn main() {\n    let mut n: u64 = 0;\n    loop {\n        n = n.wrapping_add(1);\n    }\n}",
+  "testsFence": null,
+  "request": {
+    "channel": "stable",
+    "mode": "debug",
+    "edition": "2024",
+    "crateType": "bin",
+    "tests": false,
+    "code": "fn main() {\n    let mut n: u64 = 0;\n    loop {\n        n = n.wrapping_add(1);\n    }\n}",
+    "backtrace": false
+  },
+  "status": 500,
+  "elapsedMs": 10383,
+  "body": {
+    "error": "The operation timed out: deadline has elapsed"
+  }
+}

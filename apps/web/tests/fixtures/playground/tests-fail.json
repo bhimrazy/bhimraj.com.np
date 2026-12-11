@@ -1,0 +1,22 @@
+{
+  "capturedAt": "2026-12-11T16:07:15.325Z",
+  "learnerCode": "fn count_words(text: &str) -> usize {\n    text.split(' ').count()\n}\n\nfn main() {\n    println!(\"{}\", count_words(\"the cat sat\"));\n}",
+  "testsFence": "#[test]\nfn counts_three_words() {\n    assert_eq!(count_words(\"the cat sat\"), 3);\n}\n\n#[test]\nfn ignores_double_spaces() {\n    println!(\"checking a string with two spaces\");\n    assert_eq!(count_words(\"the  cat\"), 2, \"two spaces are one gap\");\n}\n\n#[test]\nfn empty_text_has_no_words() {\n    assert_eq!(count_words(\"\"), 0);\n}",
+  "request": {
+    "channel": "stable",
+    "mode": "debug",
+    "edition": "2024",
+    "crateType": "bin",
+    "tests": true,
+    "code": "fn count_words(text: &str) -> usize {\n    text.split(' ').count()\n}\n\nfn main() {\n    println!(\"{}\", count_words(\"the cat sat\"));\n}\n\n#[cfg(test)]\n#[allow(unused_imports)]\nmod __checks {\nuse super::*;\n\n#[test]\nfn counts_three_words() {\n    assert_eq!(count_words(\"the cat sat\"), 3);\n}\n\n#[test]\nfn ignores_double_spaces() {\n    println!(\"checking a string with two spaces\");\n    assert_eq!(count_words(\"the  cat\"), 2, \"two spaces are one gap\");\n}\n\n#[test]\nfn empty_text_has_no_words() {\n    assert_eq!(count_words(\"\"), 0);\n}\n}\n",
+    "backtrace": false
+  },
+  "status": 200,
+  "elapsedMs": 1528,
+  "body": {
+    "success": false,
+    "exitDetail": "Exited with status 101",
+    "stdout": "\nrunning 3 tests\ntest __checks::counts_three_words ... ok\ntest __checks::empty_text_has_no_words ... FAILED\ntest __checks::ignores_double_spaces ... FAILED\n\nfailures:\n\n---- __checks::empty_text_has_no_words stdout ----\n\nthread '__checks::empty_text_has_no_words' (43) panicked at src/main.rs:27:5:\nassertion `left == right` failed\n  left: 1\n right: 0\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- __checks::ignores_double_spaces stdout ----\nchecking a string with two spaces\n\nthread '__checks::ignores_double_spaces' (44) panicked at src/main.rs:22:5:\nassertion `left == right` failed: two spaces are one gap\n  left: 3\n right: 2\n\n\nfailures:\n    __checks::empty_text_has_no_words\n    __checks::ignores_double_spaces\n\ntest result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n",
+    "stderr": "   Compiling playground v0.0.1 (/playground)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.53s\n     Running unittests src/main.rs (target/debug/build/playground/21318ea7c341435d/out/playground-21318ea7c341435d)\nerror: test failed, to rerun pass `--bin playground`\n"
+  }
+}
