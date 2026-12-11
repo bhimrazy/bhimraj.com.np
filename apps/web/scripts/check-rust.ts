@@ -6,22 +6,26 @@
  *   bun scripts/check-rust.ts --remote   play.rust-lang.org, one request a second
  *   bun scripts/check-rust.ts --write    also rewrite each course's outputs.json
  *
- * Other flags: --any-version (skip the rustc version check, for the weekly
- * stable run), --root <dir> (default apps/web/src/content/courses),
+ * Other flags: --any-version (skip the version checks, for the weekly stable
+ * run), --root <dir> (default apps/web/src/content/courses),
  * --print-rust-version (for CI's toolchain install).
  *
- * Checks: prose ```rust fences run (or fail with their compile_fail code);
- * Playground and Predict code runs (or fails with `expect`); each exercise's
- * solution passes and its starter does not. Without --write, a stale
- * outputs.json (missing or extra code, or a different success) fails.
+ * Checks: prose ```rust fences run, or fail with their compile_fail code as
+ * the first error; Playground and Predict code likewise with `expect`. Each
+ * exercise's solution passes every listed test (or prints the expected
+ * output), and its starter compiles and fails the check (or fails to compile
+ * with the code its fence names). Without --write, a stale outputs.json
+ * fails: missing or extra code, a different success, or another Rust version.
  */
 import { execFile } from "node:child_process";
+import { rmSync } from "node:fs";
 import {
   mkdir,
   mkdtemp,
   readdir,
   readFile,
   rm,
+  stat,
   writeFile,
 } from "node:fs/promises";
 import { availableParallelism, tmpdir } from "node:os";
@@ -36,6 +40,7 @@ import { assembleTestProgram } from "../src/components/learn/runner/harness";
 import {
   compareStdout,
   parseStderr,
+  parseTestOutput,
   visibleStderr,
 } from "../src/components/learn/runner/output";
 import {
@@ -59,16 +64,23 @@ export type Backend = {
   rustVersion: string;
   /** How many programs may run at once. */
   parallel: number;
+  /** Throws `JobError` when the program could not be checked at all. */
   run(request: RunRequest): Promise<Execution>;
 };
 
 type Expectation =
   | { type: "runs" }
-  /** All tests pass. */
-  | { type: "passes" }
   | { type: "compile_fail"; code: string }
+  /** Every listed test runs and passes; none ignored. */
+  | { type: "passes"; tests: string[] }
   | { type: "stdout"; expected: string }
-  | { type: "not-passing"; expected?: string };
+  /** Compiles and fails the check, unless `compileFail` says it must not compile. */
+  | {
+      type: "starter";
+      check: "tests" | "stdout";
+      expected?: string;
+      compileFail?: string;
+    };
 
 type Job = {
   file: string;
@@ -86,6 +98,11 @@ export type CheckResult = Job & {
   execution?: Execution;
 };
 
+/** A program the checker could not judge (rustc hung, the binary was killed). */
+export class JobError extends Error {}
+class UsageError extends Error {}
+
+const BUILD_TIMEOUT_MS = 60_000;
 const RUN_TIMEOUT_MS = 10_000;
 
 /** Jobs for one lesson, in file order. */
@@ -127,20 +144,20 @@ export function lessonJobs(
         record: true,
       });
     } else if (item.kind === "exercise") {
+      const tests = item.tests;
       const program = (code: string): RunRequest =>
-        item.tests !== undefined
-          ? { code: assembleTestProgram(code, item.tests), tests: true }
+        tests !== undefined
+          ? { code: assembleTestProgram(code, tests), tests: true }
           : { code, tests: false };
-      const stdout = item.expected;
       jobs.push({
         file,
         line: item.line,
         label: `Exercise "${item.id}" solution`,
         request: program(item.solution),
         expect:
-          stdout !== undefined
-            ? { type: "stdout", expected: stdout }
-            : { type: "passes" },
+          item.expected !== undefined
+            ? { type: "stdout", expected: item.expected }
+            : { type: "passes", tests: item.testNames ?? [] },
         record: false,
       });
       jobs.push({
@@ -148,7 +165,12 @@ export function lessonJobs(
         line: item.line,
         label: `Exercise "${item.id}" starter`,
         request: program(item.starter),
-        expect: { type: "not-passing", expected: stdout },
+        expect: {
+          type: "starter",
+          check: item.check,
+          expected: item.expected,
+          compileFail: item.starterCompileFail,
+        },
         record: true,
       });
     }
@@ -156,8 +178,11 @@ export function lessonJobs(
   return { jobs, skipped };
 }
 
-const firstError = (stderr: string) => {
-  const d = parseStderr(stderr).diagnostics.find((x) => x.level === "error");
+const firstErrorOf = (stderr: string) =>
+  parseStderr(stderr).diagnostics.find((d) => d.level === "error");
+
+const describeError = (stderr: string) => {
+  const d = firstErrorOf(stderr);
   if (!d) return null;
   const at = d.line ? ` (line ${d.line})` : "";
   return `error${d.code ? `[${d.code}]` : ""}: ${d.message}${at}`;
@@ -165,7 +190,7 @@ const firstError = (stderr: string) => {
 
 const describeFailure = (e: Execution) => {
   if (e.timedOut) return "ran too long";
-  const error = firstError(e.stderr);
+  const error = describeError(e.stderr);
   if (error) return `failed to compile: ${error}`;
   const panic = parseStderr(e.stderr).panic;
   if (panic) return `panicked: ${panic.message.split("\n")[0]}`;
@@ -173,63 +198,101 @@ const describeFailure = (e: Execution) => {
   return "exited with an error";
 };
 
+const compiled = (e: Execution) => e.timedOut || !describeError(e.stderr);
+
 /** Whether an execution meets a job's expectation, with a one-line reason. */
 export function judge(
   expect: Expectation,
   e: Execution,
 ): { ok: boolean; detail: string } {
+  const fail = (detail: string) => ({ ok: false, detail });
   switch (expect.type) {
     case "runs":
-    case "passes":
       return e.success
-        ? { ok: true, detail: expect.type === "runs" ? "runs" : "passes" }
-        : {
-            ok: false,
-            detail: `expected to run, but it ${describeFailure(e)}`,
-          };
+        ? { ok: true, detail: "runs" }
+        : fail(`expected to run, but it ${describeFailure(e)}`);
     case "compile_fail": {
-      const codes = parseStderr(e.stderr)
-        .diagnostics.filter((d) => d.level === "error")
-        .map((d) => d.code);
-      if (codes.includes(expect.code)) {
+      // The page shows the first error only, so that one must be the lesson's.
+      const first = firstErrorOf(e.stderr);
+      if (first?.code === expect.code) {
         return { ok: true, detail: `fails with ${expect.code}` };
       }
-      return {
-        ok: false,
-        detail: e.success
+      return fail(
+        e.success
           ? `expected ${expect.code}, but it compiled and ran`
-          : `expected ${expect.code}, but it ${describeFailure(e)}`,
-      };
+          : `expected ${expect.code} as the first error, but it ${describeFailure(e)}`,
+      );
+    }
+    case "passes": {
+      if (!e.success)
+        return fail(`expected to pass, but it ${describeFailure(e)}`);
+      const report = parseTestOutput(e.stdout);
+      const s = report.summary;
+      if (!report.consistent || !s)
+        return fail("test output could not be read");
+      if (s.ignored > 0) return fail(`${s.ignored} test(s) ignored`);
+      if (s.passed !== expect.tests.length) {
+        return fail(
+          `${s.passed} test(s) passed, but the checklist lists ${expect.tests.length}`,
+        );
+      }
+      return { ok: true, detail: `passes ${s.passed} test(s)` };
     }
     case "stdout": {
-      if (!e.success) {
-        return {
-          ok: false,
-          detail: `expected to run, but it ${describeFailure(e)}`,
-        };
-      }
+      if (!e.success)
+        return fail(`expected to run, but it ${describeFailure(e)}`);
       const c = compareStdout(e.stdout, expect.expected);
       if (c.ok) return { ok: true, detail: "prints the expected output" };
       const n = (c.firstDifference ?? 1) - 1;
-      return {
-        ok: false,
-        detail: `output differs at line ${c.firstDifference}: expected ${JSON.stringify(c.expected.split("\n")[n] ?? "")}, got ${JSON.stringify(c.actual.split("\n")[n] ?? "")}`,
-      };
+      return fail(
+        `output differs at line ${c.firstDifference}: expected ${JSON.stringify(c.expected.split("\n")[n] ?? "")}, got ${JSON.stringify(c.actual.split("\n")[n] ?? "")}`,
+      );
     }
-    case "not-passing": {
-      // Failing to compile and failing the checks both count as not passing.
-      const passes =
-        e.success &&
-        (expect.expected === undefined ||
-          compareStdout(e.stdout, expect.expected).ok);
-      return passes
-        ? { ok: false, detail: "the starter already passes the check" }
-        : {
-            ok: true,
-            detail: `does not pass yet (${e.success ? "different output" : describeFailure(e)})`,
-          };
-    }
+    case "starter":
+      return judgeStarter(expect, e);
   }
+}
+
+function judgeStarter(
+  expect: Extract<Expectation, { type: "starter" }>,
+  e: Execution,
+): { ok: boolean; detail: string } {
+  if (expect.compileFail) {
+    const first = firstErrorOf(e.stderr);
+    return first?.code === expect.compileFail
+      ? { ok: true, detail: `does not compile yet (${expect.compileFail})` }
+      : {
+          ok: false,
+          detail: `starter should fail with ${expect.compileFail}, but it ${e.success ? "compiled and ran" : describeFailure(e)}`,
+        };
+  }
+  if (!compiled(e)) {
+    return {
+      ok: false,
+      detail: `starter does not compile: ${describeError(e.stderr)}. If that is intended, mark the fence \`rust starter compile_fail=EXXXX\`.`,
+    };
+  }
+  if (e.timedOut) return { ok: false, detail: "starter ran too long" };
+  if (expect.check === "tests") {
+    if (e.success)
+      return { ok: false, detail: "the starter already passes the checks" };
+    const report = parseTestOutput(e.stdout);
+    return report.consistent && (report.summary?.failed ?? 0) > 0
+      ? {
+          ok: true,
+          detail: `does not pass yet (${report.summary?.failed} test(s) fail)`,
+        }
+      : {
+          ok: false,
+          detail: `starter ${describeFailure(e)} outside the tests`,
+        };
+  }
+  if (!e.success) {
+    return { ok: false, detail: `starter ${describeFailure(e)}` };
+  }
+  return compareStdout(e.stdout, expect.expected ?? "").ok
+    ? { ok: false, detail: "the starter already prints the expected output" }
+    : { ok: true, detail: "does not pass yet (different output)" };
 }
 
 async function mapLimit<T, R>(
@@ -254,7 +317,7 @@ async function mapLimit<T, R>(
 type Course = { dir: string; lessons: string[] };
 
 async function findCourses(root: string): Promise<Course[]> {
-  const entries = await readdir(root, { withFileTypes: true }).catch(() => []);
+  const entries = await readdir(root, { withFileTypes: true });
   const courses: Course[] = [];
   for (const entry of entries) {
     if (!entry.isDirectory()) continue;
@@ -270,14 +333,25 @@ async function findCourses(root: string): Promise<Course[]> {
 
 type Outputs = Record<string, RecordedOutput>;
 
-/** Keys missing from or extra in `recorded`, or whose success changed. */
-export function staleOutputs(recorded: Outputs, fresh: Outputs): string[] {
+/**
+ * Keys missing from or extra in `recorded`, a changed success, and (unless
+ * `anyVersion`) a different Rust version. Stdout is not compared: some
+ * lessons print HashMap order on purpose, which changes from run to run.
+ */
+export function staleOutputs(
+  recorded: Outputs,
+  fresh: Outputs,
+  anyVersion = false,
+): string[] {
   const problems: string[] = [];
   for (const [key, value] of Object.entries(fresh)) {
     const old = recorded[key];
-    if (!old) problems.push(`missing output for ${key.slice(0, 12)}`);
+    const id = key.slice(0, 12);
+    if (!old) problems.push(`missing output for ${id}`);
     else if (old.success !== value.success) {
-      problems.push(`success changed for ${key.slice(0, 12)}`);
+      problems.push(`success changed for ${id}`);
+    } else if (!anyVersion && old.rustVersion !== value.rustVersion) {
+      problems.push(`${id} was recorded on Rust ${old.rustVersion}`);
     }
   }
   for (const key of Object.keys(recorded)) {
@@ -285,6 +359,12 @@ export function staleOutputs(recorded: Outputs, fresh: Outputs): string[] {
   }
   return problems;
 }
+
+/** Drops what differs between identical runs (thread ids, test timings). */
+export const stableText = (text: string) =>
+  text
+    .replace(/^(thread '[^']*') \(\d+\) panicked/gm, "$1 panicked")
+    .replace(/; finished in [\d.]+s$/gm, "");
 
 const sortKeys = (outputs: Outputs): Outputs =>
   Object.fromEntries(
@@ -300,11 +380,25 @@ export type CourseReport = {
   outputs: Outputs;
 };
 
+async function readOutputs(path: string): Promise<Outputs | string> {
+  let text: string;
+  try {
+    text = await readFile(path, "utf8");
+  } catch {
+    return {};
+  }
+  try {
+    return JSON.parse(text) as Outputs;
+  } catch (error) {
+    return `${path} is not valid JSON: ${(error as Error).message}`;
+  }
+}
+
 /** Checks every lesson in one course directory. */
 export async function checkCourse(
   course: Course,
   backend: Backend,
-  base = process.cwd(),
+  { base = process.cwd(), anyVersion = false } = {},
 ): Promise<CourseReport> {
   const problems: string[] = [];
   const jobs: Job[] = [];
@@ -334,60 +428,72 @@ export async function checkCourse(
     }
   }
 
-  const results = await mapLimit(jobs, backend.parallel, async (job) => {
-    const execution = await backend.run(job.request);
-    return { ...job, ...judge(job.expect, execution), execution };
-  });
+  const results = await mapLimit(
+    jobs,
+    backend.parallel,
+    async (job): Promise<CheckResult> => {
+      try {
+        const execution = await backend.run(job.request);
+        return { ...job, ...judge(job.expect, execution), execution };
+      } catch (error) {
+        if (!(error instanceof JobError)) throw error;
+        return { ...job, ok: false, detail: error.message };
+      }
+    },
+  );
 
   const outputs: Outputs = {};
   for (const r of results) {
     if (!r.record || !r.execution) continue;
     outputs[await codeHash(r.request.code)] = {
-      stdout: r.execution.stdout,
-      stderr: visibleStderr(r.execution.stderr),
+      stdout: stableText(r.execution.stdout),
+      stderr: stableText(visibleStderr(r.execution.stderr)),
       success: r.execution.success,
       rustVersion: backend.rustVersion,
     };
   }
 
-  const recorded: Outputs = await readFile(
-    join(course.dir, "outputs.json"),
-    "utf8",
-  )
-    .then((text) => JSON.parse(text) as Outputs)
-    .catch(() => ({}));
+  const recorded = await readOutputs(join(course.dir, "outputs.json"));
+  if (typeof recorded === "string") problems.push(recorded);
 
   return {
     course: relative(base, course.dir),
     results,
     skipped,
     problems,
-    stale: staleOutputs(recorded, outputs),
+    stale:
+      typeof recorded === "string"
+        ? []
+        : staleOutputs(recorded, outputs, anyVersion),
     outputs: sortKeys(outputs),
   };
 }
 
-function run(
-  command: string,
-  args: string[],
-  cwd: string,
-): Promise<{
+type Spawned = {
   code: number;
   stdout: string;
   stderr: string;
   timedOut: boolean;
-}> {
+};
+
+function spawn(
+  command: string,
+  args: string[],
+  cwd: string,
+  timeout: number,
+): Promise<Spawned> {
   return new Promise((done, fail) => {
     execFile(
       command,
       args,
-      { cwd, timeout: RUN_TIMEOUT_MS, maxBuffer: 1024 * 1024 },
+      { cwd, timeout, maxBuffer: 1024 * 1024 },
       (error, stdout, stderr) => {
         const e = error as
-          | (NodeJS.ErrnoException & { killed?: boolean })
+          | (NodeJS.ErrnoException & { killed?: boolean; signal?: string })
           | null;
-        if (e?.code === "ENOENT")
+        if (e?.code === "ENOENT") {
           return fail(new Error(`${command} not found`));
+        }
         done({
           code: e ? (typeof e.code === "number" ? e.code : 1) : 0,
           stdout: String(stdout),
@@ -399,10 +505,16 @@ function run(
   });
 }
 
+/** Temp dirs of jobs in flight, removed on a fatal exit too. */
+const tempDirs = new Set<string>();
+
 async function localBackend(): Promise<Backend> {
-  const version = await run("rustc", ["--version"], process.cwd()).catch(
-    () => null,
-  );
+  const version = await spawn(
+    "rustc",
+    ["--version"],
+    process.cwd(),
+    RUN_TIMEOUT_MS,
+  ).catch(() => null);
   const match = version && /^rustc (\S+)/.exec(version.stdout);
   if (!match) {
     throw new UsageError(
@@ -415,21 +527,36 @@ async function localBackend(): Promise<Backend> {
     parallel: Math.max(1, availableParallelism() - 1),
     async run({ code, tests }) {
       const dir = await mkdtemp(join(tmpdir(), "check-rust-"));
+      tempDirs.add(dir);
       try {
-        // Compile src/main.rs from the temp dir so paths in diagnostics
-        // read like the Playground's.
+        // Compile src/main.rs as crate `playground` from the temp dir, so
+        // diagnostics read like the Playground's.
         await mkdir(join(dir, "src"));
         await writeFile(join(dir, "src/main.rs"), code);
-        const args = ["--edition", "2024", "-o", "main", "src/main.rs"];
-        const build = await run(
+        const args = [
+          "--edition",
+          "2024",
+          "--crate-name",
+          "playground",
+          "-o",
+          "main",
+          "src/main.rs",
+        ];
+        const build = await spawn(
           "rustc",
           tests ? ["--test", ...args] : args,
           dir,
+          BUILD_TIMEOUT_MS,
         );
+        if (build.timedOut) {
+          throw new JobError(
+            `rustc did not finish in ${BUILD_TIMEOUT_MS / 1000} s`,
+          );
+        }
         if (build.code !== 0) {
           return { success: false, stdout: "", stderr: build.stderr };
         }
-        const exec = await run(join(dir, "main"), [], dir);
+        const exec = await spawn(join(dir, "main"), [], dir, RUN_TIMEOUT_MS);
         return {
           success: exec.code === 0 && !exec.timedOut,
           stdout: exec.stdout,
@@ -437,6 +564,7 @@ async function localBackend(): Promise<Backend> {
           timedOut: exec.timedOut,
         };
       } finally {
+        tempDirs.delete(dir);
         await rm(dir, { recursive: true, force: true });
       }
     },
@@ -446,14 +574,19 @@ async function localBackend(): Promise<Backend> {
 const REMOTE_GAP_MS = 1_000;
 
 export async function remoteBackend(): Promise<Backend> {
-  const res = await fetch("https://play.rust-lang.org/meta/versions");
-  const meta = (await res.json().catch(() => null)) as {
-    stable?: { rustc?: { version?: string } };
-  } | null;
+  const meta = (await fetch("https://play.rust-lang.org/meta/versions")
+    .then((res) => res.json())
+    .catch(() => null)) as { stable?: { rustc?: { version?: string } } } | null;
+  const rustVersion = meta?.stable?.rustc?.version;
+  if (!rustVersion) {
+    throw new UsageError(
+      "The Playground is unreachable (could not read its Rust version). Try again later.",
+    );
+  }
   let nextAt = Date.now() + REMOTE_GAP_MS;
   return {
     name: "play.rust-lang.org",
-    rustVersion: meta?.stable?.rustc?.version ?? "unknown",
+    rustVersion,
     // One request at a time, at least a second apart: it is a shared, free service.
     parallel: 1,
     async run(request) {
@@ -479,11 +612,7 @@ export async function remoteBackend(): Promise<Backend> {
         case "timeout":
           return { success: false, stdout: "", stderr: "", timedOut: true };
         case "output-limit":
-          return {
-            success: false,
-            stdout: "",
-            stderr: "printed too much output",
-          };
+          throw new JobError("printed more output than the Playground keeps");
         default:
           throw new UsageError(
             `The Playground is unreachable (${"reason" in result ? result.reason : result.kind}). Try again later.`,
@@ -493,30 +622,46 @@ export async function remoteBackend(): Promise<Backend> {
   };
 }
 
-class UsageError extends Error {}
+/** Path for messages: relative when inside the working directory. */
+const shown = (path: string) => {
+  const rel = relative(process.cwd(), path);
+  return rel === "" ? "." : rel.startsWith("..") ? path : rel;
+};
+
+const DEFAULT_ROOT = fileURLToPath(
+  new URL("../src/content/courses", import.meta.url),
+);
 
 function parseArgs(argv: string[]) {
-  const flags = new Set(argv.filter((a) => a.startsWith("--")));
-  const rootAt = argv.indexOf("--root");
-  const known = [
+  const flags = [
     "--remote",
     "--write",
     "--any-version",
-    "--root",
     "--print-rust-version",
   ];
-  const unknown = [...flags].filter((f) => !known.includes(f));
-  if (unknown.length > 0)
-    throw new UsageError(`Unknown flag: ${unknown.join(", ")}`);
+  let root: string | null = null;
+  const set = new Set<string>();
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    if (arg === "--root") {
+      const value = argv[++i];
+      if (!value || value.startsWith("--")) {
+        throw new UsageError("--root needs a directory.");
+      }
+      root = resolve(value);
+    } else if (flags.includes(arg)) {
+      set.add(arg);
+    } else {
+      throw new UsageError(`Unknown argument: ${arg}`);
+    }
+  }
   return {
-    remote: flags.has("--remote"),
-    write: flags.has("--write"),
-    anyVersion: flags.has("--any-version"),
-    printVersion: flags.has("--print-rust-version"),
-    root:
-      rootAt === -1
-        ? fileURLToPath(new URL("../src/content/courses", import.meta.url))
-        : resolve(argv[rootAt + 1]),
+    remote: set.has("--remote"),
+    write: set.has("--write"),
+    anyVersion: set.has("--any-version"),
+    printVersion: set.has("--print-rust-version"),
+    root: root ?? DEFAULT_ROOT,
+    rootGiven: root !== null,
   };
 }
 
@@ -531,11 +676,22 @@ export async function main(
     return 0;
   }
 
+  const shownRoot = shown(args.root);
+  const rootExists = await stat(args.root)
+    .then((s) => s.isDirectory())
+    .catch(() => false);
+  if (!rootExists) {
+    if (args.rootGiven) throw new UsageError(`${shownRoot} does not exist.`);
+    // Before the first course lands the folder is absent; a GitHub warning
+    // keeps a later rename from passing silently.
+    console.log(
+      `::warning::No course folder at ${shownRoot}; nothing checked.`,
+    );
+    return 0;
+  }
   const courses = await findCourses(args.root);
   if (courses.length === 0) {
-    console.log(
-      `No lessons under ${relative(process.cwd(), args.root)}; nothing to check.`,
-    );
+    console.log(`No lessons under ${shownRoot}; nothing to check.`);
     return 0;
   }
 
@@ -546,14 +702,18 @@ export async function main(
       : await localBackend();
   if (backend.rustVersion !== RUST_VERSION) {
     const message = `${backend.name} is Rust ${backend.rustVersion}; the course pins ${RUST_VERSION} (src/components/learn/rust-version.ts).`;
-    if (!args.anyVersion && !args.remote) throw new UsageError(message);
+    if (!args.anyVersion) {
+      throw new UsageError(`${message} Use --any-version to check anyway.`);
+    }
     console.warn(`Note: ${message}`);
   }
   console.log(`Checking with ${backend.name}, Rust ${backend.rustVersion}\n`);
 
   let failed = 0;
   for (const course of courses) {
-    const report = await checkCourse(course, backend);
+    const report = await checkCourse(course, backend, {
+      anyVersion: args.anyVersion,
+    });
     let file = "";
     for (const r of report.results) {
       if (r.file !== file) {
@@ -576,14 +736,14 @@ export async function main(
           outputsPath,
           `${JSON.stringify(report.outputs, null, 2)}\n`,
         );
-        console.log(`\nWrote ${relative(process.cwd(), outputsPath)}`);
+        console.log(`\nWrote ${shown(outputsPath)}`);
       } else {
         console.log("\nNot writing outputs.json while checks fail.");
       }
     } else if (report.stale.length > 0) {
       failed += 1;
       console.log(
-        `\nFAIL  ${relative(process.cwd(), outputsPath)} is stale (${report.stale.join("; ")}). Run with --write.`,
+        `\nFAIL  ${shown(outputsPath)} is stale (${report.stale.join("; ")}). Run with --write.`,
       );
     }
     console.log(
@@ -598,6 +758,7 @@ if (import.meta.main) {
     .then((code) => process.exit(code))
     .catch((error) => {
       console.error(error instanceof UsageError ? error.message : error);
+      for (const dir of tempDirs) rmSync(dir, { recursive: true, force: true });
       process.exit(2);
     });
 }
