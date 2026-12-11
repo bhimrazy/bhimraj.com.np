@@ -1,0 +1,334 @@
+"use client";
+
+import { DesktopIcon, PlusIcon } from "@radix-ui/react-icons";
+import Link from "next/link";
+import { Fragment } from "react";
+import { Chip } from "@/components/chip";
+import { focusRing } from "@/components/surface";
+import { cn } from "@/lib/utils";
+import type { OutlineStage } from "./catalog";
+import { useCourseProgress } from "./lesson-provider";
+import { type Items, lessonState, nextStep, stageProgress } from "./progress";
+import { StatusMarker } from "./status-marker";
+
+const plural = (n: number, one: string, many: string) =>
+  `${n} ${n === 1 ? one : many}`;
+
+/** Under the station name: the same text before and after progress loads. */
+function stageFacts(stage: OutlineStage) {
+  if (stage.planned) return stage.optional ? "Optional · planned" : "Planned";
+  return `${plural(stage.lessons.length, "lesson", "lessons")} · ${stage.minutes} min`;
+}
+
+/** The state in words, for screen readers; the marker only shows it. */
+function stageStateText(
+  stage: OutlineStage,
+  marker: ReturnType<typeof stageProgress>,
+) {
+  if (stage.planned) return "planned, not written yet";
+  if (marker.state === "done") return "done";
+  if (marker.state === "todo") return "not started";
+  return `${marker.done} of ${stage.lessons.length} lessons done`;
+}
+
+const where = (stage: OutlineStage) =>
+  stage.optional
+    ? "Optional"
+    : stage.where === "local"
+      ? "On your machine"
+      : "In your browser";
+
+/** Literal class names, so Tailwind generates them. */
+const SPAN = [
+  "",
+  "col-span-1",
+  "col-span-2",
+  "col-span-3",
+  "col-span-4",
+  "col-span-5",
+  "col-span-6",
+  "col-span-7",
+  "col-span-8",
+] as const;
+
+/** Consecutive stages that run in the same place. */
+function groups(stages: OutlineStage[]) {
+  const runs: { label: string; size: number }[] = [];
+  for (const stage of stages) {
+    const label = where(stage);
+    const last = runs.at(-1);
+    if (last?.label === label) last.size++;
+    else runs.push({ label, size: 1 });
+  }
+  return runs;
+}
+
+/** The "you are here" stage: where Continue points. */
+function useHere(stages: OutlineStage[], items: Items) {
+  const step = nextStep(stages, items);
+  return step?.kind === "continue" ? step.stage.n : null;
+}
+
+/**
+ * The course as one horizontal line of stations, desktop only. Each written
+ * stage links to its section in the stage list; planned ones are plain text.
+ */
+export function RouteMap({ stages }: { stages: OutlineStage[] }) {
+  const { items } = useCourseProgress();
+  const here = useHere(stages, items);
+
+  return (
+    <nav aria-label="Course route" className="hidden lg:block">
+      <div aria-hidden className="grid auto-cols-fr grid-flow-col gap-x-3">
+        {groups(stages).map((g) => (
+          <p
+            key={g.label}
+            className={cn(
+              SPAN[g.size],
+              "flex items-center gap-1.5 border-site-border border-b pb-2 font-mono text-2xs text-site-text-tertiary uppercase tracking-[1.5px] dark:border-white/8",
+              g.label === "Optional" && "border-transparent",
+            )}
+          >
+            {g.label === "On your machine" && (
+              <DesktopIcon className="size-3" />
+            )}
+            {g.label !== "Optional" && g.label}
+          </p>
+        ))}
+      </div>
+      <ol className="mt-5 grid auto-cols-fr grid-flow-col gap-x-3">
+        {stages.map((stage, i) => {
+          const marker = stageProgress(items, stage);
+          const previous = i > 0 ? stageProgress(items, stages[i - 1]) : null;
+          const station = (
+            <>
+              <StatusMarker
+                size="md"
+                state={marker.state}
+                share={marker.share}
+                current={here === stage.n}
+                className="relative z-10"
+              >
+                {stage.optional ? <PlusIcon /> : stage.n}
+              </StatusMarker>
+              <span
+                className={cn(
+                  "mt-3 block text-pretty font-medium text-sm leading-snug",
+                  stage.planned
+                    ? "text-site-text-tertiary"
+                    : "text-site-text group-hover:text-site-accent-text",
+                )}
+              >
+                {stage.title}
+              </span>
+              <span className="mt-1 block font-mono text-2xs text-site-text-tertiary">
+                {stageFacts(stage)
+                  .split(" · ")
+                  .map((part, j) => (
+                    <Fragment key={part}>
+                      {j > 0 && " · "}
+                      <span className="whitespace-nowrap">{part}</span>
+                    </Fragment>
+                  ))}
+              </span>
+              <span className="sr-only">
+                {`, stage ${stage.n}, ${where(stage).toLowerCase()}, ${stageStateText(stage, marker)}`}
+                {here === stage.n ? ", you are here" : ""}
+              </span>
+            </>
+          );
+          return (
+            <li key={stage.n} className="relative">
+              {previous && (
+                <Segment
+                  kind={
+                    stage.optional
+                      ? "dashed"
+                      : stage.planned
+                        ? "dotted"
+                        : previous.state === "done"
+                          ? "done"
+                          : "solid"
+                  }
+                />
+              )}
+              {stage.planned ? (
+                <div className="flex flex-col items-start">{station}</div>
+              ) : (
+                <Link
+                  href={`#stage-${stage.n}`}
+                  className={cn(
+                    "group -m-1.5 flex flex-col items-start rounded-lg p-1.5",
+                    focusRing,
+                  )}
+                >
+                  {station}
+                </Link>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    </nav>
+  );
+}
+
+/** The line from the previous station's marker to this one's. */
+function Segment({ kind }: { kind: "solid" | "done" | "dotted" | "dashed" }) {
+  return (
+    <svg
+      aria-hidden
+      viewBox="0 0 100 2"
+      preserveAspectRatio="none"
+      // From the previous marker's centre (one column plus the gap back) to this one's.
+      className="absolute top-4 right-[calc(100%-1rem)] h-0.5 w-[calc(100%+0.75rem)] -translate-y-1/2"
+    >
+      <line
+        x1="0"
+        y1="1"
+        x2="100"
+        y2="1"
+        strokeWidth="2"
+        vectorEffect="non-scaling-stroke"
+        strokeDasharray={
+          kind === "dotted" ? "1 5" : kind === "dashed" ? "6 4" : undefined
+        }
+        strokeLinecap={kind === "dotted" ? "round" : undefined}
+        className={cn(
+          "transition-colors duration-500 motion-reduce:transition-none",
+          kind === "done" && "stroke-site-accent",
+          kind === "solid" && "stroke-site-border-hover",
+          (kind === "dotted" || kind === "dashed") &&
+            "stroke-site-text-tertiary/60",
+        )}
+      />
+    </svg>
+  );
+}
+
+/**
+ * Every stage with its lessons, on a vertical rail. On phones this is the
+ * route map; on desktop it's the detail under the map. Stage headings are
+ * plain text so nothing is linked twice; lessons link out.
+ */
+export function StageList({
+  stages,
+  courseSlug,
+}: {
+  stages: OutlineStage[];
+  courseSlug: string;
+}) {
+  const { items } = useCourseProgress();
+  const here = useHere(stages, items);
+
+  return (
+    <ol>
+      {stages.map((stage, i) => {
+        const marker = stageProgress(items, stage);
+        const next = stages[i + 1];
+        return (
+          <li
+            key={stage.n}
+            id={`stage-${stage.n}`}
+            className="relative scroll-mt-28 pb-10 pl-12 last:pb-0 sm:pl-14"
+          >
+            {next && (
+              <span
+                aria-hidden
+                className={cn(
+                  "absolute top-10 bottom-2 left-4 w-0 -translate-x-1/2 border-l-2 transition-colors duration-500 motion-reduce:transition-none",
+                  next.planned
+                    ? "border-site-text-tertiary/50 border-dotted"
+                    : marker.state === "done"
+                      ? "border-site-accent"
+                      : "border-site-border-hover",
+                )}
+              />
+            )}
+            <StatusMarker
+              size="md"
+              state={marker.state}
+              share={marker.share}
+              current={here === stage.n}
+              className="absolute top-0 left-0"
+            >
+              {stage.optional ? <PlusIcon /> : stage.n}
+            </StatusMarker>
+
+            <p className="flex items-center gap-1.5 font-mono text-2xs text-site-text-tertiary uppercase tracking-[1.5px]">
+              {stage.optional ? "Extras" : `Stage ${stage.n}`}
+              <span aria-hidden>·</span>
+              {stage.where === "local" && (
+                <DesktopIcon aria-hidden className="size-3" />
+              )}
+              {stage.planned
+                ? stage.optional
+                  ? "Optional, planned"
+                  : "Planned"
+                : where(stage)}
+            </p>
+            <h3
+              className={cn(
+                "mt-1.5 text-balance font-display font-semibold text-xl leading-snug tracking-tight",
+                stage.planned ? "text-site-text-secondary" : "text-site-text",
+              )}
+            >
+              {stage.title}
+              <span className="sr-only">
+                {`, ${stageStateText(stage, marker)}`}
+              </span>
+            </h3>
+            <p
+              className={cn(
+                "mt-1 text-pretty text-sm leading-relaxed",
+                stage.planned
+                  ? "text-site-text-tertiary"
+                  : "text-site-text-secondary",
+              )}
+            >
+              {stage.ideas}. {stage.can}
+            </p>
+
+            {stage.lessons.length > 0 && (
+              <ol className="-mx-2 mt-4 space-y-0.5">
+                {stage.lessons.map((lesson) => {
+                  const state = lessonState(items, lesson.slug);
+                  return (
+                    <li key={lesson.slug}>
+                      <Link
+                        href={`/learn/${courseSlug}/${lesson.slug}`}
+                        className={cn(
+                          "group flex min-h-11 items-center gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-site-bg-secondary",
+                          focusRing,
+                        )}
+                      >
+                        <StatusMarker state={state} />
+                        <span className="w-7 shrink-0 font-mono text-site-text-tertiary text-xs">
+                          {lesson.number}
+                        </span>
+                        <span className="min-w-0 flex-1 text-pretty font-medium text-site-text text-sm leading-snug transition-colors group-hover:text-site-accent-text">
+                          {lesson.title}
+                          <span className="sr-only">
+                            {state === "done"
+                              ? ", done"
+                              : state === "started"
+                                ? ", started"
+                                : ""}
+                          </span>
+                        </span>
+                        {lesson.draft && <Chip tone="neutral">Draft</Chip>}
+                        <span className="shrink-0 font-mono text-site-text-tertiary text-xs">
+                          {lesson.minutes} min
+                        </span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ol>
+            )}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}

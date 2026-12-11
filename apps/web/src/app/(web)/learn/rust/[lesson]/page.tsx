@@ -1,0 +1,93 @@
+import { MDXContent } from "@content-collections/mdx/react";
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import Comments from "@/components/blog/comments";
+import { EndMark } from "@/components/blog/post-end";
+import { Container } from "@/components/container";
+import { lessonHref } from "@/components/learn/catalog";
+import { CourseOutline } from "@/components/learn/course-outline";
+import { rustCourse as course } from "@/components/learn/courses";
+import { LessonBar } from "@/components/learn/lesson-bar";
+import { lessonComponents } from "@/components/learn/lesson-components";
+import {
+  LessonEnd,
+  LessonHeader,
+  locate,
+} from "@/components/learn/lesson-parts";
+import { LessonProvider } from "@/components/learn/lesson-provider";
+import { getLesson, getLessons, getOutline } from "@/components/learn/lessons";
+import { pageMetadata } from "@/lib/metadata";
+
+type Props = { params: Promise<{ lesson: string }> };
+
+// Never empty: the build fails on an empty list under Cache Components, so
+// keep at least one lesson visible (published, or any while the course is a draft).
+export function generateStaticParams() {
+  return getLessons(course).map((l) => ({ lesson: l.slug }));
+}
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const lesson = getLesson(course, (await params).lesson);
+  if (!lesson) return { title: "Not found" };
+  return pageMetadata({
+    title: lesson.title,
+    description: lesson.summary,
+    path: lessonHref(course, lesson.slug),
+    keywords: ["Rust", "Rust for Python developers"],
+    noindex: course.status === "draft" || lesson.status === "draft",
+  });
+}
+
+export default async function LessonPage({ params }: Props) {
+  const lesson = getLesson(course, (await params).lesson);
+  if (!lesson) notFound();
+  const stages = getOutline(course);
+  const place = locate(stages, lesson.slug);
+  if (!place) notFound();
+
+  const outline = {
+    courseSlug: course.slug,
+    courseName: "Rust course",
+    stages,
+    current: lesson.slug,
+  };
+
+  return (
+    // The manifest of exercises and questions arrives with the lesson
+    // components; until then a lesson has none.
+    <LessonProvider course={course.id} lesson={lesson.slug} items={[]}>
+      <main className="pt-16 pb-24">
+        <LessonBar
+          number={place.lesson.number}
+          title={lesson.title}
+          index={place.index}
+          total={place.stage.lessons.length}
+          outline={outline}
+        />
+        <Container className="px-5 pt-10 sm:px-8 sm:pt-14 xl:pt-16">
+          <div className="xl:grid xl:grid-cols-[16rem_minmax(0,var(--container-wide))] xl:gap-12">
+            <aside className="hidden xl:block">
+              <div className="sticky top-24 -mr-3 max-h-[calc(100dvh-7rem)] overflow-y-auto overscroll-contain pr-3 pb-6 [scrollbar-width:thin]">
+                <CourseOutline {...outline} />
+              </div>
+            </aside>
+
+            {/* The feedback launcher hides on phones while this is on the page. */}
+            <article
+              data-no-chat-launcher
+              className="mx-auto min-w-0 max-w-wide xl:mx-0"
+            >
+              <LessonHeader course={course} lesson={lesson} place={place} />
+              <div className="prose article-prose max-w-none">
+                <MDXContent code={lesson.mdx} components={lessonComponents} />
+              </div>
+              <EndMark className="mx-auto mt-16 max-w-measure" />
+              <LessonEnd course={course} lesson={lesson} place={place} />
+              <Comments />
+            </article>
+          </div>
+        </Container>
+      </main>
+    </LessonProvider>
+  );
+}

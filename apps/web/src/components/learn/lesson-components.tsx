@@ -1,0 +1,32 @@
+import type { ComponentPropsWithoutRef } from "react";
+import { CodeWalkthrough, Step } from "@/components/mdx/code-walkthrough";
+import { CopyButton } from "@/components/mdx/copy-button";
+import { Figure } from "@/components/mdx/figure";
+import { cn } from "@/lib/utils";
+
+/** Code blocks get a copy button, as on the blog. */
+function Pre({
+  className,
+  children,
+  ...props
+}: ComponentPropsWithoutRef<"pre">) {
+  return (
+    <pre className={cn("group relative", className)} {...props}>
+      {children}
+      <CopyButton />
+    </pre>
+  );
+}
+
+/**
+ * Components available by name inside lesson `.mdx` files. Kept apart from
+ * the blog's `mdxComponents` so neither route ships the other's figures.
+ * Interactive lesson components (Playground, Exercise, Quiz, ...) go here
+ * too, and read the lesson from `useLesson()`.
+ */
+export const lessonComponents = {
+  pre: Pre,
+  Figure,
+  CodeWalkthrough,
+  Step,
+};

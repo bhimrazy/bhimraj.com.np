@@ -40,6 +40,8 @@
   /* Amber for small text on light: #d97706 is only ~3:1, and chips sit on a tint. */
   --site-accent-text: #92400e;
   --site-success: #16a34a;
+  /* Errors only (a failed check, the word "error"): 6.2:1 on bg, 6.5:1 on card. */
+  --site-danger: #b91c1c;
   --site-on-accent: #1c1917;
   --site-border: #e7e5e4;
   --site-border-hover: #d6d3d1;
@@ -61,6 +63,8 @@
   --site-accent-subtle: rgba(245, 158, 11, 0.1);
   --site-accent-text: #f59e0b;
   --site-success: #22c55e;
+  /* 7.0:1 on bg, 6.6:1 on card. */
+  --site-danger: #f87171;
   --site-on-accent: #0f0d0a;
   --site-border: #2a2620;
   --site-border-hover: #3a3530;
@@ -86,6 +90,7 @@
   --color-site-accent-subtle: var(--site-accent-subtle);
   --color-site-accent-text: var(--site-accent-text);
   --color-site-success: var(--site-success);
+  --color-site-danger: var(--site-danger);
   --color-site-on-accent: var(--site-on-accent);
   --color-site-border: var(--site-border);
   --color-site-border-hover: var(--site-border-hover);
@@ -543,6 +548,11 @@
   .shiki .line {
     transition: none;
   }
+}
+
+/* The page behind an open drawer (course outline) stays put. */
+html:has(dialog[data-sheet][open]) {
+  overflow: hidden;
 }
 
 /* giscus starts its iframe at the browser default (150px) and grows it once
