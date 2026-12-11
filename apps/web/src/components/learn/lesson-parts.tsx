@@ -163,7 +163,11 @@ export function LessonEnd({
         aria-label="Finish the lesson"
         className="rounded-2xl border border-site-border bg-site-card p-5 sm:p-6 dark:border-white/8"
       >
-        <Goals title="Can you now…" goals={lesson.goals} className="" />
+        <Goals
+          title="Before you move on, can you"
+          goals={lesson.goals}
+          className=""
+        />
         <div className="mt-6 border-site-border border-t pt-5 dark:border-white/8">
           <MarkDone stage={stage} />
         </div>
