@@ -518,6 +518,10 @@
   letter-spacing: -0.02em;
   text-wrap: balance;
 }
+/* Headings inside a not-prose block (a lesson block's name) keep their own utilities. */
+.article-prose .not-prose :is(h2, h3, h4) {
+  all: revert-layer;
+}
 .article-prose :is(h2, h3, h4) strong {
   font-weight: inherit;
 }
