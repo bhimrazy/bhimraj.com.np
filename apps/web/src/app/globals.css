@@ -102,6 +102,8 @@
   --animate-flow-slow: flow 40s linear infinite;
   --animate-accordion-down: accordion-down 0.2s ease-out;
   --animate-accordion-up: accordion-up 0.2s ease-out;
+  /* A run in flight: a bar that slides along the result panel's top edge. */
+  --animate-indeterminate: indeterminate 1.4s ease-in-out infinite;
 
   @keyframes accordion-down {
     from {
@@ -123,6 +125,14 @@
   @keyframes flow {
     to {
       translate: -50% 0;
+    }
+  }
+  @keyframes indeterminate {
+    from {
+      translate: -100% 0;
+    }
+    to {
+      translate: 300% 0;
     }
   }
   @keyframes pulse-dot {
@@ -262,6 +272,106 @@
 /* github-dark comment grey is 3.8:1 on the block */
 .dark .shiki span[style*="--shiki-dark:#6A737D" i] {
   color: #8b949e;
+}
+
+/*
+ * Lesson code blocks (Playground, Exercise). The server renders Shiki's
+ * tokens; CodeMirror takes over with the same metrics from these variables
+ * (its theme lives in components/learn/editor/codemirror.ts), so the swap
+ * doesn't move anything. --code-* is the GitHub palette Shiki uses, for
+ * CodeMirror's highlighter.
+ */
+.lesson-code {
+  --lc-font-size: 0.8125rem;
+  --lc-line-height: 1.7;
+  --lc-pad-y: 1rem;
+  --lc-pad-x: 1rem;
+  --lc-gutter: 3rem;
+  --code-text: #24292e;
+  --code-keyword: #d73a49;
+  --code-entity: #6f42c1;
+  --code-constant: #005cc5;
+  --code-string: #032f62;
+  --code-comment: #6a737d;
+}
+.dark .lesson-code {
+  --code-text: #e1e4e8;
+  --code-keyword: #f97583;
+  --code-entity: #b392f0;
+  --code-constant: #79b8ff;
+  --code-string: #9ecbff;
+  --code-comment: #8b949e;
+}
+/* 16px stops iOS zooming the page when the editor takes focus. */
+@media (pointer: coarse) {
+  .lesson-code {
+    --lc-font-size: 1rem;
+  }
+}
+@media (max-width: 639px) {
+  .lesson-code {
+    --lc-gutter: 2.25rem;
+    --lc-pad-x: 0.75rem;
+  }
+}
+/* Also carries .shiki for the token colours; these undo its block look. */
+.lesson-code-static {
+  margin: 0;
+  padding: var(--lc-pad-y) var(--lc-pad-x) var(--lc-pad-y) 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: var(--lc-font-size);
+  line-height: var(--lc-line-height);
+  color: var(--code-text);
+  white-space: pre;
+}
+.lesson-code-static code {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+  font: inherit;
+}
+.lesson-code-static .line {
+  display: inline-block;
+  box-sizing: border-box;
+  min-width: 100%;
+  margin-inline: 0;
+  padding: 0 0 0 var(--lc-gutter);
+}
+.lesson-code-static .line::before {
+  content: attr(data-line);
+  display: inline-block;
+  box-sizing: border-box;
+  width: var(--lc-gutter);
+  margin-left: calc(-1 * var(--lc-gutter));
+  padding-right: var(--lc-pad-x);
+  text-align: right;
+  color: var(--site-text-tertiary);
+}
+/* Narrow screens wrap, as the editor does there. */
+@media (max-width: 639px) {
+  .lesson-code-static {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .lesson-code-static code {
+    width: auto;
+  }
+  .lesson-code-static .line {
+    width: 100%;
+  }
+}
+/* Compiler output keeps rustc's columns: never wrap it. */
+.lesson-output-pre {
+  margin: 0;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  white-space: pre;
 }
 
 /* ── Blog reading experience ─────────────────────────────────────── */
