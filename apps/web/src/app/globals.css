@@ -238,7 +238,8 @@
   color: var(--site-text-tertiary);
 }
 .code-block > .shiki,
-[data-walkthrough] :is(.shiki, .code-block) {
+[data-walkthrough] :is(.shiki, .code-block),
+[data-practice-code] :is(.shiki, .code-block) {
   margin: 0;
   border: 0;
   border-radius: 0;
@@ -316,7 +317,7 @@
   max-width: var(--container-measure);
   margin-inline: auto;
 }
-.article-prose > :is(pre, figure, .table-wrap, .code-block) {
+.article-prose > :is(pre, figure, .table-wrap, .code-block, [data-practice]) {
   max-width: none;
 }
 
