@@ -7,6 +7,7 @@ import {
   type Execution,
   judge,
   main,
+  stableText,
   staleOutputs,
 } from "../scripts/check-rust";
 
@@ -82,60 +83,102 @@ describe("check-rust", () => {
 });
 
 describe("judge", () => {
-  const compileError = (code: string): Execution => ({
+  const fixture = (name: string): Execution => {
+    const f = JSON.parse(
+      readFileSync(
+        new URL(`./fixtures/playground/${name}.json`, import.meta.url),
+        "utf8",
+      ),
+    );
+    return {
+      success: f.body.success,
+      stdout: f.body.stdout,
+      stderr: f.body.stderr,
+    };
+  };
+  const errors = (...codes: string[]): Execution => ({
     success: false,
     stdout: "",
-    stderr: `error[${code}]: something\n --> src/main.rs:1:1\n\nerror: aborting due to 1 previous error\n`,
+    stderr: codes
+      .map((c) => `error[${c}]: something\n --> src/main.rs:1:1\n`)
+      .join("\n"),
   });
 
-  it("counts both a compile error and failing checks as a starter not passing", () => {
-    expect(judge({ type: "not-passing" }, compileError("E0425")).ok).toBe(true);
-    expect(
-      judge(
-        { type: "not-passing" },
-        {
-          success: false,
-          stdout: "test result: FAILED. 0 passed; 1 failed;",
-          stderr: "",
-        },
-      ),
-    ).toEqual({ ok: true, detail: "does not pass yet (tests failed)" });
-    expect(
-      judge(
-        { type: "not-passing", expected: "6" },
-        { success: true, stdout: "6\n", stderr: "" },
-      ).ok,
-    ).toBe(false);
-  });
-
-  it("needs the stated error code for compile_fail", () => {
-    expect(
-      judge({ type: "compile_fail", code: "E0382" }, compileError("E0382")).ok,
-    ).toBe(true);
-    expect(
-      judge({ type: "compile_fail", code: "E0382" }, compileError("E0308")),
-    ).toEqual({
+  it("needs the stated code as the first error", () => {
+    const expect382 = { type: "compile_fail", code: "E0382" } as const;
+    expect(judge(expect382, errors("E0382")).ok).toBe(true);
+    expect(judge(expect382, errors("E0425", "E0382"))).toEqual({
       ok: false,
       detail:
-        "expected E0382, but it failed to compile: error[E0308]: something (line 1)",
+        "expected E0382 as the first error, but it failed to compile: error[E0425]: something (line 1)",
     });
+    expect(judge(expect382, fixture("hello-ok")).detail).toBe(
+      "expected E0382, but it compiled and ran",
+    );
+  });
+
+  it("wants a starter to compile and then fail the check", () => {
+    const tests = { type: "starter", check: "tests" } as const;
+    expect(judge(tests, fixture("tests-fail"))).toEqual({
+      ok: true,
+      detail: "does not pass yet (2 test(s) fail)",
+    });
+    expect(judge(tests, fixture("tests-pass")).ok).toBe(false);
+    expect(judge(tests, fixture("tests-renamed-fn")).detail).toMatch(
+      /^starter does not compile: error\[E0425\].*compile_fail=EXXXX/,
+    );
+    expect(
+      judge({ ...tests, compileFail: "E0425" }, fixture("tests-renamed-fn")),
+    ).toEqual({ ok: true, detail: "does not compile yet (E0425)" });
+
+    const stdout = { type: "starter", check: "stdout", expected: "x" } as const;
+    expect(judge(stdout, fixture("hello-ok")).ok).toBe(true);
+    expect(
+      judge({ ...stdout, expected: "Hello, world!" }, fixture("hello-ok")).ok,
+    ).toBe(false);
+    expect(judge(stdout, fixture("panic-main")).detail).toBe(
+      "starter panicked: index out of bounds: the len is 0 but the index is 0",
+    );
+    expect(
+      judge(stdout, { success: false, stdout: "", stderr: "", timedOut: true })
+        .detail,
+    ).toBe("starter ran too long");
+  });
+
+  it("wants a solution to run every listed test, none ignored", () => {
+    const all = fixture("tests-pass");
+    expect(
+      judge(
+        {
+          type: "passes",
+          tests: ["counts_three_words", "empty_text_has_no_words"],
+        },
+        all,
+      ),
+    ).toEqual({ ok: true, detail: "passes 2 test(s)" });
+    expect(judge({ type: "passes", tests: ["a", "b", "c"] }, all).detail).toBe(
+      "2 test(s) passed, but the checklist lists 3",
+    );
+    expect(
+      judge(
+        { type: "passes", tests: ["a", "b"] },
+        fixture("tests-should-panic-ignored"),
+      ).detail,
+    ).toBe("1 test(s) ignored");
   });
 });
 
 describe("staleOutputs", () => {
-  const out = (success: boolean) => ({
+  const out = (success: boolean, rustVersion = "1.0.0") => ({
     stdout: "",
     stderr: "",
     success,
-    rustVersion: "1.0.0",
+    rustVersion,
   });
 
-  it("ignores stdout and version, and catches missing, extra and changed entries", () => {
+  it("catches missing, extra and changed entries, but not stdout", () => {
     expect(
-      staleOutputs(
-        { a: { ...out(true), stdout: "old" } },
-        { a: { ...out(true), rustVersion: "2.0.0" } },
-      ),
+      staleOutputs({ a: { ...out(true), stdout: "old" } }, { a: out(true) }),
     ).toEqual([]);
     expect(
       staleOutputs(
@@ -147,5 +190,37 @@ describe("staleOutputs", () => {
       "missing output for c",
       "unused output b",
     ]);
+  });
+
+  it("catches another Rust version unless told not to", () => {
+    const fresh = { a: out(true, "2.0.0") };
+    expect(staleOutputs({ a: out(true) }, fresh)).toEqual([
+      "a was recorded on Rust 1.0.0",
+    ]);
+    expect(staleOutputs({ a: out(true) }, fresh, true)).toEqual([]);
+  });
+});
+
+describe("stableText", () => {
+  it("drops thread ids and test timings", () => {
+    expect(
+      stableText(
+        "thread 'main' (13) panicked at src/main.rs:4:25:\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+      ),
+    ).toBe(
+      "thread 'main' panicked at src/main.rs:4:25:\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
+    );
+  });
+});
+
+describe("CLI arguments", () => {
+  it("rejects a missing --root value, unknown arguments and a missing root", async () => {
+    await expect(main(["--root"])).rejects.toThrow("--root needs a directory.");
+    await expect(main(["lesson.mdx"])).rejects.toThrow(
+      "Unknown argument: lesson.mdx",
+    );
+    await expect(main(["--root", "/nonexistent-course-root"])).rejects.toThrow(
+      "does not exist",
+    );
   });
 });

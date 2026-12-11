@@ -14,12 +14,17 @@ type Diagnostic = {
   /** Primary span (1-based; column counts characters), when rustc gave one. */
   line: number | null;
   column: number | null;
-  /** False when the span is in the hidden checks appended after the learner's code. */
+  /**
+   * False when the span is in the hidden checks appended after the learner's
+   * code, or outside `src/main.rs`.
+   */
   inLearnerCode: boolean;
   /** rustc's snippet below the headline, unchanged (gutter, carets, notes, help). */
   snippet: string;
   /** `help:` lines, without the prefix. */
   help: string[];
+  /** Our own plain-words explanation, for errors with no code to gloss. */
+  hint?: string;
 };
 
 type Panic = {
@@ -63,6 +68,12 @@ export type ParsedOutput = {
 
 const HEADER = /^(error|warning)(?:\[(E\d{4})\])?: (.*)$/;
 const SPAN = /^\s*--> (.+?):(\d+):(\d+)$/;
+/** The learner's file, on the Playground and in the local checker. */
+const MAIN_FILE = "src/main.rs";
+const UNCLOSED = /^this file contains an unclosed delimiter$/;
+/** A source line in a snippet (`12 | code`) and a label line under it (`   |   - label`). */
+const GUTTER = /^\s*(\d+) \| /;
+const LABEL = /^(\s*\| )(\s*)[-^]+ (.*)$/;
 const HELP = /^(?:\s*= )?help: (.*)$/;
 const PANIC =
   /^thread '([^']*)'(?: \(\d+\))? panicked at (?:(.+?):(\d+):(\d+)|(.*?)):?$/;
@@ -150,20 +161,56 @@ function toDiagnostic(
   learnerLines: number,
 ): Diagnostic {
   const span = body.map((l) => SPAN.exec(l)).find(Boolean) ?? null;
-  const line = span ? Number(span[2]) : null;
-  return {
+  const inMain = span?.[1] === MAIN_FILE;
+  const line = span && inMain ? Number(span[2]) : null;
+  const diagnostic: Diagnostic = {
     level: header[1] as Diagnostic["level"],
     code: header[2] ?? null,
     message: header[3],
     line,
-    column: span ? Number(span[3]) : null,
-    inLearnerCode: line === null || line <= learnerLines,
+    column: span && inMain ? Number(span[3]) : null,
+    inLearnerCode: span ? line !== null && line <= learnerLines : true,
     snippet: body.join("\n"),
     help: body.flatMap((l) => {
       const m = HELP.exec(l);
       return m ? [m[1]] : [];
     }),
   };
+  // A missing `}` in learner code swallows the checks appended after it, so
+  // rustc points at the end of the file; point at the learner's brace instead.
+  if (UNCLOSED.test(diagnostic.message)) {
+    const open = openDelimiter(body, learnerLines);
+    if (open) Object.assign(diagnostic, open, { inLearnerCode: true });
+    diagnostic.hint =
+      "A `{`, `(` or `[` is never closed. Check that every opening bracket has a matching closing one.";
+  }
+  return diagnostic;
+}
+
+/** Where rustc's labels say the unclosed delimiter is, within learner code. */
+function openDelimiter(body: string[], learnerLines: number) {
+  let current: number | null = null;
+  const labels: { line: number; column: number; text: string }[] = [];
+  for (const l of body) {
+    const gutter = GUTTER.exec(l);
+    if (gutter) {
+      current = Number(gutter[1]);
+      continue;
+    }
+    const label = LABEL.exec(l);
+    if (label && current !== null && current <= learnerLines) {
+      labels.push({
+        line: current,
+        column: label[2].length + 1,
+        text: label[3],
+      });
+    }
+  }
+  // rustc's guess at the brace that lost its partner beats the outermost one.
+  const pick =
+    labels.find((x) => x.text.includes("might not be properly closed")) ??
+    labels.find((x) => x.text.includes("unclosed delimiter"));
+  return pick ? { line: pick.line, column: pick.column } : null;
 }
 
 function parsePanic(text: string, learnerLines: number): Panic | null {
@@ -176,12 +223,14 @@ function parsePanic(text: string, learnerLines: number): Panic | null {
     if (BACKTRACE_NOTE.test(l)) break;
     message.push(l);
   }
-  const line = m[3] ? Number(m[3]) : null;
+  // Panics inside the standard library carry a /rustc/… path, not ours.
+  const inMain = m[2] === MAIN_FILE;
+  const line = inMain ? Number(m[3]) : null;
   return {
     thread: m[1],
     message: trimBlank(message).join("\n"),
     line,
-    column: m[4] ? Number(m[4]) : null,
+    column: inMain ? Number(m[4]) : null,
     inLearnerCode: line !== null && line <= learnerLines,
   };
 }
@@ -196,7 +245,8 @@ export function visibleStderr(stderr: string): string {
   return trimBlank(kept).join("\n");
 }
 
-const TEST_LINE = /^test (\S+) \.\.\. (ok|FAILED|ignored)\b/;
+const TEST_LINE =
+  /^test (\S+)(?: - should panic)? \.\.\. (ok|FAILED|ignored)\b/;
 const FAILURE_HEADER = /^---- (\S+) stdout ----$/;
 const SUMMARY =
   /^test result: (?:ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored;/;

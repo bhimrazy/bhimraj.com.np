@@ -1,0 +1,19 @@
+{
+  "capturedAt": "2026-12-11T16:30:59.218Z",
+  "learnerCode": "fn main() {\n    let line = \"word \".repeat(200);\n    loop {\n        println!(\"{line}\");\n    }\n}",
+  "testsFence": null,
+  "request": {
+    "channel": "stable",
+    "mode": "debug",
+    "edition": "2024",
+    "crateType": "bin",
+    "tests": false,
+    "code": "fn main() {\n    let line = \"word \".repeat(200);\n    loop {\n        println!(\"{line}\");\n    }\n}",
+    "backtrace": false
+  },
+  "status": 500,
+  "elapsedMs": 1175,
+  "body": {
+    "error": "Unable to process the execute request: Cargo task failed: The worker operation failed: The command's stdio task failed: Failed to copy child stdout: Generated 681887 bytes of output, exiting (640K ought to be enough for anybody). If this was not an accident, tell us more at https://github.com/rust-lang/rust-playground/discussions/1027"
+  }
+}
