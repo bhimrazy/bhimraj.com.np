@@ -7,9 +7,9 @@ minutes: 10
 status: published
 ai: use
 goals:
-  - You can run a Rust program in the browser and change it.
-  - You can read `let`, `let mut`, `for`, and `println!`.
-  - You can read a compiler error from top to bottom, from what went wrong to the suggested fix.
+  - Run a Rust program in the browser and change it
+  - Read `let`, `let mut`, `for` and `println!`
+  - Read a compiler error, from what went wrong to the fix
 ---
 
 Press **Run**. The program prints a sentence, one word per line.
@@ -101,16 +101,16 @@ In plain words: you changed a variable that you did not mark as changeable.
 
 The compiler told you what to type. That happens often in Rust. Reading this box is the main skill for the next three stages.
 
-Now scroll back to the program you made a guess about. You can edit it now. Add `mut` on line 3, as the help line shows, and run it again. It prints the words, then `11 words`.
+Now fix it. Since you made your guess, the program in the Predict block above is an editor. Add `mut` on line 3 there, as the help line shows, and press **Run your change**. It prints the words, then `11 words`.
 
 Why does Rust work this way? A variable without `mut` keeps its value for its whole life. When you read a long function, that is one less thing to track. The few variables that do change carry the `mut` label.
 
-Here is the fixed program next to the Python you would write:
+Here is the fixed program next to the Python you would write, with a shorter sentence:
 
 <Compare wide>
 
 ```python
-text = "the cat sat on the mat and the dog sat too"
+text = "the cat sat on the mat"
 total = 0
 for word in text.split():
     print(word)
@@ -120,7 +120,7 @@ print(total, "words")
 
 ```rust
 fn main() {
-    let text = "the cat sat on the mat and the dog sat too";
+    let text = "the cat sat on the mat";
     let mut total = 0;
     for word in text.split_whitespace() {
         println!("{word}");
