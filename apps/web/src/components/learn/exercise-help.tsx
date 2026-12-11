@@ -18,7 +18,7 @@ export type HintContent = { title: string; content: ReactNode };
 export const menuContent =
   "min-w-56 rounded-lg border-site-border bg-site-card p-1 text-site-text shadow-lg dark:border-white/10 dark:bg-site-card dark:text-site-text";
 export const menuItem =
-  "min-h-11 cursor-pointer rounded-md px-3 text-sm focus:bg-site-bg-secondary data-[disabled]:cursor-default data-[disabled]:text-site-text-tertiary data-[disabled]:opacity-100 md:min-h-9 dark:focus:bg-site-bg-secondary";
+  "min-h-11 cursor-pointer rounded-md px-3 text-sm focus:bg-site-bg-secondary data-[disabled]:cursor-default data-[disabled]:text-site-text-tertiary data-[disabled]:opacity-100 md:pointer-fine:min-h-9 dark:focus:bg-site-bg-secondary";
 
 /**
  * Three named rungs, opened one at a time and never locked. Opened hints
@@ -64,7 +64,7 @@ export function HintLadder({
       {next && (
         <button
           type="button"
-          className={cn(outlineButton, "h-11 md:h-9")}
+          className={cn(outlineButton, "h-11 md:pointer-fine:h-9")}
           // Each press opens the next hint, so this one is always collapsed.
           aria-expanded={false}
           aria-controls={open > 0 ? id : undefined}
@@ -117,7 +117,7 @@ export function SolutionConfirm({
         {nextHint && (
           <button
             type="button"
-            className={cn(outlineButton, "h-11 md:h-9")}
+            className={cn(outlineButton, "h-11 md:pointer-fine:h-9")}
             onClick={onHint}
           >
             Show hint {nextHint.n}
@@ -125,7 +125,7 @@ export function SolutionConfirm({
         )}
         <button
           type="button"
-          className={cn(outlineButton, "h-11 md:h-9")}
+          className={cn(outlineButton, "h-11 md:pointer-fine:h-9")}
           onClick={onShow}
         >
           Show the solution
