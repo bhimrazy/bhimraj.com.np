@@ -9,7 +9,12 @@ import SubscribeForm from "@/components/blog/subscribe-form";
 import { focusRing } from "@/components/surface";
 import { cn } from "@/lib/utils";
 import { AiNote } from "./ai-label";
-import { courseHref, lessonHref, type OutlineStage } from "./catalog";
+import {
+  courseHref,
+  lessonHref,
+  type locate,
+  type OutlineStage,
+} from "./catalog";
 import type { Course } from "./courses";
 import { MarkDone, StageMilestone } from "./mark-done";
 import { inlineCode } from "./practice/inline-code";
@@ -30,26 +35,6 @@ export function DraftNote({ className }: { className?: string }) {
       Draft · not listed yet
     </p>
   );
-}
-
-/** Where a lesson sits: its stage, its neighbours, and the stage after. */
-export function locate(stages: OutlineStage[], slug: string) {
-  const flat = stages.flatMap((stage) =>
-    stage.lessons.map((lesson) => ({ stage, lesson })),
-  );
-  const i = flat.findIndex((e) => e.lesson.slug === slug);
-  if (i < 0) return null;
-  const { stage, lesson } = flat[i];
-  return {
-    stage,
-    lesson,
-    index: stage.lessons.indexOf(lesson) + 1,
-    prev: flat[i - 1] ?? null,
-    next: flat[i + 1] ?? null,
-    /** The first stage after this one with nothing written yet. */
-    upcoming:
-      stages.find((s) => s.n > stage.n && s.planned && !s.optional) ?? null,
-  };
 }
 
 type Place = NonNullable<ReturnType<typeof locate>>;

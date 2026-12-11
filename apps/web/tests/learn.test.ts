@@ -99,6 +99,15 @@ describe("listing a course", () => {
       follow: true,
     });
   });
+
+  it("leaves images to the segment's own card, and types lessons as articles", () => {
+    const base = { title: "t", description: "d", path: "/x" } as const;
+    const meta = pageMetadata({ ...base, ownCard: true, type: "article" });
+    expect(meta.openGraph).toMatchObject({ type: "article" });
+    expect(meta.openGraph).not.toHaveProperty("images");
+    expect(meta.twitter).not.toHaveProperty("images");
+    expect(pageMetadata(base).openGraph).toMatchObject({ type: "website" });
+  });
 });
 
 describe("nextStep", () => {

@@ -4,19 +4,20 @@ import { notFound } from "next/navigation";
 import Comments from "@/components/blog/comments";
 import { EndMark } from "@/components/blog/post-end";
 import { Container } from "@/components/container";
-import { lessonHref } from "@/components/learn/catalog";
+import { JsonLd } from "@/components/json-ld";
+import { courseHref, lessonHref, locate } from "@/components/learn/catalog";
 import { CourseOutline } from "@/components/learn/course-outline";
 import { rustCourse as course } from "@/components/learn/courses";
 import { LessonBar } from "@/components/learn/lesson-bar";
 import { lessonComponents } from "@/components/learn/lesson-components";
-import {
-  LessonEnd,
-  LessonHeader,
-  locate,
-} from "@/components/learn/lesson-parts";
+import { LessonEnd, LessonHeader } from "@/components/learn/lesson-parts";
 import { LessonProvider } from "@/components/learn/lesson-provider";
 import { getLesson, getLessons, getOutline } from "@/components/learn/lessons";
 import { pageMetadata } from "@/lib/metadata";
+import {
+  buildBreadcrumbJsonLd,
+  buildLessonJsonLd,
+} from "@/lib/structured-data";
 
 type Props = { params: Promise<{ lesson: string }> };
 
@@ -26,14 +27,27 @@ export function generateStaticParams() {
   return getLessons(course).map((l) => ({ lesson: l.slug }));
 }
 
+/**
+ * The summary alone is short for a search snippet; add where the lesson sits,
+ * unless that runs past what results show.
+ */
+function lessonDescription(summary: string, number: string): string {
+  const full = `${summary} Lesson ${number} of a free Rust course for Python developers.`;
+  return full.length <= 160 ? full : summary;
+}
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const lesson = getLesson(course, (await params).lesson);
-  if (!lesson) return { title: "Not found" };
+  const place = lesson && locate(getOutline(course), lesson.slug);
+  if (!lesson || !place) return { title: "Not found" };
   return pageMetadata({
-    title: lesson.title,
-    description: lesson.summary,
+    // Lesson titles don't say Rust; the results page should.
+    title: `${lesson.title} · Rust course`,
+    description: lessonDescription(lesson.summary, place.lesson.number),
     path: lessonHref(course, lesson.slug),
     keywords: ["Rust", "Rust for Python developers"],
+    type: "article",
+    ownCard: true,
     noindex: course.status === "draft" || lesson.status === "draft",
   });
 }
@@ -59,6 +73,24 @@ export default async function LessonPage({ params }: Props) {
       items={lesson.items}
     >
       <main className="pt-16 pb-24">
+        <JsonLd
+          data={[
+            buildLessonJsonLd({
+              title: lesson.title,
+              description: lesson.summary,
+              path: lessonHref(course, lesson.slug),
+              minutes: lesson.minutes,
+              goals: lesson.goals,
+              educationalLevel: course.level,
+              course: { title: course.title, path: courseHref(course) },
+            }),
+            buildBreadcrumbJsonLd([
+              { name: "Home", path: "/" },
+              { name: course.title, path: courseHref(course) },
+              { name: lesson.title, path: lessonHref(course, lesson.slug) },
+            ]),
+          ]}
+        />
         <LessonBar
           number={place.lesson.number}
           title={lesson.title}

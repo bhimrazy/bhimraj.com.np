@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Container } from "@/components/container";
+import { JsonLd } from "@/components/json-ld";
 import { AiModes } from "@/components/learn/ai-label";
-import { courseHref } from "@/components/learn/catalog";
+import { courseHref, courseTeaches } from "@/components/learn/catalog";
 import {
   ProgressTools,
   StartButton,
@@ -14,6 +15,10 @@ import { CourseProgressProvider } from "@/components/learn/lesson-provider";
 import { getOutline } from "@/components/learn/lessons";
 import { surface } from "@/components/surface";
 import { pageMetadata } from "@/lib/metadata";
+import {
+  buildBreadcrumbJsonLd,
+  buildLearnCourseJsonLd,
+} from "@/lib/structured-data";
 import { cn } from "@/lib/utils";
 
 export function generateMetadata(): Metadata {
@@ -22,6 +27,7 @@ export function generateMetadata(): Metadata {
     description: course.promise,
     path: courseHref(course),
     keywords: ["Rust", "Rust for Python developers", "tokenizer", "BPE"],
+    ownCard: true,
     noindex: course.status === "draft",
   });
 }
@@ -47,6 +53,22 @@ export default function RustCoursePage() {
   return (
     <CourseProgressProvider course={course.id}>
       <main className="pb-24">
+        <JsonLd
+          data={[
+            buildLearnCourseJsonLd({
+              title: course.title,
+              description: course.promise,
+              path: courseHref(course),
+              teaches: courseTeaches(course),
+              educationalLevel: course.level,
+              prerequisites: course.prerequisites,
+            }),
+            buildBreadcrumbJsonLd([
+              { name: "Home", path: "/" },
+              { name: course.title, path: courseHref(course) },
+            ]),
+          ]}
+        />
         <Container className="px-5 pt-28 sm:px-8 sm:pt-32">
           {course.status === "draft" && <DraftNote className="mb-6" />}
           <header className="max-w-3xl">
