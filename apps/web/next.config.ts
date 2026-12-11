@@ -22,6 +22,8 @@ const contentSecurityPolicy = [
     "https://*.google-analytics.com",
     "https://*.analytics.google.com",
     "https://www.googletagmanager.com",
+    // Lesson code runs on the public Rust Playground.
+    "https://play.rust-lang.org",
   ].join(" "),
   [
     "frame-src https://giscus.app",
