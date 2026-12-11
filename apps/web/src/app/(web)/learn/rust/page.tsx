@@ -4,6 +4,7 @@ import { Container } from "@/components/container";
 import { JsonLd } from "@/components/json-ld";
 import { AiModes } from "@/components/learn/ai-label";
 import { courseHref, courseTeaches } from "@/components/learn/catalog";
+import { kicker } from "@/components/learn/chrome";
 import {
   ProgressTools,
   StartButton,
@@ -52,7 +53,8 @@ export default function RustCoursePage() {
 
   return (
     <CourseProgressProvider course={course.id}>
-      <main className="pb-24">
+      {/* The feedback launcher would cover stage text on phones. */}
+      <main data-no-chat-launcher className="pb-24">
         <JsonLd
           data={[
             buildLearnCourseJsonLd({
@@ -72,7 +74,7 @@ export default function RustCoursePage() {
         <Container className="px-5 pt-28 sm:px-8 sm:pt-32">
           {course.status === "draft" && <DraftNote className="mb-6" />}
           <header className="max-w-3xl">
-            <p className="font-mono text-site-accent-text text-xs uppercase tracking-[1.5px]">
+            <p className={cn(kicker, "text-site-accent-text")}>
               Course · Rust for Python developers
             </p>
             <h1 className="mt-3 text-balance font-bold font-display text-[2rem] text-site-text leading-[1.1] tracking-tight sm:text-5xl">
@@ -93,8 +95,9 @@ export default function RustCoursePage() {
             <RouteMap stages={stages} />
           </div>
 
-          <div className="mt-12 max-w-3xl space-y-16 lg:mt-20">
-            <section aria-labelledby="stages-heading">
+          {/* At lg the facts and "being written" sit beside the stages, so the right side isn't empty for the whole scroll. */}
+          <div className="mt-12 grid gap-16 lg:mt-20 lg:grid-cols-[minmax(0,48rem)_20rem] lg:gap-x-16 xl:gap-x-24">
+            <section aria-labelledby="stages-heading" className="min-w-0">
               <h2 id="stages-heading" className={heading}>
                 Stages
               </h2>
@@ -106,83 +109,94 @@ export default function RustCoursePage() {
               </div>
             </section>
 
-            {upcoming && <WhatsNext stage={upcoming} id="next-stage" />}
-
-            <dl
-              className={cn(
-                surface,
-                "grid gap-4 p-5 text-sm sm:grid-cols-2 sm:p-6",
-              )}
-            >
-              <Fact label="Good for">{course.forWho}</Fact>
-              <Fact label="You'll need">
-                A browser for stages 1 to {browserStages}. The later stages run
-                on your own machine, with Rust installed.
-              </Fact>
-            </dl>
-
-            <section aria-labelledby="how-heading">
-              <h2 id="how-heading" className={heading}>
-                How lessons work
-              </h2>
-              <ol className="mt-6 grid gap-x-8 gap-y-4 sm:grid-cols-2">
-                {LOOP.map(([name, line], i) => (
-                  <li key={name} className="flex gap-3">
-                    <span className="w-5 shrink-0 pt-0.5 font-mono text-site-text-tertiary text-xs">
-                      {i + 1}
-                    </span>
-                    <p className="text-pretty text-site-text-secondary text-sm leading-relaxed">
-                      <span className="font-medium text-site-text">
-                        {name}.
-                      </span>{" "}
-                      {line}
-                    </p>
-                  </li>
-                ))}
-              </ol>
-            </section>
-
-            <section aria-labelledby="ai-heading">
-              <h2 id="ai-heading" className={heading}>
-                Learning with AI open
-              </h2>
-              <p className={cn(lead, "mb-6")}>
-                You'll have an assistant in the next tab, and that's fine. Each
-                lesson says how to use it, with one of four labels.
-              </p>
-              <AiModes />
-            </section>
-
-            <section aria-labelledby="written-heading">
-              <h2 id="written-heading" className={heading}>
-                Written while I learn
-              </h2>
-              <div className="mt-4 space-y-3 text-pretty text-site-text-secondary leading-relaxed">
-                <p>
-                  I write Python for a living and I'm learning Rust as I write
-                  this course. Each lesson is the explanation I wanted when I
-                  hit the same error.
-                </p>
-                <p>
-                  Lessons are written against Rust {course.rustVersion} (2024
-                  edition). If something is wrong or unclear, say so in the
-                  comments under the lesson.
-                </p>
+            <aside className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
+              <div className="space-y-6 lg:sticky lg:top-28">
+                <dl
+                  className={cn(
+                    surface,
+                    "grid gap-4 p-5 text-sm sm:grid-cols-2 sm:p-6 lg:grid-cols-1",
+                  )}
+                >
+                  <Fact label="Good for">{course.forWho}</Fact>
+                  <Fact label="You'll need">
+                    A browser for stages 1 to {browserStages}. The later stages
+                    run on your own machine, with Rust installed.
+                  </Fact>
+                </dl>
+                {upcoming && <WhatsNext stage={upcoming} id="next-stage" />}
               </div>
-            </section>
+            </aside>
 
-            <section
-              id="progress"
-              aria-labelledby="progress-heading"
-              className="scroll-mt-28"
-            >
-              <h2 id="progress-heading" className={heading}>
-                Your progress
-              </h2>
-              <div className="mt-4">
-                <ProgressTools />
-              </div>
-            </section>
+            <div className="min-w-0 space-y-16 lg:col-start-1">
+              <section aria-labelledby="how-heading">
+                <h2 id="how-heading" className={heading}>
+                  How lessons work
+                </h2>
+                <ol className="mt-6 grid gap-x-6 gap-y-5 lg:grid-cols-5">
+                  {LOOP.map(([name, line], i) => (
+                    <li
+                      key={name}
+                      className="flex gap-3 lg:flex-col lg:gap-2 lg:border-site-border lg:border-t lg:pt-3 lg:dark:border-white/8"
+                    >
+                      <p
+                        className={cn(
+                          kicker,
+                          "w-20 shrink-0 pt-0.5 text-site-text-secondary lg:w-auto",
+                        )}
+                      >
+                        <span className="text-site-text-tertiary">{i + 1}</span>{" "}
+                        {name}
+                      </p>
+                      <p className="text-pretty text-site-text-secondary text-sm leading-relaxed">
+                        {line}
+                      </p>
+                    </li>
+                  ))}
+                </ol>
+              </section>
+
+              <section aria-labelledby="ai-heading">
+                <h2 id="ai-heading" className={heading}>
+                  Learning with AI open
+                </h2>
+                <p className={cn(lead, "mb-6")}>
+                  You'll have an assistant in the next tab, and that's fine.
+                  Each lesson says how to use it, with one of four labels.
+                </p>
+                <AiModes />
+              </section>
+
+              <section aria-labelledby="written-heading">
+                <h2 id="written-heading" className={heading}>
+                  Written while I learn
+                </h2>
+                <div className="mt-4 space-y-3 text-pretty text-site-text-secondary leading-relaxed">
+                  <p>
+                    I write Python for a living and I'm learning Rust as I write
+                    this course. Each lesson is the explanation I wanted when I
+                    hit the same error.
+                  </p>
+                  <p>
+                    Lessons are written against Rust {course.rustVersion} (2024
+                    edition). If something is wrong or unclear, say so in the
+                    comments under the lesson.
+                  </p>
+                </div>
+              </section>
+
+              <section
+                id="progress"
+                aria-labelledby="progress-heading"
+                className="scroll-mt-28"
+              >
+                <h2 id="progress-heading" className={heading}>
+                  Your progress
+                </h2>
+                <div className="mt-4">
+                  <ProgressTools />
+                </div>
+              </section>
+            </div>
           </div>
         </Container>
       </main>
@@ -197,9 +211,7 @@ const lead = "mt-2 text-pretty text-site-text-secondary leading-relaxed";
 function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div>
-      <dt className="font-mono text-site-text-tertiary text-xs uppercase tracking-wider">
-        {label}
-      </dt>
+      <dt className="font-medium text-site-text text-sm">{label}</dt>
       <dd className="mt-1 text-pretty text-site-text-secondary leading-relaxed">
         {children}
       </dd>

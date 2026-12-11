@@ -117,3 +117,6 @@ export const rustCourse: Course = {
     },
   ],
 };
+
+/** Every course, in the order /learn lists them. */
+export const courses: Course[] = [rustCourse];

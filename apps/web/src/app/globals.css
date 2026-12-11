@@ -578,6 +578,9 @@
 
 .article-prose :not(pre) > code {
   padding: 0.125em 0.375em;
+  /* A chip that wraps keeps its border and padding on both lines. */
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
   border: 1px solid var(--site-border);
   border-radius: 0.375rem;
   background: var(--site-bg-secondary);
@@ -592,6 +595,21 @@
 
 .article-prose > :is(pre.shiki, .code-block) {
   margin-block: 2rem;
+}
+
+/*
+ * Lessons: one left edge. Text keeps the measure; blocks (cards, code,
+ * figures) take the wide column and so break out to the right only. Every
+ * block gets the same vertical rhythm.
+ */
+.lesson-prose > * {
+  margin-inline: 0;
+}
+.lesson-prose > :is(pre.shiki, .code-block, figure) {
+  margin-block: 2.5rem;
+}
+.dark .lesson-prose > :is(pre.shiki, .code-block) {
+  border-color: color-mix(in srgb, var(--color-white) 8%, transparent);
 }
 
 .article-prose figure {

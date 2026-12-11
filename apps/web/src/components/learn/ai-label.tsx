@@ -41,25 +41,6 @@ const AI_LABELS: Record<
   },
 };
 
-/** The lesson header's AI row: the rule, and the reason in one line. */
-export function AiNote({ mode }: { mode: AiMode }) {
-  const { label, reason, Icon } = AI_LABELS[mode];
-  return (
-    <div className="flex gap-3 rounded-xl border border-site-border bg-site-card px-4 py-3 text-sm dark:border-white/8">
-      <Icon
-        aria-hidden
-        className="mt-1 size-4 shrink-0 text-site-text-secondary"
-      />
-      <p className="text-pretty text-site-text-secondary leading-relaxed">
-        <span className="font-medium text-site-text">
-          In this lesson: {label}.
-        </span>{" "}
-        {reason}
-      </p>
-    </div>
-  );
-}
-
 /** All four, one row each, for the course home. */
 export function AiModes() {
   return (
@@ -93,9 +74,9 @@ export function AiModes() {
 }
 
 /**
- * A small chip for one exercise's AI rule. A button, so the reason (shown by
- * the parent under `controls`) is reachable by touch and keyboard, not only
- * on hover.
+ * A small chip for a lesson's or an exercise's AI rule. A button, so the
+ * reason (shown by the parent under `controls`) is reachable by touch and
+ * keyboard, not only on hover.
  */
 export function AiChip({
   mode,

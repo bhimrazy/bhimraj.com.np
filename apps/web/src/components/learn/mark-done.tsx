@@ -8,6 +8,7 @@ import {
 } from "@/components/resources/learning-db";
 import { focusRing } from "@/components/surface";
 import { cn } from "@/lib/utils";
+import { kicker } from "./chrome";
 import { useCourseProgress, useLesson } from "./lesson-provider";
 import { lessonState } from "./progress";
 import { StatusMarker } from "./status-marker";
@@ -112,10 +113,10 @@ export function StageMilestone({ stage }: { stage: StageInfo }) {
   );
   if (!stage.complete || !allDone) return null;
   return (
-    <div className="mt-6 flex gap-4 rounded-2xl border border-site-accent/40 bg-site-accent-subtle p-5 sm:p-6">
+    <div className="mt-6 flex gap-4 rounded-xl border border-site-accent/40 bg-site-accent-subtle p-5 sm:p-6">
       <StatusMarker size="md" state="done" />
       <div className="min-w-0">
-        <p className="font-medium font-mono text-[11px] text-site-accent-text uppercase tracking-[1.5px]">
+        <p className={cn(kicker, "text-site-accent-text")}>
           Stage {stage.n} done
         </p>
         <p className="mt-1.5 text-pretty text-site-text leading-relaxed">

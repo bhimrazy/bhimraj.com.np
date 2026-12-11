@@ -9,7 +9,7 @@ import { focusRing } from "@/components/surface";
 import { cn } from "@/lib/utils";
 import type { OutlineStage } from "./catalog";
 import { useCourseProgress } from "./lesson-provider";
-import { nextStep } from "./progress";
+import { lessonState, nextStep } from "./progress";
 
 const LABELS = {
   start: "Start the course",
@@ -89,6 +89,22 @@ export function StartButton({
   );
 }
 
+/** "2 of 4 lessons done" for a course card; nothing until there is progress. */
+export function CourseProgressLine({ stages }: { stages: OutlineStage[] }) {
+  const { items } = useCourseProgress();
+  const lessons = stages.flatMap((s) => s.lessons);
+  const done = lessons.filter(
+    (l) => lessonState(items, l.slug) === "done",
+  ).length;
+  const opened = lessons.some((l) => lessonState(items, l.slug) !== "todo");
+  if (!opened) return null;
+  return (
+    <p className="text-site-text-secondary text-sm">
+      {done} of {lessons.length} lessons done
+    </p>
+  );
+}
+
 /** "Your progress": backup, restore and reset for this course. */
 export function ProgressTools() {
   const { course, status, items } = useCourseProgress();
@@ -102,6 +118,7 @@ export function ProgressTools() {
         course={course}
         disabled={status !== "ready"}
         onMessage={setMessage}
+        buttons
         className="mt-0 border-t-0 pt-0 text-sm"
       />
       {hasProgress && (

@@ -151,6 +151,19 @@ export function courseTeaches(course: Course): string[] {
 
 // Search engines and llms.txt see a course only once it's live.
 
+/**
+ * The courses /learn lists and the nav links to. While none is live, /learn
+ * is a 404 and the nav has no Learn item, so nothing leaks.
+ */
+export function liveCourses<T extends Pick<Course, "status">>(all: T[]): T[] {
+  return all.filter((course) => course.status === "live");
+}
+
+/** The /learn index, for the sitemap: only while a course is live. */
+export function learnIndexPaths(all: Course[]): string[] {
+  return liveCourses(all).length > 0 ? ["/learn"] : [];
+}
+
 /** Sitemap paths for a course: none while it's a draft. */
 export function sitemapPaths(course: Course, lessons: LessonMeta[]): string[] {
   if (course.status !== "live") return [];

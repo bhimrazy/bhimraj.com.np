@@ -106,18 +106,18 @@ export default async function LessonPage({ params }: Props) {
               </div>
             </aside>
 
-            {/* The feedback launcher hides on phones while this is on the page. */}
+            {/* One left edge: text keeps the 38rem measure, blocks take the full 46rem to the right (globals.css). The feedback launcher hides on phones while this is on the page. */}
             <article
               data-no-chat-launcher
               className="mx-auto min-w-0 max-w-wide xl:mx-0"
             >
               <LessonHeader course={course} lesson={lesson} place={place} />
-              <div className="prose article-prose max-w-none">
+              <div className="prose article-prose lesson-prose max-w-none">
                 <MDXContent code={lesson.mdx} components={lessonComponents} />
               </div>
-              <EndMark className="mx-auto mt-16 max-w-measure" />
+              <EndMark className="mt-16" />
               <LessonEnd course={course} lesson={lesson} place={place} />
-              <Comments />
+              <Comments className="mt-16" />
             </article>
           </div>
         </Container>
