@@ -53,9 +53,11 @@ export default async function LessonPage({ params }: Props) {
   };
 
   return (
-    // The manifest of exercises and questions arrives with the lesson
-    // components; until then a lesson has none.
-    <LessonProvider course={course.id} lesson={lesson.slug} items={[]}>
+    <LessonProvider
+      course={course.id}
+      lesson={lesson.slug}
+      items={lesson.items}
+    >
       <main className="pt-16 pb-24">
         <LessonBar
           number={place.lesson.number}
