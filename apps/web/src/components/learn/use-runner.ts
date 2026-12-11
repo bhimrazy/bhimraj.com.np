@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { createRunSession, type RunnerState } from "./run-session";
 
-export type { RunMode, RunnerState } from "./run-session";
+export type { RunnerState } from "./run-session";
 
 /** One block's runs; the logic lives in `createRunSession`. */
 export function useRunner({ fresh = false }: { fresh?: boolean } = {}) {

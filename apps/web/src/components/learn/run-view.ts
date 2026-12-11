@@ -34,7 +34,7 @@ export type DiagnosticView = {
 };
 
 /** One `help:` from rustc, with the code it suggests (gutter and `+++` kept). */
-export type HelpView = { text: string; code: string };
+type HelpView = { text: string; code: string };
 
 export type TestRow = {
   name: string;

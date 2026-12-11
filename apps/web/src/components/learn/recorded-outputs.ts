@@ -5,17 +5,16 @@ import type { RecordedOutput } from "./runner/playground";
 
 type Outputs = Record<string, RecordedOutput>;
 
-// Next runs from apps/web; tests and some tools run from the repo root.
-const CANDIDATES = ["src/content/courses", "apps/web/src/content/courses"];
-
 let cache: Outputs | null = null;
 
 function coursesDir(): string | null {
-  for (const candidate of CANDIDATES) {
-    const dir = join(process.cwd(), candidate);
-    if (existsSync(dir)) return dir;
-  }
-  return null;
+  // Next runs from apps/web; tests and some tools run from the repo root.
+  // Literal paths, so the server trace includes just these folders.
+  const candidates = [
+    join(process.cwd(), "src/content/courses"),
+    join(process.cwd(), "apps/web/src/content/courses"),
+  ];
+  return candidates.find((dir) => existsSync(dir)) ?? null;
 }
 
 /** One course's file; a course without one has no recorded outputs. */
@@ -41,7 +40,7 @@ function allOutputs(): Outputs {
   if (cache && process.env.NODE_ENV === "production") return cache;
   const dir = coursesDir();
   if (!dir) {
-    const message = `recorded outputs: no ${CANDIDATES[0]} under ${process.cwd()}`;
+    const message = `recorded outputs: no src/content/courses under ${process.cwd()}`;
     // At build time this is a broken setup; at request time (a page that
     // wasn't prerendered) the source files may simply not be deployed.
     if (process.env.NEXT_PHASE === "phase-production-build") {

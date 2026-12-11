@@ -14,7 +14,7 @@ const COOLDOWN_MS = 1_000;
 /** Faster than this, the runner reused the last result; a time would mislead. */
 const REUSED_MS = 60;
 
-export type RunMode = "run" | "check";
+type RunMode = "run" | "check";
 
 /** A Stop this soon after the start is the tail of a double-click. */
 const STOP_GRACE_MS = 400;
