@@ -71,6 +71,13 @@ export default async function LessonPage({ params }: Props) {
       course={course.id}
       lesson={lesson.slug}
       items={lesson.items}
+      next={
+        place.next && {
+          href: lessonHref(course, place.next.lesson.slug),
+          number: place.next.lesson.number,
+          title: place.next.lesson.title,
+        }
+      }
     >
       <main className="pt-16 pb-24">
         <JsonLd

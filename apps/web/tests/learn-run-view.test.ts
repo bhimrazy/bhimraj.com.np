@@ -356,7 +356,9 @@ describe("tutorPrompt", () => {
       "The task: make the program print exactly this:\n```text\nHello, Ferris!\n```",
     );
     expect(prompt).toContain("my output doesn't match yet");
-    expect(prompt).toContain("Mine: Hello, world!\nExpected: Hello, Ferris!");
+    expect(prompt).toContain(
+      "My output: Hello, world!\nExpected: Hello, Ferris!",
+    );
   });
 
   it("leaves out an error in the hidden checks, and works with no result", () => {

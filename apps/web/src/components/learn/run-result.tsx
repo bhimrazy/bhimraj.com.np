@@ -12,6 +12,7 @@ import {
 import { type ReactNode, useId, useState } from "react";
 import { focusRing } from "@/components/surface";
 import { cn } from "@/lib/utils";
+import { kicker } from "./chrome";
 import {
   type DiagnosticView,
   type RunView,
@@ -26,8 +27,7 @@ export const textButton = cn(
   focusRing,
 );
 
-const label =
-  "font-mono text-2xs text-site-text-tertiary uppercase tracking-wider";
+const label = cn(kicker, "text-site-text-tertiary");
 
 function Disclosure({
   summary,
@@ -420,9 +420,12 @@ function StdoutCheck({
   if (c.ok) {
     return (
       <div className="space-y-3">
-        <p className="flex items-center gap-2 font-medium text-site-text">
-          <CheckCircledIcon aria-hidden className="size-4 text-site-success" />
-          Your output matches the expected output.
+        <p className="flex items-start gap-2 font-medium text-site-text">
+          <CheckCircledIcon
+            aria-hidden
+            className="mt-1 size-4 shrink-0 text-site-success"
+          />
+          Your output matches the expected output, line for line.
         </p>
         <Mono name="Program output">{c.actual}</Mono>
         <Warnings warnings={view.warnings} />
@@ -629,6 +632,19 @@ function ViewBody({
     case "tests":
       return (
         <div className="space-y-3">
+          {view.rows.length > 0 &&
+            view.raw === undefined &&
+            view.rows.every((r) => r.status === "passed") && (
+              <p className="flex items-start gap-2 font-medium text-site-text">
+                <CheckCircledIcon
+                  aria-hidden
+                  className="mt-1 size-4 shrink-0 text-site-success"
+                />
+                {view.rows.length === 1
+                  ? "Your code passes the check below."
+                  : `Your code passes all ${view.rows.length} checks below.`}
+              </p>
+            )}
           <Checklist rows={view.rows} />
           {view.raw !== undefined && (
             <Disclosure summary="The checks' own output" open>
