@@ -27,6 +27,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { capture } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
 import { AiChip, aiReason } from "./ai-label";
 import type { AiMode } from "./catalog";
@@ -357,6 +358,18 @@ export function CodeBlock(props: CodeBlockProps) {
     if (!outcome?.check) return;
     const passed = outcome.check === "passed";
     const firstPass = passed && stored?.state !== "passed";
+    // The first check, and the first pass with the help it took.
+    if (!stored?.attempts || firstPass) {
+      const revealed = solutionOpen || stored?.revealed === true;
+      capture("course_answer", {
+        course,
+        item: id,
+        kind: "exercise",
+        correct: passed,
+        ...(openHints > 0 && { hints: openHints }),
+        ...(revealed && { revealed }),
+      });
+    }
     try {
       await saveItem({
         course,
