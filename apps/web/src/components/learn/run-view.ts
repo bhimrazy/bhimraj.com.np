@@ -1,0 +1,382 @@
+/**
+ * Turns a Playground result into what the lesson shows: one status sentence
+ * (also announced) and the pieces of the result panel. Pure, so every state
+ * in the UX table has a test.
+ */
+import { errorDocUrl, glossFor } from "./runner/glosses";
+import {
+  compareStdout,
+  type ParsedOutput,
+  parseStderr,
+  parseTestOutput,
+  type StdoutComparison,
+} from "./runner/output";
+import type { RecordedOutput, RunResult } from "./runner/playground";
+
+type Diagnostic = ParsedOutput["diagnostics"][number];
+type Panic = NonNullable<ParsedOutput["panic"]>;
+
+export type DiagnosticView = {
+  code: string | null;
+  message: string;
+  /** Learner line the error points at, when it is in their code. */
+  line: number | null;
+  column: number | null;
+  /** Plain-words explanation: a gloss for the code, or the parser's own hint. */
+  gloss?: string;
+  /** rustc's snippet, with `src/main.rs:5:20` read as `line 5, column 20`. */
+  snippet: string;
+  help: string[];
+  docUrl?: string;
+};
+
+export type TestRow = {
+  name: string;
+  title: string;
+  status: "passed" | "failed" | "ignored" | "not-run";
+  /** Assertion text when it isn't an `assert_eq!` this can label. */
+  message?: string;
+  /** `assert_eq!(actual, expected)` in the lessons, so left is theirs. */
+  actual?: string;
+  expected?: string;
+  printed?: string;
+};
+
+export type RunView =
+  | {
+      kind: "ran";
+      stdout: string;
+      warnings: DiagnosticView[];
+      /** Program stderr that isn't a panic (eprintln!). */
+      stderr: string;
+    }
+  | {
+      kind: "compile-error";
+      errors: DiagnosticView[];
+      warnings: DiagnosticView[];
+      /** The first error is the one this block or exercise is about. */
+      expected: boolean;
+      /** The hidden checks can't find something the learner hasn't written. */
+      missing?: string;
+    }
+  | {
+      kind: "panic";
+      stdout: string;
+      message: string;
+      line: number | null;
+      exitDetail: string;
+    }
+  | {
+      kind: "tests";
+      rows: TestRow[];
+      passed: number;
+      /** libtest's output when the report can't be trusted. */
+      raw?: string;
+      warnings: DiagnosticView[];
+    }
+  | {
+      kind: "stdout-check";
+      comparison: StdoutComparison;
+      warnings: DiagnosticView[];
+    }
+  | { kind: "timeout"; stdout: string }
+  | { kind: "output-limit" }
+  | {
+      kind: "unreachable";
+      reason: Extract<RunResult, { kind: "unreachable" }>["reason"];
+      offline: boolean;
+      detail?: string;
+    };
+
+export type RunOutcome = {
+  view: RunView;
+  /** One short sentence for the action bar and the live region. */
+  status: string;
+  /** For Check: passed, or failed (any learner-caused result counts as an attempt). */
+  check?: "passed" | "failed";
+  /** Build log and raw stderr, always one click away. */
+  raw: string;
+  recorded?: string;
+};
+
+export type RunContext = {
+  mode: "run" | "check";
+  /** How an Exercise checks; absent for a Playground. */
+  check?: "tests" | "stdout";
+  expectedStdout?: string;
+  /** Test names to list as "not run" when the checks didn't run. */
+  testNames?: string[];
+  /** Lines of learner code; spans past it are in the hidden checks. */
+  learnerLines: number;
+  /** The error code the block is meant to fail with. */
+  expect?: string;
+  elapsedMs?: number;
+  offline?: boolean;
+};
+
+const plural = (n: number, one: string, many = `${one}s`) =>
+  `${n} ${n === 1 ? one : many}`;
+
+const seconds = (ms: number) =>
+  `${(ms / 1000).toFixed(1).replace(/\.0$/, "")} s`;
+
+export function diagnosticView(d: Diagnostic): DiagnosticView {
+  const line = d.inLearnerCode ? d.line : null;
+  return {
+    code: d.code,
+    message: d.message,
+    line,
+    column: line === null ? null : d.column,
+    gloss: (d.code ? glossFor(d.code) : undefined) ?? d.hint,
+    snippet: d.snippet.replace(
+      /^(\s*--> )src\/main\.rs:(\d+):(\d+)$/gm,
+      "$1line $2, column $3",
+    ),
+    help: d.help,
+    docUrl: d.code ? errorDocUrl(d.code) : undefined,
+  };
+}
+
+const ASSERT_EQ =
+  /^assertion `left == right` failed(?::\s*(.*))?\n\s*left: ([\s\S]*?)\n\s*right: ([\s\S]*)$/;
+
+function testRow(test: ReturnType<typeof parseTestOutput>["tests"][number]) {
+  const row: TestRow = {
+    name: test.name,
+    title: test.title,
+    status:
+      test.status === "ok"
+        ? "passed"
+        : test.status === "failed"
+          ? "failed"
+          : "ignored",
+  };
+  if (test.printed) row.printed = test.printed;
+  const m = test.message ? ASSERT_EQ.exec(test.message) : null;
+  if (m) {
+    row.actual = m[2].trim();
+    row.expected = m[3].trim();
+    if (m[1]) row.message = m[1].trim();
+  } else if (test.message) {
+    row.message = test.message;
+  }
+  return row;
+}
+
+const humanName = (name: string) => name.replace(/_+/g, " ").trim();
+
+const notRunRows = (names: string[] = []): TestRow[] =>
+  names.map((name) => ({ name, title: humanName(name), status: "not-run" }));
+
+/** "cannot find function `count_words` in this scope" → `count_words`. */
+const MISSING =
+  /^cannot find (?:function|value|type|struct|macro|trait) `([^`]+)`/;
+
+const FALLBACK_STATUS: Record<
+  Extract<RunResult, { kind: "unreachable" }>["reason"],
+  string
+> = {
+  network: "Could not reach the Rust Playground",
+  "rate-limited": "The playground is busy. It is a free, shared service.",
+  "client-timeout": "No answer after 20 seconds",
+  server: "The playground returned an error",
+  disabled: "Running code on this page is switched off for now",
+};
+
+/** `null` for a cancelled run: the caller shows nothing new. */
+export function runOutcome(
+  result: RunResult,
+  ctx: RunContext,
+): RunOutcome | null {
+  if (result.kind === "cancelled") return null;
+  if (result.kind === "timeout") {
+    return {
+      view: { kind: "timeout", stdout: "" },
+      status: "Your program ran too long and was stopped",
+      check: ctx.mode === "check" ? "failed" : undefined,
+      raw: "",
+    };
+  }
+  if (result.kind === "output-limit") {
+    return {
+      view: { kind: "output-limit" },
+      status: "Your program printed too much and was stopped",
+      check: ctx.mode === "check" ? "failed" : undefined,
+      raw: "",
+    };
+  }
+  if (result.kind === "unreachable") {
+    const offline = result.reason === "network" && ctx.offline === true;
+    return {
+      view: {
+        kind: "unreachable",
+        reason: result.reason,
+        offline,
+        detail: result.detail,
+      },
+      status: offline ? "You are offline" : FALLBACK_STATUS[result.reason],
+      raw: result.detail ?? "",
+    };
+  }
+
+  const parsed = parseStderr(result.stderr, ctx.learnerLines);
+  const raw = [parsed.buildLog, result.stderr === "" ? "" : result.stderr]
+    .filter(Boolean)
+    .join("\n\n");
+  const errors = parsed.diagnostics
+    .filter((d) => d.level === "error")
+    .map(diagnosticView);
+  const warnings = parsed.diagnostics
+    .filter((d) => d.level === "warning")
+    .map(diagnosticView);
+  const ran =
+    ctx.elapsedMs === undefined ? "Ran" : `Ran in ${seconds(ctx.elapsedMs)}`;
+  const warned = warnings.length
+    ? ` · ${plural(warnings.length, "warning")}`
+    : "";
+  const isCheck = ctx.mode === "check";
+
+  if (result.kind === "compile-error") {
+    const first = errors[0];
+    const where = first?.line ? ` on line ${first.line}` : "";
+    const expected = !isCheck && !!ctx.expect && first?.code === ctx.expect;
+    const inChecks = isCheck && ctx.check === "tests" && first?.line === null;
+    const missing =
+      inChecks && first ? MISSING.exec(first.message)?.[1] : undefined;
+    let status: string;
+    if (expected) {
+      status = `Did not compile, as expected: ${first.code}${where}`;
+    } else if (missing) {
+      status = `The checks could not find \`${missing}\``;
+    } else if (isCheck) {
+      status = "Could not run the checks: the code does not compile yet";
+    } else {
+      status =
+        errors.length > 1
+          ? `Did not compile: ${errors.length} errors, the first${where}`
+          : `Did not compile: 1 error${where}`;
+    }
+    return {
+      view: {
+        kind: "compile-error",
+        errors,
+        warnings,
+        expected,
+        ...(missing ? { missing } : {}),
+      },
+      status,
+      check: isCheck ? "failed" : undefined,
+      raw,
+    };
+  }
+
+  if (isCheck && ctx.check === "tests") {
+    const report = parseTestOutput(result.stdout);
+    if (result.kind === "success" || result.kind === "test-failure") {
+      const rows = report.tests.map(testRow);
+      const passed = rows.filter((r) => r.status === "passed").length;
+      const trusted = report.consistent && rows.length > 0;
+      const allPass =
+        trusted && rows.every((r) => r.status !== "failed") && passed > 0;
+      return {
+        view: {
+          kind: "tests",
+          rows: trusted ? rows : notRunRows(ctx.testNames),
+          passed,
+          ...(trusted ? {} : { raw: report.raw }),
+          warnings,
+        },
+        status: !trusted
+          ? "Could not read the check results"
+          : allPass
+            ? `All ${plural(rows.length, "check")} pass`
+            : `${passed} of ${plural(rows.length, "check")} pass`,
+        check: allPass ? "passed" : "failed",
+        raw: [raw, result.stdout].filter(Boolean).join("\n\n"),
+      };
+    }
+  }
+
+  if (result.kind === "runtime-error" || result.kind === "test-failure") {
+    const panic: Panic | null = parsed.panic;
+    const line = panic?.inLearnerCode ? panic.line : null;
+    return {
+      view: {
+        kind: "panic",
+        stdout: result.stdout,
+        message: panic?.message || parsed.programStderr,
+        line,
+        exitDetail: result.kind === "runtime-error" ? result.exitDetail : "",
+      },
+      status: panic
+        ? `Compiled, then stopped while running${line ? ` (line ${line})` : ""}`
+        : "Compiled, then exited with an error",
+      check: isCheck ? "failed" : undefined,
+      raw,
+    };
+  }
+
+  // success
+  if (isCheck && ctx.check === "stdout") {
+    const comparison = compareStdout(result.stdout, ctx.expectedStdout ?? "");
+    return {
+      view: { kind: "stdout-check", comparison, warnings },
+      status: comparison.ok
+        ? "Your output matches"
+        : `Your output differs from the expected output, from line ${comparison.firstDifference}`,
+      check: comparison.ok ? "passed" : "failed",
+      raw,
+    };
+  }
+  return {
+    view: {
+      kind: "ran",
+      stdout: result.stdout,
+      warnings,
+      stderr: parsed.programStderr,
+    },
+    status: `${ran}${warned}`,
+    raw,
+  };
+}
+
+/** A recorded output (`outputs.json`) as the result the Playground would give. */
+export function recordedResult(recorded: RecordedOutput): RunResult {
+  const ran = { stdout: recorded.stdout, stderr: recorded.stderr };
+  if (recorded.success) return { kind: "success", ...ran };
+  if (/^error(\[E\d{4}\])?: /m.test(recorded.stderr)) {
+    return { kind: "compile-error", ...ran };
+  }
+  if (/^test result: FAILED\./m.test(recorded.stdout)) {
+    return { kind: "test-failure", ...ran };
+  }
+  return { kind: "runtime-error", exitDetail: "", ...ran };
+}
+
+/** The prompt "Ask AI about this error" copies: rules first, then the facts. */
+export function tutorPrompt(input: {
+  code: string;
+  error?: DiagnosticView | null;
+  task?: string;
+}): string {
+  const parts = [
+    "I'm learning Rust (I know Python) and I'm stuck on an exercise. Please act as a tutor:",
+    "- Explain what the error means and where to look, in plain words.",
+    "- Don't write the solution or corrected code for me. Give me a hint or ask me a question instead.",
+    "- Keep it short.",
+  ];
+  if (input.task) parts.push("", `The task: ${input.task}`);
+  parts.push("", "My code:", "```rust", input.code.trimEnd(), "```");
+  if (input.error) {
+    const e = input.error;
+    parts.push(
+      "",
+      "The compiler says:",
+      "```text",
+      `error${e.code ? `[${e.code}]` : ""}: ${e.message}`,
+      e.snippet,
+      "```",
+    );
+  }
+  return parts.join("\n");
+}

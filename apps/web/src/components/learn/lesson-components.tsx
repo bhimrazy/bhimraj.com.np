@@ -3,6 +3,7 @@ import { CodeWalkthrough, Step } from "@/components/mdx/code-walkthrough";
 import { CopyButton } from "@/components/mdx/copy-button";
 import { Figure } from "@/components/mdx/figure";
 import { cn } from "@/lib/utils";
+import { Exercise, Hint, Playground } from "./code-blocks";
 
 /** Code blocks get a copy button, as on the blog. */
 function Pre({
@@ -21,12 +22,14 @@ function Pre({
 /**
  * Components available by name inside lesson `.mdx` files. Kept apart from
  * the blog's `mdxComponents` so neither route ships the other's figures.
- * Interactive lesson components (Playground, Exercise, Quiz, ...) go here
- * too, and read the lesson from `useLesson()`.
+ * Interactive ones read the lesson from `useLesson()`.
  */
 export const lessonComponents = {
   pre: Pre,
   Figure,
   CodeWalkthrough,
   Step,
+  Playground,
+  Exercise,
+  Hint,
 };

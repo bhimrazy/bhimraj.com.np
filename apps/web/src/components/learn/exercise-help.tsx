@@ -1,0 +1,210 @@
+"use client";
+
+import { ChevronDownIcon, CopyIcon } from "@radix-ui/react-icons";
+import { type ReactNode, useId } from "react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { cn } from "@/lib/utils";
+import { CodeEditor } from "./editor/code-editor";
+import { outlineButton, textButton } from "./run-result";
+
+export type HintContent = { title: string; content: ReactNode };
+
+/** Menus in lesson blocks: site tokens instead of the shadcn greys. */
+export const menuContent =
+  "min-w-56 rounded-lg border-site-border bg-site-card p-1 text-site-text shadow-lg dark:border-white/10 dark:bg-site-card dark:text-site-text";
+export const menuItem =
+  "min-h-11 cursor-pointer rounded-md px-3 text-sm focus:bg-site-bg-secondary data-[disabled]:cursor-default data-[disabled]:text-site-text-tertiary data-[disabled]:opacity-100 md:min-h-9 dark:focus:bg-site-bg-secondary";
+
+/**
+ * Three named rungs, opened one at a time and never locked. Opened hints
+ * stay open (stored with the exercise).
+ */
+export function HintLadder({
+  hints,
+  open,
+  onOpenNext,
+}: {
+  hints: HintContent[];
+  open: number;
+  onOpenNext: () => void;
+}) {
+  const id = useId();
+  const next = hints[open];
+  return (
+    <div className="space-y-3">
+      {open > 0 && (
+        <ol id={id} className="space-y-3">
+          {hints.slice(0, open).map((hint, i) => (
+            <li
+              key={hint.title}
+              className="rounded-lg border border-site-border px-4 py-3 dark:border-white/8"
+            >
+              <p className="font-medium text-site-text text-sm">
+                <span className="mr-2 font-mono text-site-text-tertiary text-xs">
+                  {i + 1}
+                </span>
+                {hint.title}
+              </p>
+              <div className="lesson-hint mt-1.5 text-pretty text-site-text-secondary text-sm leading-relaxed">
+                {hint.content}
+              </div>
+            </li>
+          ))}
+        </ol>
+      )}
+      {next && (
+        <button
+          type="button"
+          className={cn(outlineButton, "h-11 md:h-9")}
+          aria-controls={open > 0 ? id : undefined}
+          onClick={onOpenNext}
+        >
+          Hint {open + 1} of {hints.length}: {next.title.toLowerCase()}
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** Before three failed checks, a nudge toward the next hint first. */
+export function SolutionConfirm({
+  checks,
+  nextHint,
+  onHint,
+  onShow,
+  onCancel,
+}: {
+  checks: number;
+  nextHint: { n: number; title: string } | null;
+  onHint: () => void;
+  onShow: () => void;
+  onCancel: () => void;
+}) {
+  return (
+    <div className="space-y-3 rounded-lg border border-site-border px-4 py-3 dark:border-white/8">
+      <p className="text-pretty text-site-text text-sm">
+        {checks === 0
+          ? "You haven't checked your code yet."
+          : `You have checked ${checks === 1 ? "once" : `${checks} times`}.`}{" "}
+        {nextHint
+          ? `Hint ${nextHint.n} (${nextHint.title.toLowerCase()}) might be enough.`
+          : "Reading the solution is fine; then try writing it yourself."}
+      </p>
+      <div className="flex flex-wrap gap-2">
+        {nextHint && (
+          <button
+            type="button"
+            className={cn(outlineButton, "h-11 md:h-9")}
+            onClick={onHint}
+          >
+            Show hint {nextHint.n}
+          </button>
+        )}
+        <button
+          type="button"
+          className={cn(outlineButton, "h-11 md:h-9")}
+          onClick={onShow}
+        >
+          Show the solution
+        </button>
+        <button type="button" className={textButton} onClick={onCancel}>
+          Not now
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** The solution, read-only, below the learner's code; never overwrites it. */
+export function SolutionPanel({
+  code,
+  onUse,
+  onCopy,
+}: {
+  code: string;
+  onUse: () => void;
+  onCopy: () => void;
+}) {
+  const lines = code.replace(/\n$/, "").split("\n");
+  return (
+    <div className="overflow-hidden rounded-lg border border-site-border dark:border-white/8">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-site-border border-b px-4 py-2 dark:border-white/8">
+        <p className="font-mono text-2xs text-site-text-tertiary uppercase tracking-wider">
+          Solution
+        </p>
+        <div className="flex gap-1">
+          <button type="button" className={textButton} onClick={onUse}>
+            Use this code
+          </button>
+          <button
+            type="button"
+            className={cn(textButton, "ml-3")}
+            onClick={onCopy}
+          >
+            <CopyIcon aria-hidden className="size-3.5" />
+            Copy
+          </button>
+        </div>
+      </div>
+      <CodeEditor
+        readOnly
+        load
+        label="Solution code"
+        initialCode={() => code}
+        staticCode={
+          <code>
+            {lines.map((line, i) => (
+              <span
+                // biome-ignore lint/suspicious/noArrayIndexKey: lines are positional.
+                key={i}
+              >
+                <span className="line" data-line={i + 1}>
+                  {line}
+                </span>
+                {i < lines.length - 1 ? "\n" : ""}
+              </span>
+            ))}
+          </code>
+        }
+      />
+    </div>
+  );
+}
+
+export type StuckAction = {
+  label: string;
+  onSelect: () => void;
+};
+
+/** "Stuck?": every way forward in one place. */
+export function StuckMenu({ actions }: { actions: StuckAction[] }) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        className={cn(
+          textButton,
+          "no-underline data-[state=open]:text-site-text",
+        )}
+      >
+        Stuck?
+        <ChevronDownIcon aria-hidden className="size-3.5" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className={menuContent}>
+        {actions.map((a) => (
+          <DropdownMenuItem
+            key={a.label}
+            className={menuItem}
+            onSelect={a.onSelect}
+          >
+            {a.label}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}

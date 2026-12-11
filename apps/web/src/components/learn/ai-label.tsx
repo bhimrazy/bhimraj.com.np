@@ -90,3 +90,20 @@ export function AiModes() {
     </dl>
   );
 }
+
+/** A small chip for one exercise's AI rule, with the reason as its title. */
+export function AiChip({ mode }: { mode: AiMode }) {
+  const { label, reason, Icon } = AI_LABELS[mode];
+  return (
+    <span
+      title={reason}
+      className="inline-flex items-center gap-1 rounded-full border border-site-border px-2 py-0.5 font-body text-2xs text-site-text-secondary normal-case tracking-normal dark:border-white/10"
+    >
+      <Icon aria-hidden className="size-3" />
+      <span>
+        <span className="sr-only">AI: </span>
+        {label}
+      </span>
+    </span>
+  );
+}
