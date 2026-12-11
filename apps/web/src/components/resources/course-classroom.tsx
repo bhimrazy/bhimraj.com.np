@@ -6,14 +6,11 @@ import { focusRing } from "@/components/surface";
 import { capture } from "@/lib/analytics";
 import { formatDuration, formatHours, formatTimestamp } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { BackupControls } from "./backup-controls";
 import {
-  BackupError,
   type CourseProgress,
-  exportBackup,
-  importBackup,
   readCourse,
   requestPersistence,
-  resetCourse,
   saveLecture,
   subscribe,
 } from "./learning-db";
@@ -507,116 +504,6 @@ export function CourseClassroom({
             ? "This browser isn't letting the page save progress (private browsing can do this), so checkmarks are off."
             : message}
         </p>
-      </div>
-    </div>
-  );
-}
-
-function BackupControls({
-  course,
-  disabled,
-  onMessage,
-}: {
-  course: string;
-  disabled: boolean;
-  onMessage: (message: string) => void;
-}) {
-  const fileRef = useRef<HTMLInputElement>(null);
-  const link = cn(
-    "rounded-sm underline-offset-4 transition-colors hover:text-site-text hover:underline disabled:opacity-50",
-    focusRing,
-  );
-
-  const backup = async () => {
-    try {
-      const data = await exportBackup();
-      const blob = new Blob([JSON.stringify(data, null, 2)], {
-        type: "application/json",
-      });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = `learning-progress-${data.exportedAt.slice(0, 10)}.json`;
-      a.click();
-      // Revoked later: revoking at once can cancel the download.
-      setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
-      capture("progress_exported", { lectures: data.lectures.length });
-      onMessage("Backup downloaded. It covers every course on this site.");
-    } catch {
-      onMessage("Couldn't create the backup.");
-    }
-  };
-
-  const restore = async (file: File) => {
-    try {
-      const count = await importBackup(JSON.parse(await file.text()));
-      capture("progress_imported", { lectures: count });
-      onMessage(
-        count === 0
-          ? "Nothing to restore: this browser already has everything in that file."
-          : `Restored ${count} ${count === 1 ? "lecture" : "lectures"}.`,
-      );
-    } catch (error) {
-      onMessage(
-        error instanceof BackupError
-          ? error.message
-          : "Couldn't read that file.",
-      );
-    }
-  };
-
-  const reset = async () => {
-    if (!window.confirm("Clear your progress for this course?")) return;
-    try {
-      await resetCourse(course);
-      capture("progress_reset", { course });
-      onMessage("Progress for this course cleared.");
-    } catch {
-      onMessage("Couldn't clear progress.");
-    }
-  };
-
-  return (
-    <div className="mt-6 border-site-border/60 border-t pt-4 text-site-text-tertiary text-xs dark:border-white/5">
-      <p>
-        Your progress is saved in this browser only. Back it up to keep it or
-        move it to another device.
-      </p>
-      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 font-mono">
-        <button
-          type="button"
-          disabled={disabled}
-          onClick={backup}
-          className={link}
-        >
-          Back up
-        </button>
-        <button
-          type="button"
-          disabled={disabled}
-          onClick={() => fileRef.current?.click()}
-          className={link}
-        >
-          Restore
-        </button>
-        <button
-          type="button"
-          disabled={disabled}
-          onClick={reset}
-          className={link}
-        >
-          Reset this course
-        </button>
-        <input
-          ref={fileRef}
-          type="file"
-          accept="application/json,.json"
-          className="hidden"
-          onChange={(e) => {
-            const file = e.target.files?.[0];
-            if (file) void restore(file);
-            e.target.value = "";
-          }}
-        />
       </div>
     </div>
   );
