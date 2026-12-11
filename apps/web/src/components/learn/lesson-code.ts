@@ -20,11 +20,11 @@ type AnyJsxElement = Extract<
   { type: "mdxJsxFlowElement" | "mdxJsxTextElement" }
 >;
 
-export type AiLevel = "no-ai" | "ask" | "use" | "review";
+type AiLevel = "no-ai" | "ask" | "use" | "review";
 export type ItemKind = "exercise" | "quiz" | "predict" | "explain";
 
 /** A ```rust fence outside the code components. */
-export type ProseBlock = {
+type ProseBlock = {
   code: string;
   /** 1-based line of the fence in the MDX file. */
   line: number;
@@ -33,7 +33,7 @@ export type ProseBlock = {
   errorCode?: string;
 };
 
-export type PlaygroundItem = {
+type PlaygroundItem = {
   kind: "playground";
   id?: string;
   line: number;
@@ -59,14 +59,16 @@ export type ExerciseItem = {
   hints: string[];
 };
 
-export type PredictItem = {
+type PredictItem = {
   kind: "predict";
   id: string;
   line: number;
+  /** Same meaning as on `<Playground>`. */
+  expect?: string;
   code: string;
 };
 
-export type SimpleItem = {
+type SimpleItem = {
   kind: "quiz" | "explain";
   id: string;
   line: number;
@@ -190,43 +192,30 @@ function hintTitles(node: Nodes, problems: string[]): string[] {
   );
 }
 
-function readPlayground(
+/** `<Playground>` and `<Predict>`: one plain rust fence, optional `expect`. */
+function readRunnable(
   node: JsxElement,
   problems: string[],
-): PlaygroundItem | null {
+  id: string | undefined,
+): PlaygroundItem | PredictItem | null {
   const line = lineOf(node);
   const fences = fencesOf(node, problems);
   const expect = attr(node, "expect", problems);
   if (expect !== undefined && !ERROR_CODE.test(expect)) {
     problems.push(
-      `line ${line}: <Playground expect="${expect}"> must be an error code like E0384.`,
+      `line ${line}: <${node.name} expect="${expect}"> must be an error code like E0384.`,
     );
   }
   if (fences.length !== 1 || fences[0].node.lang !== "rust" || fences[0].role) {
     problems.push(
-      `line ${line}: <Playground> needs exactly one plain \`\`\`rust fence.`,
+      `line ${line}: <${node.name}> needs exactly one plain \`\`\`rust fence.`,
     );
     return null;
   }
-  return {
-    kind: "playground",
-    id: attr(node, "id", problems),
-    line,
-    expect,
-    code: fences[0].node.value,
-  };
-}
-
-function readPredict(node: JsxElement, problems: string[], id: string) {
-  const line = lineOf(node);
-  const fences = fencesOf(node, problems);
-  if (fences.length !== 1 || fences[0].node.lang !== "rust" || fences[0].role) {
-    problems.push(
-      `line ${line}: <Predict> needs exactly one plain \`\`\`rust fence.`,
-    );
-    return null;
-  }
-  return { kind: "predict", id, line, code: fences[0].node.value } as const;
+  const code = fences[0].node.value;
+  return node.name === "Predict" && id
+    ? { kind: "predict", id, line, expect, code }
+    : { kind: "playground", id, line, expect, code };
 }
 
 const EXERCISE_ROLES: Record<string, string> = {
@@ -376,10 +365,10 @@ export function readLessonTree(
       }
 
       let item: LessonItem | null = null;
-      if (name === "Playground") item = readPlayground(node, problems);
+      if (name === "Playground" || (name === "Predict" && id))
+        item = readRunnable(node, problems, id);
       else if (name === "Exercise" && id)
         item = readExercise(node, problems, id);
-      else if (name === "Predict" && id) item = readPredict(node, problems, id);
       else if ((kind === "quiz" || kind === "explain") && id)
         item = { kind, id, line: lineOf(node) };
       if (item) found.push({ item, node });

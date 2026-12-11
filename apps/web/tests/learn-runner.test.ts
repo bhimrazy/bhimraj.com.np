@@ -17,6 +17,7 @@ import {
   classifyResponse,
   codeHash,
   createRunner,
+  PLAYGROUND_RUN_ENABLED,
   playgroundUrl,
   type RunResult,
   runRust,
@@ -349,6 +350,10 @@ describe("runRust", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.useRealTimers();
+  });
+
+  it("is switched on (the kill switch turns Run into a Playground link)", () => {
+    expect(PLAYGROUND_RUN_ENABLED).toBe(true);
   });
 
   it("posts the Playground's request shape with only a content-type header", async () => {

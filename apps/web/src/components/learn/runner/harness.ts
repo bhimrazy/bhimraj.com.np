@@ -4,7 +4,7 @@
  */
 
 /** The hidden test module's name; unlikely to clash with a learner's `mod tests`. */
-export const CHECKS_MODULE = "__checks";
+const CHECKS_MODULE = "__checks";
 
 const normalise = (code: string) => code.replace(/\r\n?/g, "\n").trimEnd();
 

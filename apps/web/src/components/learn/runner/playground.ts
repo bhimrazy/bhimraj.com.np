@@ -33,7 +33,12 @@ export type RunResult =
   | { kind: "cancelled" }
   | {
       kind: "unreachable";
-      reason: "network" | "rate-limited" | "client-timeout" | "server";
+      reason:
+        | "network"
+        | "rate-limited"
+        | "client-timeout"
+        | "server"
+        | "disabled";
       detail?: string;
     };
 
@@ -77,6 +82,8 @@ export async function runRust({
   tests,
   signal,
 }: RunRequest & { signal?: AbortSignal }): Promise<RunResult> {
+  if (!PLAYGROUND_RUN_ENABLED)
+    return { kind: "unreachable", reason: "disabled" };
   const controller = new AbortController();
   let timedOut = false;
   const timer = setTimeout(() => {

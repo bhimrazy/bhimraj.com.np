@@ -6,7 +6,7 @@
  * `tests/fixtures/playground` are real responses.
  */
 
-export type Diagnostic = {
+type Diagnostic = {
   level: "error" | "warning";
   /** `E0382`, or null for errors and lints without a code. */
   code: string | null;
@@ -22,7 +22,7 @@ export type Diagnostic = {
   help: string[];
 };
 
-export type Panic = {
+type Panic = {
   thread: string;
   message: string;
   line: number | null;
@@ -30,9 +30,9 @@ export type Panic = {
   inLearnerCode: boolean;
 };
 
-export type TestStatus = "ok" | "failed" | "ignored";
+type TestStatus = "ok" | "failed" | "ignored";
 
-export type TestCase = {
+type TestCase = {
   /** Full libtest name, e.g. `__checks::counts_three_words`. */
   name: string;
   /** Readable name, e.g. "counts three words". */

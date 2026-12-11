@@ -271,6 +271,21 @@ describe("remarkLessonCode", () => {
     expect(attributes(tree, "Predict").attrs.code).toBe("fn main() {}");
   });
 
+  it("reads expect on a Predict and quoted attributes with backticks", () => {
+    const { items } = parseLessonCode(
+      `<Predict id="p" question='Does \`x = 1\` compile?' choices={["Yes", "No"]} answer={1} expect="E0384">\n\n${fence("rust")}\n\nIt does not.\n\n</Predict>`,
+    );
+    expect(items).toEqual([
+      {
+        kind: "predict",
+        id: "p",
+        line: 1,
+        expect: "E0384",
+        code: "fn main() {}",
+      },
+    ]);
+  });
+
   it("fails the build on an authoring problem", () => {
     expect(() => run("<Quiz />")).toThrow(LessonCodeError);
   });
