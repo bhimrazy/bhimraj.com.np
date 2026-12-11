@@ -11,11 +11,12 @@ import {
 } from "react";
 import {
   type ItemKind,
-  isOutOfDate,
   openLesson,
   readItems,
   requestPersistence,
+  type StorageProblem,
   setLessonDone,
+  storageProblem,
   subscribe,
 } from "@/components/resources/learning-db";
 import { capture } from "@/lib/analytics";
@@ -23,15 +24,18 @@ import type { Items } from "./progress";
 
 /**
  * loading: before the first read (and on the server). unavailable: no
- * IndexedDB (private mode, blocked storage). outdated: another tab upgraded
- * the database past this page's code.
+ * IndexedDB (private mode, storage off). outdated: another tab upgraded the
+ * database past this page's code. blocked: another tab holds an old
+ * connection; clears itself when that tab lets go.
  */
-type StorageStatus = "loading" | "ready" | "unavailable" | "outdated";
+type StorageStatus = "loading" | "ready" | StorageProblem;
 
 type CourseProgressValue = {
   course: string;
   status: StorageStatus;
   items: Items;
+  /** For writers: a failed save can be the first sign the page is stale. */
+  report: (error: unknown) => void;
 };
 
 const CourseProgressContext = createContext<CourseProgressValue | null>(null);
@@ -48,8 +52,7 @@ export function CourseProgressProvider({
   course: string;
   children: ReactNode;
 }) {
-  const [value, setValue] = useState<CourseProgressValue>({
-    course,
+  const [state, setState] = useState<{ status: StorageStatus; items: Items }>({
     status: "loading",
     items: {},
   });
@@ -57,14 +60,10 @@ export function CourseProgressProvider({
     let live = true;
     const load = () =>
       readItems(course)
-        .then((items) => live && setValue({ course, status: "ready", items }))
+        .then((items) => live && setState({ status: "ready", items }))
         .catch(
           (error: unknown) =>
-            live &&
-            setValue((v) => ({
-              ...v,
-              status: isOutOfDate(error) ? "outdated" : "unavailable",
-            })),
+            live && setState((v) => ({ ...v, status: storageProblem(error) })),
         );
     load();
     const unsubscribe = subscribe(load);
@@ -73,6 +72,14 @@ export function CourseProgressProvider({
       unsubscribe();
     };
   }, [course]);
+  const report = useCallback((error: unknown) => {
+    const problem = storageProblem(error);
+    if (problem !== "unavailable") setState((v) => ({ ...v, status: problem }));
+  }, []);
+  const value = useMemo(
+    () => ({ course, ...state, report }),
+    [course, state, report],
+  );
   return (
     <CourseProgressContext.Provider value={value}>
       {children}
@@ -130,8 +137,8 @@ export function LessonProvider({
 
   const setDone = useCallback(
     async (done: boolean) => {
-      await setLessonDone(course, lesson, done);
-      if (done) capture("lesson_completed", { course, lesson });
+      const first = await setLessonDone(course, lesson, done);
+      if (first) capture("lesson_completed", { course, lesson });
       if (!askedPersistence) {
         askedPersistence = true;
         requestPersistence();

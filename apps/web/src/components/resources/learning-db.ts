@@ -96,59 +96,133 @@ export type Draft = {
 };
 
 /** Shown when another tab has upgraded the database past this page's code. */
-export const OUT_OF_DATE_MESSAGE =
-  "This page is out of date, reload to keep saving.";
+const OUT_OF_DATE_MESSAGE = "This page is out of date, reload to keep saving.";
 
-export function isOutOfDate(error: unknown): boolean {
+function isOutOfDate(error: unknown): boolean {
   return (error as { name?: unknown } | null)?.name === "VersionError";
 }
 
+/** Shown while another tab holds an old connection open and blocks the upgrade. */
+const BLOCKED_MESSAGE = "Close other tabs of this site to keep saving.";
+
+function isBlocked(error: unknown): boolean {
+  return (error as { name?: unknown } | null)?.name === "BlockedError";
+}
+
+/** Why storage failed, for the page to say so. */
+export type StorageProblem = "outdated" | "blocked" | "unavailable";
+
+export function storageProblem(error: unknown): StorageProblem {
+  return isOutOfDate(error)
+    ? "outdated"
+    : isBlocked(error)
+      ? "blocked"
+      : "unavailable";
+}
+
+/** What to tell the visitor; `unavailable` wording depends on the page. */
+export function problemMessage(
+  problem: StorageProblem,
+  unavailable: string,
+): string {
+  return problem === "outdated"
+    ? OUT_OF_DATE_MESSAGE
+    : problem === "blocked"
+      ? BLOCKED_MESSAGE
+      : unavailable;
+}
+
+function blockedError(): Error {
+  const error = new Error(BLOCKED_MESSAGE);
+  error.name = "BlockedError";
+  return error;
+}
+
 let dbPromise: Promise<IDBDatabase> | null = null;
+/**
+ * An open that was given up on (blocked, or slow) but is still pending.
+ * While it waits, later calls fail fast instead of queueing more opens; if
+ * it succeeds, it becomes the connection and listeners re-read.
+ */
+let late: IDBOpenDBRequest | null = null;
+
+function onConnection(db: IDBDatabase) {
+  // Another tab is upgrading the schema: let it.
+  db.onversionchange = () => {
+    db.close();
+    dbPromise = null;
+  };
+}
 
 function openDb(): Promise<IDBDatabase> {
-  dbPromise ??= new Promise((resolve, reject) => {
+  if (dbPromise) return dbPromise;
+  if (late) return Promise.reject(blockedError());
+  dbPromise = new Promise((resolve, reject) => {
     if (typeof indexedDB === "undefined") {
       reject(new Error("IndexedDB unavailable"));
       return;
     }
     const req = indexedDB.open(DB_NAME, SCHEMA_VERSION);
-    // An open can wait forever behind another tab's pending upgrade or
-    // delete; give up so the page falls back to "can't save". If it succeeds
-    // later, the connection still closes for the next upgrade (onversionchange).
-    const timeout = setTimeout(() => {
+    let settled = false;
+    const giveUp = (error: Error) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timeout);
       dbPromise = null;
-      reject(new Error("IndexedDB open timed out"));
-    }, 5000);
+      late = req;
+      reject(error);
+    };
+    // An open can wait forever behind another tab's pending upgrade or
+    // delete; give up so the page says why, and pick it up if it succeeds.
+    const timeout = setTimeout(
+      () => giveUp(new Error("IndexedDB open timed out")),
+      5000,
+    );
+    // Another tab has an older connection open and hasn't closed it.
+    req.onblocked = () => giveUp(blockedError());
     req.onupgradeneeded = (event) => {
       const db = req.result;
+      // `contains` guards keep a half-built database (an aborted earlier
+      // upgrade, a preview build) from failing every open with ConstraintError.
+      const has = (name: string) => db.objectStoreNames.contains(name);
       if (event.oldVersion < 1) {
-        db.createObjectStore(LECTURES, {
-          keyPath: ["course", "video"],
-        }).createIndex("course", "course");
-        db.createObjectStore(COURSES, { keyPath: "course" });
+        if (!has(LECTURES)) {
+          db.createObjectStore(LECTURES, {
+            keyPath: ["course", "video"],
+          }).createIndex("course", "course");
+        }
+        if (!has(COURSES)) db.createObjectStore(COURSES, { keyPath: "course" });
       }
-      // Additive only: v1 stores and their records are left untouched.
+      // Additive only: v1 stores and their records are left untouched. Once
+      // v2 has shipped, a change to these stores needs version 3.
       if (event.oldVersion < 2) {
-        db.createObjectStore(ITEMS, {
-          keyPath: ["course", "item"],
-        }).createIndex("course", "course");
-        db.createObjectStore(DRAFTS, {
-          keyPath: ["course", "item"],
-        }).createIndex("course", "course");
+        for (const name of [ITEMS, DRAFTS]) {
+          if (has(name)) continue;
+          db.createObjectStore(name, {
+            keyPath: ["course", "item"],
+          }).createIndex("course", "course");
+        }
       }
     };
     req.onsuccess = () => {
       clearTimeout(timeout);
       const db = req.result;
-      // Another tab is upgrading the schema: let it.
-      db.onversionchange = () => {
-        db.close();
-        dbPromise = null;
-      };
-      resolve(db);
+      onConnection(db);
+      if (!settled) {
+        settled = true;
+        resolve(db);
+        return;
+      }
+      // Unblocked after the page gave up: use it, and let readers recover.
+      late = null;
+      dbPromise = Promise.resolve(db);
+      for (const listener of listeners) listener();
     };
     req.onerror = () => {
       clearTimeout(timeout);
+      late = null;
+      if (settled) return;
+      settled = true;
       dbPromise = null;
       reject(req.error);
     };
@@ -376,21 +450,29 @@ export async function openLesson(
   return !prev;
 }
 
-/** "Mark as done" and its Undo; the only write that can clear a sticky state. */
+/**
+ * "Mark as done" and its Undo; the only write that can clear a sticky state.
+ * A lesson's `attempts` counts how often it was marked done. Returns true
+ * only the first time a lesson is ever done, so it's counted once.
+ */
 export async function setLessonDone(
   course: string,
   lesson: string,
   isDone: boolean,
-): Promise<void> {
-  await updateItem(course, lessonItemId(lesson), (p, now) => ({
-    course,
-    item: lessonItemId(lesson),
-    kind: "lesson",
-    attempts: 0,
-    ...p,
-    state: isDone ? "done" : "seen",
-    updatedAt: now,
-  }));
+): Promise<boolean> {
+  const { prev } = await updateItem(course, lessonItemId(lesson), (p, now) => {
+    const becomesDone = isDone && p?.state !== "done";
+    return {
+      course,
+      item: lessonItemId(lesson),
+      kind: "lesson",
+      ...p,
+      attempts: (p?.attempts ?? 0) + (becomesDone ? 1 : 0),
+      state: isDone ? "done" : "seen",
+      updatedAt: now,
+    };
+  });
+  return isDone && !prev?.attempts && prev?.state !== "done";
 }
 
 export async function readDraft(
@@ -478,6 +560,11 @@ export async function exportBackup(): Promise<Backup> {
 
 const isString = (v: unknown): v is string =>
   typeof v === "string" && v.length <= MAX_TEXT;
+/** Timestamps are compared as strings, so only UTC ISO ones (`toISOString`) pass. */
+const isDate = (v: unknown): v is string =>
+  isString(v) &&
+  /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?Z$/.test(v) &&
+  !Number.isNaN(Date.parse(v));
 const isNumber = (v: unknown): v is number =>
   typeof v === "number" && Number.isFinite(v) && v >= 0;
 const isCount = (v: unknown): v is number => isNumber(v) && Number.isInteger(v);
@@ -498,7 +585,7 @@ function isLecture(v: unknown): v is LectureProgress {
     isNumber(v.positionSec) &&
     isNumber(v.durationSec) &&
     typeof v.done === "boolean" &&
-    isString(v.updatedAt)
+    isDate(v.updatedAt)
   );
 }
 
@@ -507,8 +594,8 @@ function isCourse(v: unknown): v is CourseState {
     isObject(v) &&
     isString(v.course) &&
     (v.lastVideo === null || isString(v.lastVideo)) &&
-    isString(v.startedAt) &&
-    isString(v.updatedAt)
+    isDate(v.startedAt) &&
+    isDate(v.updatedAt)
   );
 }
 
@@ -523,7 +610,7 @@ function isItem(v: unknown): v is ItemProgress {
     (v.answer === undefined || isString(v.answer)) &&
     (v.hints === undefined || isCount(v.hints)) &&
     (v.revealed === undefined || typeof v.revealed === "boolean") &&
-    isString(v.updatedAt)
+    isDate(v.updatedAt)
   );
 }
 
@@ -534,8 +621,21 @@ function isDraft(v: unknown): v is Draft {
     isString(v.item) &&
     isString(v.code) &&
     isString(v.rev) &&
-    isString(v.updatedAt)
+    isDate(v.updatedAt)
   );
+}
+
+/** The newest row for each key. */
+function latest<T extends { updatedAt: string }>(
+  rows: T[],
+  key: (row: T) => string,
+): T[] {
+  const byKey = new Map<string, T>();
+  for (const row of rows) {
+    const prev = byKey.get(key(row));
+    if (!prev || prev.updatedAt < row.updatedAt) byKey.set(key(row), row);
+  }
+  return [...byKey.values()];
 }
 
 const sameItem = (a: ItemProgress, b: ItemProgress) =>
@@ -570,7 +670,7 @@ export async function importBackup(
   }
   const list = (v: unknown) => (Array.isArray(v) ? v : []);
   // Rebuilt from known fields, so nothing extra in the file is stored.
-  const lectures: LectureProgress[] = backup.lectures
+  const lectureRows: LectureProgress[] = backup.lectures
     .filter(isLecture)
     .map((r) => ({
       course: r.course,
@@ -580,13 +680,15 @@ export async function importBackup(
       done: r.done,
       updatedAt: r.updatedAt,
     }));
-  const courses: CourseState[] = backup.courses.filter(isCourse).map((r) => ({
-    course: r.course,
-    lastVideo: r.lastVideo,
-    startedAt: r.startedAt,
-    updatedAt: r.updatedAt,
-  }));
-  const items: ItemProgress[] = list(backup.items)
+  const courseRows: CourseState[] = backup.courses
+    .filter(isCourse)
+    .map((r) => ({
+      course: r.course,
+      lastVideo: r.lastVideo,
+      startedAt: r.startedAt,
+      updatedAt: r.updatedAt,
+    }));
+  const itemRows: ItemProgress[] = list(backup.items)
     .filter(isItem)
     .map((r) => ({
       course: r.course,
@@ -599,7 +701,7 @@ export async function importBackup(
       ...(r.revealed !== undefined && { revealed: r.revealed }),
       updatedAt: r.updatedAt,
     }));
-  const drafts: Draft[] = list(backup.drafts)
+  const draftRows: Draft[] = list(backup.drafts)
     .filter(isDraft)
     .map((r) => ({
       course: r.course,
@@ -608,6 +710,20 @@ export async function importBackup(
       rev: r.rev,
       updatedAt: r.updatedAt,
     }));
+
+  // One row per key, so a hand-edited file with repeats can't race itself.
+  const lectures = latest(lectureRows, (r) => `${r.course}\n${r.video}`);
+  const courses = latest(courseRows, (r) => r.course);
+  const items = [
+    ...itemRows
+      .reduce((byKey, r) => {
+        const key = `${r.course}\n${r.item}`;
+        const prev = byKey.get(key);
+        return byKey.set(key, prev ? mergeItem(prev, r) : r);
+      }, new Map<string, ItemProgress>())
+      .values(),
+  ];
+  const drafts = latest(draftRows, (r) => `${r.course}\n${r.item}`);
 
   const db = await openDb();
   const tx = db.transaction([LECTURES, COURSES, ITEMS, DRAFTS], "readwrite");

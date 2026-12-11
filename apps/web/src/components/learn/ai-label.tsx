@@ -19,7 +19,7 @@ const AI_LABELS: Record<
   "no-ai": {
     label: "Try it first",
     reason:
-      "Make one real attempt and read the error yourself. Asking an AI unlocks after that.",
+      "Try it on your own first and read the error yourself. Ask an AI after you've had a go.",
     Icon: Pencil1Icon,
   },
   ask: {
