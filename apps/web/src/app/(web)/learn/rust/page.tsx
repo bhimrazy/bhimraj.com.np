@@ -74,28 +74,28 @@ export default function RustCoursePage() {
         />
         <Container className="px-5 pt-28 sm:px-8 sm:pt-32">
           {course.status === "draft" && <DraftNote className="mb-6" />}
-          <header className="max-w-3xl">
-            <p className={cn(kicker, "text-site-accent-text")}>
-              Course · Rust for Python developers
-            </p>
-            <h1 className="mt-3 text-balance font-bold font-display text-[2rem] text-site-text leading-[1.1] tracking-tight sm:text-5xl">
-              {course.title}
-            </h1>
-            <p className="mt-5 max-w-2xl text-pretty text-base text-site-text-secondary leading-relaxed sm:text-[17px]">
-              {course.promise}
-            </p>
-            <div className="mt-8">
-              <StartButton stages={stages} courseSlug={course.slug} />
+          {/* The hero shares the columns of the grid below, so the demo lines up with the facts card under it. */}
+          <div className={cn(columns, "grid gap-10 lg:items-start")}>
+            <header className="min-w-0">
+              <p className={cn(kicker, "text-site-accent-text")}>
+                Course · Rust for Python developers
+              </p>
+              <h1 className="mt-3 text-balance font-bold font-display text-[2rem] text-site-text leading-[1.1] tracking-tight sm:text-5xl">
+                {course.title}
+              </h1>
+              <p className="mt-5 max-w-2xl text-pretty text-base text-site-text-secondary leading-relaxed sm:text-[17px]">
+                {course.promise}
+              </p>
+              <div className="mt-8">
+                <StartButton stages={stages} courseSlug={course.slug} />
+              </div>
+              <p className="mt-5 font-mono text-site-text-tertiary text-xs">
+                Free · no sign-up · stages 1–{browserStages} run in your browser
+              </p>
+            </header>
+            <div className="min-w-0 max-w-xl [&>figure]:my-0">
+              <TokenizeDemo />
             </div>
-            <p className="mt-5 font-mono text-site-text-tertiary text-xs">
-              Free · no sign-up · stages 1–{browserStages} run in your browser
-            </p>
-          </header>
-
-          {/* Figures: placement is provisional; the layout pass may move them. */}
-          <div className="mt-4 max-w-3xl">
-            <TokenizeDemo />
-            <TokenizerJourney />
           </div>
 
           <div className="mt-14">
@@ -103,7 +103,7 @@ export default function RustCoursePage() {
           </div>
 
           {/* At lg the facts and "being written" sit beside the stages, so the right side isn't empty for the whole scroll. */}
-          <div className="mt-12 grid gap-16 lg:mt-20 lg:grid-cols-[minmax(0,48rem)_20rem] lg:gap-x-16 xl:gap-x-24">
+          <div className={cn(columns, "mt-12 grid gap-16 lg:mt-20")}>
             <section aria-labelledby="stages-heading" className="min-w-0">
               <h2 id="stages-heading" className={heading}>
                 Stages
@@ -111,7 +111,10 @@ export default function RustCoursePage() {
               <p className={lead}>
                 Each stage ends with your tokenizer able to do something new.
               </p>
-              <div className="mt-8">
+              <div className="mt-8 [&>figure]:my-0">
+                <TokenizerJourney />
+              </div>
+              <div className="mt-10">
                 <StageList stages={stages} courseSlug={course.slug} />
               </div>
             </section>
@@ -211,6 +214,8 @@ export default function RustCoursePage() {
   );
 }
 
+/** Main column and side column, for the hero and the body. */
+const columns = "lg:grid-cols-[minmax(0,48rem)_20rem] lg:gap-x-16 xl:gap-x-24";
 const heading =
   "font-display font-semibold text-2xl text-site-text tracking-tight";
 const lead = "mt-2 text-pretty text-site-text-secondary leading-relaxed";
