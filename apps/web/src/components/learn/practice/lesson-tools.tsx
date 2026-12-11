@@ -74,9 +74,16 @@ export function LessonTools({
         The tutor prompt asks an AI assistant for hints and explanations, not
         answers. Assistants don't always follow it.
       </p>
-      <p aria-live="polite" className="sr-only">
+      {/* The failure is shown too: a button that silently does nothing looks broken. */}
+      <p
+        aria-live="polite"
+        className={cn(
+          "text-pretty text-site-text text-xs",
+          failed ? "mt-2" : "sr-only",
+        )}
+      >
         {failed
-          ? "Couldn't copy. Your browser blocked the clipboard."
+          ? "Couldn't copy: this browser blocked the clipboard. Select the lesson text and copy it instead."
           : copied === "markdown"
             ? "Lesson copied as Markdown."
             : copied === "prompt"
