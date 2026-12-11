@@ -16,6 +16,7 @@ import {
   useState,
 } from "react";
 import {
+  problemMessage,
   requestPersistence,
   saveItem,
 } from "@/components/resources/learning-db";
@@ -142,7 +143,7 @@ export function CodeBlock(props: CodeBlockProps) {
   } = props;
   const isExercise = kind === "exercise";
   const { course, lesson, items: manifest, setDone } = useLesson();
-  const { items } = useCourseProgress();
+  const { items, status: storage, report } = useCourseProgress();
   const stored = id ? items[id] : undefined;
 
   const editor = useRef<EditorHandle | null>(null);
@@ -204,6 +205,7 @@ export function CodeBlock(props: CodeBlockProps) {
     item: id,
     rev,
     initial: starter,
+    onError: report,
     onRestore: (found) => {
       code.current = found.code;
       if (editor.current)
@@ -323,8 +325,10 @@ export function CodeBlock(props: CodeBlockProps) {
         state: passed ? "passed" : "wrong",
         attempt: true,
       });
-    } catch {
-      return; // No storage: the result still shows; nothing to record.
+    } catch (error) {
+      // The result still shows; the page says why it can't be kept.
+      report(error);
+      return;
     }
     if (!firstPass) return;
     if (!askedPersistence) {
@@ -369,7 +373,7 @@ export function CodeBlock(props: CodeBlockProps) {
       kind: "exercise",
       state: stored?.state ?? "seen",
       ...change,
-    }).catch(() => {});
+    }).catch(report);
   };
 
   const openNextHint = () => {
@@ -705,6 +709,7 @@ export function CodeBlock(props: CodeBlockProps) {
         panelRef={panel}
         state={runner}
         idle={idle}
+        idleLabel={isExercise && check === "tests" ? "Checks" : undefined}
         onGoToLine={goToLine}
         actions={{
           onRetry: () => (runner.last?.mode === "check" ? checkCode() : run()),
@@ -715,6 +720,9 @@ export function CodeBlock(props: CodeBlockProps) {
           <>
             {checkedButFailedToCompile && (
               <div className="mt-4">
+                <p className="mb-2 text-site-text-secondary text-sm">
+                  The checks run once the code compiles:
+                </p>
                 <Checklist rows={testRows} />
               </div>
             )}
@@ -790,6 +798,14 @@ export function CodeBlock(props: CodeBlockProps) {
             )}
             <StuckMenu actions={stuck} />
           </div>
+          {storage !== "ready" && storage !== "loading" && (
+            <p className="text-site-text-secondary text-sm">
+              {problemMessage(
+                storage,
+                "This browser isn't letting the page save, so your code and progress last only until you leave.",
+              )}
+            </p>
+          )}
           {failedChecks >= 3 && !solutionOpen && (
             <p className="text-site-text-secondary text-sm">
               Stuck? The solution is there when you want it.

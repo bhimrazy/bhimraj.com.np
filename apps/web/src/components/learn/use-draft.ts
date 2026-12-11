@@ -35,6 +35,7 @@ export function useDraft({
   rev,
   initial,
   onRestore,
+  onError,
 }: {
   course: string;
   /** No id, no draft: the block isn't stored. */
@@ -42,6 +43,8 @@ export function useDraft({
   rev: string;
   initial: string;
   onRestore: (draft: RestoredDraft) => void;
+  /** A failed save, for the page to say why. */
+  onError?: (error: unknown) => void;
 }) {
   const [restored, setRestored] = useState<RestoredDraft | null>(null);
   const pending = useRef<string | null>(null);
@@ -49,6 +52,8 @@ export function useDraft({
   const edited = useRef(false);
   const restore = useRef(onRestore);
   restore.current = onRestore;
+  const failed = useRef(onError);
+  failed.current = onError;
 
   useEffect(() => {
     if (!item) return;
@@ -72,7 +77,9 @@ export function useDraft({
     if (!item || pending.current === null) return;
     const code = pending.current;
     pending.current = null;
-    saveDraft({ course, item, code, rev }).catch(() => {});
+    saveDraft({ course, item, code, rev }).catch((error) =>
+      failed.current?.(error),
+    );
   }, [course, item, rev]);
 
   useEffect(() => {
