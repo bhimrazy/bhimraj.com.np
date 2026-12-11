@@ -5,7 +5,9 @@ import { siteConfig } from "@/config/site";
  * Metadata for a top-level page. A page's `openGraph`/`twitter` replace the
  * root ones wholesale, image included, so each is spelled out here. Pass
  * `ownCard` when the segment has its own `opengraph-image`: any `images`
- * key here would override it.
+ * key here would override it. `noindex` keeps a page that is public but not
+ * ready (a draft course) out of search results; crawlers must still be able
+ * to fetch it to see that, so robots.ts stays open.
  */
 export function pageMetadata({
   title,
@@ -13,12 +15,14 @@ export function pageMetadata({
   path,
   keywords,
   ownCard = false,
+  noindex = false,
 }: {
   title: string;
   description: string;
   path: `/${string}`;
   keywords?: string[];
   ownCard?: boolean;
+  noindex?: boolean;
 }): Metadata {
   const images = ownCard
     ? {}
@@ -39,6 +43,7 @@ export function pageMetadata({
     description,
     keywords,
     alternates: { canonical: path },
+    ...(noindex && { robots: { index: false, follow: true } }),
     openGraph: {
       type: "website",
       locale: "en_US",

@@ -10,6 +10,15 @@ export type LlmsPath = {
   steps: string[];
 };
 
+export type LlmsCourse = {
+  title: string;
+  promise: string;
+  /** Path of the course home, e.g. "/learn/rust". */
+  path: string;
+  /** Lesson titles, in order. */
+  lessons: string[];
+};
+
 /**
  * Plain-text index of who Bhimraj is and where to find key pages, posts
  * and projects (the `llms.txt` convention).
@@ -18,6 +27,8 @@ export function buildLlmsTxt(input: {
   posts: LlmsPost[];
   projects: LlmsProject[];
   paths: LlmsPath[];
+  /** Live courses only; drafts stay out. */
+  courses: LlmsCourse[];
 }): string {
   const baseUrl = siteConfig.url.replace(/\/$/, "");
 
@@ -53,6 +64,15 @@ export function buildLlmsTxt(input: {
     for (const path of input.paths) {
       lines.push(
         `- [${path.title}](${baseUrl}/resources/paths/${path.slug}): ${path.promise} Steps: ${path.steps.join(" → ")}.`,
+      );
+    }
+  }
+
+  if (input.courses.length > 0) {
+    lines.push("", "## Courses", "");
+    for (const course of input.courses) {
+      lines.push(
+        `- [${course.title}](${baseUrl}${course.path}): ${course.promise} Lessons: ${course.lessons.join(" → ")}.`,
       );
     }
   }
