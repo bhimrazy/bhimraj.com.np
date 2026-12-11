@@ -1,0 +1,70 @@
+"use client";
+
+import {
+  createContext,
+  type ReactNode,
+  useContext,
+  useId,
+  useState,
+} from "react";
+import { cn } from "@/lib/utils";
+import { kicker, textButton } from "./frame";
+
+const InWarmup = createContext(false);
+
+/** Questions inside a warm-up drop their own frame and share this one. */
+export const useInWarmup = () => useContext(InWarmup);
+
+/**
+ * A quiet frame for retrieval questions from earlier lessons. Never blocks
+ * the lesson: "Skip warm-up" folds it to one line, and the same button (it
+ * keeps focus) brings it back.
+ */
+export function WarmupFrame({
+  count,
+  children,
+}: {
+  count: number;
+  children: ReactNode;
+}) {
+  const [open, setOpen] = useState(true);
+  const bodyId = useId();
+  const headingId = useId();
+  return (
+    <section
+      data-practice
+      aria-labelledby={headingId}
+      className="not-prose my-10 rounded-xl border border-site-border border-dashed bg-site-bg-secondary/40 dark:border-white/10 dark:bg-site-card/50"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-x-4 px-4 py-1 sm:px-6">
+        <p
+          id={headingId}
+          className={cn(kicker, "py-2.5 text-site-text-secondary")}
+        >
+          Warm-up
+          <span className="text-site-text-tertiary">
+            {open
+              ? ` · ${count} ${count === 1 ? "question" : "questions"} from earlier lessons`
+              : " · skipped"}
+          </span>
+        </p>
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={bodyId}
+          onClick={() => setOpen(!open)}
+          className={textButton}
+        >
+          {open ? "Skip warm-up" : "Show warm-up"}
+        </button>
+      </div>
+      <div
+        id={bodyId}
+        hidden={!open}
+        className="border-site-border border-t dark:border-white/8"
+      >
+        <InWarmup.Provider value>{children}</InWarmup.Provider>
+      </div>
+    </section>
+  );
+}
