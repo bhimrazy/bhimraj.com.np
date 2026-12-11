@@ -4,6 +4,7 @@ import {
   MagicWandIcon,
   Pencil1Icon,
 } from "@radix-ui/react-icons";
+import { focusRing } from "@/components/surface";
 import { cn } from "@/lib/utils";
 import type { AiMode } from "./catalog";
 
@@ -91,19 +92,45 @@ export function AiModes() {
   );
 }
 
-/** A small chip for one exercise's AI rule, with the reason as its title. */
-export function AiChip({ mode }: { mode: AiMode }) {
-  const { label, reason, Icon } = AI_LABELS[mode];
+/**
+ * A small chip for one exercise's AI rule. A button, so the reason (shown by
+ * the parent under `controls`) is reachable by touch and keyboard, not only
+ * on hover.
+ */
+export function AiChip({
+  mode,
+  expanded,
+  controls,
+  onToggle,
+}: {
+  mode: AiMode;
+  expanded: boolean;
+  controls: string;
+  onToggle: () => void;
+}) {
+  const { label, Icon } = AI_LABELS[mode];
   return (
-    <span
-      title={reason}
-      className="inline-flex items-center gap-1 rounded-full border border-site-border px-2 py-0.5 font-body text-2xs text-site-text-secondary normal-case tracking-normal dark:border-white/10"
+    <button
+      type="button"
+      aria-expanded={expanded}
+      aria-controls={controls}
+      onClick={onToggle}
+      className={cn(
+        "inline-flex items-center gap-1 rounded-full border border-site-border px-2 py-0.5 font-body text-2xs text-site-text-secondary normal-case tracking-normal transition-colors hover:text-site-text aria-expanded:text-site-text dark:border-white/10",
+        // A bigger hit area than the chip draws.
+        "relative after:absolute after:-inset-x-1 after:-inset-y-3 md:after:-inset-y-1.5",
+        focusRing,
+      )}
     >
       <Icon aria-hidden className="size-3" />
       <span>
         <span className="sr-only">AI: </span>
         {label}
       </span>
-    </span>
+    </button>
   );
+}
+
+export function aiReason(mode: AiMode): string {
+  return AI_LABELS[mode].reason;
 }

@@ -81,6 +81,21 @@ describe("runOutcome", () => {
     expect(out.view.expected).toBe(false);
   });
 
+  it("lifts each help, with the code it suggests, out of the snippet", () => {
+    const { out } = outcome("compile-error-e0384");
+    if (out.view.kind !== "compile-error") throw new Error("not an error");
+    const [first] = out.view.errors;
+    expect(first.help).toEqual([
+      {
+        text: "consider making this binding mutable",
+        code: "2 |     let mut count = 0;\n  |         +++",
+      },
+    ]);
+    expect(first.snippet).not.toContain("help:");
+    expect(first.snippet).not.toContain("let mut");
+    expect(first.snippet).toMatch(/cannot assign twice to immutable variable$/);
+  });
+
   it("several errors: says how many, first first", () => {
     const { out } = outcome("multiple-errors");
     expect(out.status).toMatch(/^Did not compile: \d+ errors, the first/);
@@ -97,8 +112,22 @@ describe("runOutcome", () => {
 
   it("panic: stopped while running, line in learner code", () => {
     const { out } = outcome("panic-main");
-    expect(out.view.kind).toBe("panic");
+    expect(out.view).toMatchObject({ kind: "panic", panicked: true });
     expect(out.status).toMatch(/^Compiled, then stopped while running/);
+  });
+
+  it("an exit with an error that isn't a panic says so", () => {
+    const out = runOutcome(
+      {
+        kind: "runtime-error",
+        exitDetail: "exit status: 1",
+        stdout: "",
+        stderr: "",
+      },
+      { mode: "run", learnerLines: 3 },
+    );
+    expect(out?.view).toMatchObject({ kind: "panic", panicked: false });
+    expect(out?.status).toBe("Compiled, then exited with an error");
   });
 
   it("a panic inside std has no editor line", () => {
@@ -154,6 +183,17 @@ describe("runOutcome", () => {
     expect(out.view.kind).toBe("compile-error");
     expect(out.status).toBe(
       "Could not run the checks: the code does not compile yet",
+    );
+  });
+
+  it("stdout check on code that doesn't compile talks about the output", () => {
+    const { out } = outcome("compile-error-e0382", {
+      mode: "check",
+      check: "stdout",
+      expectedStdout: "x",
+    });
+    expect(out.status).toBe(
+      "Could not compare the output: the code does not compile yet",
     );
   });
 
@@ -228,13 +268,61 @@ describe("recordedResult", () => {
 describe("tutorPrompt", () => {
   it("puts the rules first and never asks for the solution", () => {
     const { out } = outcome("compile-error-e0382");
-    const error = out.view.kind === "compile-error" ? out.view.errors[0] : null;
-    const prompt = tutorPrompt({ code: "fn main() {}\n", error });
+    const prompt = tutorPrompt({ code: "fn main() {}\n", outcome: out });
     expect(prompt.indexOf("Don't write the solution")).toBeLessThan(
       prompt.indexOf("My code:"),
     );
+    expect(prompt).toContain("Explain what the error means");
     expect(prompt).toContain("error[E0382]");
     expect(prompt).toContain("fn main() {}");
+  });
+
+  it("gives the task and the first failing check, not the tests", () => {
+    const { out, f } = outcome("tests-fail");
+    const names = testNames(f.testsFence ?? "");
+    const prompt = tutorPrompt({
+      code: f.learnerCode,
+      check: "tests",
+      testNames: names,
+      outcome: out,
+    });
+    expect(prompt).toContain(
+      `The task: make these checks pass: ${names[0].replace(/_+/g, " ")}`,
+    );
+    expect(prompt).toContain("my checks don't pass yet");
+    expect(prompt).toContain("The first failing check:");
+    expect(prompt).toMatch(/My result: .+\nExpected: .+/);
+    expect(prompt).not.toContain("#[test]");
+    expect(prompt).not.toContain("Explain what the error means");
+  });
+
+  it("gives the expected output and the first different line", () => {
+    const { out } = outcome("hello-ok", {
+      mode: "check",
+      check: "stdout",
+      expectedStdout: "Hello, Ferris!\n",
+    });
+    const prompt = tutorPrompt({
+      code: "fn main() {}",
+      check: "stdout",
+      expectedStdout: "Hello, Ferris!\n",
+      outcome: out,
+    });
+    expect(prompt).toContain(
+      "The task: make the program print exactly this:\n```text\nHello, Ferris!\n```",
+    );
+    expect(prompt).toContain("my output doesn't match yet");
+    expect(prompt).toContain("Mine: Hello, world!\nExpected: Hello, Ferris!");
+  });
+
+  it("leaves out an error in the hidden checks, and works with no result", () => {
+    const { out } = outcome("tests-renamed-fn");
+    const prompt = tutorPrompt({ code: "x", check: "tests", outcome: out });
+    expect(prompt).not.toContain("The compiler says");
+    expect(prompt).toContain("My checks don't pass yet.");
+    expect(tutorPrompt({ code: "x", check: "stdout" })).toContain(
+      "My output doesn't match yet.",
+    );
   });
 });
 

@@ -24,11 +24,17 @@ export type DiagnosticView = {
   column: number | null;
   /** Plain-words explanation: a gloss for the code, or the parser's own hint. */
   gloss?: string;
-  /** rustc's snippet, with `src/main.rs:5:20` read as `line 5, column 20`. */
+  /**
+   * rustc's snippet, with `src/main.rs:5:20` read as `line 5, column 20`,
+   * minus the `help:` sections, which are lifted into `help`.
+   */
   snippet: string;
-  help: string[];
+  help: HelpView[];
   docUrl?: string;
 };
+
+/** One `help:` from rustc, with the code it suggests (gutter and `+++` kept). */
+export type HelpView = { text: string; code: string };
 
 export type TestRow = {
   name: string;
@@ -65,6 +71,8 @@ export type RunView =
       message: string;
       line: number | null;
       exitDetail: string;
+      /** False when it exited with an error without panicking. */
+      panicked: boolean;
     }
   | {
       kind: "tests";
@@ -120,19 +128,58 @@ const plural = (n: number, one: string, many = `${one}s`) =>
 const seconds = (ms: number) =>
   `${(ms / 1000).toFixed(1).replace(/\.0$/, "")} s`;
 
+const HELP_LINE = /^(?:\s*= )?help: (.*)$/;
+const GUTTER = /^\s*(?:\d+\s*)?\|/;
+const EMPTY_GUTTER = /^\s*\|\s*$/;
+
+/** Trims the bare `|` lines rustc puts around a code excerpt. */
+function trimGutter(lines: string[]): string[] {
+  let start = 0;
+  let end = lines.length;
+  while (start < end && EMPTY_GUTTER.test(lines[start])) start++;
+  while (end > start && EMPTY_GUTTER.test(lines[end - 1])) end--;
+  return lines.slice(start, end);
+}
+
+/**
+ * Takes each `help:` and the code excerpt under it out of the snippet, so
+ * the suggestion is shown once, with its code, under "The compiler suggests".
+ */
+function splitHelp(snippet: string): { snippet: string; help: HelpView[] } {
+  const lines = snippet.split("\n");
+  const rest: string[] = [];
+  const help: HelpView[] = [];
+  for (let i = 0; i < lines.length; i++) {
+    const m = HELP_LINE.exec(lines[i]);
+    if (!m) {
+      rest.push(lines[i]);
+      continue;
+    }
+    const code: string[] = [];
+    while (i + 1 < lines.length && GUTTER.test(lines[i + 1]))
+      code.push(lines[++i]);
+    help.push({ text: m[1], code: trimGutter(code).join("\n") });
+  }
+  while (rest.length > 0 && EMPTY_GUTTER.test(rest.at(-1) ?? "")) rest.pop();
+  return { snippet: rest.join("\n"), help };
+}
+
 function diagnosticView(d: Diagnostic): DiagnosticView {
   const line = d.inLearnerCode ? d.line : null;
+  const { snippet, help } = splitHelp(
+    d.snippet.replace(
+      /^(\s*--> )src\/main\.rs:(\d+):(\d+)$/gm,
+      "$1line $2, column $3",
+    ),
+  );
   return {
     code: d.code,
     message: d.message,
     line,
     column: line === null ? null : d.column,
     gloss: (d.code ? glossFor(d.code) : undefined) ?? d.hint,
-    snippet: d.snippet.replace(
-      /^(\s*--> )src\/main\.rs:(\d+):(\d+)$/gm,
-      "$1line $2, column $3",
-    ),
-    help: d.help,
+    snippet,
+    help,
     docUrl: d.code ? errorDocUrl(d.code) : undefined,
   };
 }
@@ -249,7 +296,10 @@ export function runOutcome(
     } else if (missing) {
       status = `The checks could not find \`${missing}\``;
     } else if (isCheck) {
-      status = "Could not run the checks: the code does not compile yet";
+      status =
+        ctx.check === "stdout"
+          ? "Could not compare the output: the code does not compile yet"
+          : "Could not run the checks: the code does not compile yet";
     } else {
       status =
         errors.length > 1
@@ -314,6 +364,7 @@ export function runOutcome(
         message: panic?.message || parsed.programStderr,
         line,
         exitDetail: result.kind === "runtime-error" ? result.exitDetail : "",
+        panicked: !!panic,
       },
       status: panic
         ? `Compiled, then stopped while running${line ? ` (line ${line})` : ""}`
@@ -360,30 +411,94 @@ export function recordedResult(recorded: RecordedOutput): RunResult {
   return { kind: "runtime-error", exitDetail: "", ...ran };
 }
 
-/** The prompt "Ask AI about this error" copies: rules first, then the facts. */
+const fence = (lang: string, body: string) =>
+  [`\`\`\`${lang}`, body.replace(/\n$/, ""), "```"].join("\n");
+
+/**
+ * The prompt "Ask AI" copies: rules first, then the task, the code, and
+ * what went wrong. `outcome` must belong to `code` (not a stale result);
+ * an error outside the learner's code (in the hidden checks) is left out.
+ * Never the tests or the solution.
+ */
 export function tutorPrompt(input: {
   code: string;
-  error?: DiagnosticView | null;
-  task?: string;
+  check?: "tests" | "stdout";
+  expectedStdout?: string;
+  testNames?: string[];
+  outcome?: RunOutcome | null;
 }): string {
+  const view = input.outcome?.view;
+  const error =
+    view?.kind === "compile-error" && view.errors[0]?.line != null
+      ? view.errors[0]
+      : null;
   const parts = [
     "I'm learning Rust (I know Python) and I'm stuck on an exercise. Please act as a tutor:",
-    "- Explain what the error means and where to look, in plain words.",
+    error
+      ? "- Explain what the error means and where to look, in plain words."
+      : "- Help me see why my result doesn't match yet and where to look, in plain words.",
     "- Don't write the solution or corrected code for me. Give me a hint or ask me a question instead.",
     "- Keep it short.",
   ];
-  if (input.task) parts.push("", `The task: ${input.task}`);
-  parts.push("", "My code:", "```rust", input.code.trimEnd(), "```");
-  if (input.error) {
-    const e = input.error;
+  if (input.check === "stdout" && input.expectedStdout !== undefined) {
+    parts.push(
+      "",
+      "The task: make the program print exactly this:",
+      fence("text", input.expectedStdout),
+    );
+  } else if (input.check === "tests" && input.testNames?.length) {
+    parts.push(
+      "",
+      `The task: make these checks pass: ${input.testNames.map((n) => n.replace(/_+/g, " ").trim()).join("; ")}.`,
+    );
+  }
+  parts.push("", "My code:", fence("rust", input.code));
+
+  if (error) {
     parts.push(
       "",
       "The compiler says:",
-      "```text",
-      `error${e.code ? `[${e.code}]` : ""}: ${e.message}`,
-      e.snippet,
-      "```",
+      fence(
+        "text",
+        `error${error.code ? `[${error.code}]` : ""}: ${error.message}\n${error.snippet}`,
+      ),
     );
+  } else if (view?.kind === "tests") {
+    const failed = view.rows.find((r) => r.status === "failed");
+    parts.push("", "It compiles, but my checks don't pass yet.");
+    if (failed) {
+      parts.push(`The first failing check: ${failed.title}.`);
+      if (failed.actual !== undefined && failed.expected !== undefined) {
+        parts.push(
+          `My result: ${failed.actual}`,
+          `Expected: ${failed.expected}`,
+        );
+      } else if (failed.message) {
+        parts.push(fence("text", failed.message));
+      }
+    }
+  } else if (view?.kind === "stdout-check" && !view.comparison.ok) {
+    const n = view.comparison.firstDifference ?? 1;
+    const line = (text: string) => text.split("\n")[n - 1] ?? "(nothing)";
+    parts.push(
+      "",
+      "It runs, but my output doesn't match yet.",
+      `The first different line is line ${n}.`,
+      `Mine: ${line(view.comparison.actual)}`,
+      `Expected: ${line(view.comparison.expected)}`,
+    );
+  } else if (view?.kind === "panic") {
+    parts.push(
+      "",
+      view.panicked
+        ? "It compiles, then stops while running:"
+        : "It compiles, then exits with an error:",
+      fence("text", view.message),
+    );
+  } else if (input.check === "stdout") {
+    parts.push("", "My output doesn't match yet.");
+  } else if (input.check === "tests") {
+    parts.push("", "My checks don't pass yet.");
   }
   return parts.join("\n");
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronDownIcon, CopyIcon } from "@radix-ui/react-icons";
-import { type ReactNode, useId } from "react";
+import { type ReactNode, type Ref, useEffect, useId, useRef } from "react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -22,27 +22,31 @@ export const menuItem =
 
 /**
  * Three named rungs, opened one at a time and never locked. Opened hints
- * stay open (stored with the exercise).
+ * stay open (stored with the exercise). The parent focuses the newest `<li>`
+ * through `listRef`, since the button can disappear after the last hint.
  */
 export function HintLadder({
   hints,
   open,
   onOpenNext,
+  listRef,
 }: {
   hints: HintContent[];
   open: number;
   onOpenNext: () => void;
+  listRef?: Ref<HTMLOListElement>;
 }) {
   const id = useId();
   const next = hints[open];
   return (
     <div className="space-y-3">
       {open > 0 && (
-        <ol id={id} className="space-y-3">
+        <ol id={id} ref={listRef} className="space-y-3">
           {hints.slice(0, open).map((hint, i) => (
             <li
               key={hint.title}
-              className="rounded-lg border border-site-border px-4 py-3 dark:border-white/8"
+              tabIndex={-1}
+              className="rounded-lg border border-site-border px-4 py-3 outline-none dark:border-white/8"
             >
               <p className="font-medium text-site-text text-sm">
                 <span className="mr-2 font-mono text-site-text-tertiary text-xs">
@@ -61,6 +65,8 @@ export function HintLadder({
         <button
           type="button"
           className={cn(outlineButton, "h-11 md:h-9")}
+          // Each press opens the next hint, so this one is always collapsed.
+          aria-expanded={false}
           aria-controls={open > 0 ? id : undefined}
           onClick={onOpenNext}
         >
@@ -73,20 +79,32 @@ export function HintLadder({
 
 /** Before three failed checks, a nudge toward the next hint first. */
 export function SolutionConfirm({
+  id,
   checks,
   nextHint,
   onHint,
   onShow,
   onCancel,
 }: {
+  id: string;
   checks: number;
   nextHint: { n: number; title: string } | null;
   onHint: () => void;
   onShow: () => void;
   onCancel: () => void;
 }) {
+  const box = useRef<HTMLElement>(null);
+  // It opens because the learner asked for it: take focus to its first choice.
+  useEffect(() => {
+    box.current?.querySelector("button")?.focus();
+  }, []);
   return (
-    <div className="space-y-3 rounded-lg border border-site-border px-4 py-3 dark:border-white/8">
+    <section
+      ref={box}
+      id={id}
+      aria-label="Show the solution?"
+      className="space-y-3 rounded-lg border border-site-border px-4 py-3 dark:border-white/8"
+    >
       <p className="text-pretty text-site-text text-sm">
         {checks === 0
           ? "You haven't checked your code yet."
@@ -116,25 +134,38 @@ export function SolutionConfirm({
           Not now
         </button>
       </div>
-    </div>
+    </section>
   );
 }
 
 /** The solution, read-only, below the learner's code; never overwrites it. */
 export function SolutionPanel({
+  id,
   code,
   onUse,
   onCopy,
 }: {
+  id: string;
   code: string;
   onUse: () => void;
   onCopy: () => void;
 }) {
-  const lines = code.replace(/\n$/, "").split("\n");
+  const title = useRef<HTMLParagraphElement>(null);
+  // Mounted only when the learner asks for it, so focus follows.
+  useEffect(() => {
+    title.current?.focus();
+  }, []);
   return (
-    <div className="overflow-hidden rounded-lg border border-site-border dark:border-white/8">
+    <div
+      id={id}
+      className="overflow-hidden rounded-lg border border-site-border dark:border-white/8"
+    >
       <div className="flex flex-wrap items-center justify-between gap-2 border-site-border border-b px-4 py-2 dark:border-white/8">
-        <p className="font-mono text-2xs text-site-text-tertiary uppercase tracking-wider">
+        <p
+          ref={title}
+          tabIndex={-1}
+          className="font-mono text-2xs text-site-text-tertiary uppercase tracking-wider outline-none"
+        >
           Solution
         </p>
         <div className="flex gap-1">
@@ -151,27 +182,49 @@ export function SolutionPanel({
           </button>
         </div>
       </div>
-      <CodeEditor
-        readOnly
-        load
-        label="Solution code"
-        initialCode={() => code}
-        staticCode={
-          <code>
-            {lines.map((line, i) => (
-              <span
-                // biome-ignore lint/suspicious/noArrayIndexKey: lines are positional.
-                key={i}
-              >
-                <span className="line" data-line={i + 1}>
-                  {line}
-                </span>
-                {i < lines.length - 1 ? "\n" : ""}
+      <ReadOnlyCode code={code} label="Solution code" />
+    </div>
+  );
+}
+
+function ReadOnlyCode({ code, label }: { code: string; label: string }) {
+  const lines = code.replace(/\n$/, "").split("\n");
+  return (
+    <CodeEditor
+      readOnly
+      load
+      label={label}
+      initialCode={() => code}
+      staticCode={
+        <code>
+          {lines.map((line, i) => (
+            <span
+              // biome-ignore lint/suspicious/noArrayIndexKey: lines are positional.
+              key={i}
+            >
+              <span className="line" data-line={i + 1}>
+                {line}
               </span>
-            ))}
-          </code>
-        }
-      />
+              {i < lines.length - 1 ? "\n" : ""}
+            </span>
+          ))}
+        </code>
+      }
+    />
+  );
+}
+
+/** "View the tests": what Check runs, read-only. */
+export function TestsPanel({ id, tests }: { id: string; tests: string }) {
+  return (
+    <div
+      id={id}
+      className="overflow-hidden rounded-lg border border-site-border dark:border-white/8"
+    >
+      <p className="text-pretty border-site-border border-b px-4 py-2.5 text-site-text-secondary text-sm dark:border-white/8">
+        Check adds these tests after your code and runs them.
+      </p>
+      <ReadOnlyCode code={tests} label="The tests Check runs" />
     </div>
   );
 }
@@ -179,10 +232,13 @@ export function SolutionPanel({
 export type StuckAction = {
   label: string;
   onSelect: () => void;
+  /** The action focuses something itself; the menu must not refocus "Stuck?". */
+  movesFocus?: boolean;
 };
 
 /** "Stuck?": every way forward in one place. */
 export function StuckMenu({ actions }: { actions: StuckAction[] }) {
+  const moved = useRef(false);
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -194,12 +250,23 @@ export function StuckMenu({ actions }: { actions: StuckAction[] }) {
         Stuck?
         <ChevronDownIcon aria-hidden className="size-3.5" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className={menuContent}>
+      <DropdownMenuContent
+        align="start"
+        className={menuContent}
+        onCloseAutoFocus={(e) => {
+          if (!moved.current) return;
+          moved.current = false;
+          e.preventDefault();
+        }}
+      >
         {actions.map((a) => (
           <DropdownMenuItem
             key={a.label}
             className={menuItem}
-            onSelect={a.onSelect}
+            onSelect={() => {
+              moved.current = !!a.movesFocus;
+              a.onSelect();
+            }}
           >
             {a.label}
           </DropdownMenuItem>

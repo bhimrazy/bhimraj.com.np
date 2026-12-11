@@ -168,15 +168,19 @@ function ErrorCard({
             aria-hidden
             className="mt-0.5 size-4 shrink-0 text-site-text-tertiary"
           />
-          <div>
+          <div className="min-w-0 flex-1">
             <p className="font-medium text-site-text">The compiler suggests</p>
             {error.help.map((h) => (
-              <p
-                key={h}
-                className="mt-0.5 font-mono text-site-text-secondary text-xs leading-relaxed"
-              >
-                {h}
-              </p>
+              <div key={`${h.text}\n${h.code}`} className="mt-1">
+                <p className="text-pretty text-site-text-secondary leading-relaxed">
+                  {h.text}
+                </p>
+                {h.code && (
+                  <Mono name="Suggested change" className="mt-1.5">
+                    {h.code}
+                  </Mono>
+                )}
+              </div>
             ))}
           </div>
         </div>
@@ -453,7 +457,8 @@ function StdoutCheck({
 
 export type FallbackActions = {
   onRetry: () => void;
-  playgroundUrl: string;
+  /** Built on click, so it carries the code as it is then. */
+  playgroundUrl: () => string;
   onCopy: () => void;
 };
 
@@ -495,7 +500,10 @@ function Unreachable({
           </button>
         )}
         <a
-          href={actions.playgroundUrl}
+          href="https://play.rust-lang.org/"
+          onClick={(e) => {
+            e.currentTarget.href = actions.playgroundUrl();
+          }}
           target="_blank"
           rel="noreferrer"
           className={cn(outlineButton, "h-11 md:h-9")}
@@ -567,14 +575,22 @@ function ViewBody({
               aria-hidden
               className="mt-1 size-4 shrink-0 text-site-danger"
             />
-            Compiled, then stopped while running
+            {view.panicked
+              ? "Compiled, then stopped while running"
+              : "Compiled, then exited with an error"}
             {view.line ? ` at line ${view.line}` : ""}
           </p>
-          <p className="text-pretty text-site-text-secondary text-sm leading-relaxed">
-            <span className="text-site-text">In Python terms:</span> an uncaught
-            exception. Rust calls it a panic.
-          </p>
-          {view.message && <Mono name="Panic message">{view.message}</Mono>}
+          {view.panicked && (
+            <p className="text-pretty text-site-text-secondary text-sm leading-relaxed">
+              <span className="text-site-text">In Python terms:</span> an
+              uncaught exception. Rust calls it a panic.
+            </p>
+          )}
+          {view.message && (
+            <Mono name={view.panicked ? "Panic message" : "Error output"}>
+              {view.message}
+            </Mono>
+          )}
           {view.stdout && (
             <div>
               <p className={label}>Output before it stopped</p>
@@ -695,7 +711,8 @@ export function RunResultPanel({
         <div
           className={cn(
             "transition-opacity motion-reduce:transition-none",
-            old && "opacity-70",
+            // The tag says it's old; dimming more would cost contrast.
+            old && "opacity-85",
           )}
         >
           <ViewBody

@@ -28,7 +28,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
-import { AiChip } from "./ai-label";
+import { AiChip, aiReason } from "./ai-label";
 import type { AiMode } from "./catalog";
 import { CodeEditor } from "./editor/code-editor";
 import type { EditorHandle } from "./editor/codemirror";
@@ -40,6 +40,7 @@ import {
   SolutionConfirm,
   SolutionPanel,
   StuckMenu,
+  TestsPanel,
 } from "./exercise-help";
 import { useCourseProgress, useLesson } from "./lesson-provider";
 import { lessonState } from "./progress";
@@ -49,6 +50,7 @@ import {
   RunResultPanel,
   textButton,
 } from "./run-result";
+import { meansStop } from "./run-session";
 import { type RunOutcome, tutorPrompt } from "./run-view";
 import { assembleTestProgram, learnerLineCount } from "./runner/harness";
 import {
@@ -160,6 +162,10 @@ export function CodeBlock(props: CodeBlockProps) {
   );
   const noticeTimer = useRef<number>(undefined);
   const [focused, setFocused] = useState(false);
+  // On touch, the symbol row stays once shown, so the action bar never
+  // moves under a finger that is on its way to Check.
+  const [symbols, setSymbols] = useState(false);
+  const [aiOpen, setAiOpen] = useState(false);
   const [coarse, setCoarse] = useState(false);
   const [mac, setMac] = useState(false);
   const [loadNow, setLoadNow] = useState(false);
@@ -168,8 +174,40 @@ export function CodeBlock(props: CodeBlockProps) {
     "closed" | "confirm" | "open"
   >("closed");
   const [completed, setCompleted] = useState(false);
+  const [testsOpen, setTestsOpen] = useState(false);
+  const testsId = useId();
   const hintId = useId();
   const headingId = useId();
+  const aiReasonId = useId();
+  const solutionId = useId();
+  const hintList = useRef<HTMLOListElement>(null);
+  const showSolutionButton = useRef<HTMLButtonElement>(null);
+  // Focus to move once the next render has put the target on the page.
+  const pendingFocus = useRef<(() => void) | null>(null);
+  const [focusRequest, setFocusRequest] = useState(0);
+  const focusSoon = (move: () => void) => {
+    pendingFocus.current = move;
+    setFocusRequest((n) => n + 1);
+  };
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs once per focusSoon() call.
+  useEffect(() => {
+    const move = pendingFocus.current;
+    if (!move) return;
+    pendingFocus.current = null;
+    // After the frame, so a closing menu doesn't take focus back.
+    window.requestAnimationFrame(move);
+  }, [focusRequest]);
+
+  // Hide the symbol row only once the block is off screen.
+  useEffect(() => {
+    const el = root.current;
+    if (!symbols || !el) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) setSymbols(false);
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [symbols]);
 
   useEffect(() => {
     setCoarse(isCoarse());
@@ -279,6 +317,7 @@ export function CodeBlock(props: CodeBlockProps) {
 
   const run = async () => {
     if (runner.running) return;
+    draft.flush();
     const learner = code.current;
     const useRecorded =
       learner === starter && !usedRecorded.current.run && recorded?.run;
@@ -299,6 +338,7 @@ export function CodeBlock(props: CodeBlockProps) {
 
   const checkCode = async () => {
     if (runner.running || !id) return;
+    draft.flush();
     const learner = code.current;
     const useRecorded =
       learner === starter && !usedRecorded.current.check && recorded?.check;
@@ -354,6 +394,7 @@ export function CodeBlock(props: CodeBlockProps) {
       return;
     }
     replaceCode(starter);
+    draft.dismiss();
     showNotice("Reset to the starter code.", {
       undo: !!editor.current,
       ms: 10000,
@@ -381,6 +422,10 @@ export function CodeBlock(props: CodeBlockProps) {
     setHintsOpen(n);
     saveHelp({ hints: n });
     announce(`Hint ${n} of ${hints.length}: ${hints[n - 1]?.title}`);
+    // The new hint takes focus: the button that opened it may be gone.
+    focusSoon(() =>
+      (hintList.current?.lastElementChild as HTMLElement | null)?.focus(),
+    );
   };
 
   const failedChecks =
@@ -395,12 +440,31 @@ export function CodeBlock(props: CodeBlockProps) {
   const askSolution = () => {
     if (solutionOpen) return;
     if (failedChecks >= 3 || openHints >= hints.length) showSolution();
-    else setSolutionState("confirm");
+    else {
+      setSolutionState("confirm");
+      announce("Before the solution: a hint might be enough.");
+    }
   };
 
+  /** Moves focus past the block, as "skip" and "comments" promise. */
+  const focusElement = (el: Element | null | undefined) => {
+    if (!(el instanceof HTMLElement)) return;
+    if (el.tabIndex < 0 && !el.hasAttribute("tabindex")) {
+      el.setAttribute("tabindex", "-1");
+    }
+    el.focus({ preventScroll: true });
+    el.scrollIntoView({
+      block: "start",
+      behavior: prefersReducedMotion() ? "auto" : "smooth",
+    });
+  };
+
+  // Only a result for the code in the editor, and only an error in it.
+  const current = runner.last && !runner.stale ? runner.last.outcome : null;
   const lastError =
-    runner.last?.outcome.view.kind === "compile-error"
-      ? runner.last.outcome.view.errors[0]
+    current?.view.kind === "compile-error" &&
+    current.view.errors[0]?.line != null
+      ? current.view.errors[0]
       : null;
 
   const stuck = [
@@ -409,6 +473,7 @@ export function CodeBlock(props: CodeBlockProps) {
           {
             label: `Show hint ${openHints + 1}: ${hints[openHints].title.toLowerCase()}`,
             onSelect: openNextHint,
+            movesFocus: true,
           },
         ]
       : []),
@@ -420,29 +485,42 @@ export function CodeBlock(props: CodeBlockProps) {
               : "Ask AI for a nudge (copies a prompt)",
             onSelect: () =>
               copy(
-                tutorPrompt({ code: code.current, error: lastError }),
+                tutorPrompt({
+                  code: code.current,
+                  check,
+                  expectedStdout: expected,
+                  testNames: props.testNames,
+                  outcome: current,
+                }),
                 "Copied a prompt for your AI tutor. Paste it into any chat.",
               ),
           },
         ]
       : []),
     ...(solution && !solutionOpen
-      ? [{ label: "Show the solution", onSelect: askSolution }]
+      ? [
+          {
+            label: "Show the solution",
+            onSelect: askSolution,
+            movesFocus: true,
+          },
+        ]
       : []),
     {
       label: "Ask in the comments",
-      onSelect: () =>
-        document.getElementById("comments-heading")?.scrollIntoView({
-          behavior: prefersReducedMotion() ? "auto" : "smooth",
-        }),
+      movesFocus: true,
+      onSelect: () => {
+        focusSoon(() =>
+          focusElement(document.getElementById("comments-heading")),
+        );
+      },
     },
     {
       label: "Skip for now",
-      onSelect: () =>
-        root.current?.nextElementSibling?.scrollIntoView({
-          block: "start",
-          behavior: prefersReducedMotion() ? "auto" : "smooth",
-        }),
+      movesFocus: true,
+      onSelect: () => {
+        focusSoon(() => focusElement(root.current?.nextElementSibling));
+      },
     },
   ];
 
@@ -485,6 +563,11 @@ export function CodeBlock(props: CodeBlockProps) {
     )
   ) : undefined;
 
+  // The diff in the panel already shows the expected output.
+  const failedStdoutCheck =
+    runner.last?.outcome.view.kind === "stdout-check" &&
+    !runner.last.outcome.view.comparison.ok;
+
   const checkedButFailedToCompile =
     runner.last?.mode === "check" &&
     check === "tests" &&
@@ -501,6 +584,9 @@ export function CodeBlock(props: CodeBlockProps) {
           e.key === "Enter" &&
           (e.metaKey || e.ctrlKey) &&
           !e.defaultPrevented &&
+          !e.repeat &&
+          // React bubbles events from portals (the menus) through here too.
+          root.current?.contains(e.target as Node) &&
           PLAYGROUND_RUN_ENABLED
         ) {
           e.preventDefault();
@@ -516,7 +602,14 @@ export function CodeBlock(props: CodeBlockProps) {
         >
           {label}
         </p>
-        {isExercise && ai && <AiChip mode={ai} />}
+        {isExercise && ai && (
+          <AiChip
+            mode={ai}
+            expanded={aiOpen}
+            controls={aiReasonId}
+            onToggle={() => setAiOpen((o) => !o)}
+          />
+        )}
         {draft.restored && (
           <span className="text-site-text-tertiary text-xs">
             · your saved code
@@ -571,6 +664,50 @@ export function CodeBlock(props: CodeBlockProps) {
         </div>
       </div>
 
+      {isExercise && ai && (
+        <p
+          id={aiReasonId}
+          hidden={!aiOpen}
+          className="text-pretty border-site-border border-b px-4 py-2.5 text-site-text-secondary text-sm sm:px-5 dark:border-white/8"
+        >
+          {aiReason(ai)}
+        </p>
+      )}
+
+      {draft.elsewhere && (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-site-border border-b bg-site-bg-secondary px-4 py-3 sm:px-5 dark:border-white/8">
+          <p className="min-w-0 flex-1 basis-60 text-pretty text-site-text text-sm">
+            This code was also changed in another tab. The tab that saves last
+            wins.
+          </p>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              className={cn(outlineButton, "h-11 md:h-8")}
+              onClick={async () => {
+                const theirs = await draft.readElsewhere();
+                if (theirs !== null && theirs !== code.current) {
+                  replaceCode(theirs);
+                  showNotice("Loaded the code from the other tab.", {
+                    undo: !!editor.current,
+                    ms: 10000,
+                  });
+                }
+              }}
+            >
+              Use the other tab's code
+            </button>
+            <button
+              type="button"
+              className={cn(outlineButton, "h-11 md:h-8")}
+              onClick={draft.keepMine}
+            >
+              Keep this code
+            </button>
+          </div>
+        </div>
+      )}
+
       {draft.restored?.outdated && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-site-border border-b bg-site-bg-secondary px-4 py-3 sm:px-5 dark:border-white/8">
           <p className="min-w-0 flex-1 basis-60 text-pretty text-site-text text-sm">
@@ -610,10 +747,14 @@ export function CodeBlock(props: CodeBlockProps) {
         }}
         onChange={onChange}
         onRun={() => PLAYGROUND_RUN_ENABLED && primary()}
-        onFocusChange={setFocused}
+        onFocusChange={(isFocused) => {
+          setFocused(isFocused);
+          if (isFocused && coarse) setSymbols(true);
+          if (!isFocused) draft.flush();
+        }}
       />
 
-      {focused && coarse && (
+      {symbols && coarse && (
         <div
           aria-label="Insert a symbol"
           role="toolbar"
@@ -646,14 +787,24 @@ export function CodeBlock(props: CodeBlockProps) {
             <button
               type="button"
               className={running ? secondaryButton : primaryButton}
-              onClick={running ? runner.stop : primary}
+              onClick={(e) => {
+                if (!runner.running) {
+                  primary();
+                  return;
+                }
+                const click = { detail: e.detail, at: Date.now() };
+                if (meansStop(click, runner.running.startedAt)) runner.stop();
+              }}
             >
               {running ? "Stop" : isExercise ? "Check" : "Run"}
             </button>
             {isExercise && (
               <button
                 type="button"
-                className={secondaryButton}
+                className={cn(
+                  secondaryButton,
+                  "aria-disabled:cursor-default aria-disabled:opacity-50 aria-disabled:hover:bg-transparent",
+                )}
                 aria-disabled={running}
                 onClick={running ? undefined : run}
               >
@@ -682,7 +833,7 @@ export function CodeBlock(props: CodeBlockProps) {
               {" "}
               <button
                 type="button"
-                className={cn(textButton, "min-h-0 md:min-h-0")}
+                className={cn(textButton, "min-h-0 pointer-coarse:min-h-11")}
                 onClick={() => {
                   editor.current?.undo();
                   setNotice(null);
@@ -713,7 +864,7 @@ export function CodeBlock(props: CodeBlockProps) {
         onGoToLine={goToLine}
         actions={{
           onRetry: () => (runner.last?.mode === "check" ? checkCode() : run()),
-          playgroundUrl: playgroundUrl(programFor(code.current)),
+          playgroundUrl: () => playgroundUrl(programFor(code.current)),
           onCopy: () => copy(code.current, "Copied the code."),
         }}
         footer={
@@ -739,16 +890,19 @@ export function CodeBlock(props: CodeBlockProps) {
         }
       />
 
-      {isExercise && check === "stdout" && expected !== undefined && (
-        <div className="border-site-border border-t px-4 py-4 sm:px-5 dark:border-white/8">
-          <p className="font-mono text-2xs text-site-text-tertiary uppercase tracking-wider">
-            Check expects this output
-          </p>
-          <pre className="lesson-output-pre mt-2 text-site-text">
-            {expected}
-          </pre>
-        </div>
-      )}
+      {isExercise &&
+        check === "stdout" &&
+        expected !== undefined &&
+        !failedStdoutCheck && (
+          <div className="border-site-border border-t px-4 py-4 sm:px-5 dark:border-white/8">
+            <p className="font-mono text-2xs text-site-text-tertiary uppercase tracking-wider">
+              Check expects this output
+            </p>
+            <pre className="lesson-output-pre mt-2 text-site-text">
+              {expected}
+            </pre>
+          </div>
+        )}
 
       {isExercise && (
         <div className="space-y-4 border-site-border border-t px-4 py-4 sm:px-5 dark:border-white/8">
@@ -756,9 +910,11 @@ export function CodeBlock(props: CodeBlockProps) {
             hints={hints}
             open={openHints}
             onOpenNext={openNextHint}
+            listRef={hintList}
           />
           {solutionState === "confirm" && (
             <SolutionConfirm
+              id={solutionId}
               checks={failedChecks}
               nextHint={
                 openHints < hints.length
@@ -770,11 +926,15 @@ export function CodeBlock(props: CodeBlockProps) {
                 setSolutionState("closed");
               }}
               onShow={showSolution}
-              onCancel={() => setSolutionState("closed")}
+              onCancel={() => {
+                setSolutionState("closed");
+                focusSoon(() => showSolutionButton.current?.focus());
+              }}
             />
           )}
           {solutionOpen && solution && (
             <SolutionPanel
+              id={solutionId}
               code={solution}
               onUse={() => {
                 replaceCode(solution);
@@ -786,14 +946,37 @@ export function CodeBlock(props: CodeBlockProps) {
               onCopy={() => copy(solution, "Copied the solution.")}
             />
           )}
+          {testsOpen && tests !== undefined && (
+            <TestsPanel id={testsId} tests={tests} />
+          )}
           <div className="flex flex-wrap items-center gap-x-5">
-            {solution && !solutionOpen && solutionState !== "confirm" && (
+            {solution && !solutionOpen && (
+              <button
+                ref={showSolutionButton}
+                type="button"
+                className={textButton}
+                aria-expanded={solutionState === "confirm"}
+                aria-controls={
+                  solutionState === "confirm" ? solutionId : undefined
+                }
+                onClick={() =>
+                  solutionState === "confirm"
+                    ? setSolutionState("closed")
+                    : askSolution()
+                }
+              >
+                Show solution
+              </button>
+            )}
+            {check === "tests" && tests !== undefined && (
               <button
                 type="button"
                 className={textButton}
-                onClick={askSolution}
+                aria-expanded={testsOpen}
+                aria-controls={testsOpen ? testsId : undefined}
+                onClick={() => setTestsOpen((o) => !o)}
               >
-                Show solution
+                {testsOpen ? "Hide the tests" : "View the tests"}
               </button>
             )}
             <StuckMenu actions={stuck} />
