@@ -12,11 +12,15 @@ import {
 } from "@/components/learn/practice/explain-answer";
 import { inlineCode } from "@/components/learn/practice/inline-code";
 import { LessonTools } from "@/components/learn/practice/lesson-tools";
+import { storedPrediction } from "@/components/learn/practice/predict-card";
+import type { QuizRound } from "@/components/learn/practice/quiz-logic";
 import {
   checkAnswer,
+  encodeRound,
   freshRound,
   roundFromStored,
 } from "@/components/learn/practice/quiz-logic";
+import { RecordedResult } from "@/components/learn/practice/recorded-result";
 import { tutorPrompt } from "@/components/learn/practice/tutor-prompt";
 import type { ItemProgress } from "@/components/resources/learning-db";
 
@@ -40,6 +44,12 @@ describe("inlineCode", () => {
 
   it("keeps an unmatched backtick as text", () => {
     expect(html(inlineCode("a `b` c `d"))).toBe("a <code>b</code> c `d");
+  });
+
+  it("reads double backticks and leaves empty pairs alone", () => {
+    expect(html(inlineCode("``x``"))).toBe("<code>x</code>");
+    expect(html(inlineCode("`` `a` ``"))).toBe("<code>`a`</code>");
+    expect(inlineCode("an empty `` pair")).toBe("an empty `` pair");
   });
 });
 
@@ -71,20 +81,71 @@ describe("quiz rounds", () => {
     ...over,
   });
 
-  it("restores a stored answer", () => {
+  const fromRound = (round: QuizRound) =>
+    roundFromStored(stored({ answer: encodeRound(round) }), 1, 3);
+
+  it("restores a stored round", () => {
     expect(roundFromStored(undefined, 1, 3)).toBe(freshRound);
+    const retry = {
+      phase: "retry" as const,
+      picked: 0,
+      missed: [0],
+    } satisfies QuizRound;
+    expect(fromRound(retry)).toEqual(retry);
+    // Right on the second try keeps the first miss marked.
+    const second = {
+      phase: "done",
+      picked: 1,
+      missed: [0],
+    } satisfies QuizRound;
+    expect(fromRound(second)).toEqual(second);
+    const shown = { phase: "done", picked: 0, missed: [0] } satisfies QuizRound;
+    expect(fromRound(shown)).toEqual(shown);
+  });
+
+  it("starts over after Answer again, even if the answer was shown before", () => {
+    expect(roundFromStored(stored({ answer: "", revealed: true }), 1, 3)).toBe(
+      freshRound,
+    );
+  });
+
+  it("reads the older bare-index answers", () => {
     expect(
       roundFromStored(stored({ state: "correct", answer: "1" }), 1, 3),
     ).toEqual({ phase: "done", picked: 1, missed: [] });
     expect(roundFromStored(stored({ answer: "0" }), 1, 3).phase).toBe("retry");
-    expect(
-      roundFromStored(stored({ answer: "0", revealed: true }), 1, 3).phase,
-    ).toBe("done");
   });
 
-  it("ignores a stored answer that is not a choice", () => {
+  it("ignores answers that are not a choice or not a quiz", () => {
     expect(roundFromStored(stored({ answer: "7" }), 1, 3)).toBe(freshRound);
     expect(roundFromStored(stored({ answer: "x" }), 1, 3)).toBe(freshRound);
+    expect(
+      roundFromStored(stored({ kind: "predict", answer: "1" }), 1, 3),
+    ).toBe(freshRound);
+  });
+});
+
+describe("storedPrediction", () => {
+  it("keeps choices in range", () => {
+    expect(storedPrediction("1", 3)).toBe(1);
+    expect(storedPrediction("unsure", 3)).toBe("unsure");
+    expect(storedPrediction("3", 3)).toBeNull();
+    expect(storedPrediction(undefined, 3)).toBeNull();
+  });
+});
+
+describe("RecordedResult", () => {
+  it("shows what a program printed before it panicked", () => {
+    const out = html(
+      <RecordedResult
+        output={{
+          stdout: "before\n",
+          stderr: "thread 'main' panicked",
+          success: false,
+        }}
+      />,
+    );
+    expect(out).toContain("before\nthread &#x27;main&#x27; panicked");
   });
 });
 
@@ -110,16 +171,25 @@ describe("tutorPrompt", () => {
     rustVersion: "1.100",
   });
 
-  it("asks for tutoring, not solutions", () => {
-    expect(prompt).toMatch(/tutor, not to do the work/);
+  it("tutors instead of solving", () => {
+    expect(prompt).toMatch(/Start by asking what I'm working on/);
+    expect(prompt).toMatch(/ask for my answer before/);
+    expect(prompt).toMatch(/don't rewrite or complete it/);
+    expect(prompt).toMatch(/Only after I've pasted one may you show it/);
+    expect(prompt).toMatch(/Use only Rust the lesson has shown so far/);
     expect(prompt).toMatch(/one hint at a time/);
-    expect(prompt).toMatch(/Never write the solution to an exercise/);
   });
 
   it("names the Rust version and carries the lesson", () => {
     expect(prompt).toContain("Rust 1.100, edition 2024");
     expect(prompt).toContain("Lesson: Count each word");
     expect(prompt).toContain("<lesson>\n# Count each word\n\nBody.\n</lesson>");
+  });
+
+  it("stays short enough to paste", () => {
+    expect(prompt.length - "# Count each word\n\nBody.".length).toBeLessThan(
+      1800,
+    );
   });
 });
 
