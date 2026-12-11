@@ -6,8 +6,10 @@ import {
   type RunOutcome,
   recordedResult,
   runOutcome,
+  stdoutDifference,
 } from "@/components/learn/run-view";
 import { learnerLineCount, testNames } from "@/components/learn/runner/harness";
+import { compareStdout } from "@/components/learn/runner/output";
 import {
   classifyResponse,
   type RunResult,
@@ -211,7 +213,49 @@ describe("runOutcome", () => {
       expectedStdout: "Hello, world!\nmore",
     }).out;
     expect(bad.check).toBe("failed");
-    expect(bad.status).toMatch(/from line 2$/);
+    expect(bad.status).toBe("Not yet. Your output stops after line 1.");
+  });
+
+  it("stdout check: says how the output differs", () => {
+    const say = (actual: string, expected: string) =>
+      stdoutDifference(compareStdout(actual, expected));
+    expect(say("a\nx", "a\nb")).toBe("Line 2 is the first that differs.");
+    expect(say("a", "a\nb\nc")).toBe("Your output stops after line 1.");
+    expect(say("a\nb\nc", "a")).toBe("Your output goes on after line 1.");
+    expect(say("", "a")).toBe("Your program printed nothing.");
+  });
+
+  it("the headline carries rustc's label, which the snippet may scroll away", () => {
+    const { out } = outcome("multiple-errors");
+    if (out.view.kind !== "compile-error") throw new Error("not an error");
+    expect(out.view.errors[0]).toMatchObject({
+      message: "mismatched types",
+      label: "expected `i32`, found `&str`",
+    });
+  });
+
+  it("an error with no code is glossed by its message", () => {
+    const stderr = [
+      "   Compiling playground v0.0.1 (/playground)",
+      "error: invalid format string: expected `}`, found `+`",
+      " --> src/main.rs:4:21",
+      "  |",
+      '4 |     println!("{n + 1}");',
+      "  |               -   ^ expected `}` in format string",
+      "  |               |",
+      "  |               because of this opening brace",
+      "",
+      'error: could not compile `playground` (bin "playground") due to 1 previous error',
+    ].join("\n");
+    const out = runOutcome(
+      { kind: "compile-error", stdout: "", stderr },
+      { mode: "run", learnerLines: 6 },
+    );
+    if (out?.view.kind !== "compile-error") throw new Error("not an error");
+    const [first] = out.view.errors;
+    expect(first.code).toBeNull();
+    expect(first.gloss).toContain("let next = n + 1;");
+    expect(first.label).toBe("expected `}` in format string");
   });
 
   it("a plain Run of an exercise is never judged", () => {

@@ -1,6 +1,10 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { errorDocUrl, glossFor } from "@/components/learn/runner/glosses";
+import {
+  errorDocUrl,
+  glossFor,
+  glossForMessage,
+} from "@/components/learn/runner/glosses";
 import {
   assembleTestProgram,
   learnerLineCount,
@@ -377,6 +381,8 @@ describe("glosses", () => {
     "E0716",
     "E0594",
     "E0368",
+    "E0282",
+    "E0765",
   ];
 
   it.each(codes)("%s has one sentence", (code) => {
@@ -391,6 +397,13 @@ describe("glosses", () => {
     );
     expect(errorDocUrl("../x")).toBeUndefined();
     expect(glossFor("E9999")).toBeUndefined();
+  });
+
+  it("glosses errors without a code by their message", () => {
+    expect(
+      glossForMessage("invalid format string: expected `}`, found `.`"),
+    ).toMatch(/^[A-Z].*\.$/);
+    expect(glossForMessage("mismatched types")).toBeUndefined();
   });
 });
 

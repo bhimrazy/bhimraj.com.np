@@ -1,13 +1,16 @@
 /**
- * One plain sentence per common error code, for readers who know Python.
- * Each one restates the first line of the code's page in the official error
- * index (doc.rust-lang.org/error_codes); check it there before editing.
+ * One or two plain sentences per common error code, for readers who know
+ * Python. Each one restates the first line of the code's page in the
+ * official error index (doc.rust-lang.org/error_codes); check it there
+ * before editing.
  */
 const GLOSSES: Record<string, string> = {
   E0106:
     "A reference in a type or signature needs a lifetime, and Rust can't work out which one, so you have to name it (like 'a).",
   E0277:
     "A value is used somewhere that needs an ability (a trait) its type doesn't have, such as printing with {} or adding with +.",
+  E0282:
+    "Rust can't work out a type here and asks you to write it. Often a line that would have told it, such as one adding to a collection, is missing or wrong.",
   E0308:
     "A value has a different type from the one the code expects here, and Rust won't convert it for you.",
   E0368:
@@ -25,18 +28,33 @@ const GLOSSES: Record<string, string> = {
   E0502:
     "A value can't be borrowed as mutable while it is also borrowed as read-only (or the other way round) and the first borrow is still in use.",
   E0594:
-    "The code assigns to something that isn't mutable, such as a field of a variable declared without `let mut`.",
+    "The code changes a value that can't change. Usually it needs `let mut`, but `map[key]` on a `HashMap` only reads: change it with `insert` or `entry`.",
   E0596:
-    "The code borrows this value to change it, but it isn't mutable: declare the variable with `let mut`, or take a `&mut` reference instead of `&`.",
+    "The code needs to change this value, but the variable can't change: declare it with `let mut`.",
   E0599:
     "This type has no method with that name: check the spelling, or whether the method belongs to a different type.",
+  E0765:
+    'A string opened with `"` is never closed. The missing quote is often on an earlier line than the one shown.',
   E0716:
     "A temporary value is thrown away at the end of the statement while something still borrows it; store it in a `let` variable first.",
 };
 
+/** Errors rustc gives no code, matched by the start of the message. */
+const MESSAGE_GLOSSES: [RegExp, string][] = [
+  [
+    /^invalid format string/,
+    "Inside `{}` goes a plain name or nothing, not `n + 1` or `counts.len()`. Work the value out first (`let next = n + 1;`), then print `{next}`.",
+  ],
+];
+
 /** Plain-English one-liner for an error code like `E0382`, if there is one. */
 export function glossFor(code: string): string | undefined {
   return GLOSSES[code];
+}
+
+/** The same for an error without a code, by rustc's message. */
+export function glossForMessage(message: string): string | undefined {
+  return MESSAGE_GLOSSES.find(([match]) => match.test(message))?.[1];
 }
 
 /** The official error index page for a code like `E0382`. */
