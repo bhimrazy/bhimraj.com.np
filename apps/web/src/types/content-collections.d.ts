@@ -93,8 +93,27 @@ declare module "content-collections" {
     intro: string | null;
   }
 
+  export interface Lesson {
+    _meta: ContentMeta;
+    title: string;
+    stage: number;
+    order: number;
+    summary: string;
+    minutes: number;
+    status: "draft" | "published";
+    ai: import("@/components/learn/catalog").AiMode;
+    goals: string[];
+    /** The course slug: the file's directory. */
+    course: string;
+    /** The file name without `.mdx`. */
+    slug: string;
+    /** Compiled MDX body (rendered with `<MDXContent>`). */
+    mdx: string;
+  }
+
   export const allBlogPosts: BlogPost[];
   export const allProjects: Project[];
   export const allResources: Resource[];
   export const allLearningPaths: LearningPath[];
+  export const allLessons: Lesson[];
 }
