@@ -1,0 +1,22 @@
+{
+  "capturedAt": "2026-12-11T16:31:02.258Z",
+  "learnerCode": "fn first_word(text: &str) -> &str {\n    text.split_whitespace().next().unwrap()\n}",
+  "testsFence": "#[test]\nfn finds_the_first_word() {\n    assert_eq!(first_word(\"the cat\"), \"the\");\n}\n\n#[test]\n#[should_panic]\nfn panics_on_empty_text() {\n    first_word(\"\");\n}\n\n#[test]\n#[ignore]\nfn not_ready_yet() {\n    assert_eq!(first_word(\" \"), \"\");\n}",
+  "request": {
+    "channel": "stable",
+    "mode": "debug",
+    "edition": "2024",
+    "crateType": "bin",
+    "tests": true,
+    "code": "fn first_word(text: &str) -> &str {\n    text.split_whitespace().next().unwrap()\n}\n\n#[cfg(test)]\n#[allow(unused_imports)]\nmod __checks {\nuse super::*;\n\n#[test]\nfn finds_the_first_word() {\n    assert_eq!(first_word(\"the cat\"), \"the\");\n}\n\n#[test]\n#[should_panic]\nfn panics_on_empty_text() {\n    first_word(\"\");\n}\n\n#[test]\n#[ignore]\nfn not_ready_yet() {\n    assert_eq!(first_word(\" \"), \"\");\n}\n}\n",
+    "backtrace": false
+  },
+  "status": 200,
+  "elapsedMs": 1538,
+  "body": {
+    "success": true,
+    "exitDetail": "Exited with status 0",
+    "stdout": "\nrunning 3 tests\ntest __checks::not_ready_yet ... ignored\ntest __checks::finds_the_first_word ... ok\ntest __checks::panics_on_empty_text - should panic ... ok\n\ntest result: ok. 2 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n",
+    "stderr": "   Compiling playground v0.0.1 (/playground)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.56s\n     Running unittests src/main.rs (target/debug/build/playground/21318ea7c341435d/out/playground-21318ea7c341435d)\n"
+  }
+}

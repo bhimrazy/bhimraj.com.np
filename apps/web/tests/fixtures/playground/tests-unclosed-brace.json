@@ -1,0 +1,22 @@
+{
+  "capturedAt": "2026-12-11T16:30:56.540Z",
+  "learnerCode": "fn count_words(text: &str) -> usize {\n    let mut n = 0;\n    for _word in text.split_whitespace() {\n        n += 1;\n    n\n}",
+  "testsFence": "#[test]\nfn counts_three_words() {\n    assert_eq!(count_words(\"the cat sat\"), 3);\n}",
+  "request": {
+    "channel": "stable",
+    "mode": "debug",
+    "edition": "2024",
+    "crateType": "bin",
+    "tests": true,
+    "code": "fn count_words(text: &str) -> usize {\n    let mut n = 0;\n    for _word in text.split_whitespace() {\n        n += 1;\n    n\n}\n\n#[cfg(test)]\n#[allow(unused_imports)]\nmod __checks {\nuse super::*;\n\n#[test]\nfn counts_three_words() {\n    assert_eq!(count_words(\"the cat sat\"), 3);\n}\n}\n",
+    "backtrace": false
+  },
+  "status": 200,
+  "elapsedMs": 2175,
+  "body": {
+    "success": false,
+    "exitDetail": "Exited with status 101",
+    "stdout": "",
+    "stderr": "   Compiling playground v0.0.1 (/playground)\nerror: this file contains an unclosed delimiter\n  --> src/main.rs:17:3\n   |\n 1 | fn count_words(text: &str) -> usize {\n   |                                     - unclosed delimiter\n 2 |     let mut n = 0;\n 3 |     for _word in text.split_whitespace() {\n   |                                          - this delimiter might not be properly closed...\n...\n 6 | }\n   | - ...as it matches this but it has different indentation\n...\n17 | }\n   |  ^\n\nerror: could not compile `playground` (bin \"playground\" test) due to 1 previous error\n"
+  }
+}
