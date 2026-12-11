@@ -3,6 +3,7 @@ import { compileMarkdown } from "@content-collections/markdown";
 import { compileMDX } from "@content-collections/mdx";
 import rehypeShiki from "@shikijs/rehype";
 import rehypeSlug from "rehype-slug";
+import remarkGfm from "remark-gfm";
 import type { Pluggable } from "unified";
 import { z } from "zod";
 import { feedHtml } from "./src/components/blog/feed-html";
@@ -67,13 +68,14 @@ const BlogPost = defineCollection({
   },
 });
 
-// Lessons keep the editorial markup but have no dek. Remark plugins for the
-// code inside lesson components (exercise starters, tests) go here.
+// Lessons keep the editorial markup but have no dek; GFM gives them pipe
+// tables. Remark plugins for the code inside lesson components (exercise
+// starters, tests) go here.
 const lessonMdxOptions: {
   remarkPlugins: Pluggable[];
   rehypePlugins: Pluggable[];
 } = {
-  remarkPlugins: [],
+  remarkPlugins: [remarkGfm],
   rehypePlugins: [...rehypePlugins, rehypeArticle],
 };
 
