@@ -21,9 +21,8 @@ function stageFacts(
 ) {
   if (stage.planned) return stage.optional ? "Optional · planned" : "Planned";
   const total = stage.lessons.length;
-  if (marker.state === "started") {
-    return `${marker.done} of ${total} lessons done · ${stage.minutes} min`;
-  }
+  if (marker.state === "started")
+    return `${marker.done} of ${total} lessons done`;
   return `${plural(total, "lesson", "lessons")} · ${stage.minutes} min`;
 }
 
