@@ -2,9 +2,9 @@
 
 import { CheckIcon, CopyIcon } from "@radix-ui/react-icons";
 import { useEffect, useRef, useState } from "react";
+import { focusRing } from "@/components/surface";
 import { cn } from "@/lib/utils";
 import { lessonTutorPrompt } from "../tutor-prompt";
-import { secondaryButton } from "./frame";
 
 type Copied = "markdown" | "prompt" | null;
 
@@ -42,13 +42,20 @@ export function LessonTools({
     setFailed(false);
     setCopied(what);
     window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => setCopied(null), 2000);
+    // The prompt's note is worth reading, so it stays up longer.
+    timer.current = window.setTimeout(
+      () => setCopied(null),
+      what === "prompt" ? 8000 : 2000,
+    );
   };
 
-  const button = cn(secondaryButton, "h-9 px-3 text-xs [&_svg]:size-3.5");
+  const button = cn(
+    "inline-flex h-11 items-center gap-1.5 rounded-md px-1.5 text-site-text-secondary text-xs transition-colors hover:bg-site-bg-secondary hover:text-site-text motion-reduce:transition-none md:pointer-fine:h-8 [&_svg]:size-3.5",
+    focusRing,
+  );
   return (
     <div className={className}>
-      <div className="flex flex-wrap gap-2">
+      <div className="-mx-1.5 flex flex-wrap items-center">
         <button
           type="button"
           onClick={() => copy("markdown")}
@@ -61,7 +68,12 @@ export function LessonTools({
           )}
           Copy as Markdown
         </button>
-        <button type="button" onClick={() => copy("prompt")} className={button}>
+        <button
+          type="button"
+          onClick={() => copy("prompt")}
+          className={button}
+          title="A prompt that asks an AI assistant for hints and explanations, not answers"
+        >
           {copied === "prompt" ? (
             <CheckIcon aria-hidden />
           ) : (
@@ -70,16 +82,12 @@ export function LessonTools({
           Copy tutor prompt
         </button>
       </div>
-      <p className="mt-2 text-pretty text-site-text-tertiary text-xs leading-relaxed">
-        The tutor prompt asks an AI assistant for hints and explanations, not
-        answers. Assistants don't always follow it.
-      </p>
       {/* The failure is shown too: a button that silently does nothing looks broken. */}
       <p
         aria-live="polite"
         className={cn(
-          "text-pretty text-site-text text-xs",
-          failed ? "mt-2" : "sr-only",
+          "max-w-72 text-pretty text-site-text-secondary text-xs leading-relaxed",
+          failed || copied === "prompt" ? "mt-1 mb-2" : "sr-only",
         )}
       >
         {failed
@@ -87,7 +95,7 @@ export function LessonTools({
           : copied === "markdown"
             ? "Lesson copied as Markdown."
             : copied === "prompt"
-              ? "Tutor prompt copied."
+              ? "Tutor prompt copied. It asks the AI for hints and explanations, not answers; assistants don't always follow it."
               : null}
       </p>
     </div>

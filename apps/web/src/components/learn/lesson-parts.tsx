@@ -109,18 +109,17 @@ export function LessonHeader({
             <span aria-hidden> · </span>
             Rust {course.rustVersion}
           </p>
+          <LessonTools
+            markdown={lesson.markdown}
+            title={lesson.title}
+            rustVersion={course.rustVersion}
+          />
         </div>
       </div>
 
       {/* As wide as the code blocks, so the note fits on one line. */}
       <div className="mt-4">
         <AiNote mode={lesson.ai} />
-        <LessonTools
-          className="mt-4"
-          markdown={lesson.markdown}
-          title={lesson.title}
-          rustVersion={course.rustVersion}
-        />
       </div>
 
       <Goals
