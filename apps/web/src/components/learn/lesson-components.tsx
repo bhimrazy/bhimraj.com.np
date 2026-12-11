@@ -1,27 +1,7 @@
-import type { ComponentPropsWithoutRef } from "react";
 import { CodeWalkthrough, Step } from "@/components/mdx/code-walkthrough";
-import { CopyButton } from "@/components/mdx/copy-button";
 import { Figure } from "@/components/mdx/figure";
-import { cn } from "@/lib/utils";
 import { Exercise, Hint, Playground } from "./code-blocks";
-
-/**
- * Code blocks get a copy button, as on the blog. Out of the tab order (the
- * copy button is the stop), so a lesson's many snippets don't stand between
- * one runnable block and the next.
- */
-function Pre({
-  className,
-  children,
-  ...props
-}: ComponentPropsWithoutRef<"pre">) {
-  return (
-    <pre className={cn("group relative", className)} {...props} tabIndex={-1}>
-      {children}
-      <CopyButton />
-    </pre>
-  );
-}
+import { LessonPre } from "./lesson-pre";
 
 /**
  * Components available by name inside lesson `.mdx` files. Kept apart from
@@ -29,7 +9,7 @@ function Pre({
  * Interactive ones read the lesson from `useLesson()`.
  */
 export const lessonComponents = {
-  pre: Pre,
+  pre: LessonPre,
   Figure,
   CodeWalkthrough,
   Step,
