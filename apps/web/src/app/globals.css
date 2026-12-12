@@ -899,6 +899,13 @@
 .article-prose td {
   padding: 0.75rem 1rem;
 }
+/* In a four-column lesson table the code columns would squeeze the first
+   one (the row's name) to a word per line at 768px. */
+@media (min-width: 640px) {
+  .lesson-prose table:has(th:nth-child(4)) td:first-child {
+    min-width: 10rem;
+  }
+}
 
 /*
  * Lesson tables with three or more columns (marked `stack-sm` by
