@@ -283,9 +283,8 @@ export function runOutcome(
   }
 
   const parsed = parseStderr(result.stderr, ctx.learnerLines);
-  const raw = [parsed.buildLog, result.stderr === "" ? "" : result.stderr]
-    .filter(Boolean)
-    .join("\n\n");
+  // stderr already holds the cargo lines, so showing the build log too would repeat them.
+  const raw = result.stderr;
   const errors = parsed.diagnostics
     .filter((d) => d.level === "error")
     .map(diagnosticView);

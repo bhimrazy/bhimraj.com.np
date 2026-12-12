@@ -147,6 +147,18 @@ describe("lessonMarkdown", () => {
     expect(md).not.toContain("a + ...");
   });
 
+  it("links to the site by absolute URL", () => {
+    const out = lessonMarkdown(
+      "See [BPE](/learn/rust/bpe-in-five-minutes), [docs](https://doc.rust-lang.org) and [top](#a).\n",
+      { title: "T", summary: "S" },
+    );
+    expect(out).toContain(
+      "[BPE](https://bhimraj.com.np/learn/rust/bpe-in-five-minutes)",
+    );
+    expect(out).toContain("[docs](https://doc.rust-lang.org)");
+    expect(out).toContain("[top](#a)");
+  });
+
   it("never leaves three blank lines in a row", () => {
     expect(md).not.toMatch(/\n{3,}/);
   });

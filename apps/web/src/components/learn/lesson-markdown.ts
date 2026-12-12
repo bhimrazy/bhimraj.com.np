@@ -9,6 +9,7 @@ import type { Code, Nodes, RootContent } from "mdast";
 import remarkMdx from "remark-mdx";
 import remarkParse from "remark-parse";
 import { unified } from "unified";
+import { siteConfig } from "@/config/site";
 import { figureMarkdown } from "./figures/markdown";
 import { testNames } from "./runner/harness";
 
@@ -53,6 +54,12 @@ function attr(node: JsxElement, name: string): unknown {
   }
   return undefined;
 }
+
+const origin = siteConfig.url.replace(/\/$/, "");
+
+/** Pasted into a chat, a link like `](/learn/…)` goes nowhere; add the site. */
+const absoluteLinks = (markdown: string) =>
+  markdown.replace(/\]\(\/(?!\/)/g, `](${origin}/`);
 
 const text = (value: unknown) => (typeof value === "string" ? value : "");
 
@@ -119,7 +126,9 @@ function exercise(node: JsxElement, source: string): string {
 }
 
 function figure(node: JsxElement): string | undefined {
-  return node.name ? figureMarkdown(node.name, (n) => attr(node, n)) : undefined;
+  return node.name
+    ? figureMarkdown(node.name, (n) => attr(node, n))
+    : undefined;
 }
 
 function component(node: JsxElement, source: string): string {
@@ -157,7 +166,7 @@ function render(node: Nodes, source: string): string {
   if (!hasJsx(node)) {
     const { start, end } = node.position ?? {};
     return start?.offset !== undefined && end?.offset !== undefined
-      ? source.slice(start.offset, end.offset)
+      ? absoluteLinks(source.slice(start.offset, end.offset))
       : "";
   }
   // A paragraph or list holding a component: lose its markup, keep the words.
