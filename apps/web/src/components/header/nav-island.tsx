@@ -55,7 +55,7 @@ export function NavIsland({
   return (
     <ul
       onMouseLeave={() => moveIndicator(activeHref)}
-      className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-1 rounded-full border border-site-border p-1 backdrop-blur-md md:flex"
+      className="absolute left-1/2 hidden w-max -translate-x-1/2 items-center gap-1 rounded-full border border-site-border p-1 backdrop-blur-md md:flex"
       style={{
         background: "color-mix(in srgb, var(--site-card-bg) 70%, transparent)",
         boxShadow: "0 8px 30px rgba(0,0,0,0.12)",
@@ -90,8 +90,9 @@ export function NavIsland({
             aria-label={link.href === "/" ? link.label : undefined}
             className={cn(
               "relative block rounded-full py-1.5 font-body text-sm font-medium transition-colors duration-200",
-              // Home is an icon, so the pill keeps its width.
-              link.href === "/" ? "px-3" : "px-4",
+              // Home is an icon, so the pill keeps its width. Tighter below lg
+              // so the one-line island clears the logo at 768px.
+              link.href === "/" ? "px-2.5 lg:px-3" : "px-3 lg:px-4",
               link.href === activeHref
                 ? "text-site-text"
                 : "text-site-text-secondary hover:text-site-text",

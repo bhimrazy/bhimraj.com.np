@@ -173,7 +173,7 @@ export function ResourceExplorer({
             aria-label="Search resources"
             placeholder="Search by title, school, person or topic"
             className={cn(
-              "h-11 w-full rounded-xl border border-site-border bg-site-card pr-4 pl-10 text-sm text-site-text placeholder:text-site-text-tertiary dark:border-white/8",
+              "h-11 w-full rounded-xl border border-site-border bg-site-card pr-4 pl-10 text-base text-site-text placeholder:text-site-text-tertiary sm:text-sm dark:border-white/8",
               focusRing,
             )}
           />
@@ -286,8 +286,9 @@ function FacetRow<V extends string>({
   return (
     <fieldset className="min-w-0 border-0 p-0">
       <legend className="sr-only">{legend}</legend>
-      {/* One scrolling row on mobile; py-1 keeps the focus ring unclipped. */}
-      <div className="-mx-4 flex [scrollbar-width:none] gap-2 overflow-x-auto px-4 py-1 sm:mx-0 sm:flex-wrap sm:px-0">
+      {/* One scrolling row on mobile. The scroller clips, so py-2 leaves room
+          for the focus ring and each chip's taller tap area. */}
+      <div className="-mx-4 -my-1 flex [scrollbar-width:none] gap-2 overflow-x-auto px-4 py-2 sm:mx-0 sm:flex-wrap sm:px-0">
         {options.map((option) => {
           const isActive = option.value === active;
           // An empty facet stays visible so the layout doesn't jump, but
@@ -301,7 +302,7 @@ function FacetRow<V extends string>({
               aria-pressed={isActive}
               onClick={() => onChange(isActive ? null : option.value)}
               className={cn(
-                "inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 font-mono text-[12px] whitespace-nowrap transition-colors disabled:opacity-40",
+                "relative inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 font-mono text-[12px] whitespace-nowrap transition-colors after:absolute after:inset-x-0 after:-inset-y-2 disabled:opacity-40",
                 focusRing,
                 isActive
                   ? tone === "accent"
