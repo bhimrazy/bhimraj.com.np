@@ -277,7 +277,7 @@ export function StageList({
             key={stage.n}
             id={`stage-${stage.n}`}
             className={cn(
-              "relative scroll-mt-28 pl-12 last:pb-0 sm:pl-14",
+              "relative scroll-mt-10 pl-12 last:pb-0 sm:pl-14",
               stage.planned ? "pb-6" : "pb-10",
             )}
           >
