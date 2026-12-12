@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { plainCode } from "./code-blocks";
+import { FileFold } from "./file-fold";
 import { FilesSolution } from "./files-solution";
 import { LessonPre } from "./lesson-pre";
 import { splitCode } from "./practice/code-children";
@@ -64,7 +65,7 @@ export function Terminal({
           : undefined
       }
     >
-      <LessonPre label="Commands" className={cn(blockPre, "pr-12")}>
+      <LessonPre label="Commands" gutter className={blockPre}>
         <code>
           {lines(commands).map((line, i) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: lines are positional.
@@ -123,24 +124,32 @@ export function Terminal({
  */
 export function Files({
   paths,
+  lines,
   solution,
   children,
 }: {
   paths: string;
+  /** Each file's line count, one per line; long files start folded. */
+  lines?: string;
   solution?: boolean;
   children?: ReactNode;
 }) {
   const list = paths.split("\n");
+  const counts = (lines ?? "").split("\n").map(Number);
   const card = (
     <PracticeFrame
       label={solution ? "Solution" : "Files"}
-      note={`${list.length === 1 ? "1 file" : `${list.length} files`}: ${list.join(", ")}`}
+      title={list.join(", ")}
+      note={list.length === 1 ? "1 file" : `${list.length} files`}
       className={solution ? "my-0" : undefined}
     >
-      <div className="divide-y divide-site-border dark:divide-white/8">
+      <div
+        data-files
+        className="divide-y divide-site-border dark:divide-white/8"
+      >
         {splitCode(children).code.map((block, i) => (
           <div key={list[i]} data-practice-code className="min-w-0">
-            {block}
+            <FileFold lines={counts[i] ?? 0}>{block}</FileFold>
           </div>
         ))}
       </div>
@@ -167,7 +176,7 @@ export function ProjectSoFar({
   asOf: string;
 }) {
   return (
-    <details>
+    <details data-project>
       <summary>Project so far: the files as of lesson {asOf}</summary>
       <p>
         Skipped a lesson, or starting on another computer? Copy these{" "}
@@ -182,7 +191,7 @@ export function ProjectSoFar({
           <p className="border-b border-site-border px-4 py-2 font-mono text-xs text-site-text-tertiary sm:px-5 dark:border-white/8">
             {file.path}
           </p>
-          <LessonPre label={file.path} className={cn(blockPre, "pr-12")}>
+          <LessonPre label={file.path} gutter className={blockPre}>
             {plainCode(file.code)}
           </LessonPre>
         </div>

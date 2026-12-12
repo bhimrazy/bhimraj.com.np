@@ -6,6 +6,9 @@
  * and runs it.
  */
 
+/** Files longer than this many lines show folded, with "Show all N lines". */
+export const FOLD_AT = 40;
+
 /** A whole file, its path relative to the crate folder (`bpe/`). */
 export type ProjectFile = { path: string; code: string };
 
