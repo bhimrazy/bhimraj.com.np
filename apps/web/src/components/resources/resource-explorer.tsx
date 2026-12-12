@@ -173,7 +173,7 @@ export function ResourceExplorer({
             aria-label="Search resources"
             placeholder="Search by title, school, person or topic"
             className={cn(
-              "h-11 w-full rounded-xl border border-site-border bg-site-card pr-4 pl-10 text-sm text-site-text placeholder:text-site-text-tertiary dark:border-white/8",
+              "h-11 w-full rounded-xl border border-site-border bg-site-card pr-4 pl-10 text-base text-site-text placeholder:text-site-text-tertiary sm:text-sm dark:border-white/8",
               focusRing,
             )}
           />
