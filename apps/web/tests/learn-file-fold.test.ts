@@ -1,12 +1,42 @@
+import rehypeShiki from "@shikijs/rehype";
 import type { Root } from "mdast";
 import remarkMdx from "remark-mdx";
 import remarkParse from "remark-parse";
-import { codeToHast } from "shiki";
 import { unified } from "unified";
 import { describe, expect, it } from "vitest";
 import { FOLD_AT } from "@/components/learn/project";
 import { remarkLessonCode } from "@/components/learn/remark-lesson-code";
 import { codeTransformers } from "@/components/mdx/shiki-transformers";
+
+/** A ```rust fence with `meta`, highlighted as the lessons are. */
+async function highlight(code: string, meta?: string) {
+  const tree = {
+    type: "root",
+    children: [
+      {
+        type: "element",
+        tagName: "pre",
+        properties: {},
+        children: [
+          {
+            type: "element",
+            tagName: "code",
+            properties: { className: ["language-rust"] },
+            data: meta ? { meta } : undefined,
+            children: [{ type: "text", value: code }],
+          },
+        ],
+      },
+    ],
+  };
+  return unified()
+    .use(rehypeShiki, {
+      themes: { light: "github-light", dark: "github-dark" },
+      defaultColor: false,
+      transformers: codeTransformers,
+    })
+    .run(tree as never);
+}
 
 const numbered = (n: number) =>
   Array.from({ length: n }, (_, i) => `let x${i + 1} = ${i + 1};`).join("\n");
@@ -32,13 +62,7 @@ describe("folding long files in <Files>", () => {
   });
 
   it("hides all but the head and the changed lines with two around each", async () => {
-    const hast = await codeToHast(numbered(60), {
-      lang: "rust",
-      themes: { light: "github-light", dark: "github-dark" },
-      defaultColor: false,
-      meta: { __raw: "{40} fold" },
-      transformers: codeTransformers,
-    });
+    const hast = await highlight(numbered(60), "{40} fold");
     const marks: (string | undefined)[] = [];
     const walk = (node: {
       type: string;
@@ -58,12 +82,7 @@ describe("folding long files in <Files>", () => {
   });
 
   it("leaves code without fold alone", async () => {
-    const hast = await codeToHast(numbered(60), {
-      lang: "rust",
-      themes: { light: "github-light", dark: "github-dark" },
-      defaultColor: false,
-      transformers: codeTransformers,
-    });
+    const hast = await highlight(numbered(60));
     expect(JSON.stringify(hast)).not.toContain("data-fold");
   });
 });
