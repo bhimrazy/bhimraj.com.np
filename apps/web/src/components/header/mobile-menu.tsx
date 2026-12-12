@@ -64,7 +64,7 @@ export function MenuLinks({
     <DropdownMenuItem
       key={link.href}
       asChild
-      className="rounded-lg px-3 py-3 text-sm focus:bg-site-bg-secondary focus:text-site-text dark:focus:bg-site-bg-secondary dark:focus:text-site-text"
+      className="focus:bg-site-bg-secondary focus:text-site-text dark:focus:bg-site-bg-secondary dark:focus:text-site-text rounded-lg px-3 py-3 text-sm"
     >
       <Link
         href={link.href}

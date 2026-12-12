@@ -126,11 +126,11 @@ export default async function BlogPostPage({
             </div>
           </aside>
 
-          <article className="mx-auto min-w-0 max-w-wide xl:mx-0">
+          <article className="max-w-wide mx-auto min-w-0 xl:mx-0">
             <TitleSection blog={post} />
 
             {showCover && (
-              <figure className="mb-12 overflow-hidden rounded-xl border border-site-border dark:border-white/6">
+              <figure className="border-site-border mb-12 overflow-hidden rounded-xl border dark:border-white/6">
                 <Image
                   src={post.image}
                   alt={post.title}

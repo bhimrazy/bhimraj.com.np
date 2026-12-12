@@ -146,20 +146,20 @@ export function UNetExplorer() {
             ? `${stageTitle(stage, shapes.depth)}: ${formatShape(stage)}`
             : "")}
       </p>
-      <div className="mt-3 min-h-18 space-y-1 border-site-border border-t pt-3 text-sm">
+      <div className="border-site-border mt-3 min-h-18 space-y-1 border-t pt-3 text-sm">
         {shapes.error ? (
           <p className="text-site-text-secondary">
-            <span className="font-mono text-site-accent-text">✕</span>{" "}
+            <span className="text-site-accent-text font-mono">✕</span>{" "}
             {shapes.error}
           </p>
         ) : null}
         {stage ? (
           <>
             <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <span className="font-medium text-site-text">
+              <span className="text-site-text font-medium">
                 {stageTitle(stage, shapes.depth)}
               </span>
-              <code className="font-mono text-site-accent-text text-xs">
+              <code className="text-site-accent-text font-mono text-xs">
                 {formatShape(stage)}
               </code>
             </p>
@@ -171,7 +171,7 @@ export function UNetExplorer() {
                   {i > 0 && ", "}
                   <a
                     href={s.href}
-                    className="font-mono text-site-accent-text text-xs underline-offset-2 hover:underline"
+                    className="text-site-accent-text font-mono text-xs underline-offset-2 hover:underline"
                   >
                     {s.label}
                   </a>

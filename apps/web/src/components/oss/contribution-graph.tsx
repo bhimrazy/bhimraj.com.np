@@ -26,15 +26,15 @@ export function ContributionGraph({ data }: { data: MonthlyContribution[] }) {
     <div className={cn(surface, "overflow-visible p-6 sm:p-7")}>
       <div className="mb-7 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h3 className="font-display font-semibold text-base text-site-text">
+          <h3 className="font-display text-site-text text-base font-semibold">
             Contribution activity
           </h3>
-          <p className="mt-1 text-site-text-secondary text-sm">
+          <p className="text-site-text-secondary mt-1 text-sm">
             {total.toLocaleString()} commits over the last 12 months
           </p>
         </div>
         {peak && peak.commits > 0 && (
-          <span className="font-mono text-2xs text-site-text-tertiary uppercase tracking-[0.5px]">
+          <span className="text-2xs text-site-text-tertiary font-mono tracking-[0.5px] uppercase">
             Peak · {peak.label} {peak.year} · {peak.commits}
           </span>
         )}
@@ -54,7 +54,7 @@ export function ContributionGraph({ data }: { data: MonthlyContribution[] }) {
               {/* A button, so the breakdown opens from the keyboard too. */}
               <button
                 type="button"
-                className="group relative flex h-full w-full flex-1 cursor-default items-end justify-center rounded-sm focus-visible:outline-2 focus-visible:outline-site-accent focus-visible:-outline-offset-2"
+                className="group focus-visible:outline-site-accent relative flex h-full w-full flex-1 cursor-default items-end justify-center rounded-sm focus-visible:outline-2 focus-visible:-outline-offset-2"
               >
                 <span
                   className={cn(
@@ -62,11 +62,11 @@ export function ContributionGraph({ data }: { data: MonthlyContribution[] }) {
                     tooltipAnchor(i, data.length),
                   )}
                 >
-                  <span className="flex items-baseline justify-between gap-2 border-site-border/60 border-b pb-1.5">
-                    <span className="font-display font-semibold text-site-text text-xs">
+                  <span className="border-site-border/60 flex items-baseline justify-between gap-2 border-b pb-1.5">
+                    <span className="font-display text-site-text text-xs font-semibold">
                       {d.label} {d.year}
                     </span>
-                    <span className="font-mono text-2xs text-site-accent-text">
+                    <span className="text-2xs text-site-accent-text font-mono">
                       {count}
                     </span>
                   </span>
@@ -75,19 +75,19 @@ export function ContributionGraph({ data }: { data: MonthlyContribution[] }) {
                       {d.byRepo.map((r) => (
                         <span
                           key={r.repo}
-                          className="flex items-center justify-between gap-2 font-mono text-2xs"
+                          className="text-2xs flex items-center justify-between gap-2 font-mono"
                         >
-                          <span className="truncate text-site-text-secondary">
+                          <span className="text-site-text-secondary truncate">
                             {r.name}
                           </span>
-                          <span className="shrink-0 text-site-text-tertiary">
+                          <span className="text-site-text-tertiary shrink-0">
                             {r.commits}
                           </span>
                         </span>
                       ))}
                     </span>
                   ) : (
-                    <span className="mt-2 block font-mono text-2xs text-site-text-tertiary">
+                    <span className="text-2xs text-site-text-tertiary mt-2 block font-mono">
                       No contributions
                     </span>
                   )}
@@ -103,7 +103,7 @@ export function ContributionGraph({ data }: { data: MonthlyContribution[] }) {
                   style={{ height: `${heightPct}%` }}
                 />
               </button>
-              <span className="font-mono text-3xs text-site-text-tertiary">
+              <span className="text-3xs text-site-text-tertiary font-mono">
                 {d.label}
               </span>
             </div>

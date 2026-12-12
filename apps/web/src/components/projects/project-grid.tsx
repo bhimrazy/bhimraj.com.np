@@ -45,7 +45,7 @@ export function ProjectGrid({ projects }: { projects: ProjectCardData[] }) {
       <fieldset className="mb-8 min-w-0 border-0 p-0">
         <legend className="sr-only">Filter projects by category</legend>
         {/* One scrolling row on mobile; py-1 keeps the focus ring unclipped. */}
-        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
+        <div className="-mx-4 flex [scrollbar-width:none] gap-2 overflow-x-auto px-4 py-1 sm:mx-0 sm:flex-wrap sm:px-0">
           {categories.map((category) => {
             const isActive = category === active;
             return (
@@ -99,7 +99,7 @@ function ProjectCard({
       {project.cover}
 
       <div className={cn("flex flex-1 flex-col p-6", lead && "sm:p-7")}>
-        <p className="flex items-center justify-between gap-3 font-mono text-2xs">
+        <p className="text-2xs flex items-center justify-between gap-3 font-mono">
           <Chip>{project.category}</Chip>
           <span className="text-site-text-tertiary">
             {project.featured
@@ -117,7 +117,7 @@ function ProjectCard({
           >
             <Link
               href={`/projects/${project.slug}`}
-              className="rounded-sm after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-site-accent focus-visible:after:-outline-offset-2"
+              className="focus-visible:after:outline-site-accent rounded-sm after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2"
             >
               {project.title}
             </Link>
@@ -146,10 +146,10 @@ function ProjectCard({
           ))}
         </ul>
 
-        <div className="mt-auto flex flex-wrap items-center gap-x-5 gap-y-3 border-site-border/60 border-t pt-4 text-site-text-tertiary text-xs dark:border-white/5">
+        <div className="border-site-border/60 text-site-text-tertiary mt-auto flex flex-wrap items-center gap-x-5 gap-y-3 border-t pt-4 text-xs dark:border-white/5">
           {lead && project.stats && (
             <>
-              <span className="flex items-center gap-1.5 font-semibold text-site-accent-text">
+              <span className="text-site-accent-text flex items-center gap-1.5 font-semibold">
                 <StarFilledIcon className="size-3.5" aria-hidden />
                 {formatCompact(project.stats.stars)} stars
               </span>

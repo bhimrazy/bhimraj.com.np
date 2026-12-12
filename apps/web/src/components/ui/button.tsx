@@ -5,22 +5,22 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-site-accent/40 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
+  "focus-visible:ring-site-accent/40 inline-flex items-center justify-center gap-2 rounded-md text-sm font-medium whitespace-nowrap transition-colors focus-visible:ring-1 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
-        default: "bg-site-text text-site-bg shadow hover:bg-site-text/90",
+        default: "bg-site-text text-site-bg hover:bg-site-text/90 shadow",
         destructive: "bg-red-500 text-gray-50 shadow-sm hover:bg-red-500/90",
         outline:
-          "border border-site-border/50 bg-transparent shadow-sm hover:bg-site-bg-secondary hover:text-site-text dark:border-white/6 dark:hover:bg-site-bg-secondary",
+          "border-site-border/50 hover:bg-site-bg-secondary hover:text-site-text dark:hover:bg-site-bg-secondary border bg-transparent shadow-sm dark:border-white/6",
         secondary:
-          "bg-site-bg-secondary text-site-text shadow-sm hover:bg-site-bg-secondary/80",
+          "bg-site-bg-secondary text-site-text hover:bg-site-bg-secondary/80 shadow-sm",
         ghost:
           "hover:bg-site-bg-secondary hover:text-site-text dark:hover:bg-site-bg-secondary/60",
         link: "text-site-accent-text underline-offset-4 hover:underline",
         /** Post figures: mono, hairline border; aria-disabled keeps focus. */
         figure:
-          "border border-site-border font-mono font-normal text-2xs text-site-text-secondary hover:border-site-border-hover focus-visible:ring-2 focus-visible:ring-site-accent hover:text-site-text aria-disabled:cursor-default aria-disabled:opacity-40 aria-disabled:hover:border-site-border aria-disabled:hover:text-site-text-secondary",
+          "border-site-border text-2xs text-site-text-secondary hover:border-site-border-hover focus-visible:ring-site-accent hover:text-site-text aria-disabled:hover:border-site-border aria-disabled:hover:text-site-text-secondary border font-mono font-normal focus-visible:ring-2 aria-disabled:cursor-default aria-disabled:opacity-40",
       },
       size: {
         default: "h-9 px-4 py-2",

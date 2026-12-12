@@ -10,7 +10,7 @@ export function ColumnTitle({
 }) {
   return (
     <div className="mb-4 flex items-baseline justify-between gap-4">
-      <h3 className="font-medium font-mono text-[12px] text-site-text-tertiary uppercase tracking-[1.2px]">
+      <h3 className="text-site-text-tertiary font-mono text-[12px] font-medium tracking-[1.2px] uppercase">
         {title}
       </h3>
       {action}

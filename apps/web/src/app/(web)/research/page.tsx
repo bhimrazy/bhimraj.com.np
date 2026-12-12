@@ -130,14 +130,14 @@ const READING_LIST = [
 
 function AuthorList({ authors }: { authors: readonly Author[] }) {
   return (
-    <p className="mt-3 text-pretty text-site-text-tertiary text-sm leading-relaxed">
+    <p className="text-site-text-tertiary mt-3 text-sm leading-relaxed text-pretty">
       {authors.map((a, i) => {
         const name = fullName(a);
         return (
           <span key={name}>
             {i > 0 && ", "}
             {name === siteConfig.author.name ? (
-              <span className="font-medium text-site-text">{name}</span>
+              <span className="text-site-text font-medium">{name}</span>
             ) : (
               name
             )}
@@ -167,7 +167,7 @@ export default function ResearchPage() {
             description="A peer-reviewed study in IEEE Access on segmenting pores in electron microscope images, and a short list of papers on model architecture and training that I return to."
           >
             <div className="mt-6 flex flex-wrap items-center gap-2">
-              <span className="mr-1 font-mono text-[12px] text-site-text-tertiary">
+              <span className="text-site-text-tertiary mr-1 font-mono text-[12px]">
                 Interests
               </span>
               {RESEARCH_INTERESTS.map((interest) => (
@@ -198,16 +198,16 @@ export default function ResearchPage() {
                   <Chip tone="neutral">Journal article</Chip>
                 </div>
 
-                <h3 className="mt-4 max-w-4xl text-balance font-display font-semibold text-site-text text-xl leading-snug tracking-tight">
+                <h3 className="font-display text-site-text mt-4 max-w-4xl text-xl leading-snug font-semibold tracking-tight text-balance">
                   {pub.title}
                 </h3>
                 <AuthorList authors={pub.authors} />
-                <p className="mt-1 font-mono text-[12px] text-site-text-tertiary">
+                <p className="text-site-text-tertiary mt-1 font-mono text-[12px]">
                   {pub.journal}, vol. {pub.volume}, pp. {pub.pages.join("–")},{" "}
                   {pub.year}
                 </p>
 
-                <p className="mt-4 max-w-3xl text-pretty text-site-text-secondary text-sm leading-relaxed">
+                <p className="text-site-text-secondary mt-4 max-w-3xl text-sm leading-relaxed text-pretty">
                   {pub.abstract}
                 </p>
 
@@ -249,23 +249,23 @@ export default function ResearchPage() {
                 key={paper.arxiv}
                 className={cn(surface, "flex flex-col p-6 sm:p-7")}
               >
-                <span className="font-mono text-[12px] text-site-accent-text tabular-nums">
+                <span className="text-site-accent-text font-mono text-[12px] tabular-nums">
                   {String(i + 1).padStart(2, "0")}
                 </span>
-                <h3 className="mt-3 font-display font-semibold text-lg text-site-text leading-snug tracking-tight">
+                <h3 className="font-display text-site-text mt-3 text-lg leading-snug font-semibold tracking-tight">
                   <a
                     href={`https://arxiv.org/abs/${paper.arxiv}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="rounded-sm underline-offset-4 transition-colors hover:text-site-accent-text hover:underline focus-visible:outline-2 focus-visible:outline-site-accent focus-visible:outline-offset-2"
+                    className="hover:text-site-accent-text focus-visible:outline-site-accent rounded-sm underline-offset-4 transition-colors hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
                   >
                     {paper.title}
                   </a>
                 </h3>
-                <p className="mt-2 font-mono text-[12px] text-site-text-tertiary">
+                <p className="text-site-text-tertiary mt-2 font-mono text-[12px]">
                   {paper.authors} · {paper.year}
                 </p>
-                <p className="mt-4 flex-1 text-pretty text-site-text-secondary text-sm leading-relaxed">
+                <p className="text-site-text-secondary mt-4 flex-1 text-sm leading-relaxed text-pretty">
                   {paper.notes}
                 </p>
                 <div className="mt-5 flex flex-wrap gap-2">

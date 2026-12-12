@@ -59,7 +59,7 @@ export default function NewsletterForm() {
           placeholder="Your email address"
           required
           aria-label="Email for newsletter"
-          className="h-10 flex-1 rounded-lg border border-site-border bg-site-bg text-site-text text-sm placeholder:text-site-text-tertiary focus-visible:border-site-accent/50 focus-visible:ring-site-accent/20 dark:border-white/8 dark:bg-site-bg-secondary"
+          className="border-site-border bg-site-bg text-site-text placeholder:text-site-text-tertiary focus-visible:border-site-accent/50 focus-visible:ring-site-accent/20 dark:bg-site-bg-secondary h-10 flex-1 rounded-lg border text-sm dark:border-white/8"
           // readOnly rather than disabled, so the field keeps focus while submitting.
           readOnly={loading}
         />
@@ -79,7 +79,7 @@ export default function NewsletterForm() {
           type="submit"
           aria-disabled={loading}
           variant="outline"
-          className="h-10 cursor-pointer rounded-lg px-5 font-semibold text-site-text focus-visible:ring-2 focus-visible:ring-site-accent aria-disabled:opacity-60"
+          className="text-site-text focus-visible:ring-site-accent h-10 cursor-pointer rounded-lg px-5 font-semibold focus-visible:ring-2 aria-disabled:opacity-60"
         >
           {loading ? "Subscribing…" : "Subscribe"}
         </Button>
@@ -89,7 +89,7 @@ export default function NewsletterForm() {
       <p
         id={statusId}
         aria-live="polite"
-        className="min-h-5 text-site-text-secondary text-xs"
+        className="text-site-text-secondary min-h-5 text-xs"
       >
         {status}
       </p>
