@@ -159,10 +159,14 @@ export function BackupControls({
           <span
             className={cn(
               "flex flex-wrap items-center gap-x-4 gap-y-1",
-              buttons && "ml-2",
+              // A row of its own under the buttons, so it doesn't wrap mid-question.
+              buttons && "mt-2 basis-full gap-y-2",
             )}
           >
-            <span id={questionId} className={cn(buttons && "text-site-text")}>
+            <span
+              id={questionId}
+              className={cn(buttons && "basis-full text-site-text")}
+            >
               Clear your progress for this course?
             </span>
             <button
@@ -171,11 +175,9 @@ export function BackupControls({
               aria-describedby={questionId}
               disabled={disabled}
               onClick={reset}
-              className={cn(
-                link,
-                "text-site-text underline",
-                buttons && "min-h-11 md:pointer-fine:min-h-9",
-              )}
+              className={
+                buttons ? button : cn(link, "text-site-text underline")
+              }
             >
               Clear progress
             </button>
