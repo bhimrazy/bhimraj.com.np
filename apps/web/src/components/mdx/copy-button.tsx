@@ -6,8 +6,9 @@ import { Button } from "@/components/ui/button";
 import { capture } from "@/lib/analytics";
 
 /**
- * Copies the code of the `<pre>` it sits in, or sits next to (lessons). Shown on hover/focus, always on
- * touch, where its hit area grows to 44px without covering more code.
+ * Copies the code of the `<pre>` it sits in, or sits next to (lessons).
+ * Shown on hover/focus, always on touch, where its hit area grows to 44px
+ * without covering more code.
  */
 export function CopyButton() {
   const [copied, setCopied] = useState(false);
