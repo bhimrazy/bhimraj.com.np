@@ -7,7 +7,7 @@ import { BackupControls } from "@/components/resources/backup-controls";
 import { problemMessage } from "@/components/resources/learning-db";
 import { focusRing } from "@/components/surface";
 import { cn } from "@/lib/utils";
-import { type OutlineStage, requiredLessons } from "./catalog";
+import { notOutYet, type OutlineStage, requiredLessons } from "./catalog";
 import { useCourseProgress } from "./lesson-provider";
 import { lessonState, nextStep } from "./progress";
 
@@ -59,7 +59,7 @@ export function StartButton({
               focusRing,
             )}
           >
-            Stage {upcoming.n} is being written
+            Stage {upcoming.n} is {notOutYet(upcoming)}
           </a>
         )}
       </>
