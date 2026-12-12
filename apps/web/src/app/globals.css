@@ -154,6 +154,18 @@
     overflow-x: hidden;
   }
 
+  /* JetBrains Mono ligatures turn -> and != into arrows and symbols; code must show what you type. */
+  code,
+  pre,
+  kbd,
+  samp,
+  .font-mono {
+    font-variant-ligatures: none;
+    font-feature-settings:
+      "liga" 0,
+      "calt" 0;
+  }
+
   ::selection {
     background: var(--site-accent);
     color: white;
