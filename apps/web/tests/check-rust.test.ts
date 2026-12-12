@@ -177,8 +177,15 @@ describe("judge", () => {
       detail: "panics",
     });
     expect(judge(panics, fixture("hello-ok")).detail).toBe(
-      "expected a panic, but it ran without one",
+      "expected a panic, but it ran to the end",
     );
+    // A panic that was caught leaves a clean exit: not what the lesson shows.
+    const caught = { ...fixture("panic-main"), success: true };
+    expect(judge(panics, caught).ok).toBe(false);
+    expect(
+      judge(panics, { success: false, stdout: "", stderr: "", timedOut: true })
+        .detail,
+    ).toBe("expected a panic, but it ran too long");
     expect(judge(panics, errors("E0382")).ok).toBe(false);
   });
 

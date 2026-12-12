@@ -192,7 +192,7 @@ proptest! {
 </Files>
 
 - `decode_undoes_encode` is the property from the start of the lesson.
-- `round_trips_after_training_on_anything` trains on random text too. `"\\PC{0,40}"` is up to 40 characters from any script. `\PC` means any character outside Unicode's "other" group, which holds control codes and unassigned ones. The `\\` is one backslash in a Rust string.
+- `round_trips_after_training_on_anything` trains on random text too. `"\\PC{0,40}"` is up to 40 characters, each any printable character from any script (`\PC` leaves out control codes and unassigned ones). The `\\` is one backslash in a Rust string.
 
 <Explain id="property-tests-explain-training" prompt="Say an AI drafted the second property. Before you keep it: what can it catch that the first one cannot? Hint: think about what the primer's merges are made of." points={["The primer's merges join only English letters", "Training on random text makes merges inside multi-byte characters, such as the two bytes of ¡", "The property checks that decode still gives the text back when tokens split or join characters"]}>
 

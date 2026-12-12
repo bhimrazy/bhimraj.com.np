@@ -86,11 +86,10 @@ export const RUN_BUDGET_MS = 20 * 60_000;
 const OUTPUT_LIMIT = 1024 * 1024;
 
 /**
- * Programs a Terminal may run in CI, and which first argument each needs.
- * This keeps lessons to the commands a learner types; it is not a sandbox.
- * cargo runs build scripts and the lesson's own code, and python runs what
- * it is given. What contains that is the CI job: read-only token, no
- * secrets, a throwaway runner.
+ * Programs a Terminal may run in CI, and the first argument each needs: a
+ * check on what lessons ask for, not a sandbox. cargo runs build scripts
+ * and the lesson's own code, and python runs what it is given; the CI job
+ * (read-only token, throwaway runner) is the only boundary.
  */
 const ALLOWED: Record<string, string[]> = {
   cargo: ["new", "init", "add", "build", "check", "run", "test", "--version"],
@@ -560,6 +559,11 @@ export async function checkLesson(
         continue;
       }
       const fetched = download(words);
+      if (fetched && cwd !== crate) {
+        // lessonFiles puts a download next to Cargo.toml for later lessons.
+        problem = `\`${command}\`: run it in the project folder (next to Cargo.toml)`;
+        break;
+      }
       if (fetched) {
         const source = join(webRoot, fetched.source);
         if (!(await exists(source))) {

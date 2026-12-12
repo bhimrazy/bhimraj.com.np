@@ -241,10 +241,13 @@ export function judge(
       );
     }
     case "panics":
-      return parseStderr(e.stderr).panic && compiled(e) && !e.timedOut
+      return !e.success &&
+        !e.timedOut &&
+        compiled(e) &&
+        parseStderr(e.stderr).panic
         ? { ok: true, detail: "panics" }
         : fail(
-            `expected a panic, but it ${e.success ? "ran without one" : describeFailure(e)}`,
+            `expected a panic, but it ${e.success ? "ran to the end" : describeFailure(e)}`,
           );
     case "passes": {
       if (!e.success)

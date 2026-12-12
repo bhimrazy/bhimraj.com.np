@@ -6,6 +6,9 @@
  * and runs it.
  */
 
+/** Files longer than this many lines show folded, with "Show all N lines". */
+export const FOLD_AT = 40;
+
 /**
  * A whole file, its path relative to the crate folder (`bpe/`). A file a
  * Terminal downloads has its `url` and no code.
@@ -32,7 +35,8 @@ export function download(
   if (program !== "curl" || follow !== "-L" || out !== "-o" || rest.length) {
     return null;
   }
-  const source = DOWNLOADS[url];
+  // hasOwn: a URL like "constructor" must not reach Object's prototype.
+  const source = Object.hasOwn(DOWNLOADS, url) ? DOWNLOADS[url] : undefined;
   if (!source || !name || /[\\/]/.test(name) || name.startsWith(".")) {
     return null;
   }

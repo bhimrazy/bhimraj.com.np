@@ -110,7 +110,7 @@ But in your project, `encode` is a method of the `Tokenizer` trait, and it takes
 
 `RefCell<T>` wraps a value so it can change behind `&self`. You ask it for access:
 
-| Ask | Gives | Stage 3's twin |
+| Ask | Gives | Compile-time version |
 | --- | --- | --- |
 | `cell.borrow()` | a read-only borrow | `&value` |
 | `cell.borrow_mut()` | a borrow you can change through | `&mut value` |
@@ -157,7 +157,7 @@ It compiles, then stops on the first call with a panic: `RefCell already borrowe
 The `borrow()` on the `match` line lasts until the end of the whole `match`. In the `None` arm, `borrow_mut()` asks to write while that reader is still out, so `RefCell` panics.
 
 <details>
-<summary>Why did `&mut self` accept this shape?</summary>
+<summary>More detail: why did `&mut self` accept this shape?</summary>
 
 The compiler's borrows end at their last use, and the `None` arm uses nothing from `get`. A `RefCell` borrow ends later: when the value that `borrow()` returned is dropped. On the `match` line, that value lives until the `match` ends.
 
