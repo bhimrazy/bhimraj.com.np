@@ -502,6 +502,11 @@ export async function checkLesson(
         continue;
       }
       const fetched = download(words);
+      if (fetched && cwd !== crate) {
+        // lessonFiles puts a download next to Cargo.toml for later lessons.
+        problem = `\`${command}\`: run it in the project folder (next to Cargo.toml)`;
+        break;
+      }
       if (fetched) {
         const source = join(webRoot, fetched.source);
         if (!(await exists(source))) {

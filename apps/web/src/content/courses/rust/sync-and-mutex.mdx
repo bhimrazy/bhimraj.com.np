@@ -349,7 +349,7 @@ encode lines, all threads: [..], 2211140 tokens
 
 ## Safe is not fast
 
-What I saw, on 10 cores, over several runs. For the last row I added a run on a fresh `Bpe` to `main`:
+What I saw on my machine (a 10-core M4 Mac), over several runs. The empty-cache row used a fresh `Bpe`:
 
 | Encode the lines | One thread | All threads |
 | --- | --- | --- |
@@ -367,14 +367,14 @@ In training, each thread counts its own share into its own map, and the maps mee
 </Explain>
 
 <details>
-<summary>Why not `RwLock`?</summary>
+<summary>More detail: why not `RwLock`?</summary>
 
 `RwLock` allows many readers or one writer, like `RefCell` across threads, so lookups need not wait for each other. It needs two calls, `read` for the lookup and `write` for the insert. When I swapped it in, all threads sharing the full cache took anywhere from 110 to 262 ms, against 209–246 ms with `Mutex`: sometimes faster, often not, and always far slower than one thread's 47–51 ms. Every `read` still changes a count of readers that all threads share, so they still get in each other's way.
 
 </details>
 
 <details>
-<summary>Why `thread::scope` and not `thread::spawn`?</summary>
+<summary>More detail: why `thread::scope` and not `thread::spawn`?</summary>
 
 `thread::spawn` starts a thread that may keep running after the function that started it returns. So it cannot borrow anything from that function:
 

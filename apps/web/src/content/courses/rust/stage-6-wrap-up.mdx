@@ -12,17 +12,16 @@ goals:
   - Make the first encode faster on your own, and measure it
 ---
 
-Your tokenizer trains on every core and remembers what it has encoded, and you measured how much each change helped.
+Your tokenizer trains on every core and remembers what it has encoded, and you know what each change gained.
 
 ## What you measured
 
-On my machine (a 10-core Mac), release builds unless noted, in ranges over several runs. Yours will differ.
+On my machine (a 10-core M4 Mac), release builds unless noted, in ranges over several runs. Yours will differ.
 
 | Change | Before | After | Lesson |
 | --- | --- | --- | --- |
 | `--release` instead of a debug build, training | about 22–27 s | 1.6–1.8 s | 6.1 |
 | rayon, training | 1.6–1.8 s | 1.0–1.1 s | 6.2 |
-| rayon on one novel only, training | | at most about 1.1 times faster | 6.2 |
 | a cache, encoding the corpus the first time | about 0.9 s | 1.2–1.3 s | 6.3 |
 | a cache, encoding the corpus a second time | about 0.9 s | 33–39 ms | 6.3 |
 | all threads sharing the full cache, instead of one thread | 47–51 ms | 209–246 ms | 6.4 |
@@ -36,7 +35,7 @@ Two changes made things slower somewhere: the cache made the first run slower, a
 | `let start = Instant::now();` … `start.elapsed()` | `start = time.perf_counter()` … `time.perf_counter() - start` | 6.1 |
 | `println!("{:.2?}", d)` for a `Duration` | `print(f"{d:.2f}")` for a float | 6.1 |
 | `cargo run --release` | no real twin: `python -O` only removes `assert` statements | 6.1 |
-| `use rayon::prelude::*;` | `from rayon import *` | 6.2 |
+| `use rayon::prelude::*;` | `from pkg import *` | 6.2 |
 | `words.par_iter_mut().for_each(\|w\| …)` | `pool.map(f, words)`, without the copying | 6.2 |
 | `words.par_chunks(share).map(f).reduce(HashMap::new, add_maps)` | `reduce(add_maps, pool.map(f, shares), {})` | 6.2 |
 | `text.split_inclusive(' ')` | `re.split(r"(?<= )", text)` | 6.3 |

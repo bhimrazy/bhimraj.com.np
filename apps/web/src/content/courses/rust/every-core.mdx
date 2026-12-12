@@ -340,7 +340,7 @@ The `0 passed` lines come from `main.rs` and the doc tests, which have none. Ele
 
 ## Read the speed-up
 
-On my machine (10 cores), training went from 1.6–1.8 s to 1.0–1.1 s in most runs. That is about 1.6 times faster, not 10. With 6.1's timers in place, the parts showed why:
+On my machine (a 10-core M4 Mac), training went from 1.6–1.8 s to 1.0–1.1 s in most runs. That is about 1.6 times faster, not 10. With 6.1's timers in place, the parts showed why:
 
 | Part | One thread | Every core |
 | --- | --- | --- |
@@ -352,10 +352,15 @@ On my machine (10 cores), training went from 1.6–1.8 s to 1.0–1.1 s in most 
 - The other two halved; they did not drop to a tenth. With four threads I got the same times as with ten, so cores are not the limit. A likely reason: every `merge` asks for a new `Vec` from the one memory allocator all threads share, and the maps still have to be added into one.
 - `best_pair` alone takes about 0.5 s of the 1.7 s. Even if the other two parts took no time, training could be at most about 3.5 times faster.
 
+<details>
+<summary>More detail: a smaller text gains less</summary>
+
 How much you gain depends on the text. On *Pride and Prejudice* alone, a quarter of the distinct words, I saw at best about 1.1 times faster, and in some runs no gain: less work per thread, and the same maps to add. Measure before you believe a speed-up.
 
+</details>
+
 <details>
-<summary>Why not rayon's `fold`?</summary>
+<summary>More detail: why not rayon's `fold`?</summary>
 
 I tried this first. Rayon has a shorter way to count in parallel: `fold` gives each piece of work its own map, and `reduce` adds them.
 
@@ -378,7 +383,7 @@ On my machine this made `count_pairs` slower than one thread: about 1.0 s instea
 </details>
 
 <details>
-<summary>How real trainers go faster</summary>
+<summary>More detail: how real trainers go faster</summary>
 
 Our trainer counts every pair in every word, 200 times. Real BPE trainers, such as the one in Hugging Face's `tokenizers`, count once, then after each merge update only the counts of the pairs that merge touched. That changes the algorithm, not the language, and it saves far more than threads can.
 

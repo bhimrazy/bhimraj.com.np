@@ -294,15 +294,25 @@ describe("checkLesson and checkProjects", () => {
     };
     const work = await temp();
     const results = await checkLesson(
-      lesson(terminal(`curl -L -o corpus.txt ${CORPUS_URL}`)),
+      lesson(
+        `${cargoToml}\n\n${terminal(`cd bpe\ncurl -L -o corpus.txt ${CORPUS_URL}`)}`,
+      ),
       [],
       { ...options(never), webRoot: web },
       work,
     );
     expect(results).toMatchObject([{ ok: true }]);
-    expect(readFileSync(join(work, "corpus.txt"), "utf8")).toBe(
+    expect(readFileSync(join(work, "bpe/corpus.txt"), "utf8")).toBe(
       "the cat sat\n",
     );
+    // Later lessons get the file next to Cargo.toml, so it must land there.
+    const [outside] = await checkLesson(
+      lesson(terminal(`curl -L -o corpus.txt ${CORPUS_URL}`)),
+      [],
+      { ...options(never), webRoot: web },
+      await temp(),
+    );
+    expect(outside.detail).toContain("run it in the project folder");
   });
 
   it("gives a later lesson an earlier lesson's download", async () => {

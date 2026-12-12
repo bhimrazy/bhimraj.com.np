@@ -175,13 +175,17 @@ export function ProjectSoFar({
   /** Number of the last lesson that changed the project, e.g. "5.2". */
   asOf: string;
 }) {
+  const pasted = files.filter((f) => !f.url).length;
+  const fetched = files.length - pasted;
   return (
     <details data-project>
       <summary>Project so far: the files as of lesson {asOf}</summary>
       <p>
-        Skipped a lesson, or starting on another computer? Copy these{" "}
-        {files.length} files into your project folder (the one with{" "}
-        <code>Cargo.toml</code>) and carry on from here.
+        Skipped a lesson, or starting on another computer? Copy these {pasted}{" "}
+        files into your project folder (the one with <code>Cargo.toml</code>)
+        {fetched > 0 &&
+          `, download the ${fetched === 1 ? "other one" : `other ${fetched}`}`}{" "}
+        and carry on from here.
       </p>
       {files.map((file) => (
         <div
@@ -193,14 +197,14 @@ export function ProjectSoFar({
           </p>
           {file.url ? (
             <p className="px-4 py-3 text-sm text-site-text-secondary sm:px-5">
-              Too big to show here:{" "}
               <a
                 href={file.url}
                 className="font-medium text-site-accent-text underline decoration-site-accent/50 underline-offset-4 hover:decoration-site-accent"
               >
-                download {file.path}
-              </a>
-              .
+                Open {file.path}
+              </a>{" "}
+              in your browser and save it as <code>{file.path}</code> in the
+              project folder.
             </p>
           ) : (
             <LessonPre label={file.path} gutter className={blockPre}>

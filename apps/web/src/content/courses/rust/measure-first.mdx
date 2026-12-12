@@ -32,7 +32,7 @@ goals:
 
 Until now, `corpus.txt` held one sentence. Training on it takes a few microseconds, which tells you nothing about speed. This stage trains on five public-domain novels in one 3.7 MB file: *Pride and Prejudice*, *Moby-Dick*, *Frankenstein*, *The Adventures of Sherlock Holmes* and *A Tale of Two Cities*.
 
-It replaces the one-sentence `corpus.txt` in your `bpe` folder, next to `Cargo.toml`. Download it with this command, run from the `bpe` folder, or save [corpus.txt](https://raw.githubusercontent.com/bhimrazy/bhimraj.com.np/main/apps/web/data/rust/corpus.txt) there from your browser.
+It replaces the one-sentence `corpus.txt` in your `bpe` folder, next to `Cargo.toml`. Download it with this command, run from the `bpe` folder. Or, in your browser, right-click [corpus.txt](https://raw.githubusercontent.com/bhimrazy/bhimraj.com.np/main/apps/web/data/rust/corpus.txt) and save it there as `corpus.txt`.
 
 <Terminal>
 
@@ -131,7 +131,7 @@ If you see `Error: Io(Os { code: 2, kind: NotFound, … })`, `corpus.txt` is not
 
 </Terminal>
 
-Give it time. On my machine (a 10-core Mac), training took about 22 to 27 seconds. Now run it again with one flag:
+Give it time. On my machine (a 10-core M4 Mac), training took about 22 to 27 seconds. Now run it again with one flag:
 
 <Terminal>
 
@@ -228,10 +228,10 @@ The three parts take about a third each. Even if one of them took no time at all
 
 </Explain>
 
-When you have your numbers, put `train` and the `use` line back as they were. Your editor's undo works, and so does "the project so far" at the top of this page. The next lesson starts from the plain version. If you forget, nothing breaks: the next lesson replaces this file.
+When you have your numbers, put `train` and the `use` line back as they were. Your editor's undo works, and so does Project so far at the top of this page. The next lesson starts from the plain version. If you forget, nothing breaks: the next lesson replaces this file.
 
 <details>
-<summary>What about a benchmark tool?</summary>
+<summary>More detail: what about a benchmark tool?</summary>
 
 `Instant` gives one number per run, and the number moves a little from run to run. Run twice before you believe a result. For careful measurements, the [criterion](https://crates.io/crates/criterion) crate runs a function many times and reports the spread. This course does not need it: every change in this stage makes a gap far bigger than the noise.
 
