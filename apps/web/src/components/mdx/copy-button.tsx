@@ -5,14 +5,20 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { capture } from "@/lib/analytics";
 
-/** Copies the code of the `<pre>` it sits in. Shown on hover/focus, always on touch. */
+/**
+ * Copies the code of the `<pre>` it sits in, or sits next to (lessons).
+ * Shown on hover/focus, always on touch, where its hit area grows to 44px
+ * without covering more code.
+ */
 export function CopyButton() {
   const [copied, setCopied] = useState(false);
   const timer = useRef<number>(undefined);
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
   const copy = async (button: HTMLButtonElement) => {
-    const code = button.closest("pre")?.querySelector("code");
+    const pre =
+      button.closest("pre") ?? button.parentElement?.querySelector("pre");
+    const code = pre?.querySelector("code");
     try {
       // innerText keeps the line breaks of the rendered code; textContent can drop them.
       // biome-ignore lint/performance/useDomNodeTextContent: see above
@@ -32,7 +38,7 @@ export function CopyButton() {
       size="icon"
       aria-label={copied ? "Copied" : "Copy code"}
       onClick={(e) => copy(e.currentTarget)}
-      className="absolute top-2.5 right-2.5 size-7 bg-site-bg-secondary text-site-text-tertiary opacity-0 transition-opacity group-hover:opacity-100 after:absolute after:-inset-1.5 focus-visible:opacity-100 data-[copied=true]:text-site-accent pointer-coarse:opacity-100 [&_svg]:size-3.5"
+      className="absolute top-2.5 right-2.5 size-7 bg-site-bg-secondary text-site-text-tertiary opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-site-accent focus-visible:outline-solid data-[copied=true]:text-site-accent pointer-coarse:opacity-100 pointer-coarse:after:absolute pointer-coarse:after:-inset-2 [&_svg]:size-3.5"
       data-copied={copied}
     >
       {copied ? <CheckIcon /> : <CopyIcon />}

@@ -1,5 +1,8 @@
+import { allLessons } from "content-collections";
 import { cacheLife } from "next/cache";
 import { sortedPosts } from "@/components/blog/posts";
+import { llmsCourses } from "@/components/learn/catalog";
+import { rustCourse } from "@/components/learn/courses";
 import { getSortedProjects } from "@/components/projects/projects";
 import { getPaths } from "@/components/resources/resources";
 import { buildLlmsTxt } from "@/lib/llms";
@@ -27,7 +30,9 @@ async function getLlmsTxt() {
     steps: path.steps.map((s) => s.resource.title),
   }));
 
-  return buildLlmsTxt({ posts, projects, paths });
+  const courses = llmsCourses([rustCourse], allLessons);
+
+  return buildLlmsTxt({ posts, projects, paths, courses });
 }
 
 export async function GET() {

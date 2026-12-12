@@ -6,15 +6,15 @@ import { focusRing } from "@/components/surface";
 import { capture } from "@/lib/analytics";
 import { formatDuration, formatHours, formatTimestamp } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { BackupControls } from "./backup-controls";
 import {
-  BackupError,
   type CourseProgress,
-  exportBackup,
-  importBackup,
+  problemMessage,
   readCourse,
   requestPersistence,
-  resetCourse,
+  type StorageProblem,
   saveLecture,
+  storageProblem,
   subscribe,
 } from "./learning-db";
 import type { MaterialLink } from "./materials";
@@ -34,9 +34,11 @@ export type ClassroomLecture = {
 /** Counted as watched past this share of the video (end credits, Q&A tails). */
 const DONE_AT = 0.9;
 
-type Loaded = CourseProgress & { status: "loading" | "ready" | "unavailable" };
+type Loaded = CourseProgress & {
+  status: "loading" | "ready" | StorageProblem;
+};
 
-function useCourseProgress(course: string): Loaded {
+function useCourseProgress(course: string): [Loaded, (error: unknown) => void] {
   const [progress, setProgress] = useState<Loaded>({
     status: "loading",
     lectures: {},
@@ -48,7 +50,9 @@ function useCourseProgress(course: string): Loaded {
       readCourse(course)
         .then((p) => live && setProgress({ ...p, status: "ready" }))
         .catch(
-          () => live && setProgress((p) => ({ ...p, status: "unavailable" })),
+          (error: unknown) =>
+            live &&
+            setProgress((p) => ({ ...p, status: storageProblem(error) })),
         );
     load();
     const unsubscribe = subscribe(load);
@@ -57,7 +61,14 @@ function useCourseProgress(course: string): Loaded {
       unsubscribe();
     };
   }, [course]);
-  return progress;
+  // A failed write can be the first sign that the page is stale or blocked.
+  const report = useCallback((error: unknown) => {
+    const problem = storageProblem(error);
+    if (problem !== "unavailable") {
+      setProgress((p) => ({ ...p, status: problem }));
+    }
+  }, []);
+  return [progress, report];
 }
 
 /** Where to start a lecture: its saved spot, unless barely begun or nearly over. */
@@ -78,7 +89,7 @@ export function CourseClassroom({
   course: string;
   lectures: ClassroomLecture[];
 }) {
-  const progress = useCourseProgress(course);
+  const [progress, report] = useCourseProgress(course);
   const [current, setCurrent] = useState<string | null>(null);
   const playerRef = useRef<HTMLDivElement>(null);
   const [message, setMessage] = useState("");
@@ -127,8 +138,9 @@ export function CourseClassroom({
         asked.current = true;
         requestPersistence();
       }
-    } catch {
+    } catch (error) {
       // Storage refused (private mode, quota): playback still works.
+      report(error);
     }
   };
 
@@ -175,7 +187,11 @@ export function CourseClassroom({
   const lectureIndex = lecture ? indexOf(lecture.id) : -1;
   const last = progress.state?.lastVideo;
   const lastLecture = last ? lectures[indexOf(last)] : undefined;
-  const storageOff = progress.status === "unavailable";
+  const problem =
+    progress.status === "loading" || progress.status === "ready"
+      ? null
+      : progress.status;
+  const storageOff = problem !== null;
 
   return (
     <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-10">
@@ -505,121 +521,13 @@ export function CourseClassroom({
           onMessage={setMessage}
         />
         <p aria-live="polite" className="mt-2 text-xs text-site-text-secondary">
-          {storageOff
-            ? "This browser isn't letting the page save progress (private browsing can do this), so checkmarks are off."
+          {problem
+            ? problemMessage(
+                problem,
+                "This browser isn't letting the page save progress (private browsing can do this), so checkmarks are off.",
+              )
             : message}
         </p>
-      </div>
-    </div>
-  );
-}
-
-function BackupControls({
-  course,
-  disabled,
-  onMessage,
-}: {
-  course: string;
-  disabled: boolean;
-  onMessage: (message: string) => void;
-}) {
-  const fileRef = useRef<HTMLInputElement>(null);
-  const link = cn(
-    // The pseudo-element gives each small text button a 40px tap area.
-    "relative rounded-sm underline-offset-4 transition-colors after:absolute after:-inset-x-2 after:-inset-y-3 hover:text-site-text hover:underline disabled:opacity-50",
-    focusRing,
-  );
-
-  const backup = async () => {
-    try {
-      const data = await exportBackup();
-      const blob = new Blob([JSON.stringify(data, null, 2)], {
-        type: "application/json",
-      });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = `learning-progress-${data.exportedAt.slice(0, 10)}.json`;
-      a.click();
-      // Revoked later: revoking at once can cancel the download.
-      setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
-      capture("progress_exported", { lectures: data.lectures.length });
-      onMessage("Backup downloaded. It covers every course on this site.");
-    } catch {
-      onMessage("Couldn't create the backup.");
-    }
-  };
-
-  const restore = async (file: File) => {
-    try {
-      const count = await importBackup(JSON.parse(await file.text()));
-      capture("progress_imported", { lectures: count });
-      onMessage(
-        count === 0
-          ? "Nothing to restore: this browser already has everything in that file."
-          : `Restored ${count} ${count === 1 ? "lecture" : "lectures"}.`,
-      );
-    } catch (error) {
-      onMessage(
-        error instanceof BackupError
-          ? error.message
-          : "Couldn't read that file.",
-      );
-    }
-  };
-
-  const reset = async () => {
-    if (!window.confirm("Clear your progress for this course?")) return;
-    try {
-      await resetCourse(course);
-      capture("progress_reset", { course });
-      onMessage("Progress for this course cleared.");
-    } catch {
-      onMessage("Couldn't clear progress.");
-    }
-  };
-
-  return (
-    <div className="mt-6 border-t border-site-border/60 pt-4 text-xs text-site-text-tertiary dark:border-white/5">
-      <p>
-        Your progress is saved in this browser only. Back it up to keep it or
-        move it to another device.
-      </p>
-      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 font-mono">
-        <button
-          type="button"
-          disabled={disabled}
-          onClick={backup}
-          className={link}
-        >
-          Back up
-        </button>
-        <button
-          type="button"
-          disabled={disabled}
-          onClick={() => fileRef.current?.click()}
-          className={link}
-        >
-          Restore
-        </button>
-        <button
-          type="button"
-          disabled={disabled}
-          onClick={reset}
-          className={link}
-        >
-          Reset this course
-        </button>
-        <input
-          ref={fileRef}
-          type="file"
-          accept="application/json,.json"
-          className="hidden"
-          onChange={(e) => {
-            const file = e.target.files?.[0];
-            if (file) void restore(file);
-            e.target.value = "";
-          }}
-        />
       </div>
     </div>
   );

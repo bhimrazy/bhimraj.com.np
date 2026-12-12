@@ -9,6 +9,7 @@ import { z } from "zod";
 import { feedHtml } from "./src/components/blog/feed-html";
 import { postMeta, remarkDropDek } from "./src/components/blog/post-meta";
 import rehypeArticle from "./src/components/blog/rehype-article";
+import { AI_MODES } from "./src/components/learn/catalog";
 import { codeTransformers } from "./src/components/mdx/shiki-transformers";
 import {
   MATERIAL_KINDS,
@@ -68,6 +69,61 @@ const BlogPost = defineCollection({
       ...postMeta(document.content, document.image),
       mdx,
       feedHtml: feedHtml(mdx, `/blog/${document._meta.path}`),
+    };
+  },
+});
+
+// Lessons keep the editorial markup but have no dek; GFM gives them pipe
+// tables. Remark plugins for the code inside lesson components (exercise
+// starters, tests) go here.
+const lessonMdxOptions: {
+  remarkPlugins: Pluggable[];
+  rehypePlugins: Pluggable[];
+} = {
+  remarkPlugins: [remarkGfm],
+  rehypePlugins: [...rehypePlugins, rehypeArticle],
+};
+
+/**
+ * A lesson of one of the site's own courses (`components/learn/courses.ts`).
+ * The directory is the course slug and the file name the lesson slug.
+ * `getLessons()` checks each lesson's stage against the course.
+ */
+const Lesson = defineCollection({
+  name: "Lesson",
+  directory: "src/content/courses",
+  include: "*/*.mdx",
+  schema: z.object({
+    content: z.string(),
+    title: z.string(),
+    /** The stage's `n` in the course definition. */
+    stage: z.number().int().positive(),
+    /** Position within the stage, lowest first. */
+    order: z.number().int().positive(),
+    /** One sentence: what the learner has by the end. */
+    summary: z.string(),
+    /** Honest time including the exercises. */
+    minutes: z.number().int().positive(),
+    status: z.enum(["draft", "published"]),
+    /** How to use an AI assistant in this lesson; see `ai-label.tsx`. */
+    ai: z.enum(AI_MODES),
+    goals: z.array(z.string()).min(1).max(4),
+    /**
+     * Off the main line: listed with an "Optional" marker, never counted
+     * toward the stage, its milestone or Continue.
+     */
+    optional: z.boolean().default(false),
+  }),
+  transform: async (document, context) => {
+    const mdx = await compileMDX(context, document, lessonMdxOptions);
+    const { content: _, ...meta } = document;
+    // Derived fields read from the MDX source (the item manifest, a plain
+    // Markdown export) belong here, as `postMeta` does for posts.
+    return {
+      ...meta,
+      course: document._meta.directory,
+      slug: document._meta.fileName.replace(/\.mdx$/, ""),
+      mdx,
     };
   },
 });
@@ -217,5 +273,5 @@ const LearningPath = defineCollection({
 });
 
 export default defineConfig({
-  content: [BlogPost, Project, Resource, LearningPath],
+  content: [BlogPost, Project, Resource, LearningPath, Lesson],
 });

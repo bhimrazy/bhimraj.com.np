@@ -1,10 +1,13 @@
 import {
   allBlogPosts,
   allLearningPaths,
+  allLessons,
   allProjects,
   allResources,
 } from "content-collections";
 import type { MetadataRoute } from "next";
+import { learnIndexPaths, sitemapPaths } from "@/components/learn/catalog";
+import { courses, rustCourse } from "@/components/learn/courses";
 import { siteConfig } from "@/config/site";
 
 // No lastModified: `new Date()` would mark every page changed on each build.
@@ -37,11 +40,20 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     url: `${baseUrl}/resources/paths/${path._meta.path}`,
   }));
 
+  // Empty while the course is a draft.
+  const courseUrls = [
+    ...learnIndexPaths(courses),
+    ...sitemapPaths(rustCourse, allLessons),
+  ].map((path) => ({
+    url: `${baseUrl}${path}`,
+  }));
+
   return [
     ...staticUrls,
     ...postUrls,
     ...projectUrls,
     ...resourceUrls,
     ...pathUrls,
+    ...courseUrls,
   ];
 }
