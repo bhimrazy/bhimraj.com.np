@@ -12,7 +12,7 @@ const OPTIONS = [
   { value: "words", label: "Whole words" },
 ] as const;
 
-/** Spaces drawn as ␣ so a piece's leading space shows; read out as "space". */
+/** Spaces drawn as ␣ so a space token shows; read out as "space". */
 function Piece({ text }: { text: string }) {
   return text.split(/( )/).map((part, i) =>
     part === " " ? (
@@ -27,20 +27,9 @@ function Piece({ text }: { text: string }) {
   );
 }
 
-/** Server frame: the BPE view, the one the course builds towards. */
-export function TokenizeDemoView({
-  text,
-  views,
-}: {
-  text: string;
-  views: Record<Mode, TokenView>;
-}) {
-  const [mode, setMode] = useState<Mode>("bpe");
-  const view = views[mode];
-
+function Pieces({ view, live }: { view: TokenView; live: boolean }) {
   return (
-    <div className="[font-variant-ligatures:none]">
-      <p className="font-mono text-site-text text-sm">&quot;{text}&quot;</p>
+    <div>
       <ol
         aria-label={`${view.pieces.length} pieces with their ids`}
         className="mt-4 flex flex-wrap gap-1"
@@ -65,7 +54,32 @@ export function TokenizeDemoView({
         <span className="text-site-text-tertiary">ids </span>[
         {view.pieces.map((p) => p.id).join(", ")}]
       </p>
-      <Narration>{view.note}</Narration>
+      <Narration live={live}>{view.note}</Narration>
+    </div>
+  );
+}
+
+/** Server frame: the BPE view, the one the course builds towards. */
+export function TokenizeDemoView({
+  text,
+  views,
+}: {
+  text: string;
+  views: Record<Mode, TokenView>;
+}) {
+  const [mode, setMode] = useState<Mode>("bpe");
+  const view = views[mode];
+
+  return (
+    <div className="[font-variant-ligatures:none]">
+      <p className="font-mono text-site-text text-sm">&quot;{text}&quot;</p>
+      {/* The other view sits invisibly in the same cell, so switching doesn't move the buttons. */}
+      <div className="grid *:col-start-1 *:row-start-1">
+        <Pieces view={view} live />
+        <div aria-hidden className="invisible">
+          <Pieces view={views[mode === "bpe" ? "words" : "bpe"]} live={false} />
+        </div>
+      </div>
       <ControlBar className="mt-3">
         <Segmented
           label="Split the text into"

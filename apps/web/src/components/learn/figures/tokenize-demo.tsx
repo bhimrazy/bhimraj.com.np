@@ -5,7 +5,7 @@ import { FIGURES } from "./captions";
 import { DEMO_SENTENCE, tokenizeViews } from "./model";
 import { TokenizeDemoView } from "./tokenize-demo-view";
 
-/** Text → pieces → ids, by words and by a tiny BPE trained on the same text. */
+/** Text → pieces → ids, by words and by the course's BPE after lesson 1.6's four merges. */
 export function TokenizeDemo({
   text = DEMO_SENTENCE,
   label = FIGURES.TokenizeDemo.label,

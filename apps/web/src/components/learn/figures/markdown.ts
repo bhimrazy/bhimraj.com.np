@@ -23,7 +23,7 @@ function body(name: Name, prop: (name: string) => unknown): string {
       const sentence = typeof text === "string" ? text : DEMO_SENTENCE;
       const { bpe } = tokenizeViews(sentence);
       const ids = bpe.pieces.map((p) => p.id).join(", ");
-      return `"${sentence}" becomes the ids [${ids}]. ${bpe.note}`;
+      return `"${sentence}" becomes the ids [${ids}]. ${bpe.note.replaceAll("\u00a0", " ")}`;
     }
     default:
       return "";

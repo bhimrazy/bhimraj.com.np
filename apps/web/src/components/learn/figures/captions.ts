@@ -26,7 +26,7 @@ export const FIGURES = {
   TokenizeDemo: {
     label: "What a tokenizer does",
     caption:
-      "A tiny byte-pair encoder, trained on this one sentence. It merges a pair only when it appears at least twice. Real tokenizers learn tens of thousands of pieces from far more text.",
+      'A tiny byte-pair encoder. It learned four merges from the sentence "the cat sat on the mat and the dog sat too" and applies them to the bytes of this text. Real tokenizers learn tens of thousands of merges from far more text.',
   },
   TokenizerJourney: {
     label: "Where your tokenizer is going",

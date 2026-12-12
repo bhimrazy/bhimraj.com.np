@@ -207,7 +207,7 @@ One stage at a time:
 
   it("gives the tokenize demo its ids", () => {
     expect(figures).toMatch(
-      /"the cat sat on the mat" becomes the ids \[[\d, ]+\]\. Starts from single characters/,
+      /"the cat sat on the mat" becomes the ids \[258, 32, 99, 256, [\d, ]+\]\. Starts from bytes/,
     );
   });
 

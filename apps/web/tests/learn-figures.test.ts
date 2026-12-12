@@ -15,6 +15,8 @@ import {
 } from "@/components/learn/figures/journey";
 import {
   CHECK_EXAMPLE,
+  encodeBpe,
+  mergePair,
   rustVec,
   SENTENCE,
   slotNarration,
@@ -163,24 +165,75 @@ describe("CheckFlow", () => {
   });
 });
 
-describe("TokenizeDemo", () => {
-  it("learns at, th and the from the sentence, ties to the first seen", () => {
-    const bpe = trainBpe("the cat sat on the mat", 10);
-    expect(bpe.merges).toEqual([
-      ["a", "t"],
-      ["t", "h"],
-      ["th", "e"],
+// Expected values are bpe.py's output (rust-course/plan/spine/bpe.py.out).
+describe("trainBpe matches the course's reference bpe.py", () => {
+  const merges = trainBpe(SENTENCE, 4);
+
+  it("learns at, th, the and sat from the lesson sentence", () => {
+    expect(merges).toEqual([
+      [97, 116],
+      [116, 104],
+      [257, 101],
+      [115, 256],
     ]);
-    expect(bpe.pieces.flat().join("")).toBe("the cat sat on the mat");
   });
 
-  it("gives repeated pieces the same id", () => {
-    const { words, bpe } = tokenizeViews("the cat sat on the mat");
+  it("merges a pair seen once: the fifth merge is c + at", () => {
+    expect(trainBpe(SENTENCE, 5)[4]).toEqual([99, 256]);
+  });
+
+  it("encodes with the merges in the order learned", () => {
+    expect(encodeBpe("the cat", merges)).toEqual([258, 32, 99, 256]);
+    expect(encodeBpe("that", merges)).toEqual([257, 256]);
+    expect(encodeBpe("नमस्ते", merges)).toHaveLength(18);
+    expect(encodeBpe(SENTENCE, merges)).toEqual([
+      258, 32, 99, 256, 32, 259, 32, 111, 110, 32, 258, 32, 109, 256, 32, 97,
+      110, 100, 32, 258, 32, 100, 111, 103, 32, 259, 32, 116, 111, 111,
+    ]);
+  });
+
+  it("stops when no pairs are left", () => {
+    const all = trainBpe(SENTENCE, 100);
+    expect(all).toHaveLength(13);
+    expect(encodeBpe(SENTENCE, all)).toEqual([
+      258, 32, 260, 32, 259, 32, 261, 32, 258, 32, 262, 32, 264, 32, 258, 32,
+      266, 32, 259, 32, 268,
+    ]);
+  });
+
+  it("matches bpe.py's small cases", () => {
+    expect(mergePair([97, 97, 97], [97, 97], 256)).toEqual([256, 97]);
+    expect(trainBpe("a b a c", 3)).toEqual([]);
+    expect(trainBpe("abab abab ab", 3)).toEqual([
+      [97, 98],
+      [256, 256],
+    ]);
+    expect(trainBpe("ab ba", 1)).toEqual([[97, 98]]);
+  });
+});
+
+describe("TokenizeDemo", () => {
+  it("shows the demo sentence as the course's BPE encodes it", () => {
+    const { bpe } = tokenizeViews("the cat sat on the mat");
+    expect(bpe.pieces.map((p) => p.id)).toEqual([
+      258, 32, 99, 256, 32, 259, 32, 111, 110, 32, 258, 32, 109, 256,
+    ]);
+    expect(bpe.pieces.map((p) => p.text).join("|")).toBe(
+      "the| |c|at| |sat| |o|n| |the| |m|at",
+    );
+    expect(bpe.note.replaceAll("\u00a0", " ")).toContain(
+      "a+t → at (256), t+h → th (257), th+e → the (258), s+at → sat (259)",
+    );
+  });
+
+  it("gives whole words ids in first-seen order", () => {
+    const { words } = tokenizeViews("the cat sat on the mat");
     expect(words.pieces.map((p) => p.id)).toEqual([0, 1, 2, 3, 0, 4]);
-    const the = bpe.pieces.filter((p) => p.text === "the");
-    expect(the).toHaveLength(2);
-    expect(new Set(the.map((p) => p.id)).size).toBe(1);
-    expect(bpe.pieces.every((p) => p.id >= 0)).toBe(true);
+  });
+
+  it("shows one byte of a multi-byte character as hex", () => {
+    const { bpe } = tokenizeViews("न");
+    expect(bpe.pieces.map((p) => p.text)).toEqual(["\\xe0", "\\xa4", "\\xa8"]);
   });
 });
 

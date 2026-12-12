@@ -10,8 +10,13 @@ export const DEMO_SENTENCE = "the cat sat on the mat";
 /** Lesson 2's votes. */
 export const VOTES = "yes no yes yes no maybe";
 
-/** `text.split_whitespace()`. */
-const words = (text: string) => text.split(/\s+/).filter(Boolean);
+/** `text.split_whitespace()`: Unicode White_Space. JS's `\s` adds U+FEFF and misses U+0085. */
+const words = (text: string) =>
+  text
+    .split(
+      /[\t\n\v\f\r \u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]+/,
+    )
+    .filter(Boolean);
 
 /** `*counts.entry(w).or_insert(0) += 1` over the words; keys in first-seen order. */
 function countWords(text: string): Map<string, number> {
@@ -93,55 +98,82 @@ export function slotSteps(text: string): SlotStep[] {
   });
 }
 
-export type Bpe = {
-  /** Each word's pieces after the merges; a leading space belongs to the word. */
-  pieces: string[][];
-  merges: [left: string, right: string][];
-  /** Piece → id: single characters first, then merges, in the order learned. */
-  ids: Map<string, number>;
-};
+/** A learned merge: the two token ids it joins. Merge k makes id 256 + k. */
+export type Merge = readonly [left: number, right: number];
+
+const utf8 = (s: string) => [...new TextEncoder().encode(s)];
+
+/** Joins every `pair` in `ids`, left to right, into `newId`. */
+export function mergePair(ids: number[], pair: Merge, newId: number): number[] {
+  const out: number[] = [];
+  for (const id of ids) {
+    const last = out.length - 1;
+    if (last >= 0 && out[last] === pair[0] && id === pair[1]) out[last] = newId;
+    else out.push(id);
+  }
+  return out;
+}
 
 /**
- * A tiny byte-pair encoding trained on `text` alone. Words keep their
- * leading space (GPT style); each round merges the most frequent adjacent
- * pair, ties going to the pair seen first.
+ * The course's BPE trainer, the one lesson 1.6 runs by hand. Each distinct
+ * word is counted once, weighted by how often it appears; the most common pair
+ * wins, ties going to the pair seen first in word order. A pair seen once can
+ * still be merged; training stops early only when no pairs are left.
  */
-export function trainBpe(text: string, rounds: number): Bpe {
-  const ws = words(text).map((w, i) => (i === 0 ? w : ` ${w}`));
-  const ids = new Map<string, number>();
-  for (const ch of ws.join("")) if (!ids.has(ch)) ids.set(ch, ids.size);
-  let pieces = ws.map((w) => [...w]);
-  const merges: [string, string][] = [];
-
-  for (let r = 0; r < rounds; r++) {
-    const seen = new Map<string, { pair: [string, string]; n: number }>();
-    for (const p of pieces) {
-      for (let i = 0; i + 1 < p.length; i++) {
-        const key = `${p[i]}\u0000${p[i + 1]}`;
-        const entry = seen.get(key) ?? { pair: [p[i], p[i + 1]], n: 0 };
-        entry.n++;
-        seen.set(key, entry);
+export function trainBpe(text: string, numMerges: number): Merge[] {
+  let table = [...countWords(text)].map(([w, n]) => ({ ids: utf8(w), n }));
+  const merges: Merge[] = [];
+  for (let k = 0; k < numMerges; k++) {
+    const counts = new Map<string, number>();
+    for (const { ids, n } of table) {
+      for (let i = 0; i + 1 < ids.length; i++) {
+        const key = `${ids[i]},${ids[i + 1]}`;
+        counts.set(key, (counts.get(key) ?? 0) + n);
       }
     }
-    let best: { pair: [string, string]; n: number } | undefined;
-    // Map keeps first-seen order, so `>` leaves ties with the earlier pair.
-    for (const e of seen.values()) if (!best || e.n > best.n) best = e;
-    if (!best || best.n < 2) break;
-    const [a, b] = best.pair;
-    merges.push([a, b]);
-    ids.set(a + b, ids.size);
-    pieces = pieces.map((p) => {
-      const out: string[] = [];
-      for (let i = 0; i < p.length; i++) {
-        if (p[i] === a && p[i + 1] === b) {
-          out.push(a + b);
-          i++;
-        } else out.push(p[i]);
+    let best: Merge | undefined;
+    let bestN = 0;
+    for (const { ids } of table) {
+      for (let i = 0; i + 1 < ids.length; i++) {
+        const n = counts.get(`${ids[i]},${ids[i + 1]}`) ?? 0;
+        if (n > bestN) [best, bestN] = [[ids[i], ids[i + 1]], n];
       }
-      return out;
-    });
+    }
+    if (!best) break;
+    const pair = best;
+    table = table.map(({ ids, n }) => ({
+      ids: mergePair(ids, pair, 256 + k),
+      n,
+    }));
+    merges.push(pair);
   }
-  return { pieces, merges, ids };
+  return merges;
+}
+
+/** The bytes of the whole text, then each merge in the order learned. */
+export function encodeBpe(text: string, merges: readonly Merge[]): number[] {
+  return merges.reduce(
+    (ids, pair, k) => mergePair(ids, pair, 256 + k),
+    utf8(text),
+  );
+}
+
+/** Each id's bytes: 0–255 are single bytes, merge k is its pair joined. */
+function vocab(merges: readonly Merge[]): number[][] {
+  const tokens = Array.from({ length: 256 }, (_, b) => [b]);
+  for (const [a, b] of merges) tokens.push([...tokens[a], ...tokens[b]]);
+  return tokens;
+}
+
+/** A token's text; one byte of a multi-byte character is shown as hex. */
+function tokenText(bytes: number[]): string {
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(
+      new Uint8Array(bytes),
+    );
+  } catch {
+    return bytes.map((b) => `\\x${b.toString(16)}`).join("");
+  }
 }
 
 /** Word-level ids: each new word gets the next number. */
@@ -181,24 +213,37 @@ export type TokenView = {
   note: string;
 };
 
-/** The two views of the tokenize figure: whole words, and BPE pieces. */
+/** Lesson 1.6's four merges, learned from `SENTENCE`. */
+const DEMO_MERGES = trainBpe(SENTENCE, 4);
+
+/**
+ * The two views of the tokenize figure: whole words, and `text` encoded with
+ * the course's BPE after lesson 1.6's four merges.
+ */
 export function tokenizeViews(text: string): {
   words: TokenView;
   bpe: TokenView;
 } {
   const wIds = wordIds(text);
   const ws = words(text);
-  const bpe = trainBpe(text, 10);
-  const pieces = bpe.pieces.flat();
-  const merges = bpe.merges.map(([a, b]) => `${a}+${b} → ${a + b}`);
+  const tokens = vocab(DEMO_MERGES);
+  const show = (id: number) => tokenText(tokens[id]);
+  const merges = DEMO_MERGES.map(
+    // No-break spaces keep each merge on one line.
+    ([a, b], k) =>
+      `${show(a)}+${show(b)}\u00a0→\u00a0${show(256 + k)}\u00a0(${256 + k})`,
+  );
   return {
     words: {
       pieces: ws.map((w) => ({ text: w, id: wIds.get(w) ?? -1 })),
       note: `${ws.length} words, ${wIds.size} different, so ${wIds.size} ids. A word it has not seen has no id at all.`,
     },
     bpe: {
-      pieces: pieces.map((p) => ({ text: p, id: bpe.ids.get(p) ?? -1 })),
-      note: `Starts from single characters and merges the most common pair: ${merges.join(", ")}. Common text becomes one piece; rare words stay split.`,
+      pieces: encodeBpe(text, DEMO_MERGES).map((id) => ({
+        text: show(id),
+        id,
+      })),
+      note: `Starts from bytes and applies the ${merges.length} merges in order: ${merges.join(", ")}. Spaces are never merged; each stays\u00a032.`,
     },
   };
 }
