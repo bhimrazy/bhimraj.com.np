@@ -1,0 +1,5 @@
+[install]
+# Skip versions published in the last 7 days (seconds).
+# For an urgent security fix, list the package in minimumReleaseAgeExcludes,
+# e.g. ["next@16.4.6"], and remove it once the version is 7 days old.
+minimumReleaseAge = 604800
