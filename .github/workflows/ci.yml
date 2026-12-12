@@ -55,6 +55,8 @@ jobs:
       # whether a link is broken, so they don't fail the build; 404s still do.
       # Lightning Studio pages redirect to platform.lightning.ai and loop for
       # bots, so they are skipped until that settles.
+      # cme295.stanford.edu times out from GitHub runners but loads fine
+      # elsewhere, so it is skipped too.
       - name: Check documentation links
         uses: lycheeverse/lychee-action@v2
         with:
@@ -71,6 +73,7 @@ jobs:
             --exclude "content-collections.dev"
             --exclude "huggingface.co"
             --exclude "lightning\.ai/[^/]+/(studios|templates)/"
+            --exclude "cme295\.stanford\.edu"
             "**/*.md"
             "**/*.mdx"
           fail: true
