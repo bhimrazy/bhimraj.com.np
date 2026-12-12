@@ -242,6 +242,31 @@ describe("stages not out yet", () => {
     expect(stages.some((s) => s.writing)).toBe(false);
     expect(notOutYetSummary(stages)).toBe("Stages 2–7 are planned");
   });
+
+  it("gives each run of the same status its own phrase", () => {
+    const stages = withStatus([
+      "written",
+      "planned",
+      "planned",
+      "planned",
+      "writing",
+    ]);
+    expect(notOutYetSummary(stages)).toBe(
+      "Stages 2–4 are planned; stage 5 is being written; stages 6–7 are planned",
+    );
+  });
+
+  it("does not call a stage that has lessons being written", () => {
+    const stages = buildOutline(
+      {
+        ...rustCourse,
+        stages: rustCourse.stages.map((s) => ({ ...s, status: "writing" })),
+      },
+      [lesson({})],
+    );
+    expect(stages[0]).toMatchObject({ planned: false, writing: false });
+    expect(stages[1]).toMatchObject({ planned: true, writing: true });
+  });
 });
 
 describe("optional lessons", () => {

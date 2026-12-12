@@ -62,7 +62,7 @@ export default function LearnPage() {
 function CourseCard({ course }: { course: Course }) {
   const stages = getOutline(course);
   const written = stages.filter((s) => !s.planned);
-  const planned = stages.filter((s) => s.planned && !s.optional);
+  const planned = stages.filter((s) => s.planned && !s.writing && !s.optional);
   return (
     <CourseProgressProvider course={course.id}>
       <article
