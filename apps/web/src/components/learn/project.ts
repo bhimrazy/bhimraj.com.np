@@ -9,8 +9,39 @@
 /** Files longer than this many lines show folded, with "Show all N lines". */
 export const FOLD_AT = 40;
 
-/** A whole file, its path relative to the crate folder (`bpe/`). */
-export type ProjectFile = { path: string; code: string };
+/**
+ * A whole file, its path relative to the crate folder (`bpe/`). A file a
+ * Terminal downloads has its `url` and no code.
+ */
+export type ProjectFile = { path: string; code: string; url?: string };
+
+/**
+ * Files lessons download from this repo, by URL: the path (from apps/web)
+ * that the checker copies instead of fetching.
+ */
+export const DOWNLOADS: Record<string, string> = {
+  "https://raw.githubusercontent.com/bhimrazy/bhimraj.com.np/main/apps/web/data/rust/corpus.txt":
+    "data/rust/corpus.txt",
+};
+
+/**
+ * For `curl -L -o <file> <url>` with a known URL: the file name and the
+ * repo path to copy. Null for any other curl.
+ */
+export function download(
+  words: string[],
+): { name: string; source: string } | null {
+  const [program, follow, out, name, url, ...rest] = words;
+  if (program !== "curl" || follow !== "-L" || out !== "-o" || rest.length) {
+    return null;
+  }
+  // hasOwn: a URL like "constructor" must not reach Object's prototype.
+  const source = Object.hasOwn(DOWNLOADS, url) ? DOWNLOADS[url] : undefined;
+  if (!source || !name || /[\\/]/.test(name) || name.startsWith(".")) {
+    return null;
+  }
+  return { name, source };
+}
 
 /** What `projectBefore` needs from a lesson. */
 export type LessonFiles = {
@@ -19,7 +50,10 @@ export type LessonFiles = {
   order: number;
   /** Optional lessons are side trips: their files never reach later lessons. */
   optional?: boolean;
-  /** Each `<Files>` block's files, in page order; solution blocks included. */
+  /**
+   * Each `<Files>` block's files and each Terminal's download, in page
+   * order (`lessonFiles`); solution blocks included.
+   */
   files: ProjectFile[][];
 };
 

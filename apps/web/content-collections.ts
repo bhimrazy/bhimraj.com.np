@@ -13,6 +13,7 @@ import rehypeArticle from "./src/components/blog/rehype-article";
 import { AI_MODES } from "./src/components/learn/catalog";
 import {
   itemManifest,
+  lessonFiles,
   parseLessonCode,
 } from "./src/components/learn/lesson-code";
 import { lessonMarkdown } from "./src/components/learn/lesson-markdown";
@@ -135,9 +136,7 @@ const Lesson = defineCollection({
       slug: document._meta.fileName.replace(/\.mdx$/, ""),
       mdx,
       items: itemManifest(items),
-      files: items.flatMap((item) =>
-        item.kind === "files" ? [item.files] : [],
-      ),
+      files: lessonFiles(items),
       local: items.some((i) => i.kind === "terminal" || i.kind === "files"),
       markdown: lessonMarkdown(content, meta),
     };

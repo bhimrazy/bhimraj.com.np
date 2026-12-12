@@ -87,6 +87,8 @@ export type Backend = {
 type Expectation =
   | { type: "runs" }
   | { type: "compile_fail"; code: string }
+  /** Compiles, then panics. */
+  | { type: "panics" }
   /** Every listed test runs and passes; none ignored. */
   | { type: "passes"; tests: string[] }
   | { type: "stdout"; expected: string }
@@ -154,9 +156,12 @@ export function lessonJobs(
         line: item.line,
         label: item.id ? `${name} "${item.id}"` : name,
         request: { code: item.code, tests: false },
-        expect: item.expect
-          ? { type: "compile_fail", code: item.expect }
-          : { type: "runs" },
+        expect:
+          item.expect === "panic"
+            ? { type: "panics" }
+            : item.expect
+              ? { type: "compile_fail", code: item.expect }
+              : { type: "runs" },
         record: !item.fresh,
       });
     } else if (item.kind === "exercise") {
@@ -239,6 +244,15 @@ export function judge(
           : `expected ${expect.code} as the first error, but it ${describeFailure(e)}`,
       );
     }
+    case "panics":
+      return !e.success &&
+        !e.timedOut &&
+        compiled(e) &&
+        parseStderr(e.stderr).panic
+        ? { ok: true, detail: "panics" }
+        : fail(
+            `expected a panic, but it ${e.success ? "ran to the end" : describeFailure(e)}`,
+          );
     case "passes": {
       if (!e.success)
         return fail(`expected to pass, but it ${describeFailure(e)}`);

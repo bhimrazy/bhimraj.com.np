@@ -14,7 +14,7 @@ import type { Code, Nodes, Root, RootContent } from "mdast";
 import remarkMdx from "remark-mdx";
 import remarkParse from "remark-parse";
 import { unified } from "unified";
-import { type ProjectFile, pathClash } from "./project";
+import { download, type ProjectFile, pathClash } from "./project";
 import { testNames } from "./runner/harness";
 
 type JsxElement = Extract<Nodes, { type: "mdxJsxFlowElement" }>;
@@ -40,7 +40,10 @@ type PlaygroundItem = {
   kind: "playground";
   id?: string;
   line: number;
-  /** Error code the code is meant to fail with, e.g. `E0384`. */
+  /**
+   * Error code the code is meant to fail with, e.g. `E0384`, or `panic`
+   * for code that compiles and then panics.
+   */
   expect?: string;
   /** Output differs between runs: checked, never recorded. */
   fresh?: boolean;
@@ -117,6 +120,24 @@ export type LessonItem =
   | FilesItem;
 
 export type LessonCode = { prose: ProseBlock[]; items: LessonItem[] };
+
+/**
+ * What a lesson adds to the project, in page order: each `<Files>` block's
+ * files, and the file a checked Terminal downloads (`curl -L -o`). A
+ * download lands next to `Cargo.toml`, where the lesson runs it.
+ */
+export function lessonFiles(items: LessonItem[]): ProjectFile[][] {
+  return items.flatMap((item) => {
+    if (item.kind === "files") return [item.files];
+    if (item.kind !== "terminal" || item.ignore) return [];
+    return item.commands.flatMap((command) => {
+      const split = splitCommand(command);
+      if (!("words" in split) || !download(split.words)) return [];
+      const [, , , name, url] = split.words;
+      return [[{ path: name, code: "", url }]];
+    });
+  });
+}
 
 export class LessonCodeError extends Error {
   constructor(
@@ -254,9 +275,9 @@ function readRunnable(
   const line = lineOf(node);
   const fences = fencesOf(node);
   const expect = attr(node, "expect", problems);
-  if (expect !== undefined && !ERROR_CODE.test(expect)) {
+  if (expect !== undefined && expect !== "panic" && !ERROR_CODE.test(expect)) {
     problems.push(
-      `line ${line}: <${node.name} expect="${expect}"> must be an error code like E0384.`,
+      `line ${line}: <${node.name} expect="${expect}"> must be an error code like E0384, or "panic".`,
     );
   }
   if (fences.length !== 1 || fences[0].node.lang !== "rust" || fences[0].role) {

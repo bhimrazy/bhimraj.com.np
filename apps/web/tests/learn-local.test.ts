@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 import {
   itemManifest,
   LessonCodeError,
+  lessonFiles,
   parseLessonCode,
   splitCommand,
 } from "@/components/learn/lesson-code";
@@ -316,6 +317,33 @@ describe("projectBefore", () => {
     expect([...state.values()]).toEqual([f("a", "new"), f("b", "b")]);
   });
 
+  it("counts a checked Terminal's download as a file, replacing the old one", () => {
+    const url =
+      "https://raw.githubusercontent.com/bhimrazy/bhimraj.com.np/main/apps/web/data/rust/corpus.txt";
+    const { items } = parseLessonCode(
+      [
+        terminal(sh(`curl -L -o corpus.txt ${url}`)),
+        terminal(sh(`curl -L -o other.txt ${url}`), " ignore"),
+      ].join("\n\n"),
+    );
+    const downloaded = { path: "corpus.txt", code: "", url };
+    expect(lessonFiles(items)).toEqual([[downloaded]]);
+    const course: LessonFiles[] = [
+      {
+        slug: "save",
+        stage: 5,
+        order: 1,
+        files: [[f("Cargo.toml", "toml"), f("corpus.txt", "the cat")]],
+      },
+      { slug: "measure", stage: 6, order: 1, files: lessonFiles(items) },
+      { slug: "faster", stage: 6, order: 2, files: [] },
+    ];
+    expect(projectBefore(course, "faster")).toEqual([
+      f("Cargo.toml", "toml"),
+      downloaded,
+    ]);
+  });
+
   it("builds the fixture course's project from its Files blocks", () => {
     // Named one by one so knip sees the fixtures are used.
     const fixture = [
@@ -333,7 +361,7 @@ describe("projectBefore", () => {
       return {
         ...place,
         slug: basename(url.pathname, ".mdx"),
-        files: items.flatMap((x) => (x.kind === "files" ? [x.files] : [])),
+        files: lessonFiles(items),
       };
     });
     const paths = projectBefore(fixture, "save-and-load").map((x) => x.path);

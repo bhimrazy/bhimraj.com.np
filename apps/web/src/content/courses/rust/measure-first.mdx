@@ -1,0 +1,260 @@
+---
+title: Measure first
+stage: 6
+order: 1
+summary: Train on five novels, time each step with Instant, and see why every Rust timing starts with --release.
+minutes: 15
+status: published
+ai: use
+goals:
+  - Time code with `Instant` and print a `Duration` with `{:.2?}`
+  - Build with `--release` before you measure anything
+  - Find which part of training takes the time
+---
+
+<Warmup>
+
+<Quiz id="w-measure-first-question-mark" question='`main` returns `Result<(), Error>`, and `fs::read_to_string("corpus.txt")?` cannot find the file. What happens?' choices={["`main` returns the error: the program prints `Error: Io(…)` and exits", "The program stops with a panic", "It does not compile"]} answer={0}>
+
+`?` hands the error back to the caller, and the caller of `main` is the program itself. It prints the error with `Debug` and exits with code 1. You will see this message if `corpus.txt` is not in the project folder.
+
+</Quiz>
+
+<Quiz id="w-measure-first-debug" question="Which trait does `{:?}` in `println!` use?" choices={["`Display`", "`Clone`", "`Debug`"]} answer={2}>
+
+`{:?}` uses `Debug`, the trait `#[derive(Debug)]` writes for you. `{}` uses `Display`, which a type must write by hand. This lesson's error is about that difference.
+
+</Quiz>
+
+</Warmup>
+
+## Real text
+
+Until now, `corpus.txt` held one sentence. Training on it takes a few microseconds, which tells you nothing about speed. This stage trains on five public-domain novels in one 3.7 MB file: *Pride and Prejudice*, *Moby-Dick*, *Frankenstein*, *The Adventures of Sherlock Holmes* and *A Tale of Two Cities*.
+
+It replaces the one-sentence `corpus.txt` in your `bpe` folder, next to `Cargo.toml`. Download it with this command, run from the `bpe` folder. Or, in your browser, right-click [corpus.txt](https://raw.githubusercontent.com/bhimrazy/bhimraj.com.np/main/apps/web/data/rust/corpus.txt) and save it there as `corpus.txt`.
+
+<Terminal>
+
+```sh
+curl -L -o corpus.txt https://raw.githubusercontent.com/bhimrazy/bhimraj.com.np/main/apps/web/data/rust/corpus.txt
+```
+
+On Windows PowerShell, type `curl.exe` instead of `curl`: plain `curl` there is a different command.
+
+</Terminal>
+
+## Time it
+
+In Python you time a step with `time.perf_counter()`. Rust's twin is `Instant::now()`, and `start.elapsed()` gives the time since then. Here is a first try. Make a guess.
+
+<Predict id="measure-first-predict-display" question="What happens when this runs?" choices={["It prints 42 ids and a time", "It prints 42 ids and 0", "It does not compile"]} answer={2} expect="E0277">
+
+```rust
+use std::time::Instant;
+
+fn main() {
+    let text = "the cat sat on the mat and the dog sat too";
+    let start = Instant::now();
+    let ids: Vec<u32> = text.bytes().map(|b| b as u32).collect();
+    println!("{} ids in {}", ids.len(), start.elapsed());
+}
+```
+
+It does not compile. The error is E0277: `Duration` doesn't implement `std::fmt::Display`.
+
+</Predict>
+
+## Read the error
+
+```text
+error[E0277]: `Duration` doesn't implement `std::fmt::Display`
+ --> src/main.rs:7:41
+  |
+7 |     println!("{} ids in {}", ids.len(), start.elapsed());
+  |                         --              ^^^^^^^^^^^^^^^ `Duration` cannot be formatted with the default formatter
+  |                         |
+  |                         required by this formatting parameter
+  |
+  = help: the trait `std::fmt::Display` is not implemented for `Duration`
+  = note: in format strings you may be able to use `{:?}` (or `{:#?}` for pretty-print) instead
+```
+
+In Python, `perf_counter()` gives a float of seconds. In Rust, `elapsed()` gives a `Duration`, a type of its own. `Duration` has `Debug`, but not `Display`, so `{}` cannot print it. The note gives the fix: `{:?}`.
+
+Change the second `{}` to `{:?}` in the Predict block and press **Run your change**. It prints something like `42 ids in 9.417µs`. `{:.2?}` keeps two decimals: `9.42µs`, `1.61s`. The unit adjusts to the size of the number.
+
+## Put timers in your project
+
+Replace `src/main.rs`. It trains 200 merges on the whole corpus, then encodes the whole corpus, and times both. The load demo from stage 5 goes; `save` stays. The second `let start` makes a new variable with the same name, the way `start = …` would in Python.
+
+<Files>
+
+```rust title="src/main.rs" {2,9-11,13-16}
+use std::fs;
+use std::time::Instant;
+
+use bpe::{Bpe, Error, Tokenizer, train};
+
+fn main() -> Result<(), Error> {
+    let text = fs::read_to_string("corpus.txt")?;
+
+    let start = Instant::now();
+    let merges = train(&text, 200);
+    println!("train 200 merges: {:.2?}", start.elapsed());
+
+    let bpe = Bpe::new(merges);
+    let start = Instant::now();
+    let ids = bpe.encode(&text);
+    println!("encode {} bytes: {:.2?}, {} tokens", text.len(), start.elapsed(), ids.len());
+    bpe.save("merges.json")?;
+    Ok(())
+}
+```
+
+</Files>
+
+Run it the way you always have:
+
+<Terminal>
+
+```sh
+cargo run
+```
+
+```text output
+train 200 merges: [..]
+encode 3728180 bytes: [..], 2281086 tokens
+```
+
+If you see `Error: Io(Os { code: 2, kind: NotFound, … })`, `corpus.txt` is not in the folder you ran the command from. Move it next to `Cargo.toml`.
+
+</Terminal>
+
+Give it time. On my machine (a 10-core M4 Mac), training took about 22 to 27 seconds. Now run it again with one flag:
+
+<Terminal>
+
+```sh
+cargo run --release
+```
+
+```text output
+train 200 merges: [..]
+encode 3728180 bytes: [..], 2281086 tokens
+```
+
+</Terminal>
+
+On my machine, training took 1.6 to 1.8 seconds and encoding about 0.9 seconds. The same code trained roughly 12 to 16 times faster. Your numbers will differ. What matters is the size of the gap.
+
+## Debug and release builds
+
+`cargo run` makes a **debug** build. It compiles quickly, keeps extra checks (such as stopping on integer overflow), and skips the optimizer. That is what you want while you write code. `cargo run --release` turns the optimizer on. It compiles more slowly, and the program runs much faster. The two builds live side by side in `target/debug/` and `target/release/`.
+
+Python has no real twin: `python -O` only removes `assert` statements. Rust compiles first, and how it compiles changes the speed.
+
+## Which part is slow?
+
+Each round of training does three things: `count_pairs` counts every pair, `best_pair` finds the most common one, and `merge_all` merges it in every word. Before you make anything faster, find out where the time goes.
+
+Open `src/training.rs`. Change the first `use` line to these two:
+
+```rust ignore
+use std::collections::HashMap;
+use std::time::{Duration, Instant};
+```
+
+Then paste this `train` over yours. It keeps one running total per part. `Duration::ZERO` is a zero time, `+=` adds one `Duration` to another, and `{counting:.2?}` names the variable inside the braces, as an f-string does.
+
+```rust ignore
+pub fn train(text: &str, num_merges: usize) -> Vec<(u32, u32)> {
+    let start = Instant::now();
+    let mut words = word_table(text);
+    println!("word_table: {:.2?}", start.elapsed());
+
+    // one running total per part
+    let mut counting = Duration::ZERO;
+    let mut finding = Duration::ZERO;
+    let mut merging = Duration::ZERO;
+
+    let mut merges = Vec::new();
+    for _ in 0..num_merges {
+        let start = Instant::now();
+        let pairs = count_pairs(&words);
+        counting += start.elapsed();
+
+        let start = Instant::now();
+        let best = best_pair(&words, &pairs);
+        finding += start.elapsed();
+
+        let pair = match best {
+            Some(pair) => pair,
+            None => break,
+        };
+        let new_id = 256 + merges.len() as u32;
+
+        let start = Instant::now();
+        merge_all(&mut words, pair, new_id);
+        merging += start.elapsed();
+
+        merges.push(pair);
+    }
+    println!("count_pairs: {counting:.2?}, best_pair: {finding:.2?}, merge_all: {merging:.2?}");
+    merges
+}
+```
+
+<Terminal ignore>
+
+```sh
+cargo run --release
+```
+
+```text output
+word_table: [..]
+count_pairs: [..], best_pair: [..], merge_all: [..]
+train 200 merges: [..]
+encode 3728180 bytes: [..], 2281086 tokens
+```
+
+</Terminal>
+
+On my machine, over several runs: `word_table` took about 30 ms, `count_pairs` 0.58–0.61 s, `best_pair` 0.47–0.51 s and `merge_all` 0.54–0.59 s.
+
+<Explain id="measure-first-explain-thirds" prompt="No part takes most of the time. What does that tell you about making training faster?" points={["Each of the three parts takes about a third of the time", "Making one part instant saves at most about a third", "To gain more, more than one part has to get faster"]}>
+
+The three parts take about a third each. Even if one of them took no time at all, training would still take two thirds as long. So a big gain has to speed up more than one part. The next lesson speeds up two of them at once.
+
+</Explain>
+
+When you have your numbers, put `train` and the `use` line back as they were. Your editor's undo works, and so does Project so far at the top of this page. The next lesson starts from the plain version. If you forget, nothing breaks: the next lesson replaces this file.
+
+<details>
+<summary>More detail: what about a benchmark tool?</summary>
+
+`Instant` gives one number per run, and the number moves a little from run to run. Run twice before you believe a result. For careful measurements, the [criterion](https://crates.io/crates/criterion) crate runs a function many times and reports the spread. This course does not need it: every change in this stage makes a gap far bigger than the noise.
+
+</details>
+
+## Done when
+
+<Terminal id="measure-first-done">
+
+```sh
+cargo run --release
+```
+
+```text output
+train 200 merges: [..]
+encode 3728180 bytes: [..], 2281086 tokens
+```
+
+</Terminal>
+
+The byte and token counts should match exactly; the times are yours. When you see the same, press **Mark as done**.
+
+**Read more:**
+
+- [`std::time::Instant`](https://doc.rust-lang.org/std/time/struct.Instant.html) in the standard library docs
+- [The Cargo Book: profiles](https://doc.rust-lang.org/cargo/reference/profiles.html), for what `--release` changes

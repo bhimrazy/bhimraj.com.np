@@ -94,10 +94,10 @@ export const rustCourse: Course = {
     {
       n: 6,
       title: "Make it fast",
-      ideas: "rayon, Send and Sync, benchmarks",
-      can: "Your tokenizer trains on every core, with benchmarks that show the speed-up.",
+      ideas: "Measuring, rayon, RefCell, Mutex, Sync",
+      can: "Your tokenizer trains on every core and remembers what it has encoded, and you know what each change gained.",
       where: "local",
-      status: "writing",
+      status: "written",
     },
     {
       n: 7,
@@ -105,7 +105,7 @@ export const rustCourse: Course = {
       ideas: "PyO3, maturin",
       can: "Your tokenizer installs with pip and runs from Python.",
       where: "local",
-      status: "planned",
+      status: "writing",
     },
     {
       // Numbered for anchors only; shown as "+".
