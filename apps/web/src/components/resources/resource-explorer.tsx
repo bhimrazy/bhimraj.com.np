@@ -164,7 +164,7 @@ export function ResourceExplorer({
           <span className="sr-only">Search resources</span>
           <MagnifyingGlassIcon
             aria-hidden
-            className="text-site-text-tertiary pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2"
+            className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-site-text-tertiary"
           />
           <input
             type="search"
@@ -173,7 +173,7 @@ export function ResourceExplorer({
             aria-label="Search resources"
             placeholder="Search by title, school, person or topic"
             className={cn(
-              "h-11 w-full rounded-xl border border-site-border bg-site-card pr-4 pl-10 text-site-text text-sm placeholder:text-site-text-tertiary dark:border-white/8",
+              "h-11 w-full rounded-xl border border-site-border bg-site-card pr-4 pl-10 text-sm text-site-text placeholder:text-site-text-tertiary dark:border-white/8",
               focusRing,
             )}
           />
@@ -227,7 +227,7 @@ export function ResourceExplorer({
       {groups.length === 0 ? (
         <div className={cn(surface, "p-8 text-center")}>
           <p className="text-site-text">Nothing matches that yet.</p>
-          <p className="text-site-text-secondary mt-1 text-sm">
+          <p className="mt-1 text-sm text-site-text-secondary">
             Try a broader word, or clear the filters.
           </p>
         </div>
@@ -237,10 +237,10 @@ export function ResourceExplorer({
             <section key={group.kind} aria-labelledby={`kind-${group.kind}`}>
               <h2
                 id={`kind-${group.kind}`}
-                className="font-display text-site-text mb-5 flex items-baseline gap-3 text-2xl font-semibold tracking-tight"
+                className="mb-5 flex items-baseline gap-3 font-display text-2xl font-semibold tracking-tight text-site-text"
               >
                 {KIND_LABELS[group.kind].many}
-                <span className="text-site-text-tertiary font-mono text-xs font-normal">
+                <span className="font-mono text-xs font-normal text-site-text-tertiary">
                   {group.items.length}
                 </span>
               </h2>
@@ -301,7 +301,7 @@ function FacetRow<V extends string>({
               aria-pressed={isActive}
               onClick={() => onChange(isActive ? null : option.value)}
               className={cn(
-                "inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 font-mono text-[12px] transition-colors disabled:opacity-40",
+                "inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 font-mono text-[12px] whitespace-nowrap transition-colors disabled:opacity-40",
                 focusRing,
                 isActive
                   ? tone === "accent"
@@ -336,7 +336,7 @@ function ResourceCard({
         "flex h-full flex-col p-5 transition-colors hover:border-site-border-hover sm:p-6 dark:hover:border-white/10",
       )}
     >
-      <p className="text-2xs text-site-text-tertiary flex flex-wrap items-center gap-x-2 gap-y-1 font-mono">
+      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-2xs text-site-text-tertiary">
         <span className="text-site-text-secondary">{r.source}</span>
         {r.term && (
           <>
@@ -357,7 +357,7 @@ function ResourceCard({
         </span>
       </p>
 
-      <h3 className="font-display text-site-text mt-3 text-lg leading-snug font-semibold tracking-tight text-pretty">
+      <h3 className="mt-3 font-display text-lg leading-snug font-semibold tracking-tight text-pretty text-site-text">
         {r.hasPage ? (
           <Link
             href={`/resources/${r.slug}`}
@@ -372,7 +372,7 @@ function ResourceCard({
             {r.title}
             <span
               aria-hidden
-              className="text-site-accent-text ml-1.5 inline-block text-sm transition-transform group-hover/link:translate-x-0.5"
+              className="ml-1.5 inline-block text-sm text-site-accent-text transition-transform group-hover/link:translate-x-0.5"
             >
               →
             </span>
@@ -393,7 +393,7 @@ function ResourceCard({
             {r.title}
             <span
               aria-hidden
-              className="text-site-accent-text ml-1.5 inline-block text-sm transition-transform group-hover/link:translate-x-0.5"
+              className="ml-1.5 inline-block text-sm text-site-accent-text transition-transform group-hover/link:translate-x-0.5"
             >
               ↗
             </span>
@@ -402,16 +402,16 @@ function ResourceCard({
         )}
       </h3>
       {r.people.length > 0 && (
-        <p className="text-site-text-tertiary mt-1 text-xs">
+        <p className="mt-1 text-xs text-site-text-tertiary">
           {formatPeople(r.people)}
         </p>
       )}
 
-      <p className="text-site-text-secondary mt-3 text-sm leading-relaxed text-pretty">
+      <p className="mt-3 text-sm leading-relaxed text-pretty text-site-text-secondary">
         {r.tldr}
       </p>
       {r.note && (
-        <p className="border-site-accent/40 text-site-text mt-3 border-l-2 pl-3 text-sm leading-relaxed text-pretty italic">
+        <p className="mt-3 border-l-2 border-site-accent/40 pl-3 text-sm leading-relaxed text-pretty text-site-text italic">
           {r.note}
         </p>
       )}
@@ -426,7 +426,7 @@ function ResourceCard({
             >
               <Chip
                 tone="neutral"
-                className="hover:text-site-text transition-colors"
+                className="transition-colors hover:text-site-text"
               >
                 {TOPIC_LABELS[topic]}
               </Chip>

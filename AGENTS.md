@@ -7,8 +7,8 @@ Personal site of Bhimraj Yadav: Next.js 16 (App Router) in a Bun + Turborepo mon
 Scripts are in the root `package.json`. Worth knowing:
 
 - `bun run test`, not `bun test` (that is Bun's own runner).
-- Before a PR, run what CI runs: `bun run lint:versions`, `bun run typecheck`, `bun run biome ci .` (lint and format), `bun run test`, `bun run build`.
-- `bun run biome check --write .` fixes formatting and class order. `bun run knip` finds unused code; it needs a build first, for the generated `.content-collections`.
+- Before a PR, run what CI runs: `bun run lint:versions`, `bun run typecheck` (`bun check` per workspace), `bun fmt --check`, `bun run biome ci .` (lint and import order), `bun run test`, `bun run build`.
+- `bun run format` (`bun fmt`) formats code, JSON, CSS and TOML and sorts Tailwind classes (config in `bunfig.toml`; Markdown and YAML are left alone). The pre-commit hook runs it on staged files. Editors: keep the Biome extension for lint and imports; there is no format-on-save for `bun fmt` yet, and Prettier's output differs. `bun run biome check --write .` fixes lint and import order. `bun run verify` runs lint, the format check and the build. `bun run knip` finds unused code; it needs a build first, for the generated `.content-collections`.
 - `bun run sync` needs `GITHUB_TOKEN` for full data; `bun run sync:youtube` needs `YOUTUBE_API_KEY`.
 
 ## Code

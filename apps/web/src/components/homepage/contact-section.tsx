@@ -38,7 +38,7 @@ export default function ContactSection({ index }: { index?: string }) {
         >
           <div
             aria-hidden
-            className="bg-site-accent-subtle pointer-events-none absolute -top-32 -left-24 size-96 rounded-full blur-3xl"
+            className="pointer-events-none absolute -top-32 -left-24 size-96 rounded-full bg-site-accent-subtle blur-3xl"
           />
 
           <div className="relative p-7 sm:p-10 lg:p-12">
@@ -77,11 +77,11 @@ export default function ContactSection({ index }: { index?: string }) {
             </div>
           </div>
 
-          <div className="border-site-border/70 relative border-t p-7 sm:p-10 lg:border-t-0 lg:border-l lg:p-12 dark:border-white/5">
-            <h3 className="font-display text-site-text text-lg font-semibold">
+          <div className="relative border-t border-site-border/70 p-7 sm:p-10 lg:border-t-0 lg:border-l lg:p-12 dark:border-white/5">
+            <h3 className="font-display text-lg font-semibold text-site-text">
               Not ready to talk? Stay in the loop.
             </h3>
-            <p className="text-site-text-secondary mt-2 mb-6 text-sm leading-relaxed text-pretty">
+            <p className="mt-2 mb-6 text-sm leading-relaxed text-pretty text-site-text-secondary">
               New posts, releases, and the occasional research note, sent only
               when there&apos;s something worth sharing.
             </p>

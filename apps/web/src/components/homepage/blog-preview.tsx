@@ -27,22 +27,22 @@ export default function BlogPreview() {
           <li key={post._meta.path}>
             <Link
               href={postHref(post)}
-              className="group hover:bg-site-bg-secondary/70 focus-visible:outline-site-accent flex gap-5 px-6 py-5 transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 sm:px-7 dark:hover:bg-white/3"
+              className="group flex gap-5 px-6 py-5 transition-colors hover:bg-site-bg-secondary/70 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-site-accent sm:px-7 dark:hover:bg-white/3"
             >
               <time
                 dateTime={post.publishedAt}
-                className="text-site-text-secondary hidden w-24 shrink-0 pt-0.5 font-mono text-[12px] sm:block"
+                className="hidden w-24 shrink-0 pt-0.5 font-mono text-[12px] text-site-text-secondary sm:block"
               >
                 {formatShortDate(post.publishedAt)}
               </time>
               <div className="min-w-0 flex-1">
-                <h4 className="font-display text-site-text group-hover:text-site-accent-text text-base leading-snug font-semibold text-pretty transition-colors">
+                <h4 className="font-display text-base leading-snug font-semibold text-pretty text-site-text transition-colors group-hover:text-site-accent-text">
                   {post.title}
                 </h4>
-                <p className="text-site-text-secondary mt-1.5 line-clamp-2 text-sm leading-relaxed">
+                <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-site-text-secondary">
                   {post.description}
                 </p>
-                <p className="text-2xs text-site-text-tertiary mt-2.5 flex flex-wrap items-center gap-x-2 font-mono">
+                <p className="mt-2.5 flex flex-wrap items-center gap-x-2 font-mono text-2xs text-site-text-tertiary">
                   <time dateTime={post.publishedAt} className="sm:hidden">
                     {formatShortDate(post.publishedAt)}
                   </time>

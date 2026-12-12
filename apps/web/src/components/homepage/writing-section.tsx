@@ -68,20 +68,20 @@ function PlaceRow({ place }: { place: Place }) {
     "group flex items-center gap-4 px-6 py-4.5 transition-colors hover:bg-site-bg-secondary/70 focus-visible:outline-2 focus-visible:outline-site-accent focus-visible:-outline-offset-2 sm:px-7 dark:hover:bg-white/3";
   const body = (
     <>
-      <span className="border-site-border bg-site-bg-secondary text-site-text-secondary group-hover:text-site-accent-text flex size-9 shrink-0 items-center justify-center rounded-lg border transition-colors dark:border-white/6 dark:bg-white/3 [&_svg]:size-4">
+      <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-site-border bg-site-bg-secondary text-site-text-secondary transition-colors group-hover:text-site-accent-text dark:border-white/6 dark:bg-white/3 [&_svg]:size-4">
         {place.icon}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="font-display text-site-text group-hover:text-site-accent-text block font-semibold transition-colors">
+        <span className="block font-display font-semibold text-site-text transition-colors group-hover:text-site-accent-text">
           {place.title}
         </span>
-        <span className="text-site-text-tertiary mt-0.5 block text-xs leading-snug text-pretty">
+        <span className="mt-0.5 block text-xs leading-snug text-pretty text-site-text-tertiary">
           {place.note}
         </span>
       </span>
       <span
         aria-hidden
-        className="text-site-accent-text text-sm transition-transform group-hover:translate-x-0.5"
+        className="text-sm text-site-accent-text transition-transform group-hover:translate-x-0.5"
       >
         {place.external ? "↗" : "→"}
       </span>

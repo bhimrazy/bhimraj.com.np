@@ -67,14 +67,14 @@ function YearGroup({
     <div className={leading ? "mt-10" : undefined}>
       {!headless && (
         <div className="mb-4 flex items-center gap-3">
-          <span className="font-display text-site-text text-xl font-bold">
+          <span className="font-display text-xl font-bold text-site-text">
             {year}
           </span>
-          <span className="bg-site-border h-px flex-1" />
+          <span className="h-px flex-1 bg-site-border" />
         </div>
       )}
 
-      <ol className="border-site-border relative ml-2 border-l">
+      <ol className="relative ml-2 border-l border-site-border">
         {items.map((item, i) => (
           <li
             key={item.title}
@@ -89,32 +89,32 @@ function YearGroup({
               <span
                 className={
                   headless && i === 0
-                    ? "border-site-bg bg-site-accent ring-site-accent/20 absolute top-11 -left-[7px] size-3.5 rounded-full border-2 ring-4"
-                    : "border-site-bg bg-site-accent ring-site-accent/20 absolute top-1 -left-[7px] size-3.5 rounded-full border-2 ring-4"
+                    ? "absolute top-11 -left-[7px] size-3.5 rounded-full border-2 border-site-bg bg-site-accent ring-4 ring-site-accent/20"
+                    : "absolute top-1 -left-[7px] size-3.5 rounded-full border-2 border-site-bg bg-site-accent ring-4 ring-site-accent/20"
                 }
               />
             ) : (
               <span
                 className={
                   headless && i === 0
-                    ? "border-site-border-hover bg-site-bg absolute top-11.5 -left-1.25 size-2.5 rounded-full border-2"
-                    : "border-site-border-hover bg-site-bg absolute top-1.5 -left-1.25 size-2.5 rounded-full border-2"
+                    ? "absolute top-11.5 -left-1.25 size-2.5 rounded-full border-2 border-site-border-hover bg-site-bg"
+                    : "absolute top-1.5 -left-1.25 size-2.5 rounded-full border-2 border-site-border-hover bg-site-bg"
                 }
               />
             )}
-            <span className="text-2xs text-site-accent-text font-mono font-medium tracking-[1px] uppercase">
+            <span className="font-mono text-2xs font-medium tracking-[1px] text-site-accent-text uppercase">
               {item.date}
             </span>
             <h3
               className={
                 item.milestone
-                  ? "font-display text-site-text mt-1 text-lg font-semibold"
-                  : "font-display text-site-text mt-1 text-base font-semibold"
+                  ? "mt-1 font-display text-lg font-semibold text-site-text"
+                  : "mt-1 font-display text-base font-semibold text-site-text"
               }
             >
               {item.title}
             </h3>
-            <p className="text-site-text-secondary mt-1.5 max-w-2xl text-sm leading-relaxed">
+            <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-site-text-secondary">
               {item.body}
             </p>
 
@@ -123,18 +123,18 @@ function YearGroup({
                 {item.quotes.map((q) => (
                   <blockquote
                     key={q.author}
-                    className="border-site-accent/20 border-l-site-accent bg-site-accent-subtle relative overflow-hidden rounded-lg border border-l-2 px-4 py-3"
+                    className="relative overflow-hidden rounded-lg border border-l-2 border-site-accent/20 border-l-site-accent bg-site-accent-subtle px-4 py-3"
                   >
                     <span
                       aria-hidden
-                      className="font-display text-site-accent/15 pointer-events-none absolute top-0 right-2 text-5xl leading-none"
+                      className="pointer-events-none absolute top-0 right-2 font-display text-5xl leading-none text-site-accent/15"
                     >
                       “
                     </span>
-                    <p className="text-site-text relative text-sm leading-relaxed italic">
+                    <p className="relative text-sm leading-relaxed text-site-text italic">
                       “{q.text}”
                     </p>
-                    <footer className="text-2xs text-site-text-secondary relative mt-1.5 font-mono">
+                    <footer className="relative mt-1.5 font-mono text-2xs text-site-text-secondary">
                       {q.author} · {q.role}
                     </footer>
                   </blockquote>

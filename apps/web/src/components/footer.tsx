@@ -20,7 +20,7 @@ const linkClass =
 
 function ColumnLabel({ children }: { children: string }) {
   return (
-    <p className="text-2xs text-site-text-tertiary mb-1 font-mono font-medium tracking-widest uppercase">
+    <p className="mb-1 font-mono text-2xs font-medium tracking-widest text-site-text-tertiary uppercase">
       {children}
     </p>
   );
@@ -34,16 +34,16 @@ export default async function Footer() {
   const { generatedAt } = getSnapshotMeta();
 
   return (
-    <footer className="border-site-border/60 mt-auto border-t dark:border-white/4">
+    <footer className="mt-auto border-t border-site-border/60 dark:border-white/4">
       {/* Phones: room so the chat launcher clears the last line. */}
       <Container className="pt-14 pb-24 sm:pb-14">
         <div className="grid grid-cols-2 gap-x-8 gap-y-10 md:grid-cols-[1.6fr_1fr_1fr]">
           {/* Brand + contact */}
           <div className="col-span-2 max-w-sm md:col-span-1">
-            <p className="font-display text-site-text text-lg font-semibold">
+            <p className="font-display text-lg font-semibold text-site-text">
               Bhimraj Yadav
             </p>
-            <p className="text-site-text-secondary mt-2 text-sm leading-relaxed text-pretty">
+            <p className="mt-2 text-sm leading-relaxed text-pretty text-site-text-secondary">
               Software engineer based in Kathmandu, Nepal. Products, open
               source, infrastructure, and research.
             </p>
@@ -51,7 +51,7 @@ export default async function Footer() {
             <a
               href="/#contact"
               data-open-chat=""
-              className="text-site-accent-text focus-visible:outline-site-accent mt-5 inline-flex items-center gap-1.5 rounded-sm text-sm font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
+              className="mt-5 inline-flex items-center gap-1.5 rounded-sm text-sm font-medium text-site-accent-text underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-site-accent"
             >
               Get in touch <span aria-hidden>→</span>
             </a>
@@ -85,13 +85,13 @@ export default async function Footer() {
           </div>
         </div>
 
-        <div className="border-site-border/60 text-site-text-secondary mt-12 flex flex-col gap-3 border-t pt-6 text-xs sm:flex-row sm:items-center sm:justify-between dark:border-white/4">
+        <div className="mt-12 flex flex-col gap-3 border-t border-site-border/60 pt-6 text-xs text-site-text-secondary sm:flex-row sm:items-center sm:justify-between dark:border-white/4">
           <span>© {year} Bhimraj Yadav</span>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <span className="inline-flex items-center gap-1.5">
               <span
                 aria-hidden
-                className="bg-site-accent/70 size-1.5 rounded-full"
+                className="size-1.5 rounded-full bg-site-accent/70"
               />
               <span>
                 GitHub data synced{" "}
@@ -104,7 +104,7 @@ export default async function Footer() {
               href={REPO_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="hover:text-site-text focus-visible:outline-site-accent rounded-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
+              className="rounded-sm transition-colors hover:text-site-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-site-accent"
             >
               Source on GitHub ↗
             </a>

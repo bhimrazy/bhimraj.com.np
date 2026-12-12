@@ -39,10 +39,10 @@ export default function BeyondSection() {
                   key={label}
                   className="grid grid-cols-[88px_1fr] gap-4 px-6 py-4 sm:grid-cols-[110px_1fr] sm:px-7"
                 >
-                  <dt className="text-site-text-tertiary pt-0.5 font-mono text-[12px]">
+                  <dt className="pt-0.5 font-mono text-[12px] text-site-text-tertiary">
                     {label}
                   </dt>
-                  <dd className="text-site-text text-sm leading-relaxed text-pretty">
+                  <dd className="text-sm leading-relaxed text-pretty text-site-text">
                     <NowItems items={value} />
                   </dd>
                 </div>

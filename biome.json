@@ -18,10 +18,7 @@
     ]
   },
   "formatter": {
-    "enabled": true,
-    "indentStyle": "space",
-    "indentWidth": 2,
-    "lineWidth": 80
+    "enabled": false
   },
   "css": {
     "parser": {
@@ -32,11 +29,6 @@
     "enabled": true,
     "rules": {
       "preset": "recommended",
-      "nursery": {
-        "useTailwindSortedClasses": {
-          "level": "error"
-        }
-      },
       "correctness": {
         "noChildrenProp": "error",
         "useExhaustiveDependencies": "warn",
@@ -64,11 +56,6 @@
       }
     }
   },
-  "javascript": {
-    "formatter": {
-      "quoteStyle": "double"
-    }
-  },
   "assist": {
     "enabled": true,
     "actions": {
@@ -77,18 +64,6 @@
       }
     }
   },
-  "overrides": [
-    {
-      "includes": ["apps/web/src/emails/**"],
-      "linter": {
-        "rules": {
-          "nursery": {
-            "useTailwindSortedClasses": "off"
-          }
-        }
-      }
-    }
-  ],
   "tailwind": { "mergeFunctions": ["clsx"] },
   "markdown": {
     "linter": { "enabled": false },

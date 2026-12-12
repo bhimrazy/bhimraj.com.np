@@ -109,7 +109,7 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className="installed:pb-[calc(var(--tab-bar-space)+0.5rem)] flex min-h-dvh flex-col pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] antialiased">
+      <body className="flex min-h-dvh flex-col pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] antialiased installed:pb-[calc(var(--tab-bar-space)+0.5rem)]">
         <ThemeProvider
           attribute="class"
           defaultTheme="dark"

@@ -102,7 +102,7 @@ export function JourneyReveal({
           // Stable PostHog property; the label's count changes as entries grow.
           data-ph-capture-attribute-journey={open ? "collapse" : "expand"}
           onClick={toggle}
-          className="border-site-border bg-site-card text-site-text hover:border-site-accent/60 hover:text-site-accent-text focus-visible:outline-site-accent inline-flex items-center gap-2 rounded-md border px-3.5 py-2 text-left font-mono text-[12px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
+          className="inline-flex items-center gap-2 rounded-md border border-site-border bg-site-card px-3.5 py-2 text-left font-mono text-[12px] text-site-text transition-colors hover:border-site-accent/60 hover:text-site-accent-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-site-accent"
         >
           {open ? "Show fewer" : label}
           <span

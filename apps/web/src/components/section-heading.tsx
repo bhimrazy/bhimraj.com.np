@@ -17,7 +17,7 @@ export function ArrowLink({
   className,
 }: ArrowLinkProps) {
   const classes = cn(
-    "group/arrow inline-flex items-center gap-1.5 rounded-sm font-medium text-site-accent-text text-sm transition-colors hover:text-site-text dark:hover:text-site-accent-hover focus-visible:outline-2 focus-visible:outline-site-accent focus-visible:outline-offset-4",
+    "group/arrow inline-flex items-center gap-1.5 rounded-sm text-sm font-medium text-site-accent-text transition-colors hover:text-site-text focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-site-accent dark:hover:text-site-accent-hover",
     className,
   );
   const arrow = (
@@ -77,20 +77,20 @@ export function SectionHeading({
       )}
     >
       <div className="max-w-2xl">
-        <p className="text-site-accent-text flex items-center gap-3 font-mono text-[12px] font-medium tracking-[1.5px] uppercase">
+        <p className="flex items-center gap-3 font-mono text-[12px] font-medium tracking-[1.5px] text-site-accent-text uppercase">
           {index && (
             <>
               <span className="text-site-text-tertiary">{index}</span>
-              <span aria-hidden className="bg-site-border-hover h-px w-6" />
+              <span aria-hidden className="h-px w-6 bg-site-border-hover" />
             </>
           )}
           {eyebrow}
         </p>
-        <h2 className="font-display text-site-text mt-3 text-3xl leading-tight font-bold tracking-tight text-balance sm:text-4xl">
+        <h2 className="mt-3 font-display text-3xl leading-tight font-bold tracking-tight text-balance text-site-text sm:text-4xl">
           {title}
         </h2>
         {description && (
-          <p className="text-site-text-secondary mt-3 max-w-xl text-base leading-relaxed text-pretty">
+          <p className="mt-3 max-w-xl text-base leading-relaxed text-pretty text-site-text-secondary">
             {description}
           </p>
         )}
@@ -122,14 +122,14 @@ export function PageHeader({
 }) {
   return (
     <header className="max-w-3xl">
-      <p className="text-site-accent-text font-mono text-[12px] font-medium tracking-[1.5px] uppercase">
+      <p className="font-mono text-[12px] font-medium tracking-[1.5px] text-site-accent-text uppercase">
         {eyebrow}
       </p>
-      <h1 className="font-display text-site-text mt-4 text-4xl leading-[1.08] font-bold tracking-tight text-balance sm:text-5xl">
+      <h1 className="mt-4 font-display text-4xl leading-[1.08] font-bold tracking-tight text-balance text-site-text sm:text-5xl">
         {title}
       </h1>
       {description && (
-        <p className="text-site-text-secondary mt-5 max-w-2xl text-base leading-relaxed text-pretty sm:text-[17px]">
+        <p className="mt-5 max-w-2xl text-base leading-relaxed text-pretty text-site-text-secondary sm:text-[17px]">
           {description}
         </p>
       )}

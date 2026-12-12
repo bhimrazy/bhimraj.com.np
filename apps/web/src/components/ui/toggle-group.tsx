@@ -30,7 +30,7 @@ function ToggleGroupItem<Value extends string>({
   return (
     <TogglePrimitive
       className={cn(
-        "h-full rounded-sm px-2.5 font-mono text-2xs text-site-text-secondary transition-colors hover:text-site-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-site-accent data-pressed:bg-site-bg-tertiary data-pressed:text-site-text",
+        "h-full rounded-sm px-2.5 font-mono text-2xs text-site-text-secondary transition-colors hover:text-site-text focus-visible:ring-2 focus-visible:ring-site-accent focus-visible:outline-none data-pressed:bg-site-bg-tertiary data-pressed:text-site-text",
         className,
       )}
       {...props}
