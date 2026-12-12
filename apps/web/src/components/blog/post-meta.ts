@@ -1,9 +1,11 @@
 import GithubSlugger from "github-slugger";
 import type { Heading, Nodes, Root } from "mdast";
 import { toString as textOf } from "mdast-util-to-string";
+import remarkGfm from "remark-gfm";
 import remarkMdx from "remark-mdx";
 import remarkParse from "remark-parse";
 import { unified } from "unified";
+import { REFERENCES_ID } from "./rehype-references";
 
 // Type aliases, not interfaces: content-collections only accepts serializable types.
 type TocItem = { id: string; text: string; level: number };
@@ -19,7 +21,7 @@ type PostMeta = {
 };
 
 const WORDS_PER_MINUTE = 300;
-const parser = unified().use(remarkParse).use(remarkMdx);
+const parser = unified().use(remarkParse).use(remarkMdx).use(remarkGfm);
 
 function leadingDek(tree: Root): Heading | undefined {
   const first = tree.children[0];
@@ -50,6 +52,7 @@ export function postMeta(content: string, image: string): PostMeta {
   const toc: TocItem[] = [];
   let words = 0;
   let coverInBody = false;
+  let cites = false;
 
   for (const node of walk(tree)) {
     if (node.type === "heading" && node !== dek) {
@@ -70,8 +73,14 @@ export function postMeta(content: string, image: string): PostMeta {
       words += countWords(node.value);
     } else if (node.type === "image" && node.url === image) {
       coverInBody = true;
+    } else if (node.type === "footnoteReference") {
+      cites = true;
     }
   }
+  // GFM renders the References list only when the text cites it.
+  // A heading of the post's own named "References" takes the plain id first.
+  if (cites)
+    toc.push({ id: slugger.slug(REFERENCES_ID), text: "References", level: 2 });
 
   const minutes = Math.max(1, Math.ceil(words / WORDS_PER_MINUTE));
   return {

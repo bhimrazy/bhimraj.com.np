@@ -35,11 +35,11 @@ Figure: [Road Image segmentation](https://arxiv.org/abs/1611.09326)
 
 The goal of segmentation is to simplify and/or change the representation of an image into something that is more meaningful and easier to analyze. Image segmentation is typically used to locate objects and boundaries (lines, curves, etc.) in images.
 
-More precisely, image segmentation is the process of assigning a label to every pixel in an image such that pixels with the same label share certain characteristics¹.
+More precisely, image segmentation is the process of assigning a label to every pixel in an image such that pixels with the same label share certain characteristics.[^segmentation]
 
 Convolutional Neural Networks (CNNs) have been instrumental in achieving state-of-the-art results in various computer vision tasks. However, when it comes to segmentation tasks, such as image segmentation or semantic segmentation, CNNs face a significant challenge. This is because segmentation requires precise localization of objects in an image. Traditional CNNs, with their fully connected layers, are not well-suited for such tasks.
 
-To overcome this limitation, Ronneberger et al. proposed UNet, a fully convolutional neural network, which has shown remarkable success in image segmentation tasks.
+To overcome this limitation, Ronneberger et al. proposed UNet, a fully convolutional neural network, which has shown remarkable success in image segmentation tasks.[^unet-paper]
 
 ### **A brief overview of UNet model architecture**
 
@@ -53,7 +53,7 @@ The **U-Net** is a fully convolutional neural network architecture that comprise
 
 It consists of a **contracting path(encoder)** and an **expansive path(decoder)**.
 
-The **contracting encoder** of the U-Net model includes a series of convolutional and pooling layers to downsample the input image and extract its features. This section follows the conventional architecture of a convolutional neural network, with two 3x3 unpadded convolutional layers followed by a ReLU activation function and a 2x2 max pooling operation with a stride of 2.
+The **contracting encoder** of the U-Net model includes a series of convolutional and pooling layers to downsample the input image and extract its features. This section follows the conventional architecture of a convolutional neural network, with two 3x3 unpadded convolutional layers followed by a ReLU activation function and a 2x2 max pooling operation with a stride of 2.[^unet-paper]
 
 Additionally, at each downsampling step, the number of feature channels is doubled.
 
@@ -73,7 +73,7 @@ The figure below computes every feature-map shape from the same configuration th
 
 ## PyTorch Implementation of U-Net for Image Segmentation
 
-In this tutorial, I will guide you through the step-by-step implementation of U-Net in PyTorch for image segmentation tasks.
+In this tutorial, I will guide you through the step-by-step implementation of U-Net in PyTorch for image segmentation tasks.[^pytorch-unet]
 
 The implementation will cover the following steps:
 
@@ -338,10 +338,6 @@ In conclusion, UNet is an incredibly useful and efficient architecture for seman
 
 I hope that this tutorial has helped you understand the basics of UNet and how to implement it in PyTorch for your own image segmentation projects. In the upcoming tutorial, I will cover the training part of UNet in PyTorch to complete the implementation process. Stay tuned.
 
-## References:
-
-[1] Image segmentation. _Wikipedia_. [https://en.wikipedia.org/wiki/Image_segmentation](https://en.wikipedia.org/wiki/Image_segmentation)
-
-[2] Ronneberger, O., Fischer, P., & Brox, T. (2015). U-Net: Convolutional Networks for Biomedical Image Segmentation. [ArXiv/abs/1505.04597](https://arxiv.org/abs/1505.04597)
-
-[3] PyTorchUNet. _GitHub_. [PyTorchUNet : A PyTorch Implementation of UNet Architecture for Semantic Segmentation of Images from scratch.](https://github.com/bhimrazy/unet)
+[^segmentation]: Image segmentation. _Wikipedia_. [https://en.wikipedia.org/wiki/Image_segmentation](https://en.wikipedia.org/wiki/Image_segmentation)
+[^unet-paper]: Ronneberger, O., Fischer, P., & Brox, T. (2015). U-Net: Convolutional Networks for Biomedical Image Segmentation. [ArXiv/abs/1505.04597](https://arxiv.org/abs/1505.04597)
+[^pytorch-unet]: PyTorchUNet. _GitHub_. [PyTorchUNet : A PyTorch Implementation of UNet Architecture for Semantic Segmentation of Images from scratch.](https://github.com/bhimrazy/unet)
