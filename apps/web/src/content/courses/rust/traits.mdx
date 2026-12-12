@@ -14,13 +14,13 @@ goals:
 
 <Warmup>
 
-<Quiz id="w-traits-iter" question="`self.merges.enumerate()` stops with E0599: `Vec<(u32, u32)>` is not an iterator. What fixes it?" choices={["`self.merges.iter().enumerate()`", "`enumerate(self.merges)`", "`self.merges.len().enumerate()`"]} answer={0}>
+<Quiz id="w-traits-iter" question="`self.merges.enumerate()` stops with E0599: `Vec<(u32, u32)>` is not an iterator. What fixes it?" choices={["`enumerate(self.merges)`", "`self.merges.iter().enumerate()`", "`self.merges.len().enumerate()`"]} answer={1}>
 
 `enumerate` is a method of iterators. `.iter()` makes an iterator that lends each item of the `Vec`. Rust has no `enumerate` function to call the Python way.
 
 </Quiz>
 
-<Quiz id="w-traits-usize" question="Inside `for (i, pair) in self.merges.iter().enumerate()`, why does `merge(&ids, *pair, 256 + i)` fail?" choices={["`i` is a `usize`, and `merge` wants a `u32`", "`i` starts at 1, not 0", "`*pair` cannot be used inside a loop"]} answer={0}>
+<Quiz id="w-traits-usize" question="Inside `for (i, pair) in self.merges.iter().enumerate()`, why does `merge(&ids, *pair, 256 + i)` fail?" choices={["`i` starts at 1, not 0", "`*pair` cannot be used inside a loop", "`i` is a `usize`, and `merge` wants a `u32`"]} answer={2}>
 
 Positions are `usize` in Rust, and the compiler does not convert number types for you. `256 + i as u32` makes it a `u32`.
 
@@ -404,8 +404,6 @@ You have used traits since stage 2. `{:?}` prints any type that implements the t
 
 Python's `@dataclass` does the same job: it writes `__repr__` and `__eq__`. `Debug` plays the part of `__repr__`, and `PartialEq` the part of `__eq__`.
 
-**Break it.** Delete `Debug` from the `derive` line, run it, and read the error.
-
 <Playground id="traits-derive">
 
 ```rust
@@ -425,7 +423,7 @@ fn main() {
 
 </Playground>
 
-It prints `UnknownId(258)`, `true`, then `false`. Without `Debug`, it is E0277 from stage 2, now with a reason you can read: `Debug` is a trait, and `DecodeError` does not implement it. The help line suggests the `derive` that writes it.
+It prints `UnknownId(258)`, `true`, then `false`. In 2.4, deleting `Debug` gave E0277. Now you can read why: `Debug` is a trait, and `DecodeError` did not implement it.
 
 **Read more in the Rust Book:**
 
