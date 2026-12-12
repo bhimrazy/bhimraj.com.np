@@ -14,7 +14,7 @@ goals:
 
 <Warmup>
 
-<Quiz id="w-sync-and-mutex-when" question="When does `RefCell` check the one-writer rule?" choices={["While the program runs, and it panics if the rule is broken", "When the program compiles, like `&mut`", "Never: that is why it exists"]} answer={0}>
+<Quiz id="w-sync-and-mutex-when" question="When does `RefCell` check the one-writer rule?" choices={["When the program compiles, like `&mut`", "While the program runs, and it panics if the rule is broken", "Never: that is why it exists"]} answer={1}>
 
 `RefCell` counts its borrows as the program runs. A `borrow_mut()` while another borrow is out stops the program with `RefCell already borrowed`.
 
@@ -34,9 +34,9 @@ Training uses every core. Encoding a long text line by line looks like the same 
 
 In Python, threads may share any object. A single dict operation is safe, but nothing checks a lookup followed by an insert: if that needs a lock, adding it is your job. Rust checks one thing when it compiles: a value that is unsafe to share between threads cannot be shared.
 
-Here is the fixed cache from the last lesson, used by two threads. `thread::scope` starts threads that must finish before the scope ends, so they may borrow `cache`. Make a guess.
+Here is the fixed cache from the last lesson, used by two threads. `thread::scope` starts threads that must finish before the scope ends, so they may borrow `cache`. `|| …` is a closure that takes no arguments. Make a guess.
 
-<Predict id="sync-and-mutex-predict-share" question="What happens when this runs?" choices={["It prints 2 pieces cached", "It does not compile", "It stops with a panic: RefCell already borrowed"]} answer={1} expect="E0277">
+<Predict id="sync-and-mutex-predict-share" question="What happens when this runs?" choices={["It does not compile", "It prints 2 words cached", "It stops with a panic: RefCell already borrowed"]} answer={0} expect="E0277">
 
 ```rust
 use std::cell::RefCell;
@@ -44,17 +44,17 @@ use std::collections::HashMap;
 use std::thread;
 
 struct Cache {
-    pieces: RefCell<HashMap<String, Vec<u32>>>,
+    words: RefCell<HashMap<String, Vec<u32>>>,
 }
 
 impl Cache {
-    fn encode_piece(&self, piece: &str) -> Vec<u32> {
-        let cached = self.pieces.borrow().get(piece).cloned();
+    fn encode_word(&self, word: &str) -> Vec<u32> {
+        let cached = self.words.borrow().get(word).cloned();
         match cached {
             Some(ids) => ids,
             None => {
-                let ids: Vec<u32> = piece.bytes().map(|b| b as u32).collect();
-                self.pieces.borrow_mut().insert(String::from(piece), ids.clone());
+                let ids: Vec<u32> = word.bytes().map(|b| b as u32).collect();
+                self.words.borrow_mut().insert(String::from(word), ids.clone());
                 ids
             }
         }
@@ -62,13 +62,13 @@ impl Cache {
 }
 
 fn main() {
-    let cache = Cache { pieces: RefCell::new(HashMap::new()) };
+    let cache = Cache { words: RefCell::new(HashMap::new()) };
     // two threads, both using the one cache
     thread::scope(|s| {
-        s.spawn(|| cache.encode_piece("cat "));
-        s.spawn(|| cache.encode_piece("sat "));
+        s.spawn(|| cache.encode_word("cat "));
+        s.spawn(|| cache.encode_word("sat "));
     });
-    println!("{} pieces cached", cache.pieces.borrow().len());
+    println!("{} words cached", cache.words.borrow().len());
 }
 ```
 
@@ -82,7 +82,7 @@ It does not compile. The error is E0277: `RefCell<…>` cannot be shared between
 error[E0277]: `RefCell<HashMap<String, Vec<u32>>>` cannot be shared between threads safely
   --> src/main.rs:27:17
    |
-27 |         s.spawn(|| cache.encode_piece("cat "));
+27 |         s.spawn(|| cache.encode_word("cat "));
    |           ----- ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `RefCell<HashMap<String, Vec<u32>>>` cannot be shared between threads safely
    |           |
    |           required by a bound introduced by this call
@@ -93,13 +93,13 @@ note: required because it appears within the type `Cache`
   --> src/main.rs:6:5
    |
  5 | struct Cache {
- 6 |     pieces: RefCell<HashMap<String, Vec<u32>>>,
+ 6 |     words: RefCell<HashMap<String, Vec<u32>>>,
    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ required by this field
    = note: required for `&Cache` to implement `Send`
 note: required because `cache` is used within this closure
   --> src/main.rs:27:20
    |
-27 |         s.spawn(|| cache.encode_piece("cat "));
+27 |         s.spawn(|| cache.encode_word("cat "));
    |                    ^^^^^
 ```
 
@@ -127,18 +127,18 @@ use std::sync::Mutex;
 use std::thread;
 
 struct Cache {
-    pieces: Mutex<HashMap<String, Vec<u32>>>,
+    words: Mutex<HashMap<String, Vec<u32>>>,
 }
 
 impl Cache {
-    fn encode_piece(&self, piece: &str) -> Vec<u32> {
+    fn encode_word(&self, word: &str) -> Vec<u32> {
         // the lock is let go at the end of this line, before the insert below
-        let cached = self.pieces.lock().unwrap().get(piece).cloned();
+        let cached = self.words.lock().unwrap().get(word).cloned();
         match cached {
             Some(ids) => ids,
             None => {
-                let ids: Vec<u32> = piece.bytes().map(|b| b as u32).collect();
-                self.pieces.lock().unwrap().insert(String::from(piece), ids.clone());
+                let ids: Vec<u32> = word.bytes().map(|b| b as u32).collect();
+                self.words.lock().unwrap().insert(String::from(word), ids.clone());
                 ids
             }
         }
@@ -146,21 +146,21 @@ impl Cache {
 }
 
 fn main() {
-    let cache = Cache { pieces: Mutex::new(HashMap::new()) };
+    let cache = Cache { words: Mutex::new(HashMap::new()) };
     // two threads, both using the one cache
     thread::scope(|s| {
-        s.spawn(|| cache.encode_piece("cat "));
-        s.spawn(|| cache.encode_piece("sat "));
+        s.spawn(|| cache.encode_word("cat "));
+        s.spawn(|| cache.encode_word("sat "));
     });
-    println!("{} pieces cached", cache.pieces.lock().unwrap().len());
+    println!("{} words cached", cache.words.lock().unwrap().len());
 }
 ```
 
 </Playground>
 
-It prints `2 pieces cached`. Two changes did it: `RefCell` became `Mutex`, and `borrow()` and `borrow_mut()` both became `lock().unwrap()`.
+It prints `2 words cached`. Two changes did it: `RefCell` became `Mutex`, and `borrow()` and `borrow_mut()` both became `lock().unwrap()`.
 
-Two threads can still both miss the same piece and both encode it. Here that only wastes a little work, because both insert the same ids. `Mutex` stops two threads touching the map at once; it does not order your steps for you.
+Two threads can still both miss the same word and both encode it. Here that only wastes a little work, because both insert the same ids. `Mutex` stops two threads touching the map at once; it does not order your steps for you.
 
 The compiler's note suggested `RwLock`. This course uses `Mutex`: one call, `lock`, and `RwLock` gave no steady gain when I measured (details below).
 
@@ -169,11 +169,11 @@ The compiler's note suggested `RwLock`. This course uses `Mutex`: one call, `loc
 Last lesson, the natural `match` shape panicked with `RefCell`. With `Mutex` it is worse. These are the two lines that matter:
 
 ```rust ignore
-match self.pieces.lock().unwrap().get(piece) {
+match self.words.lock().unwrap().get(word) {
     // …
     None => {
         // waits for the lock the match line still holds: forever
-        self.pieces.lock().unwrap().insert(String::from(piece), ids.clone());
+        self.words.lock().unwrap().insert(String::from(word), ids.clone());
 ```
 
 The lock from the `match` line is held until the `match` ends. In the `None` arm, the same thread asks for it again and waits for itself. On my machine the program just hung, with no message. The standard library does not promise what happens, only that this second `lock()` never succeeds. The fix is the one you already wrote: look up in a `let` line of its own, so the lock is let go at its `;`.
@@ -229,7 +229,7 @@ struct Saved {
 pub struct Bpe {
     merges: Vec<(u32, u32)>,
     vocab: Vocab,
-    // ids of every piece encoded so far; a Mutex so threads can share a &Bpe
+    // ids of every word encoded so far; a Mutex so threads can share a &Bpe
     cache: Mutex<HashMap<String, Vec<u32>>>,
 }
 
@@ -265,17 +265,17 @@ impl Bpe {
         Ok(Bpe::new(saved.merges))
     }
 
-    fn encode_piece(&self, piece: &str) -> Vec<u32> {
+    fn encode_word(&self, word: &str) -> Vec<u32> {
         // the lock is let go at the end of this line, before the insert below
-        let cached = self.cache.lock().unwrap().get(piece).cloned();
+        let cached = self.cache.lock().unwrap().get(word).cloned();
         match cached {
             Some(ids) => ids,
             None => {
-                let mut ids = to_ids(piece);
+                let mut ids = to_ids(word);
                 for (i, pair) in self.merges.iter().enumerate() {
                     ids = merge(&ids, *pair, 256 + i as u32);
                 }
-                self.cache.lock().unwrap().insert(String::from(piece), ids.clone());
+                self.cache.lock().unwrap().insert(String::from(word), ids.clone());
                 ids
             }
         }
@@ -286,8 +286,8 @@ impl Tokenizer for Bpe {
     fn encode(&self, text: &str) -> Vec<u32> {
         // no merge contains a space, so cutting after each space changes no ids
         let mut ids = Vec::new();
-        for piece in text.split_inclusive(' ') {
-            ids.extend(self.encode_piece(piece));
+        for word in text.split_inclusive(' ') {
+            ids.extend(self.encode_word(word));
         }
         ids
     }
@@ -362,7 +362,7 @@ The compiler made sharing safe. It did not make it fast. With an empty cache the
 
 <Explain id="sync-and-mutex-explain-slower" prompt="Training got faster on every core, but encoding with the full shared cache got slower. What is the difference between the two jobs?" points={["In training, each thread works on its own share and its own map", "In encoding, every thread uses the one cache, behind one lock", "Threads that wait for one lock run one at a time"]}>
 
-In training, each thread counts its own share into its own map, and the maps meet only at the end. In encoding, every thread looks up every piece in the one cache, and the lock lets one thread in at a time. The threads mostly wait. Faster designs give each thread its own cache, or fill the cache before the threads start. They are beyond this course.
+In training, each thread counts its own share into its own map, and the maps meet only at the end. In encoding, every thread looks up every word in the one cache, and the lock lets one thread in at a time. The threads mostly wait. Faster designs give each thread its own cache, or fill the cache before the threads start. They are beyond this course.
 
 </Explain>
 

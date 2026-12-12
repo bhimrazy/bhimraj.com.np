@@ -94,7 +94,7 @@ export const rustCourse: Course = {
     {
       n: 6,
       title: "Make it fast",
-      ideas: "Measuring, rayon, Send and Sync",
+      ideas: "Measuring, rayon, RefCell, Mutex, Sync",
       can: "Your tokenizer trains on every core and remembers what it has encoded, and you know what each change gained.",
       where: "local",
       status: "written",

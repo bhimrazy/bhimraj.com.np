@@ -20,7 +20,7 @@ A debug build compiles fast and runs slowly. On my machine it trained roughly 12
 
 </Quiz>
 
-<Quiz id="w-every-core-thirds" question="`count_pairs`, `best_pair` and `merge_all` each take about a third of training. If `merge_all` took no time at all, training would take about…" choices={["two thirds as long", "half as long", "a third as long"]} answer={0}>
+<Quiz id="w-every-core-thirds" question="`count_pairs`, `best_pair` and `merge_all` each take about a third of training. If `merge_all` took no time at all, training would take about…" choices={["half as long", "a third as long", "two thirds as long"]} answer={2}>
 
 Removing one third leaves two thirds. To do better, more than one part has to get faster. This lesson speeds up two.
 
@@ -336,7 +336,7 @@ test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 
 </Terminal>
 
-The `0 passed` lines come from `main.rs` and the doc tests, which have none. Eleven tests pass in all.
+Eleven tests pass in all.
 
 ## Read the speed-up
 
