@@ -53,4 +53,40 @@ describe("fetchEffect", () => {
     expect(missing.status).toBe(404);
     expect(missing.retryable).toBe(false);
   });
+
+  it("adds GitHub's message and diagnostic headers to a 4xx error", async () => {
+    vi.stubGlobal(
+      "fetch",
+      async () =>
+        new Response(JSON.stringify({ message: "Resource not accessible" }), {
+          status: 403,
+          headers: {
+            "x-ratelimit-remaining": "42",
+            "x-ratelimit-resource": "core",
+            "x-secret-ish": "ignored",
+          },
+        }),
+    );
+    const error = await failure(fetchEffect("https://example.test"));
+    expect(error.status).toBe(403);
+    expect(error.message).toBe(
+      "Request returned 403: Resource not accessible (x-ratelimit-remaining=42, x-ratelimit-resource=core)",
+    );
+  });
+
+  it("truncates a long message and tolerates a non-JSON body", async () => {
+    vi.stubGlobal(
+      "fetch",
+      async () =>
+        new Response(JSON.stringify({ message: "x".repeat(500) }), {
+          status: 403,
+        }),
+    );
+    const long = await failure(fetchEffect("https://example.test"));
+    expect(long.message).toBe(`Request returned 403: ${"x".repeat(200)}`);
+
+    vi.stubGlobal("fetch", async () => new Response("<html>", { status: 404 }));
+    const html = await failure(fetchEffect("https://example.test"));
+    expect(html.message).toBe("Request returned 404");
+  });
 });

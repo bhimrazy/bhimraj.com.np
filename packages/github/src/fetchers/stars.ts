@@ -1,16 +1,17 @@
 import { Effect, Schedule } from "effect";
-import { GITHUB_API, githubJson, log, REQUEST_CONCURRENCY } from "../client";
+import { GITHUB_API, githubJson, githubJsonPages, log } from "../client";
 import { isRetryableHttpError } from "../lib/http";
 import {
   featuredRepoSchema,
   repoSchema,
   searchSchema,
-  stargazersSchema,
+  starHistorySchema,
 } from "../schemas";
 import {
   buildStarHistory,
   STAR_HISTORY_MAX_PAGES,
   type StarPoint,
+  weeksToTimestamps,
 } from "../star-history";
 
 const DEFAULT_RETRIES = 2;
@@ -95,11 +96,11 @@ export type FeaturedRepoStats = {
  * Returns a self-authored repo's current stats plus a cumulative star-growth
  * series, used for the homepage "Featured Project" spotlight.
  *
- * Star timestamps come from the stargazers endpoint with the `star+json` media
- * type, paginated 100-at-a-time up to `STAR_HISTORY_MAX_PAGES`. Returns `null`
- * if the repo metadata or any stargazer page can't be fetched — a partial page
- * set would yield a plausible-looking but wrong curve, so the caller falls back
- * to the last good snapshot instead.
+ * The series comes from `/stargazers/history` (weekly counts), which any
+ * token can read; the per-stargazer list is limited to repo admins. Returns
+ * `null` if the repo metadata or any history page can't be fetched — a partial
+ * page set would yield a plausible-looking but wrong curve, so the caller falls
+ * back to the last good snapshot instead.
  *
  * @param fullName - "owner/repo" slug (e.g. "bhimrazy/receipt-ocr")
  */
@@ -112,48 +113,15 @@ export async function getFeaturedRepoStats(
       featuredRepoSchema,
     );
 
-    const pageCount = Math.min(
-      Math.ceil(repo.stargazers_count / 100),
+    // A failed page fails the whole call: a truncated series downsamples to
+    // the same 40 points as a complete one and the snapshot merge can't tell
+    // them apart. Better no history than a silently wrong one.
+    const weeks = yield* githubJsonPages(
+      `${GITHUB_API}/repos/${fullName}/stargazers/history?per_page=100`,
+      starHistorySchema,
       STAR_HISTORY_MAX_PAGES,
     );
-    const pages = Array.from({ length: pageCount }, (_, i) => i + 1);
-
-    const starPages = yield* Effect.all(
-      pages.map((page) =>
-        githubJson(
-          `${GITHUB_API}/repos/${fullName}/stargazers?${new URLSearchParams({
-            per_page: "100",
-            page: String(page),
-          })}`,
-          stargazersSchema,
-          {
-            headers: { Accept: "application/vnd.github.star+json" },
-          },
-        ).pipe(
-          Effect.retry({
-            schedule: Schedule.exponential("500 millis"),
-            times: DEFAULT_RETRIES,
-            while: isRetryableHttpError,
-          }),
-          // Note the failing page, then let it propagate: a swallowed page
-          // yields a truncated series that `buildStarHistory` downsamples to
-          // the same 40 points as a complete one, which the snapshot merge
-          // then can't tell apart. Better no history than a silently wrong one.
-          Effect.tapError((error) =>
-            Effect.sync(() =>
-              log.warn("stargazers page failed", { fullName, page }, error),
-            ),
-          ),
-        ),
-      ),
-      { concurrency: REQUEST_CONCURRENCY },
-    );
-
-    const timestamps = starPages
-      .flat()
-      .map((s) => new Date(s.starred_at).getTime())
-      .filter((t) => Number.isFinite(t))
-      .sort((a, b) => a - b);
+    const timestamps = weeksToTimestamps(weeks);
 
     return {
       name: fullName.split("/")[1] ?? fullName,
