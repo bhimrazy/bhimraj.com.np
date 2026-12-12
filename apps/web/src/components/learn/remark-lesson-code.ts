@@ -1,5 +1,6 @@
 import type { Root } from "mdast";
 import { readLessonTree } from "./lesson-code";
+import { FOLD_AT } from "./project";
 
 type Element = ReturnType<typeof readLessonTree>["found"][number]["node"];
 
@@ -15,7 +16,10 @@ function setAttribute(node: Element, name: string, value: string) {
  * `<Exercise>` and `<Predict>` onto the element as string props (`code`,
  * `starter`, `tests`, `expected`, `solution`, `starterCompileFail`) so the
  * client editor and runner get it verbatim. Only the visible fence stays as a child, for Shiki to
- * render before the editor loads. Throws on any authoring problem.
+ * render before the editor loads. `<Terminal>` gets `commands` and `output`
+ * and loses its fences; `<Files>` keeps its fences and gets `paths` and
+ * `lines`, and a file longer than `FOLD_AT` lines gets `fold` in its fence
+ * meta so it renders folded. Throws on any authoring problem.
  */
 export function remarkLessonCode() {
   return (tree: Root, file?: { path?: string }) => {
@@ -38,6 +42,19 @@ export function remarkLessonCode() {
             child.type !== "code" ||
             /(^|\s)starter(\s|$)/.test(child.meta ?? ""),
         );
+      } else if (item.kind === "terminal") {
+        setAttribute(node, "commands", item.commands.join("\n"));
+        if (item.output !== undefined)
+          setAttribute(node, "output", item.output);
+        node.children = node.children.filter((child) => child.type !== "code");
+      } else if (item.kind === "files") {
+        setAttribute(node, "paths", item.files.map((f) => f.path).join("\n"));
+        const counts = item.files.map((f) => f.code.split("\n").length);
+        setAttribute(node, "lines", counts.join("\n"));
+        const fences = node.children.filter((child) => child.type === "code");
+        fences.forEach((fence, i) => {
+          if (counts[i] > FOLD_AT) fence.meta = `${fence.meta ?? ""} fold`;
+        });
       }
     }
   };

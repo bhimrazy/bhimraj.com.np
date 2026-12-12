@@ -8,6 +8,7 @@ import type { AiMode } from "./catalog";
 import { CodeBlock } from "./code-block";
 import { dedentCode, hangingIndent } from "./editor/hanging-indent";
 import type { HintContent } from "./exercise-help";
+import { HintSteps } from "./hint-steps";
 import { recordedOutput } from "./recorded-outputs";
 import { assembleTestProgram, testNames } from "./runner/harness";
 
@@ -46,8 +47,8 @@ function hintsIn(children: ReactNode): HintContent[] {
   });
 }
 
-/** Plain text fallback when the fence wasn't rendered by Shiki. */
-function plainCode(code: string): ReactNode {
+/** Plain text in Shiki's line structure, for code that wasn't rendered by Shiki. */
+export function plainCode(code: string): ReactNode {
   const lines = code.replace(/\n$/, "").split("\n");
   return (
     <code>
@@ -145,7 +146,15 @@ export function Exercise({
   );
 }
 
-/** A hint. Inside an `<Exercise>` it becomes a rung of the hint ladder. */
+/**
+ * `<Hints>`: `<Hint>`s outside an exercise, opened one at a time like an
+ * exercise's ladder.
+ */
+export function Hints({ children }: Props) {
+  return <HintSteps hints={hintsIn(children)} />;
+}
+
+/** A hint. Inside an `<Exercise>` or `<Hints>` it becomes a rung of the hint ladder. */
 export function Hint({ title, children }: Props & { title: string }) {
   return (
     <aside className="not-prose my-6 rounded-lg border border-site-border px-4 py-3 text-sm dark:border-white/8">

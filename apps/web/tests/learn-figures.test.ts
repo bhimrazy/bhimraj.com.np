@@ -47,7 +47,7 @@ const recorded = (code: string) =>
 describe("ErrorAnatomy", () => {
   it("shows exactly the recorded output of lesson 1's Predict", () => {
     const predict = lesson("first-run").items.find(
-      (i) => i.id === "first-run-predict-total",
+      (i) => "id" in i && i.id === "first-run-predict-total",
     );
     if (predict?.kind !== "predict") throw new Error("Predict not found");
     expect(recorded(predict.code)?.stderr).toBe(E0384_OUTPUT);
@@ -70,7 +70,7 @@ describe("ErrorAnatomy", () => {
 describe("SlotStepper", () => {
   it("uses lesson 2's votes", () => {
     const votes = lesson("count-words").items.find(
-      (i) => i.id === "count-words-votes",
+      (i) => "id" in i && i.id === "count-words-votes",
     );
     if (votes?.kind !== "playground") throw new Error("Playground not found");
     expect(votes.code).toContain(`let votes = "${VOTES}";`);
@@ -105,7 +105,7 @@ describe("SlotStepper", () => {
 });
 
 function recordedStdout(slug: string, id: string) {
-  const item = lesson(slug).items.find((i) => i.id === id);
+  const item = lesson(slug).items.find((i) => "id" in i && i.id === id);
   if (item?.kind !== "playground") throw new Error(`${id} not found`);
   return recorded(item.code)?.stdout;
 }
@@ -113,7 +113,7 @@ function recordedStdout(slug: string, id: string) {
 describe("SortSteps", () => {
   it("uses the sentence lesson 3 counts", () => {
     const ex = lesson("sort-counts").items.find(
-      (i) => i.id === "sort-counts-top-five",
+      (i) => "id" in i && i.id === "sort-counts-top-five",
     );
     if (ex?.kind !== "exercise") throw new Error("Exercise not found");
     expect(ex.starter).toContain(`let text = "${SENTENCE}";`);
@@ -141,7 +141,7 @@ describe("SortSteps", () => {
 
 describe("CheckFlow", () => {
   const ex = lesson("first-function").items.find(
-    (i) => i.id === "first-function-top-words",
+    (i) => "id" in i && i.id === "first-function-top-words",
   );
   if (ex?.kind !== "exercise" || !ex.tests) throw new Error("Exercise");
 

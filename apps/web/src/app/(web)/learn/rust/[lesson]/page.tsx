@@ -13,6 +13,8 @@ import { lessonComponents } from "@/components/learn/lesson-components";
 import { LessonEnd, LessonHeader } from "@/components/learn/lesson-parts";
 import { LessonProvider } from "@/components/learn/lesson-provider";
 import { getLesson, getLessons, getOutline } from "@/components/learn/lessons";
+import { ProjectSoFar } from "@/components/learn/local-blocks";
+import { projectBefore } from "@/components/learn/project";
 import { pageMetadata } from "@/lib/metadata";
 import {
   buildBreadcrumbJsonLd,
@@ -58,6 +60,17 @@ export default async function LessonPage({ params }: Props) {
   const stages = getOutline(course);
   const place = locate(stages, lesson.slug);
   if (!place) notFound();
+
+  // Local lessons start from the project the earlier lessons built.
+  const lessons = getLessons(course);
+  const project = projectBefore(lessons, lesson.slug);
+  const lastChange = lessons
+    .slice(
+      0,
+      lessons.findIndex((l) => l.slug === lesson.slug),
+    )
+    .findLast((l) => !l.optional && l.files.length > 0);
+  const asOf = lastChange && locate(stages, lastChange.slug)?.lesson.number;
 
   const outline = {
     courseSlug: course.slug,
@@ -125,6 +138,9 @@ export default async function LessonPage({ params }: Props) {
             >
               <LessonHeader course={course} lesson={lesson} place={place} />
               <div className="article-prose lesson-prose prose max-w-none">
+                {lesson.local && project.length > 0 && asOf && (
+                  <ProjectSoFar files={project} asOf={asOf} />
+                )}
                 <MDXContent code={lesson.mdx} components={lessonComponents} />
               </div>
               <EndMark className="mt-16" />
