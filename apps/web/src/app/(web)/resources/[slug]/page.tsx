@@ -103,7 +103,7 @@ export default async function ResourcePage({ params }: Props) {
         <Link
           href="/resources"
           className={cn(
-            "-my-3.5 inline-flex items-center gap-1 rounded-sm py-3.5 font-mono text-site-text-tertiary text-xs transition-colors hover:text-site-text",
+            "-my-3.5 inline-flex items-center gap-1 rounded-sm py-3.5 font-mono text-xs text-site-text-tertiary transition-colors hover:text-site-text",
             focusRing,
           )}
         >
@@ -112,18 +112,18 @@ export default async function ResourcePage({ params }: Props) {
         </Link>
 
         <header className="mt-6 max-w-3xl">
-          <p className="text-site-accent-text font-mono text-xs tracking-[1.5px] uppercase">
+          <p className="font-mono text-xs tracking-[1.5px] text-site-accent-text uppercase">
             {facts.join(" · ")}
           </p>
-          <h1 className="font-display text-site-text mt-3 text-3xl leading-[1.1] font-bold tracking-tight text-balance sm:text-5xl">
+          <h1 className="mt-3 font-display text-3xl leading-[1.1] font-bold tracking-tight text-balance text-site-text sm:text-5xl">
             {resource.title}
           </h1>
           {resource.people.length > 0 && (
-            <p className="text-site-text-secondary mt-3">
+            <p className="mt-3 text-site-text-secondary">
               {resource.people.join(", ")}
             </p>
           )}
-          <p className="text-site-text-secondary mt-5 max-w-2xl text-base leading-relaxed text-pretty sm:text-[17px]">
+          <p className="mt-5 max-w-2xl text-base leading-relaxed text-pretty text-site-text-secondary sm:text-[17px]">
             {resource.tldr}
           </p>
 
@@ -160,7 +160,7 @@ export default async function ResourcePage({ params }: Props) {
           </ul>
 
           {inPaths.length > 0 && (
-            <ul className="text-site-text-secondary mt-4 space-y-1 text-sm">
+            <ul className="mt-4 space-y-1 text-sm text-site-text-secondary">
               {inPaths.map(({ path, position }) => (
                 <li key={path.slug}>
                   Step {position} of {path.steps.length} in{" "}
@@ -220,7 +220,7 @@ export default async function ResourcePage({ params }: Props) {
       ) : (
         playlistUrl && (
           <Container className="px-4 pb-16 sm:px-8">
-            <p className="text-site-text-secondary max-w-3xl text-sm">
+            <p className="max-w-3xl text-sm text-site-text-secondary">
               The lecture list appears after the next sync. Until then, the{" "}
               <OutLink href={playlistUrl}>playlist is on YouTube</OutLink>.
             </p>
@@ -233,11 +233,11 @@ export default async function ResourcePage({ params }: Props) {
           <section aria-labelledby="materials-heading" className="max-w-3xl">
             <h2
               id="materials-heading"
-              className="font-display text-site-text text-2xl font-semibold tracking-tight"
+              className="font-display text-2xl font-semibold tracking-tight text-site-text"
             >
               Course materials
             </h2>
-            <p className="text-site-text-secondary mt-2 text-sm">
+            <p className="mt-2 text-sm text-site-text-secondary">
               Published by the course. These open on its own site.
             </p>
             <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm">
@@ -256,18 +256,18 @@ export default async function ResourcePage({ params }: Props) {
           <section aria-labelledby="notes-heading" className="max-w-3xl">
             <h2
               id="notes-heading"
-              className="font-display text-site-text text-2xl font-semibold tracking-tight"
+              className="font-display text-2xl font-semibold tracking-tight text-site-text"
             >
               My notes
             </h2>
             {resource.note && (
-              <p className="border-site-accent/40 text-site-text mt-4 border-l-2 pl-4 leading-relaxed text-pretty italic">
+              <p className="mt-4 border-l-2 border-site-accent/40 pl-4 leading-relaxed text-pretty text-site-text italic">
                 {resource.note}
               </p>
             )}
             {resource.notes && (
               <div
-                className="prose dark:prose-invert prose-headings:font-display prose-a:text-site-accent-text prose-headings:text-site-text prose-li:text-site-text-secondary prose-p:text-site-text-secondary prose-p:leading-relaxed prose-headings:tracking-tight dark:prose-headings:text-site-text dark:prose-li:text-site-text-secondary dark:prose-p:text-site-text-secondary dark:prose-strong:text-site-text mt-4 max-w-none"
+                className="prose mt-4 max-w-none dark:prose-invert prose-headings:font-display prose-headings:tracking-tight prose-headings:text-site-text dark:prose-headings:text-site-text prose-p:leading-relaxed prose-p:text-site-text-secondary dark:prose-p:text-site-text-secondary prose-a:text-site-accent-text dark:prose-strong:text-site-text prose-li:text-site-text-secondary dark:prose-li:text-site-text-secondary"
                 // biome-ignore lint/security/noDangerouslySetInnerHtml: compiled from my own markdown at build time
                 dangerouslySetInnerHTML={{ __html: resource.notes }}
               />
@@ -287,10 +287,10 @@ export default async function ResourcePage({ params }: Props) {
 function Fact({ label, children }: { label: string; children: string }) {
   return (
     <div>
-      <dt className="text-site-text-tertiary font-mono text-xs tracking-wider uppercase">
+      <dt className="font-mono text-xs tracking-wider text-site-text-tertiary uppercase">
         {label}
       </dt>
-      <dd className="text-site-text-secondary mt-1 leading-relaxed text-pretty">
+      <dd className="mt-1 leading-relaxed text-pretty text-site-text-secondary">
         {children}
       </dd>
     </div>

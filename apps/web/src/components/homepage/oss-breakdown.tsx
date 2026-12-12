@@ -79,7 +79,7 @@ export function OssBreakdown() {
   return (
     <div className={cn(surface, "mt-4 p-5 sm:p-7")}>
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-        <p className="text-site-text-tertiary font-mono text-[12px] font-medium tracking-[1.2px] uppercase">
+        <p className="font-mono text-[12px] font-medium tracking-[1.2px] text-site-text-tertiary uppercase">
           In open source
         </p>
         <ArrowLink href="/oss">Full open-source journey</ArrowLink>
@@ -88,14 +88,14 @@ export function OssBreakdown() {
       <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-4">
         {stats.map((s) => (
           <div key={s.label} className="flex flex-col-reverse">
-            <dt className="text-site-text-secondary mt-1 text-sm">{s.label}</dt>
+            <dt className="mt-1 text-sm text-site-text-secondary">{s.label}</dt>
             <dd>
               <a
                 href={s.href}
                 {...(s.href.startsWith("http")
                   ? { target: "_blank", rel: "noopener noreferrer" }
                   : {})}
-                className="font-display text-site-text hover:text-site-accent-text focus-visible:outline-site-accent rounded-sm text-[26px] font-bold tracking-tight tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 sm:text-[28px]"
+                className="rounded-sm font-display text-[26px] font-bold tracking-tight text-site-text tabular-nums transition-colors hover:text-site-accent-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-site-accent sm:text-[28px]"
               >
                 {atLeast(s.value)}
               </a>
@@ -104,7 +104,7 @@ export function OssBreakdown() {
         ))}
       </dl>
 
-      <p className="border-site-border/60 text-2xs text-site-text-tertiary mt-7 border-t pt-5 font-mono tracking-[1px] uppercase dark:border-white/5">
+      <p className="mt-7 border-t border-site-border/60 pt-5 font-mono text-2xs tracking-[1px] text-site-text-tertiary uppercase dark:border-white/5">
         Merged PRs across the Lightning AI ecosystem
       </p>
       <div
@@ -135,11 +135,11 @@ export function OssBreakdown() {
                   aria-hidden
                   className={cn("size-2 shrink-0 rounded-sm", s.tone)}
                 />
-                <span className="text-site-text group-hover:text-site-accent-text truncate text-sm font-medium transition-colors">
+                <span className="truncate text-sm font-medium text-site-text transition-colors group-hover:text-site-accent-text">
                   {s.name}
                 </span>
               </span>
-              <span className="text-2xs text-site-text-tertiary mt-1 block pl-4 font-mono">
+              <span className="mt-1 block pl-4 font-mono text-2xs text-site-text-tertiary">
                 <span className="text-site-text-secondary tabular-nums">
                   {atLeast(s.prs, 5)} PRs
                 </span>
@@ -154,7 +154,7 @@ export function OssBreakdown() {
                   href={s.href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="group focus-visible:outline-site-accent block rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4"
+                  className="group block rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-site-accent"
                 >
                   {body}
                 </a>

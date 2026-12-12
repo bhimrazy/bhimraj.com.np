@@ -76,7 +76,7 @@ export default async function PathPage({ params }: Props) {
         <Link
           href="/resources#paths"
           className={cn(
-            "-my-3.5 inline-flex items-center gap-1 rounded-sm py-3.5 font-mono text-site-text-tertiary text-xs transition-colors hover:text-site-text",
+            "-my-3.5 inline-flex items-center gap-1 rounded-sm py-3.5 font-mono text-xs text-site-text-tertiary transition-colors hover:text-site-text",
             focusRing,
           )}
         >
@@ -85,26 +85,26 @@ export default async function PathPage({ params }: Props) {
         </Link>
 
         <header className="mt-6 max-w-3xl">
-          <p className="text-site-accent-text font-mono text-xs tracking-[1.5px] uppercase">
+          <p className="font-mono text-xs tracking-[1.5px] text-site-accent-text uppercase">
             {facts.join(" · ")}
           </p>
-          <h1 className="font-display text-site-text mt-3 text-3xl leading-[1.1] font-bold tracking-tight text-balance sm:text-5xl">
+          <h1 className="mt-3 font-display text-3xl leading-[1.1] font-bold tracking-tight text-balance text-site-text sm:text-5xl">
             {path.title}
           </h1>
-          <p className="text-site-text-secondary mt-5 max-w-2xl text-base leading-relaxed text-pretty sm:text-[17px]">
+          <p className="mt-5 max-w-2xl text-base leading-relaxed text-pretty text-site-text-secondary sm:text-[17px]">
             {path.promise}
           </p>
-          <dl className="border-site-accent/40 mt-6 max-w-2xl border-l-2 pl-4 text-sm">
-            <dt className="text-site-text-tertiary font-mono text-xs tracking-wider uppercase">
+          <dl className="mt-6 max-w-2xl border-l-2 border-site-accent/40 pl-4 text-sm">
+            <dt className="font-mono text-xs tracking-wider text-site-text-tertiary uppercase">
               Good for
             </dt>
-            <dd className="text-site-text-secondary mt-1 leading-relaxed text-pretty">
+            <dd className="mt-1 leading-relaxed text-pretty text-site-text-secondary">
               {path.forWho}
             </dd>
           </dl>
           {path.intro && (
             <div
-              className="prose dark:prose-invert prose-a:text-site-accent-text prose-p:text-site-text-secondary prose-p:leading-relaxed dark:prose-p:text-site-text-secondary mt-6 max-w-none"
+              className="prose mt-6 max-w-none dark:prose-invert prose-p:leading-relaxed prose-p:text-site-text-secondary dark:prose-p:text-site-text-secondary prose-a:text-site-accent-text"
               // biome-ignore lint/security/noDangerouslySetInnerHtml: compiled from my own markdown at build time
               dangerouslySetInnerHTML={{ __html: path.intro }}
             />
@@ -127,7 +127,7 @@ export default async function PathPage({ params }: Props) {
               />
             ))}
           </ol>
-          <p className="text-site-text-tertiary mt-8 max-w-2xl text-xs leading-relaxed text-pretty sm:ml-14">
+          <p className="mt-8 max-w-2xl text-xs leading-relaxed text-pretty text-site-text-tertiary sm:ml-14">
             {path.totalSec > 0 &&
               `Hours count only the lectures posted on YouTube so far${path.untimed > 0 ? `; ${path.untimed === 1 ? "one step has" : `${path.untimed} steps have`} no recordings to count` : ""}. `}
             {hasLectures &&
@@ -142,7 +142,7 @@ export default async function PathPage({ params }: Props) {
           <section aria-labelledby="more-paths" className="max-w-3xl">
             <h2
               id="more-paths"
-              className="font-display text-site-text text-2xl font-semibold tracking-tight"
+              className="font-display text-2xl font-semibold tracking-tight text-site-text"
             >
               {others.length === 1 ? "Another path" : "More paths"}
             </h2>
@@ -177,7 +177,7 @@ function Step({
   const arrow = (glyph: string) => (
     <span
       aria-hidden
-      className="text-site-accent-text ml-1.5 inline-block text-sm transition-transform group-hover/link:translate-x-0.5"
+      className="ml-1.5 inline-block text-sm text-site-accent-text transition-transform group-hover/link:translate-x-0.5"
     >
       {glyph}
     </span>
@@ -189,7 +189,7 @@ function Step({
       {!last && (
         <span
           aria-hidden
-          className="bg-site-border absolute top-10 bottom-0 left-5 w-px -translate-x-1/2 dark:bg-white/8"
+          className="absolute top-10 bottom-0 left-5 w-px -translate-x-1/2 bg-site-border dark:bg-white/8"
         />
       )}
       <StepMarker
@@ -198,7 +198,7 @@ function Step({
         lectureIds={step.lectureIds}
       />
       <article className={cn(surface, "p-4 sm:p-6")}>
-        <p className="text-2xs text-site-text-tertiary flex flex-wrap items-center gap-x-2 gap-y-1.5 font-mono">
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1.5 font-mono text-2xs text-site-text-tertiary">
           <Chip tone="neutral">{KIND_LABELS[r.kind].one}</Chip>
           <span className="text-site-text-secondary">{r.source}</span>
           {r.term && (
@@ -214,7 +214,7 @@ function Step({
             </span>
           )}
         </p>
-        <h3 className="font-display text-site-text mt-3 text-lg leading-snug font-semibold tracking-tight text-pretty">
+        <h3 className="mt-3 font-display text-lg leading-snug font-semibold tracking-tight text-pretty text-site-text">
           {r.hasPage ? (
             <Link href={`/resources/${r.slug}`} className={linkClass}>
               {r.title}
@@ -233,10 +233,10 @@ function Step({
             </a>
           )}
         </h3>
-        <p className="text-site-text mt-2 leading-relaxed text-pretty">
+        <p className="mt-2 leading-relaxed text-pretty text-site-text">
           {step.why}
         </p>
-        <p className="text-site-text-tertiary mt-2 text-sm leading-relaxed text-pretty">
+        <p className="mt-2 text-sm leading-relaxed text-pretty text-site-text-tertiary">
           {r.tldr}
         </p>
       </article>

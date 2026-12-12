@@ -11,7 +11,7 @@
   },
   "scripts": {
     "sync": "bun run bin/sync.ts",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "bun check",
     "test": "vitest run",
     "test:watch": "vitest"
   },

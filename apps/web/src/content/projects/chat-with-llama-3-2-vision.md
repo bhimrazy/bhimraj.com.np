@@ -5,7 +5,8 @@ description: "Deploy Meta's Llama 3.2 Vision multimodal LLM with LitServe. Suppo
 publishedAt: "2024-09-25"
 tags: [LitServe, Llama, Multimodal, LLM]
 category: "Multimodal LLMs"
-image: "https://opengraph.githubassets.com/1/bhimrazy/chat-with-llama-3.2-vision"
+# Title card from the repo README, https://github.com/user-attachments/assets/efe4b2ef-2f02-4831-bf83-8ebd3732ebaf (fetched 2026-12-12)
+image: "/projects/chat-with-llama-3-2-vision/cover.webp"
 githubLink: "https://github.com/bhimrazy/chat-with-llama-3.2-vision"
 liveLink: "https://lightning.ai/bhimrajyadav/studios/deploy-and-chat-with-llama-3-2-vision-multimodal-llm-using-litserve-lightning-fast-inference-engine"
 ---

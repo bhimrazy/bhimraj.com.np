@@ -45,7 +45,7 @@ export default function ReadingProgress({ targetId }: { targetId: string }) {
     >
       <div
         ref={barRef}
-        className="bg-site-accent h-full origin-left scale-x-0"
+        className="h-full origin-left scale-x-0 bg-site-accent"
       />
     </div>
   );

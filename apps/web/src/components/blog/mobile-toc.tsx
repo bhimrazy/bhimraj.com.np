@@ -22,25 +22,25 @@ export default function MobileToc({
         className,
       )}
     >
-      <summary className="focus-visible:outline-site-accent flex cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-3.5 focus-visible:outline-2 focus-visible:outline-offset-2 [&::-webkit-details-marker]:hidden">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-3.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-site-accent [&::-webkit-details-marker]:hidden">
         <span className="flex items-baseline gap-2.5">
-          <span className="text-2xs text-site-text font-mono font-medium tracking-[1.5px] uppercase">
+          <span className="font-mono text-2xs font-medium tracking-[1.5px] text-site-text uppercase">
             On this page
           </span>
-          <span className="text-2xs text-site-text-tertiary font-mono">
+          <span className="font-mono text-2xs text-site-text-tertiary">
             {items.length} {items.length === 1 ? "section" : "sections"}
           </span>
         </span>
-        <ChevronDownIcon className="text-site-text-tertiary size-4 transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none" />
+        <ChevronDownIcon className="size-4 text-site-text-tertiary transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none" />
       </summary>
       <nav aria-label="Table of contents" className="px-4 pb-2">
-        <ol className="border-site-border flex flex-col border-t pt-2">
+        <ol className="flex flex-col border-t border-site-border pt-2">
           {items.map((item) => (
             <li key={item.id}>
               <a
                 href={`#${item.id}`}
                 className={cn(
-                  "block rounded-sm py-1.5 text-site-text-secondary text-sm leading-snug transition-colors hover:text-site-accent-text focus-visible:outline-2 focus-visible:outline-site-accent",
+                  "block rounded-sm py-1.5 text-sm leading-snug text-site-text-secondary transition-colors hover:text-site-accent-text focus-visible:outline-2 focus-visible:outline-site-accent",
                   item.level === 3 && "pl-4 text-[13px]",
                 )}
               >
