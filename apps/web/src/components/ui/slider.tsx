@@ -15,6 +15,9 @@ function Slider<Value extends number | readonly number[]>({
   return (
     <SliderPrimitive.Root
       thumbAlignment="edge"
+      // PageUp and Shift+Arrow move ten steps, as in Radix. Base UI's default
+      // is 10 value units, which can land off the step grid.
+      largeStep={(props.step ?? 1) * 10}
       className={className}
       {...props}
     >
