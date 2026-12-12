@@ -53,7 +53,8 @@ export const rustCourse: Course = {
     {
       n: 1,
       title: "Count the words",
-      ideas: "Variables, loops, HashMap, Vec, reading compiler errors",
+      ideas:
+        "Variables, loops, HashMap, Vec, functions, tests, reading compiler errors",
       can: "Your tokenizer splits text into words, counts each one and prints the five most common.",
       where: "browser",
       status: "written",

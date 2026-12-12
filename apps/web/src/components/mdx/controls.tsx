@@ -42,26 +42,38 @@ export function PlayButton({
   );
 }
 
-/** One-of-n toggle; clicking the active option keeps it selected. */
+/**
+ * One-of-n toggle; clicking the active option keeps it selected. Moving
+ * focus with the arrow keys selects too, as in a radio group. The selected
+ * option is the tab stop, so tabbing in doesn't change the value.
+ */
 export function Segmented<T extends string>({
   value,
   options,
   onChange,
   label,
+  className,
 }: {
   value: T;
   options: readonly { value: T; label: ReactNode }[];
   onChange: (value: T) => void;
   label: string;
+  className?: string;
 }) {
   return (
     <ToggleGroup
       aria-label={label}
       value={[value]}
       onValueChange={([v]) => v && onChange(v)}
+      className={className}
     >
       {options.map((o) => (
-        <ToggleGroupItem key={o.value} value={o.value}>
+        <ToggleGroupItem
+          key={o.value}
+          value={o.value}
+          tabIndex={o.value === value ? 0 : -1}
+          onFocus={() => o.value !== value && onChange(o.value)}
+        >
           {o.label}
         </ToggleGroupItem>
       ))}

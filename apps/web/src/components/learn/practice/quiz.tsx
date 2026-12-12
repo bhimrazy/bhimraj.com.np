@@ -3,17 +3,11 @@
 import { CheckIcon, Cross2Icon } from "@radix-ui/react-icons";
 import { type ReactNode, useId, useRef, useState } from "react";
 import { saveItem } from "@/components/resources/learning-db";
+import { Button } from "@/components/ui/button";
 import { capture } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
 import { useCourseProgress, useLesson } from "../lesson-provider";
-import {
-  frameProse,
-  PracticeFrame,
-  primaryButton,
-  reveal,
-  textButton,
-  Verdict,
-} from "./frame";
+import { frameProse, PracticeFrame, reveal, Verdict } from "./frame";
 import { inlineCode } from "./inline-code";
 import {
   checkAnswer,
@@ -196,13 +190,18 @@ export function Quiz({
 
       {!done && (
         <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
-          <button type="button" onClick={check} className={primaryButton}>
+          <Button type="button" onClick={check} variant="accent" size="touch">
             Check answer
-          </button>
+          </Button>
           {phase === "retry" && (
-            <button type="button" onClick={showAnswer} className={textButton}>
+            <Button
+              type="button"
+              onClick={showAnswer}
+              variant="underline"
+              size="inline"
+            >
               Show the answer
-            </button>
+            </Button>
           )}
         </div>
       )}
@@ -234,13 +233,15 @@ export function Quiz({
           >
             {explanation}
           </div>
-          <button
+          <Button
             type="button"
             onClick={again}
-            className={cn(textButton, "mt-2")}
+            variant="underline"
+            size="inline"
+            className="mt-2"
           >
             Answer again
-          </button>
+          </Button>
         </>
       )}
     </div>

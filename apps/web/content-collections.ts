@@ -16,6 +16,7 @@ import {
   parseLessonCode,
 } from "./src/components/learn/lesson-code";
 import { lessonMarkdown } from "./src/components/learn/lesson-markdown";
+import { rehypeTableLabels } from "./src/components/learn/rehype-table-labels";
 import { remarkLessonCode } from "./src/components/learn/remark-lesson-code";
 import { codeTransformers } from "./src/components/mdx/shiki-transformers";
 import {
@@ -88,7 +89,7 @@ const lessonMdxOptions: {
   rehypePlugins: Pluggable[];
 } = {
   remarkPlugins: [remarkGfm, remarkLessonCode],
-  rehypePlugins: [...rehypePlugins, rehypeArticle],
+  rehypePlugins: [...rehypePlugins, rehypeArticle, rehypeTableLabels],
 };
 
 /**

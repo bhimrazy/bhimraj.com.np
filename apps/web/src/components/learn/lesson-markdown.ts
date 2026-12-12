@@ -10,6 +10,7 @@ import remarkMdx from "remark-mdx";
 import remarkParse from "remark-parse";
 import { unified } from "unified";
 import { siteConfig } from "@/config/site";
+import { figureMarkdown } from "./figures/markdown";
 import { testNames } from "./runner/harness";
 
 type JsxElement = Extract<
@@ -123,6 +124,12 @@ function exercise(node: JsxElement, source: string): string {
   return parts.filter(Boolean).join("\n\n");
 }
 
+function figure(node: JsxElement): string | undefined {
+  return node.name
+    ? figureMarkdown(node.name, (n) => attr(node, n))
+    : undefined;
+}
+
 function component(node: JsxElement, source: string): string {
   const children = node.children as Nodes[];
   switch (node.name) {
@@ -145,8 +152,9 @@ function component(node: JsxElement, source: string): string {
     case "Warmup":
       return ["**Warm-up**", renderAll(children, source)].join("\n\n");
     default:
-      // Playground, Compare, Figure and the like: keep what they wrap.
-      return renderAll(children, source);
+      // Lesson figures get a text form; Playground, Compare, Figure and the
+      // like keep what they wrap.
+      return figure(node) ?? renderAll(children, source);
   }
 }
 

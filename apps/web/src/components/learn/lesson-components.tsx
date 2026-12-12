@@ -1,6 +1,7 @@
 import { CodeWalkthrough, Step } from "@/components/mdx/code-walkthrough";
 import { Figure } from "@/components/mdx/figure";
 import { Exercise, Hint, Playground } from "./code-blocks";
+import * as figures from "./figures";
 import { LessonPre } from "./lesson-pre";
 import { Compare } from "./practice/compare";
 import { Explain } from "./practice/explain";
@@ -26,4 +27,5 @@ export const lessonComponents = {
   Warmup,
   Explain,
   Compare,
+  ...figures,
 };
