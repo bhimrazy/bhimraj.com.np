@@ -1,0 +1,443 @@
+---
+title: Stage 3 wrap-up
+stage: 3
+order: 6
+summary: Every ownership idea from stage 3 on one page, the errors you can now read, and `train`, written on your own.
+minutes: 16
+status: published
+ai: no-ai
+goals:
+  - Find each ownership idea, and the stage 1–2 line that already used it, on one page
+  - Say what each stage 3 error asks you to change
+  - Write `train` on your own and get the primer's four merges
+---
+
+Your tokenizer now learns from text. It counts the pairs in every word, picks the most common one, merges it everywhere, and repeats. That is BPE training. Along the way, every `&` and `*` you typed in stages 1 and 2 got its reason.
+
+## What you can read and write now
+
+| Idea | In stage 3 | Already in stages 1–2 | Lesson |
+| --- | --- | --- | --- |
+| A move: the new owner takes the value | `let copy = ids;` | `for (w, n) in counts` used up the map (1.3) | 3.1 |
+| `.clone()`: a separate copy | `vocab.decode(ids.clone())` | | 3.1 |
+| `Copy`: small values are copied, not moved | `let other = id;` | every `u32`, `i32` and number tuple you passed | 3.1 |
+| `&`: lend to read, the owner keeps it | `count_pairs(&words)`, `words: &[Word]` | `text: &str` (1.4), `fn len(&self)` (2.2) | 3.2 |
+| A loop over a borrow | `for word in &words` | | 3.2 |
+| `*`: the value behind a reference | `*id == pair.1` | | 3.3 |
+| `&mut`: lend to change | `merge_all(&mut words, …)`, `words: &mut [Word]` | `fn push(&mut self, …)` (2.2) | 3.4 |
+| `*` through `&mut`: write the value | `*slot += 1` | `*counts.entry(w).or_insert(0) += 1` (1.2) | 3.4 |
+| Many `&` or one `&mut`; a borrow lasts until its last use | `let before = words[1].ids.clone();` | | 3.5 |
+
+## Errors you can now read
+
+| Error | What it says | The usual fix |
+| --- | --- | --- |
+| [E0382](https://doc.rust-lang.org/error_codes/E0382.html) | borrow of moved value | Lend it with `&` instead of moving it, or pass a `.clone()`. |
+| [E0507](https://doc.rust-lang.org/error_codes/E0507.html) | cannot move out of a value behind a reference, or out of an index | Borrow it with `&`, or `.clone()` it. |
+| [E0277](https://doc.rust-lang.org/error_codes/E0277.html) | here: can't compare `&u32` with `u32` (in stage 2: a missing `Debug`) | Read the number with `*`. |
+| [E0594](https://doc.rust-lang.org/error_codes/E0594.html) | cannot assign to a value behind a `&` reference | Lend it with `&mut`, at every step. |
+| [E0502](https://doc.rust-lang.org/error_codes/E0502.html) | cannot borrow as mutable because it is also borrowed as immutable | Finish with the `&` before the `&mut` starts, or keep a `.clone()`. |
+
+You also met a few relatives. E0606 and E0308 asked for a `*` on `id`. E0499 is two `&mut` borrows at once.
+
+## One last task: try it first
+
+Try this one on your own before you ask an AI, and give it about ten minutes. Everything you need is on this page and in lesson 3.5.
+
+Write `train`. It builds the word table, then repeats up to `num_merges` times: count the pairs, pick the best one, merge it in every word, and save it. It gives back the merges in the order learned. If no pairs are left, it stops early. Merge number k (from 0) gets id 256 + k.
+
+`train` needs no vocabulary. `main` builds one from the merges afterwards. The starter compiles with warnings that go away as you fill in `train`, and fails all three checks.
+
+<Exercise id="stage-3-wrap-up-train" ai="no-ai" check="tests">
+
+```rust starter
+use std::collections::HashMap;
+
+fn to_ids(word: &str) -> Vec<u32> {
+    let mut ids = Vec::new();
+    for b in word.bytes() {
+        ids.push(b as u32);
+    }
+    ids
+}
+
+#[derive(Debug, PartialEq)]
+enum DecodeError {
+    UnknownId(u32),
+    NotUtf8,
+}
+
+struct Vocab {
+    tokens: Vec<Vec<u8>>,
+}
+
+impl Vocab {
+    fn new() -> Vocab {
+        let mut tokens = Vec::new();
+        for b in 0..256 {
+            tokens.push(vec![b as u8]);
+        }
+        Vocab { tokens }
+    }
+
+    fn len(&self) -> usize {
+        self.tokens.len()
+    }
+
+    fn push(&mut self, token: Vec<u8>) -> u32 {
+        let id = self.tokens.len() as u32;
+        self.tokens.push(token);
+        id
+    }
+
+    fn decode(&self, ids: &[u32]) -> Result<String, DecodeError> {
+        let mut bytes = Vec::new();
+        for id in ids {
+            match self.tokens.get(*id as usize) {
+                Some(token) => bytes.extend(token),
+                None => return Err(DecodeError::UnknownId(*id)),
+            }
+        }
+        match String::from_utf8(bytes) {
+            Ok(text) => Ok(text),
+            Err(_) => Err(DecodeError::NotUtf8),
+        }
+    }
+
+    fn add_merge(&mut self, pair: (u32, u32)) -> u32 {
+        let mut token = self.tokens[pair.0 as usize].clone();
+        token.extend(&self.tokens[pair.1 as usize]);
+        self.push(token)
+    }
+}
+
+fn count_words(text: &str) -> HashMap<&str, i32> {
+    let mut counts = HashMap::new();
+    for word in text.split_whitespace() {
+        *counts.entry(word).or_insert(0) += 1;
+    }
+    counts
+}
+
+struct Word {
+    ids: Vec<u32>,
+    count: i32,
+}
+
+fn word_table(text: &str) -> Vec<Word> {
+    let mut counts = count_words(text);
+    let mut words = Vec::new();
+    for w in text.split_whitespace() {
+        // remove takes the count out, so meeting the word again finds None
+        match counts.remove(w) {
+            Some(count) => words.push(Word { ids: to_ids(w), count }),
+            None => {}
+        }
+    }
+    words
+}
+
+fn count_pairs(words: &[Word]) -> HashMap<(u32, u32), i32> {
+    let mut pairs = HashMap::new();
+    for word in words {
+        let ids = &word.ids;
+        for i in 1..ids.len() {
+            let pair = (ids[i - 1], ids[i]);
+            *pairs.entry(pair).or_insert(0) += word.count;
+        }
+    }
+    pairs
+}
+
+fn merge(ids: &[u32], pair: (u32, u32), new_id: u32) -> Vec<u32> {
+    let mut out = Vec::new();
+    for id in ids {
+        let n = out.len();
+        if n > 0 && out[n - 1] == pair.0 && *id == pair.1 {
+            out[n - 1] = new_id;
+        } else {
+            out.push(*id);
+        }
+    }
+    out
+}
+
+fn merge_all(words: &mut [Word], pair: (u32, u32), new_id: u32) {
+    for word in words {
+        word.ids = merge(&word.ids, pair, new_id);
+    }
+}
+
+fn best_pair(words: &[Word], pairs: &HashMap<(u32, u32), i32>) -> Option<(u32, u32)> {
+    let mut best = None;
+    let mut best_count = 0;
+    // a HashMap has no order, so walk the words again: a tie goes to the pair seen first
+    for word in words {
+        for i in 1..word.ids.len() {
+            let pair = (word.ids[i - 1], word.ids[i]);
+            if pairs[&pair] > best_count {
+                best = Some(pair);
+                best_count = pairs[&pair];
+            }
+        }
+    }
+    best
+}
+
+fn train(text: &str, num_merges: usize) -> Vec<(u32, u32)> {
+    let mut words = word_table(text);
+    let mut merges = Vec::new();
+    // up to num_merges times: count the pairs, pick the best one
+    // (stop if there is none), merge it in every word, and save it in merges
+    merges
+}
+
+fn main() {
+    let text = "the cat sat on the mat and the dog sat too";
+    let merges = train(text, 4);
+    let mut vocab = Vocab::new();
+    for pair in merges {
+        let id = vocab.add_merge(pair);
+        println!("{pair:?} -> {id} {:?}", vocab.decode(&[id]).unwrap());
+    }
+    println!("{} tokens in the vocab", vocab.len());
+}
+```
+
+```rust tests
+#[test]
+fn learns_the_primer_merges() {
+    let merges = train("the cat sat on the mat and the dog sat too", 4);
+    assert_eq!(merges, vec![(97, 116), (116, 104), (257, 101), (115, 256)]);
+}
+
+#[test]
+fn a_merge_can_use_an_earlier_merge() {
+    assert_eq!(train("abab abab ab", 3), vec![(97, 98), (256, 256)]);
+}
+
+#[test]
+fn stops_when_no_pairs_are_left() {
+    assert_eq!(train("the cat sat on the mat and the dog sat too", 100).len(), 13);
+    assert_eq!(train("a b a c", 3).len(), 0);
+}
+```
+
+```rust solution
+use std::collections::HashMap;
+
+fn to_ids(word: &str) -> Vec<u32> {
+    let mut ids = Vec::new();
+    for b in word.bytes() {
+        ids.push(b as u32);
+    }
+    ids
+}
+
+#[derive(Debug, PartialEq)]
+enum DecodeError {
+    UnknownId(u32),
+    NotUtf8,
+}
+
+struct Vocab {
+    tokens: Vec<Vec<u8>>,
+}
+
+impl Vocab {
+    fn new() -> Vocab {
+        let mut tokens = Vec::new();
+        for b in 0..256 {
+            tokens.push(vec![b as u8]);
+        }
+        Vocab { tokens }
+    }
+
+    fn len(&self) -> usize {
+        self.tokens.len()
+    }
+
+    fn push(&mut self, token: Vec<u8>) -> u32 {
+        let id = self.tokens.len() as u32;
+        self.tokens.push(token);
+        id
+    }
+
+    fn decode(&self, ids: &[u32]) -> Result<String, DecodeError> {
+        let mut bytes = Vec::new();
+        for id in ids {
+            match self.tokens.get(*id as usize) {
+                Some(token) => bytes.extend(token),
+                None => return Err(DecodeError::UnknownId(*id)),
+            }
+        }
+        match String::from_utf8(bytes) {
+            Ok(text) => Ok(text),
+            Err(_) => Err(DecodeError::NotUtf8),
+        }
+    }
+
+    fn add_merge(&mut self, pair: (u32, u32)) -> u32 {
+        let mut token = self.tokens[pair.0 as usize].clone();
+        token.extend(&self.tokens[pair.1 as usize]);
+        self.push(token)
+    }
+}
+
+fn count_words(text: &str) -> HashMap<&str, i32> {
+    let mut counts = HashMap::new();
+    for word in text.split_whitespace() {
+        *counts.entry(word).or_insert(0) += 1;
+    }
+    counts
+}
+
+struct Word {
+    ids: Vec<u32>,
+    count: i32,
+}
+
+fn word_table(text: &str) -> Vec<Word> {
+    let mut counts = count_words(text);
+    let mut words = Vec::new();
+    for w in text.split_whitespace() {
+        // remove takes the count out, so meeting the word again finds None
+        match counts.remove(w) {
+            Some(count) => words.push(Word { ids: to_ids(w), count }),
+            None => {}
+        }
+    }
+    words
+}
+
+fn count_pairs(words: &[Word]) -> HashMap<(u32, u32), i32> {
+    let mut pairs = HashMap::new();
+    for word in words {
+        let ids = &word.ids;
+        for i in 1..ids.len() {
+            let pair = (ids[i - 1], ids[i]);
+            *pairs.entry(pair).or_insert(0) += word.count;
+        }
+    }
+    pairs
+}
+
+fn merge(ids: &[u32], pair: (u32, u32), new_id: u32) -> Vec<u32> {
+    let mut out = Vec::new();
+    for id in ids {
+        let n = out.len();
+        if n > 0 && out[n - 1] == pair.0 && *id == pair.1 {
+            out[n - 1] = new_id;
+        } else {
+            out.push(*id);
+        }
+    }
+    out
+}
+
+fn merge_all(words: &mut [Word], pair: (u32, u32), new_id: u32) {
+    for word in words {
+        word.ids = merge(&word.ids, pair, new_id);
+    }
+}
+
+fn best_pair(words: &[Word], pairs: &HashMap<(u32, u32), i32>) -> Option<(u32, u32)> {
+    let mut best = None;
+    let mut best_count = 0;
+    // a HashMap has no order, so walk the words again: a tie goes to the pair seen first
+    for word in words {
+        for i in 1..word.ids.len() {
+            let pair = (word.ids[i - 1], word.ids[i]);
+            if pairs[&pair] > best_count {
+                best = Some(pair);
+                best_count = pairs[&pair];
+            }
+        }
+    }
+    best
+}
+
+fn train(text: &str, num_merges: usize) -> Vec<(u32, u32)> {
+    let mut words = word_table(text);
+    let mut merges = Vec::new();
+    for _ in 0..num_merges {
+        let pairs = count_pairs(&words);
+        let pair = match best_pair(&words, &pairs) {
+            Some(pair) => pair,
+            None => break,
+        };
+        let new_id = 256 + merges.len() as u32;
+        merge_all(&mut words, pair, new_id);
+        merges.push(pair);
+    }
+    merges
+}
+
+fn main() {
+    let text = "the cat sat on the mat and the dog sat too";
+    let merges = train(text, 4);
+    let mut vocab = Vocab::new();
+    for pair in merges {
+        let id = vocab.add_merge(pair);
+        println!("{pair:?} -> {id} {:?}", vocab.decode(&[id]).unwrap());
+    }
+    println!("{} tokens in the vocab", vocab.len());
+}
+```
+
+<Hint title="Where to look">
+The loop in lesson 3.5's `main` does nearly all of it. Here it runs `num_merges` times, has no vocabulary, and saves each pair in `merges` instead of printing it.
+</Hint>
+
+<Hint title="What to use">
+`for _ in 0..num_merges`, then `count_pairs(&words)` and the `match` from lesson 3.5: `Some(pair) => pair`, `None => break`. The new id is 256 plus the number of merges so far, `256 + merges.len() as u32`; work it out before you push. Then `merge_all(&mut words, pair, new_id)` and `merges.push(pair)`.
+</Hint>
+
+<Hint title="Nearly the code">
+
+```rust ignore
+    for _ in 0..num_merges {
+        let pairs = count_pairs(&words);
+        let pair = match best_pair(&words, &pairs) {
+            Some(pair) => pair,
+            None => break,
+        };
+        let new_id = 256 + merges.len() as u32;
+        // merge it in every word, then save it
+    }
+```
+
+</Hint>
+</Exercise>
+
+When all three checks pass, press **Run**:
+
+```text
+(97, 116) -> 256 "at"
+(116, 104) -> 257 "th"
+(257, 101) -> 258 "the"
+(115, 256) -> 259 "sat"
+260 tokens in the vocab
+```
+
+These are the four merges from [BPE in five minutes](/learn/rust/bpe-in-five-minutes), with the same ids. Your Rust and the primer's Python agree.
+
+<details>
+<summary>How this compares to LLMs-from-scratch</summary>
+
+Sebastian Raschka's [LLMs-from-scratch](https://github.com/rasbt/LLMs-from-scratch) builds a BPE tokenizer in Python in the notebooks under [`ch02/05_bpe-from-scratch`](https://github.com/rasbt/LLMs-from-scratch/tree/main/ch02/05_bpe-from-scratch). Its code is Apache-2.0, and the book it goes with is a separate work. It is a good second read after this stage.
+
+The core is the same as ours: start from 256 one-character tokens, give each merge the next free id, merge the most common pair (a tie goes to the pair seen first), and apply merges in the order learned. Two things differ:
+
+- We train on words from `split_whitespace`, so a space is always token 32 and needs no marker. It follows GPT-2 and marks a space with `Ġ` at the start of the next word.
+- It starts from characters: ids 0–255 are the first 256 Unicode characters, and `Ġ` and `<|endoftext|>` get ids before the first merge. We start every word from its UTF-8 bytes, so our first merge is always 256, and a word never seen in training, such as `नमस्ते`, still encodes, as 18 byte ids.
+
+</details>
+
+## Where this goes
+
+Training gives an ordered list of merges. Stage 4 uses that list to encode new text: split it into bytes, then apply the merges in the order they were learned, behind one `Tokenizer` interface. Stage 4 builds on this trainer; its exercises start from the four merges it learns, so each stays on one idea.
+
+**Read more in the Rust Book:**
+
+- [ch. 4 Understanding Ownership](https://doc.rust-lang.org/book/ch04-00-understanding-ownership.html), all three sections. After this stage it should read as a summary.

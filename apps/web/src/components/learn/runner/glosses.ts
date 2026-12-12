@@ -29,16 +29,20 @@ const GLOSSES: Record<string, string> = {
     "A value can have only one mutable borrow (`&mut`) at a time, and here a second one starts while the first is still in use.",
   E0502:
     "A value can't be borrowed as mutable while it is also borrowed as read-only (or the other way round) and the first borrow is still in use.",
+  E0507:
+    "The code tries to take a value out of something it only borrows, which would leave a hole. Borrow it with `&`, or make a copy with `.clone()`.",
   E0594:
-    "The code changes a value that can't change. Usually it needs `let mut`, but `map[key]` on a `HashMap` only reads: change it with `insert` or `entry`.",
+    "The code assigns through a `&` reference or to a variable made without `mut`. Borrow it with `&mut`, or add `mut`.",
   E0596:
     "The code changes a value through something that only lets it read. Either the variable needs `let mut`, or a `&` (such as `&self`) needs to be `&mut`.",
   E0599:
     "This type has no method with that name: check the spelling, or whether the method belongs to a different type.",
-  E0765:
-    'A string opened with `"` is never closed. The missing quote is often on an earlier line than the one shown.',
+  E0606:
+    "This `as` cast isn't allowed between these types. Often the value is a reference: write `*` in front to cast the value it points at.",
   E0716:
     "A temporary value is thrown away at the end of the statement while something still borrows it; store it in a `let` variable first.",
+  E0765:
+    'A string opened with `"` is never closed. The missing quote is often on an earlier line than the one shown.',
 };
 
 /** Errors rustc gives no code, matched by the start of the message. */

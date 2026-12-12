@@ -1,0 +1,368 @@
+---
+title: Who owns a value
+stage: 3
+order: 1
+summary: Find out why Rust moves a `Vec` but copies a number, then use `.clone()` to add a merged token to the vocabulary.
+minutes: 18
+status: published
+ai: no-ai
+goals:
+  - Say what a move is, and read the E0382 error it causes
+  - Say why numbers and tuples of numbers are copied, not moved
+  - Make a separate copy of a `Vec` with `.clone()`
+---
+
+Stage 3 has no AI. Each lesson is built on one compiler error, and reading it yourself is the lesson.
+
+<Warmup>
+
+<Quiz id="w-who-owns-it-mut" question="`let vocab = Vocab::new();` and then `vocab.push(vec![97, 116]);`. What happens?" choices={["It does not compile: `push` takes `&mut self`, so `vocab` needs `let mut`", "It adds the token and gives back 256", "It compiles, then panics when `push` runs"]} answer={0}>
+
+This is E0596 from lesson 2.2. `push` changes the vocabulary, so its signature says `&mut self`, and the variable must be made with `let mut vocab`.
+
+</Quiz>
+
+<Quiz id="w-who-owns-it-decode" question="`vocab` is a fresh `Vocab::new()`. What does `vocab.decode(vec![104, 999])` give back?" choices={["`Ok(\"h\")`", "`Err(UnknownId(999))`", "`Err(NotUtf8)`"]} answer={1}>
+
+There are only 256 tokens, so `get` finds nothing for 999. `decode` returns early with `UnknownId(999)` and never gets to the UTF-8 check.
+
+</Quiz>
+
+</Warmup>
+
+## The problem
+
+Stage 3 trains the tokenizer, as the primer, [BPE in five minutes](/learn/rust/bpe-in-five-minutes), did by hand: find the most common pair of tokens, merge it into a new token, and repeat. Each merge also adds a token to the vocabulary: the bytes of the left token, then the bytes of the right one. `a` (97) and `t` (116) make `at`, with id 256.
+
+To write that, you need the rule behind every `&` you have typed so far. In Rust, each value has one owner.
+
+## One owner
+
+Here is a list of ids, given a second name. Make a guess.
+
+<Predict id="who-owns-it-predict-move" question="What happens when this runs?" choices={["It prints `[99, 97, 116]` twice", "It does not compile", "It prints `[99, 97, 116]`, then `[]`"]} answer={1} expect="E0382">
+
+```rust
+fn main() {
+    let ids = vec![99, 97, 116];
+    let copy = ids;
+    println!("{copy:?}");
+    println!("{ids:?}");
+}
+```
+
+It does not compile. The error is E0382, `borrow of moved value: ids`. `let copy = ids;` moves the `Vec` into `copy`. Now `copy` owns it, and `ids` can't be used any more. In Python, `copy = ids` gives one list a second name, and both names work.
+
+</Predict>
+
+Why only one owner? Python frees a list when no name refers to it any more: it counts the names while the program runs. Rust decides when it compiles. The owner frees the value at the closing `}` of its block. Two owners would free the same `Vec` twice, so an assignment moves it: the new name owns it, and the old name is finished.
+
+If you want two separate lists, ask for a copy with `.clone()`, like `ids.copy()` in Python. In the Predict above, change `let copy = ids;` to `let copy = ids.clone();` and run it. It prints the list twice.
+
+## Numbers are copied
+
+Now the same thing with a number and a pair of numbers:
+
+<Playground id="who-owns-it-copy">
+
+```rust
+fn main() {
+    let id: u32 = 97;
+    let other = id;
+    let pair = (97, 116);
+    let same = pair;
+    println!("{id} {other} {pair:?} {same:?}");
+}
+```
+
+</Playground>
+
+It prints `97 97 (97, 116) (97, 116)`. No error: `id` and `pair` still work.
+
+Rust copies small values that have nothing attached: the number types, `bool`, `char`, and tuples of them, such as a pair of ids. Rust calls these types `Copy`.
+
+<Explain id="who-owns-it-explain-copy" prompt="Why does Rust move a `Vec` but copy a `u32`?" points={["A `u32` is small and has nothing attached, so copying it is cheap", "A `Vec` owns its items in a separate block of memory, so a copy means copying every item", "Each value has one owner, so an assignment hands the `Vec` over instead of sharing it"]}>
+
+A `u32` is 4 bytes and nothing else, so Rust copies it as cheaply as it could move it. A `Vec` owns its items in a separate block of memory. A real copy would copy every item, and two names for one `Vec` would mean two owners freeing it. So assigning a `Vec` moves it, and `.clone()` is how you ask for a copy.
+
+</Explain>
+
+## A move into a function
+
+Passing a value to a function moves it too, when the parameter takes the value itself. `decode` from stage 2 takes `ids: Vec<u32>`. Run this:
+
+<Playground id="who-owns-it-decode" expect="E0382">
+
+```rust
+fn to_ids(word: &str) -> Vec<u32> {
+    let mut ids = Vec::new();
+    for b in word.bytes() {
+        ids.push(b as u32);
+    }
+    ids
+}
+
+#[derive(Debug, PartialEq)]
+enum DecodeError {
+    UnknownId(u32),
+    NotUtf8,
+}
+
+struct Vocab {
+    tokens: Vec<Vec<u8>>,
+}
+
+impl Vocab {
+    fn new() -> Vocab {
+        let mut tokens = Vec::new();
+        for b in 0..256 {
+            tokens.push(vec![b as u8]);
+        }
+        Vocab { tokens }
+    }
+
+    fn decode(&self, ids: Vec<u32>) -> Result<String, DecodeError> {
+        let mut bytes = Vec::new();
+        for id in ids {
+            match self.tokens.get(id as usize) {
+                Some(token) => bytes.extend(token),
+                None => return Err(DecodeError::UnknownId(id)),
+            }
+        }
+        match String::from_utf8(bytes) {
+            Ok(text) => Ok(text),
+            Err(_) => Err(DecodeError::NotUtf8),
+        }
+    }
+}
+
+fn main() {
+    let vocab = Vocab::new();
+    let ids = to_ids("cat");
+    println!("{:?}", vocab.decode(ids));
+    println!("{ids:?}");
+}
+```
+
+</Playground>
+
+The error has three labels, in the order things happened:
+
+1. `move occurs because ids has type Vec<u32>, which does not implement the Copy trait`: the line that made `ids`, and why it moves.
+2. `value moved here`: the call `vocab.decode(ids)`. `decode` owns the list now, and frees it when it returns.
+3. `value borrowed here after move`: the last `println!`. Printing only reads `ids`, so it *borrows* it. That word is the next lesson.
+
+Below the labels are two fixes. The help line adds `.clone()`, so `decode` gets its own copy. Try it: the program prints `Ok("cat")` and then `[99, 97, 116]`. The note suggests that `decode` borrow its ids instead of owning them. That is the better fix, and lesson 3.3 makes it.
+
+Stage 1 hit this error once. In lesson 1.3, `for (w, n) in counts` used up the map. A `for` loop over a value takes it, the way a function call does.
+
+## Exercise: add a merge
+
+Write `add_merge`. (`id_of` from 2.5 was practice; the program goes on without it.) It takes a pair of ids, builds the new token from the bytes of the left token followed by the bytes of the right one, pushes it, and gives back its id.
+
+`push` already gives back the new id. The first check passes with the starter, because the id is right even though the bytes are not.
+
+<Exercise id="who-owns-it-add-merge" ai="no-ai" check="tests">
+
+```rust starter
+fn to_ids(word: &str) -> Vec<u32> {
+    let mut ids = Vec::new();
+    for b in word.bytes() {
+        ids.push(b as u32);
+    }
+    ids
+}
+
+#[derive(Debug, PartialEq)]
+enum DecodeError {
+    UnknownId(u32),
+    NotUtf8,
+}
+
+struct Vocab {
+    tokens: Vec<Vec<u8>>,
+}
+
+impl Vocab {
+    fn new() -> Vocab {
+        let mut tokens = Vec::new();
+        for b in 0..256 {
+            tokens.push(vec![b as u8]);
+        }
+        Vocab { tokens }
+    }
+
+    fn len(&self) -> usize {
+        self.tokens.len()
+    }
+
+    fn push(&mut self, token: Vec<u8>) -> u32 {
+        let id = self.tokens.len() as u32;
+        self.tokens.push(token);
+        id
+    }
+
+    fn decode(&self, ids: Vec<u32>) -> Result<String, DecodeError> {
+        let mut bytes = Vec::new();
+        for id in ids {
+            match self.tokens.get(id as usize) {
+                Some(token) => bytes.extend(token),
+                None => return Err(DecodeError::UnknownId(id)),
+            }
+        }
+        match String::from_utf8(bytes) {
+            Ok(text) => Ok(text),
+            Err(_) => Err(DecodeError::NotUtf8),
+        }
+    }
+
+    fn add_merge(&mut self, pair: (u32, u32)) -> u32 {
+        // the left token's bytes, then the right token's bytes
+        let mut token = Vec::new();
+        self.push(token)
+    }
+}
+
+fn main() {
+    let mut vocab = Vocab::new();
+    let at = vocab.add_merge((97, 116));
+    let th = vocab.add_merge((116, 104));
+    let the = vocab.add_merge((th, 101));
+    println!("{at} {th} {the}, {} tokens", vocab.len());
+    let ids = vec![the, 32, 99, at];
+    let text = vocab.decode(ids.clone());
+    println!("{ids:?} -> {text:?}");
+    println!("{:?}", vocab.decode(to_ids("cat")));
+}
+```
+
+```rust tests
+#[test]
+fn a_merge_gets_the_next_id() {
+    let mut vocab = Vocab::new();
+    assert_eq!(vocab.add_merge((97, 116)), 256);
+    assert_eq!(vocab.add_merge((116, 104)), 257);
+}
+
+#[test]
+fn a_merge_decodes_to_both_parts() {
+    let mut vocab = Vocab::new();
+    let at = vocab.add_merge((97, 116));
+    assert_eq!(vocab.decode(vec![at]), Ok(String::from("at")));
+}
+
+#[test]
+fn a_merge_can_use_a_merge() {
+    let mut vocab = Vocab::new();
+    let th = vocab.add_merge((116, 104));
+    let the = vocab.add_merge((th, 101));
+    assert_eq!(vocab.decode(vec![the]), Ok(String::from("the")));
+}
+```
+
+```rust solution
+fn to_ids(word: &str) -> Vec<u32> {
+    let mut ids = Vec::new();
+    for b in word.bytes() {
+        ids.push(b as u32);
+    }
+    ids
+}
+
+#[derive(Debug, PartialEq)]
+enum DecodeError {
+    UnknownId(u32),
+    NotUtf8,
+}
+
+struct Vocab {
+    tokens: Vec<Vec<u8>>,
+}
+
+impl Vocab {
+    fn new() -> Vocab {
+        let mut tokens = Vec::new();
+        for b in 0..256 {
+            tokens.push(vec![b as u8]);
+        }
+        Vocab { tokens }
+    }
+
+    fn len(&self) -> usize {
+        self.tokens.len()
+    }
+
+    fn push(&mut self, token: Vec<u8>) -> u32 {
+        let id = self.tokens.len() as u32;
+        self.tokens.push(token);
+        id
+    }
+
+    fn decode(&self, ids: Vec<u32>) -> Result<String, DecodeError> {
+        let mut bytes = Vec::new();
+        for id in ids {
+            match self.tokens.get(id as usize) {
+                Some(token) => bytes.extend(token),
+                None => return Err(DecodeError::UnknownId(id)),
+            }
+        }
+        match String::from_utf8(bytes) {
+            Ok(text) => Ok(text),
+            Err(_) => Err(DecodeError::NotUtf8),
+        }
+    }
+
+    fn add_merge(&mut self, pair: (u32, u32)) -> u32 {
+        let mut token = self.tokens[pair.0 as usize].clone();
+        token.extend(self.tokens[pair.1 as usize].clone());
+        self.push(token)
+    }
+}
+
+fn main() {
+    let mut vocab = Vocab::new();
+    let at = vocab.add_merge((97, 116));
+    let th = vocab.add_merge((116, 104));
+    let the = vocab.add_merge((th, 101));
+    println!("{at} {th} {the}, {} tokens", vocab.len());
+    let ids = vec![the, 32, 99, at];
+    let text = vocab.decode(ids.clone());
+    println!("{ids:?} -> {text:?}");
+    println!("{:?}", vocab.decode(to_ids("cat")));
+}
+```
+
+<Hint title="Where to look">
+`self.tokens[pair.0 as usize]` is the left token's bytes, a `Vec<u8>`. Start `token` from a copy of it, add a copy of the right token's bytes to the end, and keep `self.push(token)` as the last line.
+</Hint>
+
+<Hint title="What to use">
+`.clone()` on each token, and `extend` to add bytes to the end of a `Vec`, as `decode` does. If the compiler says E0507, `cannot move out of index of Vec<Vec<u8>>`, you tried to take a token out of the vocabulary. The vocabulary still owns it, so take a copy with `.clone()`. On the `extend` line, rustc's suggestion looks long, `<Vec<u8> as Clone>::clone(&…)`; `.clone()` at the end does the same. rustc also offers `&`; that is the next lesson.
+</Hint>
+
+<Hint title="Nearly the code">
+
+```rust ignore
+        let mut token = self.tokens[pair.0 as usize].clone();
+        // extend token with a clone of the right token
+        self.push(token)
+```
+
+</Hint>
+</Exercise>
+
+When all three checks pass, press **Run**:
+
+```text
+256 257 258, 259 tokens
+[258, 32, 99, 256] -> Ok("the cat")
+Ok("cat")
+```
+
+These are the primer's first three merges: `at`, `th`, then `the`, built from the merge `th` and `e`. `main` clones `ids` before `decode` takes them, so it can still print them afterwards.
+
+Two clones per merge is more copying than we need. Rust can lend a value without giving it away. That is the next lesson.
+
+**Read more in the Rust Book:**
+
+- [ch. 4.1 What Is Ownership?](https://doc.rust-lang.org/book/ch04-01-what-is-ownership.html), up to "Ownership and Functions"

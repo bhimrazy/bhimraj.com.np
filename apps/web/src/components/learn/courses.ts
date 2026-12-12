@@ -70,9 +70,9 @@ export const rustCourse: Course = {
       n: 3,
       title: "Merge the most common pair",
       ideas: "Ownership and borrowing",
-      can: "Your tokenizer finds the most frequent pair of tokens and merges it: one step of byte-pair encoding.",
+      can: "Your tokenizer finds the most common pair of tokens, merges it, and repeats: it learns its first merges.",
       where: "browser",
-      status: "planned",
+      status: "written",
     },
     {
       n: 4,
