@@ -135,7 +135,7 @@ export function OwnerFigure({
             x={230}
             y={138}
             textAnchor="middle"
-            fontSize={10}
+            fontSize={11}
             className={note}
           >
             1 name still refers to it
@@ -151,15 +151,15 @@ export function OwnerFigure({
             x={230}
             y={138}
             textAnchor="middle"
-            fontSize={10}
+            fontSize={11}
             className={note}
           >
             freed by merge_all
           </text>
-          <text x={8} y={128} fontSize={10} className={note}>
+          <text x={8} y={128} fontSize={11} className={note}>
             would point at
           </text>
-          <text x={8} y={141} fontSize={10} className={note}>
+          <text x={8} y={141} fontSize={11} className={note}>
             freed memory
           </text>
         </Panel>
