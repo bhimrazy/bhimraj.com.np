@@ -4,7 +4,7 @@ import { ChevronLeftIcon, DesktopIcon } from "@radix-ui/react-icons";
 import Link from "next/link";
 import { focusRing } from "@/components/surface";
 import { cn } from "@/lib/utils";
-import type { OutlineStage } from "./catalog";
+import { notOutYetSummary, type OutlineStage } from "./catalog";
 import { kicker } from "./chrome";
 import { useCourseProgress, useLesson } from "./lesson-provider";
 import { lessonState, stageProgress } from "./progress";
@@ -163,9 +163,7 @@ export function CourseOutline({
             >
               <StatusMarker state="planned" />
               <span className="min-w-0 flex-1 leading-snug text-pretty">
-                {planned.length === 1
-                  ? `Stage ${planned[0].n} is planned`
-                  : `Stages ${planned[0].n}–${planned.at(-1)?.n} are planned`}
+                {notOutYetSummary(stages)}
               </span>
             </Link>
           </li>

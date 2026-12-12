@@ -8,6 +8,8 @@ import {
   liveCourses,
   llmsCourses,
   locate,
+  notOutYet,
+  notOutYetSummary,
   requiredLessons,
   sitemapPaths,
   visibleLessons,
@@ -209,6 +211,36 @@ describe("nextStep", () => {
       "1.2",
       "1.3",
     ]);
+  });
+});
+
+describe("stages not out yet", () => {
+  const withStatus = (statuses: Course["stages"][number]["status"][]) =>
+    buildOutline(
+      {
+        ...rustCourse,
+        stages: rustCourse.stages.map((s, i) => ({
+          ...s,
+          status: statuses[i] ?? "planned",
+        })),
+      },
+      [lesson({})],
+    );
+
+  it("names the stage being written apart from the planned ones", () => {
+    const stages = withStatus(["written", "writing", "planned", "planned"]);
+    expect(stages[1]).toMatchObject({ planned: true, writing: true });
+    expect(notOutYet(stages[1])).toBe("being written");
+    expect(notOutYet(stages[2])).toBe("planned");
+    expect(notOutYetSummary(stages)).toBe(
+      "Stage 2 is being written; stages 3–7 are planned",
+    );
+  });
+
+  it("says planned when nothing is being written", () => {
+    const stages = withStatus(["written", "planned"]);
+    expect(stages.some((s) => s.writing)).toBe(false);
+    expect(notOutYetSummary(stages)).toBe("Stages 2–7 are planned");
   });
 });
 

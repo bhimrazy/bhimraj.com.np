@@ -8,6 +8,7 @@ import {
   courseHref,
   lessonHref,
   type locate,
+  notOutYet,
   type OutlineStage,
   requiredLessons,
 } from "./catalog";
@@ -247,7 +248,7 @@ function NavCard({
   );
 }
 
-/** "Stage N is being written" with the newsletter form. */
+/** "Stage N · being written" (or planned) with the newsletter form. */
 export function WhatsNext({
   stage,
   className,
@@ -267,7 +268,7 @@ export function WhatsNext({
       )}
     >
       <p className={cn(kicker, "text-site-text-tertiary")}>
-        Stage {stage.n} · being written
+        Stage {stage.n} · {notOutYet(stage)}
       </p>
       <h2
         id="whats-next-heading"
