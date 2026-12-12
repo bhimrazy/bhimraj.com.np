@@ -1,0 +1,226 @@
+---
+title: Let proptest find the bug
+stage: 5
+order: 5
+summary: Add property tests with proptest, watch one find the text that breaks pieces, and keep two properties that hold for any text.
+minutes: 17
+status: published
+ai: review
+goals:
+  - Write a property test with proptest, Rust's Hypothesis
+  - Read a shrunk failing input, and say why a two-byte character breaks `pieces`
+  - "Review a property: does it hold for every input, and would it catch a bug?"
+---
+
+<Warmup>
+
+<Quiz id="w-property-tests-from" question="`load` returns `Result<Bpe, Error>` and calls `serde_json::from_str(&json)?`. What lets that `?` turn a `serde_json::Error` into an `Error`?" choices={["`#[from]` on the `Json` variant", "`#[error(\"…\")]` on the `Json` variant", "`#[derive(Debug)]` on `Error`"]} answer={0}>
+
+`#[from]` writes the `From` conversion that `?` calls. `#[error]` writes the message, which is what `{e}` prints.
+
+</Quiz>
+
+<Quiz id="w-property-tests-panic" question="Before the `BadMerge` check, what did `load` do with a file whose merge used token 300?" choices={["It panicked: index out of bounds", "It returned an `Err`", "It skipped that merge"]} answer={0}>
+
+The file was valid JSON, so no `?` returned early, and `Bpe::new` looked up a token that did not exist. The check turns that crash into `Err(Error::BadMerge(1))`.
+
+</Quiz>
+
+</Warmup>
+
+## The problem
+
+Every test so far checks examples we picked. 4.6's `pieces` passed all three of its checks, and stage 4 ended on a warning: its `unwrap` is safe only because the examples were English letters. Nobody picked an example that breaks it.
+
+## Property tests
+
+A property is a fact that should hold for every input. A property test states it, then tries hundreds of generated inputs. In Python, that is [Hypothesis](https://hypothesis.readthedocs.io). In Rust, it is [proptest](https://docs.rs/proptest):
+
+<Compare wide>
+
+```python
+from hypothesis import given, strategies as st
+
+@given(st.text())
+def test_decode_undoes_encode(text):
+    bpe = Bpe(train(PRIMER, 10))
+    assert bpe.decode(bpe.encode(text)) == text
+```
+
+```rust ignore
+proptest! {
+    #[test]
+    fn decode_undoes_encode(text in ".*") {
+        let bpe = Bpe::new(train(PRIMER, 10));
+        prop_assert_eq!(bpe.decode(&bpe.encode(&text)), Ok(text));
+    }
+}
+```
+
+</Compare>
+
+- `text in ".*"` asks for a `String` that matches the regex `.*`: any text with no newline. It is the strategy, like `st.text()`.
+- `prop_assert_eq!` is `assert_eq!` for properties.
+
+proptest is not on the Playground, so this lesson runs only on your computer. It is needed only by tests, so add it as a dev-dependency, like a test-only dependency group in `pyproject.toml`:
+
+<Terminal>
+
+```sh
+cargo add proptest@=1.12.0 --dev
+```
+
+```text output
+Adding proptest =1.12.0 to dev-dependencies
+```
+
+</Terminal>
+
+<Files>
+
+```toml title="Cargo.toml" {11-12}
+[package]
+name = "bpe"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+serde = { version = "=1.0.228", features = ["derive"] }
+serde_json = "=1.0.154"
+thiserror = "=2.0.21"
+
+[dev-dependencies]
+proptest = "=1.12.0"
+```
+
+</Files>
+
+## Test `pieces` on any text
+
+The property: the pieces of a text, joined back together, are the text. This file copies `pieces` from `main.rs`, since a file in `tests/` sees only the library.
+
+<Files>
+
+```rust title="tests/properties.rs"
+use bpe::{Bpe, Tokenizer, train};
+use proptest::prelude::*;
+
+fn pieces<T: Tokenizer>(tok: &T, text: &str) -> Vec<String> {
+    tok.encode(text)
+        .iter()
+        .map(|id| tok.decode(&[*id]).unwrap())
+        .collect()
+}
+
+proptest! {
+    #[test]
+    fn pieces_join_back_into_the_text(text in ".*") {
+        let bpe = Bpe::new(train("the cat sat on the mat and the dog sat too", 10));
+        prop_assert_eq!(pieces(&bpe, &text).concat(), text);
+    }
+}
+```
+
+</Files>
+
+`concat()` joins a list of strings, Python's `"".join(…)`. `--test properties` runs only this file:
+
+<Terminal exit="101">
+
+```sh
+cargo test --test properties
+```
+
+```text output
+test pieces_join_back_into_the_text ... FAILED
+proptest: FileFailurePersistence::SourceParallel set, but failed to find lib.rs or main.rs
+called `Result::unwrap()` on an `Err` value: NotUtf8
+minimal failing input: text = [..]
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in [..]
+```
+
+</Terminal>
+
+The output is long: every input that failed panicked, and each panic printed. Scroll to `minimal failing input`.
+
+## Read the failure
+
+I saw `minimal failing input: text = "¡"`. proptest tries random inputs, so you may see another single character, such as `"\u{80}"`. It is always one character that takes more than one byte.
+
+When an input fails, proptest **shrinks** it: it tries smaller and simpler inputs, and keeps the smallest that still fails. Hypothesis does the same. The text that first failed may have been 40 characters long. One is enough.
+
+Why `"¡"`? It is two bytes in UTF-8, 194 and 161. No merge joins them, so `encode` gives two ids. `pieces` decodes each id on its own, and one byte of a two-byte character is not valid UTF-8. `decode` returns `Err(NotUtf8)`, and `unwrap` panics.
+
+A token can be part of a character. That is why `decode` joins all the bytes first and checks UTF-8 once, at the end. `pieces` is fine for looking at English tokens and wrong as a general tool.
+
+The `FileFailurePersistence` line is a notice, not an error: proptest saved the failing case in `tests/properties.proptest-regressions` and tries it first next time. Commit that file with your tests.
+
+<details>
+<summary>More detail: why the notice</summary>
+
+proptest saves failures in a `proptest-regressions` folder beside your `lib.rs` or `main.rs`, so it looks for one in the folders above the test file. A file in `tests/` has none above it, so proptest saves next to the test file instead. The file holds a seed for each failure, and proptest runs those cases before any new ones.
+
+</details>
+
+## Properties that hold
+
+`pieces` cannot pass this property, and nothing else uses it, so it goes. Replace the file with two properties of the tokenizer itself. The saved failure stays in `tests/properties.proptest-regressions` and is tried first against the new properties too.
+
+<Files>
+
+```rust title="tests/properties.rs" {4,8-16}
+use bpe::{Bpe, Tokenizer, train};
+use proptest::prelude::*;
+
+const PRIMER: &str = "the cat sat on the mat and the dog sat too";
+
+proptest! {
+    #[test]
+    fn decode_undoes_encode(text in ".*") {
+        let bpe = Bpe::new(train(PRIMER, 10));
+        prop_assert_eq!(bpe.decode(&bpe.encode(&text)), Ok(text));
+    }
+
+    #[test]
+    fn round_trips_after_training_on_anything(train_text in "\\PC{0,40}", text in "\\PC{0,40}") {
+        let bpe = Bpe::new(train(&train_text, 20));
+        prop_assert_eq!(bpe.decode(&bpe.encode(&text)), Ok(text));
+    }
+}
+```
+
+</Files>
+
+- `decode_undoes_encode` is the property from the start of the lesson.
+- `round_trips_after_training_on_anything` trains on random text too. `"\\PC{0,40}"` is up to 40 characters from any script. `\PC` means any character outside Unicode's "other" group, which holds control codes and unassigned ones. The `\\` is one backslash in a Rust string.
+
+<Explain id="property-tests-explain-training" prompt="Say an AI drafted the second property. Before you keep it: what can it catch that the first one cannot? Hint: think about what the primer's merges are made of." points={["The primer's merges join only English letters", "Training on random text makes merges inside multi-byte characters, such as the two bytes of ¡", "The property checks that decode still gives the text back when tokens split or join characters"]}>
+
+Every merge learned from the primer joins English letters. So in the first property, every merged token is made of English letters. Training on random text can make merges like 194 + 161, the two bytes of `¡`, and merges that end halfway through a character. The second property checks that `decode` still gives back the text when tokens cut characters apart. That is the case that broke `pieces`.
+
+</Explain>
+
+## Done when
+
+<Terminal id="property-tests-done">
+
+```sh
+cargo test
+```
+
+```text output
+Running tests/properties.rs [..]
+running 2 tests
+test decode_undoes_encode ... ok
+test round_trips_after_training_on_anything ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in [..]
+```
+
+</Terminal>
+
+That is ten tests: four unit tests, four in `tests/merges.rs` and two properties, each tried on 256 inputs. When you see the same, press **Mark as done**.
+
+**Read more:**
+
+- [The proptest book](https://proptest-rs.github.io/proptest/)
+- [Hypothesis: what is property-based testing?](https://hypothesis.works/articles/what-is-property-based-testing/)

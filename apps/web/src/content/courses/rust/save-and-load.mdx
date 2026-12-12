@@ -1,0 +1,322 @@
+---
+title: Save and load with serde
+stage: 5
+order: 3
+summary: Add serde to the project, save the learned merges to a JSON file, and load them back into a tokenizer that gives the same ids.
+minutes: 16
+status: published
+ai: ask
+goals:
+  - Add a crate with `cargo add`, and say what `=` in its version means
+  - Turn a struct into JSON and back with `#[derive(Serialize, Deserialize)]`
+  - Read E0277 "the trait `Serialize` is not implemented" and fix it with a derive
+---
+
+<Warmup>
+
+<Quiz id="w-save-and-load-e0603" question="A test in `tests/` calls `bpe::training::merge` and gets E0603. Why?" choices={["`training` is a private module, and `lib.rs` does not re-export `merge`", "`merge` is missing its `#[test]` line", "Files in `tests/` cannot use the library at all"]} answer={0}>
+
+A file in `tests/` is its own crate. It sees only what `lib.rs` makes public, as any user would. `merge` is tested by a unit test inside `training.rs` instead.
+
+</Quiz>
+
+<Quiz id="w-save-and-load-mod" question="What does the line `mod vocab;` in `src/lib.rs` do?" choices={["Says `src/vocab.rs` is a module of this crate", "Imports everything from `vocab` and makes it public", "Downloads a crate called `vocab`"]} answer={0}>
+
+Rust compiles only the files a `mod` line names. To make `vocab`'s items reachable from outside the crate, `lib.rs` adds a `pub use` line.
+
+</Quiz>
+
+</Warmup>
+
+## The problem
+
+Training takes time. On the five novels in stage 6 it takes seconds; on a real corpus it can take hours. So you train once, save what was learned, and load it later. In Python that is `json.dump(merges, f)` and `json.load(f)`.
+
+The merges are all a tokenizer learns. `Bpe::new(merges)` already rebuilds the vocab from them, so the file holds only the merges.
+
+## Learn it in the browser
+
+[serde](https://serde.rs) is Rust's standard way to turn data into a file format and back. `serde` does the work for any format; `serde_json` is the JSON format. Both are on the Playground.
+
+<Playground id="save-and-load-json">
+
+```rust
+use serde::{Deserialize, Serialize};
+
+#[derive(Serialize, Deserialize)]
+struct Saved {
+    merges: Vec<(u32, u32)>,
+}
+
+fn main() {
+    let saved = Saved { merges: vec![(97, 116), (116, 104)] };
+    let json = serde_json::to_string(&saved).unwrap();
+    println!("{json}");
+
+    let back: Saved = serde_json::from_str(&json).unwrap();
+    println!("{:?}", back.merges);
+}
+```
+
+</Playground>
+
+It prints `{"merges":[[97,116],[116,104]]}`, then `[(97, 116), (116, 104)]`.
+
+- `#[derive(Serialize, Deserialize)]` writes the code that turns a `Saved` into JSON and back, from its fields. A pydantic model does the same job from its type hints.
+- A tuple becomes a JSON list, as in Python's `json`.
+- `let back: Saved` tells `from_str` what to build, the way a type told `collect` in 4.1.
+
+**Break it.** Delete `Serialize` from the `derive` line and run it.
+
+## Read the error
+
+```text
+error[E0277]: the trait bound `Saved: serde::Serialize` is not satisfied
+    --> src/main.rs:10:38
+     |
+  10 |     let json = serde_json::to_string(&saved).unwrap();
+     |                --------------------- ^^^^^^ unsatisfied trait bound
+     |                |
+     |                required by a bound introduced by this call
+     |
+help: the trait `Serialize` is not implemented for `Saved`
+    --> src/main.rs:4:1
+     |
+   4 | struct Saved {
+     | ^^^^^^^^^^^^
+     = note: for local types consider adding `#[derive(serde::Serialize)]` to your `Saved` type
+```
+
+`Serialize` is a trait, like `Debug` in 4.3. `to_string` accepts only types that implement it, and `Saved` no longer does. The first note gives the fix: derive it. Put `Serialize` back.
+
+Python's `json.dumps` would fail with `TypeError: Object of type Saved is not JSON serializable`, but only when that line runs. Rust stops before the program runs at all.
+
+## Add the crates
+
+In your project, add both crates, at the versions this course uses:
+
+<Terminal>
+
+```sh
+cargo add serde@=1.0.228 --features derive
+cargo add serde_json@=1.0.154
+```
+
+```text output
+Adding serde =1.0.228 to dependencies
+Features:
++ derive
+Adding serde_json =1.0.154 to dependencies
+```
+
+</Terminal>
+
+Each command prints the features it turned on and the crates it locked. `--features derive` turns on serde's derive macros, an optional part of the crate, like `pip install "pydantic[email]"`. Your `Cargo.toml` now ends like this. You can paste it instead of running `cargo add`:
+
+<Files>
+
+```toml title="Cargo.toml" {7-8}
+[package]
+name = "bpe"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+serde = { version = "=1.0.228", features = ["derive"] }
+serde_json = "=1.0.154"
+```
+
+</Files>
+
+<details>
+<summary>More detail: why `=1.0.228`, and what `Cargo.lock` pins</summary>
+
+- `serde = "1.0.228"` with no `=` means "1.0.228 or any later 1.x". It is the usual way to write a dependency, and most published crates do it.
+- `=1.0.228` means exactly that version. The course pins its crates so your build matches the page.
+- The pin covers only the crates you name. The crates they pull in, such as `syn` and `memchr`, are not pinned: cargo picks the newest versions that fit when it first writes your `Cargo.lock`. So your own lock floats. Made today, it may list newer versions than the course's lock, which the site's checks use. That is fine.
+- What pins a build is `Cargo.lock`. Commit it, and every later build uses the same versions until you run `cargo update`.
+
+</details>
+
+## Save and load in the project
+
+`save` writes the merges to a file; `load` reads them and rebuilds the tokenizer. `fs::write` and `fs::read_to_string` are Python's `open(path, "w").write(…)` and `open(path).read()`. For now each failure stops the program with `.expect`, from stage 2. The next lesson returns errors instead.
+
+<Files>
+
+```rust title="src/tokenizer.rs" {1-4,33-38,56-67}
+use std::fs;
+
+use serde::{Deserialize, Serialize};
+
+use crate::training::merge;
+use crate::vocab::{DecodeError, Vocab, to_ids};
+
+pub trait Tokenizer {
+    fn encode(&self, text: &str) -> Vec<u32>;
+    fn decode(&self, ids: &[u32]) -> Result<String, DecodeError>;
+}
+
+pub struct ByteTokenizer {
+    vocab: Vocab,
+}
+
+impl ByteTokenizer {
+    pub fn new() -> ByteTokenizer {
+        ByteTokenizer { vocab: Vocab::new() }
+    }
+}
+
+impl Tokenizer for ByteTokenizer {
+    fn encode(&self, text: &str) -> Vec<u32> {
+        to_ids(text)
+    }
+
+    fn decode(&self, ids: &[u32]) -> Result<String, DecodeError> {
+        self.vocab.decode(ids)
+    }
+}
+
+// what a merges file holds; load rebuilds the vocab from it
+#[derive(Serialize, Deserialize)]
+struct Saved {
+    merges: Vec<(u32, u32)>,
+}
+
+pub struct Bpe {
+    merges: Vec<(u32, u32)>,
+    vocab: Vocab,
+}
+
+impl Bpe {
+    pub fn new(merges: Vec<(u32, u32)>) -> Bpe {
+        let mut vocab = Vocab::new();
+        for pair in &merges {
+            vocab.add_merge(*pair);
+        }
+        Bpe { merges, vocab }
+    }
+
+    pub fn merges(&self) -> &[(u32, u32)] {
+        &self.merges
+    }
+
+    pub fn save(&self, path: &str) {
+        let saved = Saved { merges: self.merges.clone() };
+        let json = serde_json::to_string(&saved).expect("merges always turn into JSON");
+        fs::write(path, json).expect("could not write the merges file");
+    }
+
+    pub fn load(path: &str) -> Bpe {
+        let json = fs::read_to_string(path).expect("could not read the merges file");
+        let saved: Saved = serde_json::from_str(&json).expect("not a merges file");
+        Bpe::new(saved.merges)
+    }
+}
+
+impl Tokenizer for Bpe {
+    fn encode(&self, text: &str) -> Vec<u32> {
+        let mut ids = to_ids(text);
+        for (i, pair) in self.merges.iter().enumerate() {
+            ids = merge(&ids, *pair, 256 + i as u32);
+        }
+        ids
+    }
+
+    fn decode(&self, ids: &[u32]) -> Result<String, DecodeError> {
+        self.vocab.decode(ids)
+    }
+}
+```
+
+```rust title="src/main.rs"
+use std::fs;
+
+use bpe::{Bpe, Tokenizer, train};
+
+fn main() {
+    let text = fs::read_to_string("corpus.txt").expect("put corpus.txt next to Cargo.toml");
+    let bpe = Bpe::new(train(&text, 100));
+    bpe.save("merges.json");
+
+    let loaded = Bpe::load("merges.json");
+    println!("{} merges loaded", loaded.merges().len());
+    let ids = loaded.encode("the cat sat on the mat");
+    println!("{ids:?}");
+    println!("{}", loaded.decode(&ids).unwrap());
+}
+```
+
+```text title="corpus.txt"
+the cat sat on the mat and the dog sat too
+```
+
+```rust title="tests/merges.rs" {16-25}
+use bpe::{Bpe, Tokenizer, train};
+
+const PRIMER: &str = "the cat sat on the mat and the dog sat too";
+
+#[test]
+fn learns_the_primer_merges() {
+    assert_eq!(train(PRIMER, 4), vec![(97, 116), (116, 104), (257, 101), (115, 256)]);
+}
+
+#[test]
+fn encodes_the_primer_sentence() {
+    let bpe = Bpe::new(train(PRIMER, 4));
+    assert_eq!(bpe.encode("the cat"), vec![258, 32, 99, 256]);
+}
+
+#[test]
+fn saves_and_loads_the_same_merges() {
+    let path = std::env::temp_dir().join("bpe-course-merges.json");
+    let path = path.to_str().unwrap();
+    let bpe = Bpe::new(train(PRIMER, 4));
+    bpe.save(path);
+    let loaded = Bpe::load(path);
+    assert_eq!(loaded.merges(), bpe.merges());
+    assert_eq!(loaded.encode("that"), vec![257, 256]);
+}
+```
+
+</Files>
+
+- `Saved` is not `pub`: the file format is the tokenizer's own business.
+- `main` trains on `corpus.txt`, next to `Cargo.toml`. For now it holds our one sentence. It asks for 100 merges, and training stops early when no pairs are left.
+- The new test saves to your system's temp folder, `std::env::temp_dir()`, Python's `tempfile.gettempdir()`. `join` gives a path, and `to_str().unwrap()` turns it into the `&str` that `save` takes.
+
+## Done when
+
+<Terminal id="save-and-load-done">
+
+```sh
+cargo run
+cargo test
+```
+
+```text output
+13 merges loaded
+[258, 32, 260, 32, 259, 32, 261, 32, 258, 32, 262]
+the cat sat on the mat
+test saves_and_loads_the_same_merges ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in [..]
+```
+
+If you see `could not read the merges file` or `put corpus.txt next to Cargo.toml`, run the command from the `bpe` folder, where `Cargo.toml` is.
+
+If you see ``error[E0432]: unresolved import `serde` ``, `serde` is missing from `Cargo.toml`: run the `cargo add` lines again.
+
+</Terminal>
+
+`cargo run` also wrote `merges.json` next to `Cargo.toml`. Open it:
+
+```json
+{"merges":[[97,116],[116,104],[257,101],[115,256],[99,256],[111,110],[109,256],[97,110],[263,100],[100,111],[265,103],[116,111],[267,111]]}
+```
+
+The first four are the primer's merges, `at`, `th`, `the` and `sat`. Then the sentence runs out of pairs at 13. When you see the same, press **Mark as done**.
+
+**Read more:**
+
+- [serde.rs](https://serde.rs), the serde guide
+- [The Cargo Book: Specifying Dependencies](https://doc.rust-lang.org/cargo/reference/specifying-dependencies.html)

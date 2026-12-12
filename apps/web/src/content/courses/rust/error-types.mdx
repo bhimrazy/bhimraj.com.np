@@ -1,0 +1,539 @@
+---
+title: "Name your errors: thiserror and ?"
+stage: 5
+order: 4
+summary: Give the tokenizer one error type with thiserror, pass errors up with ?, and make load reject a broken merges file instead of crashing.
+minutes: 19
+status: published
+ai: ask
+goals:
+  - Pass an error up to the caller with `?`
+  - Define an error enum with thiserror, and say what `#[error]` and `#[from]` write
+  - Read E0277 "`?` couldn't convert the error" and add the missing variant
+---
+
+<Warmup>
+
+<Quiz id="w-error-types-serialize" question="`serde_json::to_string(&saved)` stops with E0277: the trait bound `Saved: serde::Serialize` is not satisfied. What fixes it?" choices={["Add `Serialize` to the struct's `derive` line", "Call `.unwrap()` on the result", "Make the struct `pub`"]} answer={0}>
+
+`to_string` accepts only types that implement `Serialize`. `#[derive(Serialize)]` writes that implementation from the fields. The compiler's note suggests exactly this.
+
+</Quiz>
+
+<Quiz id="w-error-types-pin" question={"`Cargo.toml` says `serde_json = \"=1.0.154\"`. What does the `=` ask for?"} choices={["Exactly version 1.0.154", "1.0.154 or any later 1.x", "The newest version"]} answer={0}>
+
+Without the `=`, cargo may pick any later 1.x. The course pins its crates so your build matches the page. `Cargo.lock` then pins everything else.
+
+</Quiz>
+
+</Warmup>
+
+## The problem
+
+`save` and `load` stop the whole program with `.expect` when anything goes wrong. A missing or broken merges file is something the caller should decide about. In stage 7, Python code will call `load`, and it should get an exception it can catch, not a crash.
+
+In Python, a function raises and the exception travels up by itself. In Rust, a function that can fail returns a `Result`, as `decode` has since stage 2.
+
+## `?` passes the error up
+
+You have written this `match` before: keep the value, or return the error.
+
+```rust ignore
+let json = match fs::read_to_string(path) {
+    Ok(json) => json,
+    Err(e) => return Err(e.into()),
+};
+```
+
+`?` is that `match` in one character:
+
+```rust ignore
+let json = fs::read_to_string(path)?;
+```
+
+It is like letting an exception travel up, except you can see each place where it may happen. The `.into()` is the part you don't see. It calls the `From` trait, the one behind `String::from`: `?` can pass an error up only if the function's error type can be made *from* it. That step is where this lesson's error comes from.
+
+## One error type, with thiserror
+
+`load` can fail in two ways: reading the file gives a `std::io::Error`, and parsing JSON gives a `serde_json::Error`. A function returns one error type, so we make an enum with a variant for each, like a Python exception class with subclasses.
+
+The [thiserror](https://docs.rs/thiserror) crate writes the repetitive parts:
+
+- `#[error("…")]` writes the message `{e}` prints, Python's `__str__`.
+- `#[from]` writes the conversion that `?` uses.
+
+The enum below has a variant for file errors only. Make a guess.
+
+<Predict id="error-types-predict-from" question="What happens when this runs?" choices={["It prints one line per file", "It does not compile", "It panics on broken.json"]} answer={1} expect="E0277">
+
+```rust
+use std::fs;
+
+use serde::{Deserialize, Serialize};
+
+#[derive(Serialize, Deserialize)]
+struct Saved {
+    merges: Vec<(u32, u32)>,
+}
+
+#[derive(Debug, thiserror::Error)]
+enum Error {
+    #[error("could not read or write the file: {0}")]
+    Io(#[from] std::io::Error),
+}
+
+fn load(path: &str) -> Result<Saved, Error> {
+    let json = fs::read_to_string(path)?;
+    let saved: Saved = serde_json::from_str(&json)?;
+    Ok(saved)
+}
+
+fn main() {
+    fs::write("merges.json", r#"{"merges":[[97,116],[116,104]]}"#).unwrap();
+    fs::write("broken.json", r#"{"merges":5}"#).unwrap();
+    for path in ["merges.json", "broken.json", "missing.json"] {
+        match load(path) {
+            Ok(saved) => println!("{path}: {} merges", saved.merges.len()),
+            Err(e) => println!("{path}: {e}"),
+        }
+    }
+}
+```
+
+It does not compile. The error is E0277, `` `?` couldn't convert the error to `Error` ``.
+
+</Predict>
+
+`r#"…"#` is a raw string: the quotes inside need no backslashes, like Python's `'…'` around JSON.
+
+## Read the error
+
+```text
+error[E0277]: `?` couldn't convert the error to `Error`
+  --> src/main.rs:18:51
+   |
+16 | fn load(path: &str) -> Result<Saved, Error> {
+   |                        -------------------- expected `Error` because of this
+17 |     let json = fs::read_to_string(path)?;
+18 |     let saved: Saved = serde_json::from_str(&json)?;
+   |                        ---------------------------^ the trait `From<serde_json::Error>` is not implemented for `Error`
+   |                        |
+   |                        this can't be annotated with `?` because it has type `Result<_, serde_json::Error>`
+   |
+note: `Error` needs to implement `From<serde_json::Error>`
+  --> src/main.rs:11:1
+   |
+11 | enum Error {
+   | ^^^^^^^^^^
+   = note: the question mark operation (`?`) implicitly performs a conversion on the error value using the `From` trait
+help: the trait `From<serde_json::Error>` is not implemented for `Error`
+      but trait `From<std::io::Error>` is implemented for it
+  --> src/main.rs:13:10
+   |
+13 |     Io(#[from] std::io::Error),
+   |          ^^^^
+```
+
+The `?` on line 17 works: `#[from]` on `Io` wrote a `From<std::io::Error>`, and the help line points at it. The `?` on line 18 has a `serde_json::Error`, and nothing converts that.
+
+Fix it in the Predict block: add a variant for JSON errors, and press **Run your change**.
+
+```rust ignore
+    #[error("not a merges file: {0}")]
+    Json(#[from] serde_json::Error),
+```
+
+It prints:
+
+```text
+merges.json: 2 merges
+broken.json: not a merges file: invalid type: integer `5`, expected a sequence at line 1 column 11
+missing.json: could not read or write the file: No such file or directory (os error 2)
+```
+
+Each line is the variant's `#[error]` message, with the original error's own message where the `{0}` is.
+
+## Into the project
+
+Add thiserror:
+
+<Terminal>
+
+```sh
+cargo add thiserror@=2.0.21
+```
+
+```text output
+Adding thiserror =2.0.21 to dependencies
+```
+
+</Terminal>
+
+The project's error type gets a third variant, for a merges file that parses but makes no sense. `lib.rs` exports it.
+
+<Files>
+
+```toml title="Cargo.toml" {9}
+[package]
+name = "bpe"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+serde = { version = "=1.0.228", features = ["derive"] }
+serde_json = "=1.0.154"
+thiserror = "=2.0.21"
+```
+
+```rust title="src/error.rs"
+#[derive(Debug, thiserror::Error)]
+pub enum Error {
+    #[error("could not read or write the file: {0}")]
+    Io(#[from] std::io::Error),
+    #[error("not a merges file: {0}")]
+    Json(#[from] serde_json::Error),
+    #[error("merge {0} uses a token that does not exist yet")]
+    BadMerge(usize),
+}
+```
+
+```rust title="src/lib.rs" {1,6}
+mod error;
+mod tokenizer;
+mod training;
+mod vocab;
+
+pub use error::Error;
+pub use tokenizer::{Bpe, ByteTokenizer, Tokenizer};
+pub use training::train;
+pub use vocab::DecodeError;
+```
+
+</Files>
+
+Now `save` and `load` return `Result` and use `?`, and so does `main`. A test feeds `load` a file whose second merge uses token 300, which does not exist yet.
+
+<Files>
+
+```rust title="src/tokenizer.rs" {5,58,60-62,65-69}
+use std::fs;
+
+use serde::{Deserialize, Serialize};
+
+use crate::Error;
+use crate::training::merge;
+use crate::vocab::{DecodeError, Vocab, to_ids};
+
+pub trait Tokenizer {
+    fn encode(&self, text: &str) -> Vec<u32>;
+    fn decode(&self, ids: &[u32]) -> Result<String, DecodeError>;
+}
+
+pub struct ByteTokenizer {
+    vocab: Vocab,
+}
+
+impl ByteTokenizer {
+    pub fn new() -> ByteTokenizer {
+        ByteTokenizer { vocab: Vocab::new() }
+    }
+}
+
+impl Tokenizer for ByteTokenizer {
+    fn encode(&self, text: &str) -> Vec<u32> {
+        to_ids(text)
+    }
+
+    fn decode(&self, ids: &[u32]) -> Result<String, DecodeError> {
+        self.vocab.decode(ids)
+    }
+}
+
+// what a merges file holds; load rebuilds the vocab from it
+#[derive(Serialize, Deserialize)]
+struct Saved {
+    merges: Vec<(u32, u32)>,
+}
+
+pub struct Bpe {
+    merges: Vec<(u32, u32)>,
+    vocab: Vocab,
+}
+
+impl Bpe {
+    pub fn new(merges: Vec<(u32, u32)>) -> Bpe {
+        let mut vocab = Vocab::new();
+        for pair in &merges {
+            vocab.add_merge(*pair);
+        }
+        Bpe { merges, vocab }
+    }
+
+    pub fn merges(&self) -> &[(u32, u32)] {
+        &self.merges
+    }
+
+    pub fn save(&self, path: &str) -> Result<(), Error> {
+        let saved = Saved { merges: self.merges.clone() };
+        let json = serde_json::to_string(&saved)?;
+        fs::write(path, json)?;
+        Ok(())
+    }
+
+    pub fn load(path: &str) -> Result<Bpe, Error> {
+        let json = fs::read_to_string(path)?;
+        let saved: Saved = serde_json::from_str(&json)?;
+        // check each merge here
+        Ok(Bpe::new(saved.merges))
+    }
+}
+
+impl Tokenizer for Bpe {
+    fn encode(&self, text: &str) -> Vec<u32> {
+        let mut ids = to_ids(text);
+        for (i, pair) in self.merges.iter().enumerate() {
+            ids = merge(&ids, *pair, 256 + i as u32);
+        }
+        ids
+    }
+
+    fn decode(&self, ids: &[u32]) -> Result<String, DecodeError> {
+        self.vocab.decode(ids)
+    }
+}
+```
+
+```rust title="src/main.rs" {3,5-6,8,10,14-18}
+use std::fs;
+
+use bpe::{Bpe, Error, Tokenizer, train};
+
+fn main() -> Result<(), Error> {
+    let text = fs::read_to_string("corpus.txt")?;
+    let bpe = Bpe::new(train(&text, 100));
+    bpe.save("merges.json")?;
+
+    let loaded = Bpe::load("merges.json")?;
+    println!("{} merges loaded", loaded.merges().len());
+    let ids = loaded.encode("the cat sat on the mat");
+    println!("{ids:?}");
+    match loaded.decode(&ids) {
+        Ok(text) => println!("{text}"),
+        Err(e) => println!("could not decode: {e:?}"),
+    }
+    Ok(())
+}
+```
+
+```rust title="tests/merges.rs" {1,21-22,27-33}
+use bpe::{Bpe, Error, Tokenizer, train};
+
+const PRIMER: &str = "the cat sat on the mat and the dog sat too";
+
+#[test]
+fn learns_the_primer_merges() {
+    assert_eq!(train(PRIMER, 4), vec![(97, 116), (116, 104), (257, 101), (115, 256)]);
+}
+
+#[test]
+fn encodes_the_primer_sentence() {
+    let bpe = Bpe::new(train(PRIMER, 4));
+    assert_eq!(bpe.encode("the cat"), vec![258, 32, 99, 256]);
+}
+
+#[test]
+fn saves_and_loads_the_same_merges() {
+    let path = std::env::temp_dir().join("bpe-course-merges.json");
+    let path = path.to_str().unwrap();
+    let bpe = Bpe::new(train(PRIMER, 4));
+    bpe.save(path).unwrap();
+    let loaded = Bpe::load(path).unwrap();
+    assert_eq!(loaded.merges(), bpe.merges());
+    assert_eq!(loaded.encode("that"), vec![257, 256]);
+}
+
+#[test]
+fn rejects_a_merge_that_uses_a_later_token() {
+    let path = std::env::temp_dir().join("bpe-course-bad.json");
+    std::fs::write(&path, r#"{"merges":[[97,116],[300,1]]}"#).unwrap();
+    let result = Bpe::load(path.to_str().unwrap());
+    assert!(matches!(result, Err(Error::BadMerge(1))));
+}
+```
+
+</Files>
+
+- `main` returns `Result<(), Error>`, so it can use `?` too. If `corpus.txt` is missing, the program prints `Error: Io(Os { code: 2, kind: NotFound, … })` and exits with code 1.
+- `decode` returns a `DecodeError`, a different type, so `main` handles it with a `match` and prints it with `{e:?}`.
+- `matches!(result, Err(Error::BadMerge(1)))` is `true` when the value fits the pattern: a one-arm `match`.
+
+<Terminal exit="101">
+
+```sh
+cargo test
+```
+
+```text output
+test rejects_a_merge_that_uses_a_later_token ... FAILED
+thread 'rejects_a_merge_that_uses_a_later_token' [..] panicked at src/vocab.rs:31:36:
+index out of bounds: the len is 257 but the index is 300
+test result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in [..]
+```
+
+</Terminal>
+
+`Result` alone does not make `load` safe. The file parsed, so no `?` returned early, and `Bpe::new` then looked up token 300 in a vocab of 257 tokens. In Python this would be an `IndexError`. In a Rust program it is a panic, and the program stops.
+
+## Exercise: reject a bad merge
+
+Merge `k` (counting from 0) makes token `256 + k`. So it may only use ids below `256 + k`: the 256 bytes and the merges before it. In `load`, where the comment is, return `Err(Error::BadMerge(k))` for the first merge that uses a later id.
+
+<Hints>
+
+<Hint title="Where to look">
+Walk `saved.merges` with its position, as `encode` does with `enumerate`. The check goes before `Bpe::new`, so a bad file never reaches it.
+</Hint>
+
+<Hint title="What to use">
+`for (k, (a, b)) in saved.merges.iter().enumerate()` gives the position `k` and both halves. `a` and `b` are `&u32`, so compare `*a`. `k` is a `usize`: use `256 + k as u32`, as `encode` does. `return Err(…)` leaves the function early.
+</Hint>
+
+<Hint title="Nearly the code">
+
+```rust ignore
+        for (k, (a, b)) in saved.merges.iter().enumerate() {
+            let next_id = 256 + k as u32;
+            // if either half is next_id or more, return the error
+        }
+```
+
+</Hint>
+
+</Hints>
+
+<Files solution>
+
+```rust title="src/tokenizer.rs" {68-73}
+use std::fs;
+
+use serde::{Deserialize, Serialize};
+
+use crate::Error;
+use crate::training::merge;
+use crate::vocab::{DecodeError, Vocab, to_ids};
+
+pub trait Tokenizer {
+    fn encode(&self, text: &str) -> Vec<u32>;
+    fn decode(&self, ids: &[u32]) -> Result<String, DecodeError>;
+}
+
+pub struct ByteTokenizer {
+    vocab: Vocab,
+}
+
+impl ByteTokenizer {
+    pub fn new() -> ByteTokenizer {
+        ByteTokenizer { vocab: Vocab::new() }
+    }
+}
+
+impl Tokenizer for ByteTokenizer {
+    fn encode(&self, text: &str) -> Vec<u32> {
+        to_ids(text)
+    }
+
+    fn decode(&self, ids: &[u32]) -> Result<String, DecodeError> {
+        self.vocab.decode(ids)
+    }
+}
+
+// what a merges file holds; load rebuilds the vocab from it
+#[derive(Serialize, Deserialize)]
+struct Saved {
+    merges: Vec<(u32, u32)>,
+}
+
+pub struct Bpe {
+    merges: Vec<(u32, u32)>,
+    vocab: Vocab,
+}
+
+impl Bpe {
+    pub fn new(merges: Vec<(u32, u32)>) -> Bpe {
+        let mut vocab = Vocab::new();
+        for pair in &merges {
+            vocab.add_merge(*pair);
+        }
+        Bpe { merges, vocab }
+    }
+
+    pub fn merges(&self) -> &[(u32, u32)] {
+        &self.merges
+    }
+
+    pub fn save(&self, path: &str) -> Result<(), Error> {
+        let saved = Saved { merges: self.merges.clone() };
+        let json = serde_json::to_string(&saved)?;
+        fs::write(path, json)?;
+        Ok(())
+    }
+
+    pub fn load(path: &str) -> Result<Bpe, Error> {
+        let json = fs::read_to_string(path)?;
+        let saved: Saved = serde_json::from_str(&json)?;
+        for (k, (a, b)) in saved.merges.iter().enumerate() {
+            let next_id = 256 + k as u32;
+            if *a >= next_id || *b >= next_id {
+                return Err(Error::BadMerge(k));
+            }
+        }
+        Ok(Bpe::new(saved.merges))
+    }
+}
+
+impl Tokenizer for Bpe {
+    fn encode(&self, text: &str) -> Vec<u32> {
+        let mut ids = to_ids(text);
+        for (i, pair) in self.merges.iter().enumerate() {
+            ids = merge(&ids, *pair, 256 + i as u32);
+        }
+        ids
+    }
+
+    fn decode(&self, ids: &[u32]) -> Result<String, DecodeError> {
+        self.vocab.decode(ids)
+    }
+}
+```
+
+</Files>
+
+## Done when
+
+<Terminal id="error-types-done">
+
+```sh
+cargo test
+cargo run
+```
+
+```text output
+Running unittests src/lib.rs [..]
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in [..]
+test encodes_the_primer_sentence ... ok
+test learns_the_primer_merges ... ok
+test rejects_a_merge_that_uses_a_later_token ... ok
+test saves_and_loads_the_same_merges ... ok
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in [..]
+13 merges loaded
+[258, 32, 260, 32, 259, 32, 261, 32, 258, 32, 262]
+the cat sat on the mat
+```
+
+</Terminal>
+
+Eight tests pass: four unit tests and four in `tests/merges.rs`. When you see the same, press **Mark as done**.
+
+**Read more in the Rust Book:**
+
+- [ch. 9.2 Recoverable Errors with `Result`](https://doc.rust-lang.org/book/ch09-02-recoverable-errors-with-result.html), including `?`

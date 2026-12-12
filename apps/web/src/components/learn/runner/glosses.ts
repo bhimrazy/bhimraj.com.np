@@ -43,6 +43,8 @@ const GLOSSES: Record<string, string> = {
     "A value is freed at the end of its block while something still borrows it. Keep the value alive longer, or store an owned copy.",
   E0599:
     "This type has no method with that name: check the spelling, or whether the method belongs to a different type.",
+  E0603:
+    "The item is private to its module, so code outside it can't use it. Mark it `pub`, or use the public path the error suggests.",
   E0606:
     "This `as` cast isn't allowed between these types. Often the value is a reference: write `*` in front to cast the value it points at.",
   E0716:
