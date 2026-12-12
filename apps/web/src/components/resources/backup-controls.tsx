@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { focusRing } from "@/components/surface";
 import { capture } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
@@ -55,8 +55,18 @@ export function BackupControls({
   className?: string;
 }) {
   const fileRef = useRef<HTMLInputElement>(null);
+  const resetRef = useRef<HTMLButtonElement>(null);
+  const confirmRef = useRef<HTMLButtonElement>(null);
+  const questionId = useId();
+  // null: no question asked yet, so there is nothing to move focus to.
+  const [confirming, setConfirming] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (confirming) confirmRef.current?.focus();
+    else if (confirming === false) resetRef.current?.focus();
+  }, [confirming]);
   const link = cn(
-    "rounded-sm underline-offset-4 transition-colors hover:text-site-text hover:underline disabled:opacity-50",
+    // The pseudo-element gives each small text button a 40px tap area.
+    "relative rounded-sm underline-offset-4 transition-colors after:absolute after:-inset-x-2 after:-inset-y-3 hover:text-site-text hover:underline disabled:opacity-50",
     focusRing,
   );
 
@@ -102,7 +112,7 @@ export function BackupControls({
   };
 
   const reset = async () => {
-    if (!window.confirm("Clear your progress for this course?")) return;
+    setConfirming(false);
     try {
       await resetCourse(course);
       capture("progress_reset", { course });
@@ -145,17 +155,55 @@ export function BackupControls({
         >
           Restore
         </button>
-        <button
-          type="button"
-          disabled={disabled}
-          onClick={reset}
-          className={cn(
-            link,
-            buttons && "ml-2 min-h-11 underline md:pointer-fine:min-h-9",
-          )}
-        >
-          Reset this course
-        </button>
+        {confirming ? (
+          <span
+            className={cn(
+              "flex flex-wrap items-center gap-x-4 gap-y-1",
+              buttons && "ml-2",
+            )}
+          >
+            <span id={questionId} className={cn(buttons && "text-site-text")}>
+              Clear your progress for this course?
+            </span>
+            <button
+              ref={confirmRef}
+              type="button"
+              aria-describedby={questionId}
+              disabled={disabled}
+              onClick={reset}
+              className={cn(
+                link,
+                "text-site-text underline",
+                buttons && "min-h-11 md:pointer-fine:min-h-9",
+              )}
+            >
+              Clear progress
+            </button>
+            <button
+              type="button"
+              onClick={() => setConfirming(false)}
+              className={cn(
+                link,
+                buttons && "min-h-11 md:pointer-fine:min-h-9",
+              )}
+            >
+              Cancel
+            </button>
+          </span>
+        ) : (
+          <button
+            ref={resetRef}
+            type="button"
+            disabled={disabled}
+            onClick={() => setConfirming(true)}
+            className={cn(
+              link,
+              buttons && "ml-2 min-h-11 underline md:pointer-fine:min-h-9",
+            )}
+          >
+            Reset this course
+          </button>
+        )}
         <input
           ref={fileRef}
           type="file"

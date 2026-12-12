@@ -251,7 +251,7 @@ export default function SelectedWork() {
   const [featured, ...rest] = SELECTED_WORK;
 
   return (
-    <section id="work" className="scroll-mt-20 py-20 sm:py-24">
+    <section id="work" className="scroll-mt-2 py-20 sm:py-24">
       <Container className="px-4 sm:px-8">
         <SectionHeading
           index="02"

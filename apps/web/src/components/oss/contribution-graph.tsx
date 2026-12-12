@@ -41,7 +41,7 @@ export function ContributionGraph({ data }: { data: MonthlyContribution[] }) {
       </div>
 
       {/* Clip is a backstop: a stray tooltip must never widen the page. */}
-      <div className="flex h-44 items-end gap-1.5 overflow-x-clip sm:gap-2.5">
+      <div className="@container flex h-44 items-end gap-1 overflow-x-clip sm:gap-2.5">
         {data.map((d, i) => {
           const heightPct =
             d.commits > 0 ? Math.max((d.commits / max) * 100, 4) : 2;
@@ -49,7 +49,7 @@ export function ContributionGraph({ data }: { data: MonthlyContribution[] }) {
           return (
             <div
               key={`${d.year}-${d.month}`}
-              className="flex h-full flex-1 flex-col items-center justify-end gap-2"
+              className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-2"
             >
               {/* A button, so the breakdown opens from the keyboard too. */}
               <button
@@ -103,8 +103,15 @@ export function ContributionGraph({ data }: { data: MonthlyContribution[] }) {
                   style={{ height: `${heightPct}%` }}
                 />
               </button>
+              {/* Twelve three-letter labels need about 16.5rem; narrower rows
+                  show initials, and the full name stays for screen readers. */}
               <span className="font-mono text-3xs text-site-text-tertiary">
-                {d.label}
+                <span aria-hidden className="@min-[16.5rem]:hidden">
+                  {d.label[0]}
+                </span>
+                <span className="sr-only @min-[16.5rem]:not-sr-only">
+                  {d.label}
+                </span>
               </span>
             </div>
           );

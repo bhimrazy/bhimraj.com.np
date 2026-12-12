@@ -532,7 +532,7 @@
 
 .article-prose :is(h2, h3, h4) {
   position: relative;
-  scroll-margin-top: 6.5rem;
+  scroll-margin-top: 2rem;
   font-family: var(--font-display);
   letter-spacing: -0.02em;
   text-wrap: balance;
@@ -685,6 +685,29 @@
 }
 .dark .lesson-prose > :is(pre.shiki, .code-block) {
   border-color: color-mix(in srgb, var(--color-white) 8%, transparent);
+}
+/*
+ * LessonPre wraps each code block so the copy button stays put while the
+ * code scrolls. The wrapper takes the block's place in the column.
+ */
+.lesson-prose > .lesson-pre {
+  max-width: none;
+  margin-block: 2.5rem;
+}
+.lesson-prose > .lesson-pre > pre.shiki {
+  margin: 0;
+}
+.dark .lesson-prose > .lesson-pre > pre.shiki {
+  border-color: color-mix(in srgb, var(--color-white) 8%, transparent);
+}
+@media (max-width: 639px) {
+  .lesson-prose > .lesson-pre {
+    margin-inline: -1.25rem;
+  }
+  .lesson-prose > .lesson-pre > pre.shiki {
+    border-inline: 0;
+    border-radius: 0;
+  }
 }
 /*
  * The copy button sits over the end of the first line. Room for it there
@@ -876,7 +899,7 @@
   font-weight: 600;
   color: var(--site-accent-text);
   text-decoration: none;
-  scroll-margin-top: 7rem;
+  scroll-margin-top: 2.5rem;
 }
 /* A 24px tap target that doesn't change the line. */
 .article-prose a[data-footnote-ref]::after {
@@ -973,7 +996,7 @@
   padding: 0.1875rem 0.5rem 0.1875rem 2rem;
   border-radius: 0.375rem;
   counter-increment: reference;
-  scroll-margin-top: 7rem;
+  scroll-margin-top: 2.5rem;
 }
 .article-prose section[data-footnotes] li::before {
   content: counter(reference);

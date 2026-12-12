@@ -49,7 +49,7 @@ export default function SubscribeForm() {
         required
         aria-label="Email address"
         autoComplete="email"
-        className="h-10 flex-1 rounded-lg border border-site-border bg-site-bg text-sm text-site-text placeholder:text-site-text-tertiary focus-visible:border-site-accent/40 focus-visible:ring-site-accent/15 dark:border-white/6"
+        className="h-10 rounded-lg border border-site-border bg-site-bg text-base text-site-text placeholder:text-site-text-tertiary focus-visible:border-site-accent/40 focus-visible:ring-site-accent/15 sm:flex-1 sm:text-sm dark:border-white/6"
         // readOnly rather than disabled, so the field keeps focus while submitting.
         readOnly={loading}
       />

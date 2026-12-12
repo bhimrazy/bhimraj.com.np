@@ -2,7 +2,6 @@
 
 import { DesktopIcon, PlusIcon } from "@radix-ui/react-icons";
 import Link from "next/link";
-import { Fragment } from "react";
 import { Chip } from "@/components/chip";
 import { focusRing } from "@/components/surface";
 import { cn } from "@/lib/utils";
@@ -140,15 +139,22 @@ export function RouteMap({ stages }: { stages: OutlineStage[] }) {
                   {canShort(stage)}
                 </span>
               ) : (
-                <span className="mt-1 block font-mono text-2xs text-site-text-tertiary">
-                  {stageFacts(stage, marker)
-                    .split(" · ")
-                    .map((part, j) => (
-                      <Fragment key={part}>
-                        {j > 0 && " · "}
-                        <span className="whitespace-nowrap">{part}</span>
-                      </Fragment>
-                    ))}
+                // Each part brings its own leading dot; the negative margin
+                // and overflow clip the dot of whichever part starts a row,
+                // so a wrapped row never ends or starts on a lone "·".
+                <span className="mt-1 block overflow-hidden font-mono text-2xs text-site-text-tertiary">
+                  <span className="-ml-[2ch] flex flex-wrap">
+                    {stageFacts(stage, marker)
+                      .split(" · ")
+                      .map((part) => (
+                        <span
+                          key={part}
+                          className="whitespace-nowrap before:inline-block before:w-[2ch] before:text-center before:content-['·']"
+                        >
+                          {part}
+                        </span>
+                      ))}
+                  </span>
                 </span>
               )}
               <span className="sr-only">
@@ -277,7 +283,7 @@ export function StageList({
             key={stage.n}
             id={`stage-${stage.n}`}
             className={cn(
-              "relative scroll-mt-28 pl-12 last:pb-0 sm:pl-14",
+              "relative scroll-mt-10 pl-12 last:pb-0 sm:pl-14",
               stage.planned ? "pb-6" : "pb-10",
             )}
           >
