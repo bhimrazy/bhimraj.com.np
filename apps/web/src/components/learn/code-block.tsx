@@ -614,7 +614,9 @@ export function CodeBlock(props: CodeBlockProps) {
     check === "tests" ? (
       <div>
         <p className="mb-2 text-sm text-site-text-secondary">
-          Check runs these {testRows.length} checks on your code:
+          {testRows.length === 1
+            ? "Check runs this check on your code:"
+            : `Check runs these ${testRows.length} checks on your code:`}
         </p>
         <Checklist rows={testRows} pending />
       </div>
@@ -638,7 +640,7 @@ export function CodeBlock(props: CodeBlockProps) {
       ref={root}
       id={id ? `ex-${id}` : undefined}
       aria-labelledby={headingId}
-      className="code-block not-prose scroll-mt-28"
+      className="code-block not-prose scroll-mt-10"
       onKeyDown={(e) => {
         if (
           e.key === "Enter" &&

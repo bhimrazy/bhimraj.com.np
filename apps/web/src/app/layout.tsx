@@ -84,9 +84,12 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
+    // scroll-pt clears the fixed header (4rem) plus a little air, so anchor
+    // jumps and keyboard focus never land under it. scroll-mt values on
+    // sections and headings add to it.
     <html
       lang="en"
-      className={`${spaceGrotesk.variable} ${dmSans.variable} ${jetbrainsMono.variable}`}
+      className={`${spaceGrotesk.variable} ${dmSans.variable} ${jetbrainsMono.variable} scroll-pt-[calc(4.5rem+env(safe-area-inset-top))]`}
       suppressHydrationWarning
       data-scroll-behavior="smooth"
     >

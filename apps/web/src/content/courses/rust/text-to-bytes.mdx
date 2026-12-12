@@ -82,7 +82,7 @@ The `^` under `b` says: expected `u32`, found `u8`. Rust never changes a number'
 The help line suggests `b.into()`, and that works. This course uses `as` instead, because the next lessons need it for conversions `into` can't do:
 
 ```rust ignore
-        ids.push(b as u32);
+ids.push(b as u32);
 ```
 
 Make that change on line 4 of the Predict block above, and press **Run your change**. It prints `[99, 97, 116]`.
