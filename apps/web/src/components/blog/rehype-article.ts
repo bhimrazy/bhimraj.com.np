@@ -1,4 +1,4 @@
-import { join } from "node:path";
+import { join, resolve, sep } from "node:path";
 import { imageSize } from "./image-size";
 import { headingText, references } from "./rehype-references";
 
@@ -84,13 +84,24 @@ export interface ArticleOptions {
   publicDir?: string;
 }
 
+/** Sets width and height from the file in `publicDir`. Any problem leaves the image unsized. */
 function sizeImage(img: Element, publicDir: string) {
   const src = img.properties.src;
-  if (typeof src !== "string" || !src.startsWith("/")) return;
-  const size = imageSize(join(publicDir, decodeURIComponent(src)));
-  if (!size) return;
-  img.properties.width = size.width;
-  img.properties.height = size.height;
+  // Site paths only; `//host/…` is another site.
+  if (typeof src !== "string" || !src.startsWith("/") || src.startsWith("//"))
+    return;
+  try {
+    const root = resolve(publicDir);
+    const file = join(root, decodeURIComponent(src.replace(/[?#].*$/, "")));
+    // join() resolves `..`, so this keeps reads inside publicDir.
+    if (!file.startsWith(root + sep)) return;
+    const size = imageSize(file);
+    if (!size) return;
+    img.properties.width = size.width;
+    img.properties.height = size.height;
+  } catch {
+    // Missing, unreadable or truncated file: a broken image, not a failed build.
+  }
 }
 
 function transformFigures(parent: Parent, options: Required<ArticleOptions>) {
