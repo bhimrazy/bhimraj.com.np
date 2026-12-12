@@ -31,19 +31,48 @@ function expectedLine(line: string): ReactNode {
 
 const lines = (text: string) => text.replace(/\n$/, "").split("\n");
 
+const subLabel = "px-4 pt-3 text-xs text-site-text-tertiary sm:px-5";
+
+/** Commands with a prompt that copy leaves out. */
+function Prompted({ text, windows }: { text: string; windows?: boolean }) {
+  const list = lines(text);
+  return (
+    <code>
+      {list.map((line, i) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: lines are positional.
+        <span key={i}>
+          <span
+            className={cn(
+              "before:text-site-text-tertiary before:select-none",
+              windows ? "before:content-['PS>_']" : "before:content-['$_']",
+            )}
+          >
+            {line}
+          </span>
+          {/* Between lines only: a pasted trailing newline would run the last command. */}
+          {i < list.length - 1 && "\n"}
+        </span>
+      ))}
+    </code>
+  );
+}
+
 /**
  * `<Terminal>`: commands to type, then what they print. Each command gets a
- * `$` prompt that copy leaves out. Anything else inside (what to do when the
- * output differs) folds into "If you see something else".
+ * `$` prompt that copy leaves out; a `powershell` form, where Windows
+ * differs, is shown under the first. Anything else inside (what to do when
+ * the output differs) folds into "If you see something else".
  */
 export function Terminal({
   commands,
+  powershell,
   output,
   expect,
   exit,
   children,
 }: {
   commands: string;
+  powershell?: string;
   output?: string;
   expect?: string;
   exit?: string;
@@ -53,7 +82,6 @@ export function Terminal({
     (node) => typeof node !== "string" || node.trim() !== "",
   );
   const failing = expect !== undefined || exit !== undefined;
-  const commandCount = lines(commands).length;
   return (
     <PracticeFrame
       label="Terminal"
@@ -64,25 +92,33 @@ export function Terminal({
           : undefined
       }
     >
-      <LessonPre label="Commands" className={cn(blockPre, "pr-12")}>
-        <code>
-          {lines(commands).map((line, i) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: lines are positional.
-            <span key={i}>
-              <span className="before:text-site-text-tertiary before:content-['$_'] before:select-none">
-                {line}
-              </span>
-              {/* Between lines only: a pasted trailing newline would run the last command. */}
-              {i < commandCount - 1 && "\n"}
-            </span>
-          ))}
-        </code>
-      </LessonPre>
+      {powershell === undefined ? (
+        <LessonPre label="Commands" className={cn(blockPre, "pr-12")}>
+          <Prompted text={commands} />
+        </LessonPre>
+      ) : (
+        <>
+          <p className={subLabel}>macOS, Linux</p>
+          <LessonPre
+            label="Commands for macOS and Linux"
+            className={cn(blockPre, "pt-1 pr-12")}
+          >
+            <Prompted text={commands} />
+          </LessonPre>
+          <div className="border-t border-site-border dark:border-white/8">
+            <p className={subLabel}>Windows (PowerShell)</p>
+            <LessonPre
+              label="Commands for Windows PowerShell"
+              className={cn(blockPre, "pt-1 pr-12")}
+            >
+              <Prompted text={powershell} windows />
+            </LessonPre>
+          </div>
+        </>
+      )}
       {output !== undefined && (
         <div className="border-t border-site-border dark:border-white/8">
-          <p className="px-4 pt-3 text-xs text-site-text-tertiary sm:px-5">
-            You should see
-          </p>
+          <p className={subLabel}>You should see</p>
           <LessonPre
             copy={false}
             label="Expected output"

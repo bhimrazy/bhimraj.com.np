@@ -8,12 +8,20 @@
  *      stays one entry per lesson. If earlier lessons built a project, it is written
  *      to `bpe/` and commands start there; otherwise they start in the empty
  *      folder, so `cargo new bpe` works.
- *   2. The course's committed `project/Cargo.lock`, if there is one, is
- *      copied in once the crate exists, so every lesson builds with the same
- *      crate versions. cargo drops the entries a lesson doesn't use.
+ *   2. The course's committed locks in `project/` (`Cargo.lock`, and
+ *      `bpe-py/Cargo.lock` for a crate inside it) are copied in once their
+ *      crate exists, so every lesson builds with the same crate versions.
+ *      cargo drops the entries a lesson doesn't use.
  *   3. The lesson's blocks in page order: Files are written; each Terminal
  *      (unless `ignore`) runs its commands without a shell, stdout and stderr
  *      into one file so their order is kept, then is judged.
+ *
+ * Python: `python -m venv <name>` makes the course's one environment,
+ * outside the lesson folders, so a later lesson keeps what an earlier one
+ * installed (7.3 starts with 7.2's build). Once it exists, commands run
+ * with it first on PATH and VIRTUAL_ENV set, as activating it would. With
+ * CHECK_RUST_WHEELS set, pip installs only from that folder (CI fills it
+ * from a hashed requirements file).
  *
  * A Terminal passes when every command but the last exits 0; the last exits
  * 0, or `exit`, or nonzero when `expect` is set; the first error has the
@@ -32,6 +40,7 @@ import {
   mkdir,
   mkdtemp,
   open,
+  readdir,
   readFile,
   rm,
   stat,
@@ -40,11 +49,13 @@ import {
 import { tmpdir } from "node:os";
 import {
   basename,
+  delimiter,
   dirname,
   isAbsolute,
   join,
   relative,
   resolve,
+  sep,
 } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -84,10 +95,14 @@ const OUTPUT_LIMIT = 1024 * 1024;
 const ALLOWED: Record<string, string[]> = {
   cargo: ["new", "init", "add", "build", "check", "run", "test", "--version"],
   rustc: ["--version"],
-  maturin: ["develop", "build"],
-  python: ["-m", "-c"],
-  python3: ["-m", "-c"],
+  maturin: ["develop", "build", "--version"],
+  pip: ["install"],
+  python: ["-m", "-c", "--version"],
+  python3: ["-m", "-c", "--version"],
 };
+
+/** `python compare.py`: a script in the folder the command runs in. */
+const SCRIPT = /^[\w.-]+\.py$/;
 
 /** apps/web, where `DOWNLOADS` paths start. */
 const WEB_ROOT = fileURLToPath(new URL("../", import.meta.url));
@@ -111,7 +126,8 @@ export function disallowed(words: string[]): string | null {
   if (!allowed) {
     return `${program} is not one of ${["cd", ...Object.keys(ALLOWED)].join(", ")}`;
   }
-  if (!allowed.includes(first)) {
+  const script = program.startsWith("python") && SCRIPT.test(first);
+  if (!allowed.includes(first) && !script) {
     return `${program} may run only ${allowed.join(", ")}`;
   }
   // `--manifest-path=../x` hides the path after `=`.
@@ -289,13 +305,43 @@ function commandEnv(targetDir: string): NodeJS.ProcessEnv {
   for (const key of Object.keys(env)) {
     if (!PASSED_ENV.includes(key)) delete env[key];
   }
+  const wheels = process.env.CHECK_RUST_WHEELS;
   return Object.assign(env, {
     // Shared, so dependencies build once for the whole course.
     CARGO_TARGET_DIR: targetDir,
     CARGO_TERM_COLOR: "never",
     // One test at a time: libtest then prints tests in name order.
     RUST_TEST_THREADS: "1",
+    PIP_DISABLE_PIP_VERSION_CHECK: "1",
+    ...(wheels ? { PIP_NO_INDEX: "1", PIP_FIND_LINKS: wheels } : {}),
   });
+}
+
+/** `env` with the venv at `venv` active, once it exists. */
+async function withVenv(
+  env: NodeJS.ProcessEnv,
+  venv: string,
+): Promise<NodeJS.ProcessEnv> {
+  const bin = join(venv, process.platform === "win32" ? "Scripts" : "bin");
+  if (!(await exists(bin))) return env;
+  return { ...env, PATH: `${bin}${delimiter}${env.PATH}`, VIRTUAL_ENV: venv };
+}
+
+/** `python -m venv <name>` (one relative name), which the checker redirects. */
+const makesVenv = (words: string[]) =>
+  words.length === 4 &&
+  words[0].startsWith("python") &&
+  words[1] === "-m" &&
+  words[2] === "venv" &&
+  !OUTSIDE.test(words[3]);
+
+/** Every `Cargo.lock` under `dir`, as paths relative to it; none in dot folders. */
+async function locksIn(dir: string): Promise<string[]> {
+  const all = await readdir(dir, { recursive: true }).catch(() => []);
+  return all
+    .filter((p) => basename(p) === "Cargo.lock")
+    .filter((p) => !p.split(sep).some((part) => part.startsWith(".")))
+    .sort();
 }
 
 /** Runs one command; throws an ENOENT error when the program isn't installed. */
@@ -424,7 +470,10 @@ export type LessonOptions = {
   targetDir: string;
   /** Where `DOWNLOADS` paths start; apps/web unless a test says otherwise. */
   webRoot?: string;
-  lockfile: string | null;
+  /** The course's `project/` folder of committed locks. */
+  lockDir: string | null;
+  /** The course's one Python venv, shared by its lessons. */
+  venv: string;
   run: Runner;
   /** `Date.now()` after which no command starts. */
   deadline: number;
@@ -434,7 +483,14 @@ export type LessonOptions = {
 export async function checkLesson(
   lesson: ProjectLesson,
   lessons: LessonFiles[],
-  { targetDir, lockfile, run, deadline, webRoot = WEB_ROOT }: LessonOptions,
+  {
+    targetDir,
+    lockDir,
+    venv,
+    run,
+    deadline,
+    webRoot = WEB_ROOT,
+  }: LessonOptions,
   work: string,
 ): Promise<ProjectResult[]> {
   const crate = join(work, CRATE_DIR);
@@ -456,6 +512,7 @@ export async function checkLesson(
   if (before.length > 0) await writeProject(crate, before, webRoot);
   let cwd = before.length > 0 ? crate : work;
   const env = commandEnv(targetDir);
+  const locks = lockDir ? await locksIn(lockDir) : [];
   const results: ProjectResult[] = [];
   const state = new Map(before.map((f) => [f.path, f]));
 
@@ -486,7 +543,7 @@ export async function checkLesson(
         problem = `\`${command}\`: ${split.error}`;
         break;
       }
-      const words = split.words;
+      let words = split.words;
       const why = disallowed(words);
       if (why) {
         problem = `\`${command}\`: ${why}. Mark the Terminal ignore if CI shouldn't run it.`;
@@ -518,16 +575,25 @@ export async function checkLesson(
         problem = `not run: the ${RUN_BUDGET_MS / 60_000}-minute budget for --local is used up`;
         break;
       }
-      if (
-        lockfile &&
-        (await exists(join(crate, "Cargo.toml"))) &&
-        !(await exists(join(crate, "Cargo.lock")))
-      ) {
-        await copyFile(lockfile, join(crate, "Cargo.lock"));
+      for (const lock of locks) {
+        const to = join(crate, lock);
+        if (
+          lockDir &&
+          (await exists(join(dirname(to), "Cargo.toml"))) &&
+          !(await exists(to))
+        ) {
+          await copyFile(join(lockDir, lock), to);
+        }
       }
+      if (makesVenv(words)) words = [...words.slice(0, 3), venv];
       let result: Omit<CommandRun, "command">;
       try {
-        result = await run(words, cwd, env, Math.min(COMMAND_TIMEOUT_MS, left));
+        result = await run(
+          words,
+          cwd,
+          await withVenv(env, venv),
+          Math.min(COMMAND_TIMEOUT_MS, left),
+        );
       } catch (error) {
         if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
         problem = `\`${command}\`: ${words[0]} is not installed here`;
@@ -556,8 +622,8 @@ export async function checkLesson(
 export type ProjectReport = {
   results: ProjectResult[];
   problems: string[];
-  /** The last lesson's `Cargo.lock`, for `--write`. */
-  lock: string | null;
+  /** The last lesson's locks by path in `bpe/` (`Cargo.lock`, `bpe-py/Cargo.lock`), for `--write`. */
+  locks: Record<string, string>;
 };
 
 /**
@@ -622,11 +688,14 @@ export async function checkProjects(
     problems.push(`no lesson "${only}" in ${relative(base, courseDir) || "."}`);
   }
 
-  const lockfile = (await exists(lockfilePath(courseDir)))
-    ? lockfilePath(courseDir)
+  const lockDir = (await exists(projectDir(courseDir)))
+    ? projectDir(courseDir)
     : null;
+  const venv = join(workRoot, basename(courseDir), ".venv");
+  // A full run starts with no venv; --only keeps the one earlier runs made.
+  if (!only) await rm(venv, { recursive: true, force: true });
   const results: ProjectResult[] = [];
-  let lock: string | null = null;
+  let locks: Record<string, string> = {};
   for (const lesson of lessons) {
     if (only && lesson.slug !== only) continue;
     if (!lesson.items.some((i) => i.kind === "terminal" && !i.ignore)) {
@@ -655,24 +724,28 @@ export async function checkProjects(
         ...(await checkLesson(
           lesson,
           lessons,
-          { targetDir, lockfile, run, deadline },
+          { targetDir, lockDir, venv, run, deadline },
           work,
         )),
       );
-      lock = await readFile(join(work, CRATE_DIR, "Cargo.lock"), "utf8").catch(
-        () => lock,
-      );
+      const crate = join(work, CRATE_DIR);
+      const found = await locksIn(crate);
+      if (found.length > 0) {
+        locks = {};
+        for (const lock of found) {
+          locks[lock] = await readFile(join(crate, lock), "utf8");
+        }
+      }
     } finally {
       await rm(work, { recursive: true, force: true });
     }
   }
-  return { results, problems, lock };
+  return { results, problems, locks };
 }
 
 /** Where `--local` keeps build output between runs (CI caches it). */
 export const defaultTargetDir = () =>
   process.env.CHECK_RUST_TARGET_DIR ?? join(tmpdir(), "check-rust-target");
 
-/** The course's committed lock, copied into every lesson's crate. */
-export const lockfilePath = (courseDir: string) =>
-  join(courseDir, "project", "Cargo.lock");
+/** The course's committed locks, at their paths in `bpe/`. */
+export const projectDir = (courseDir: string) => join(courseDir, "project");

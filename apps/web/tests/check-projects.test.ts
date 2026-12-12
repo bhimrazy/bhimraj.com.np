@@ -80,12 +80,17 @@ describe("disallowed", () => {
     expect(disallowed(["rustc", "--version"])).toBeNull();
     expect(disallowed(["maturin", "develop", "--release"])).toBeNull();
     expect(disallowed(["python", "-m", "venv", ".venv"])).toBeNull();
+    expect(disallowed(["python", "compare.py", "../corpus.txt"])).toBeNull();
+    expect(disallowed(["pip", "install", "maturin==1.16.0"])).toBeNull();
+    expect(disallowed(["maturin", "--version"])).toBeNull();
     expect(disallowed(["cd", "bpe"])).toBeNull();
 
     expect(disallowed(["cargo", "install", "ripgrep"])).toBe(
       "cargo may run only new, init, add, build, check, run, test, --version",
     );
-    expect(disallowed(["python", "script.py"])).toContain("may run only");
+    expect(disallowed(["python", "-W", "x.py"])).toContain("may run only");
+    expect(disallowed(["python", "../x.py"])).toContain("may run only");
+    expect(disallowed(["pip", "download", "x"])).toContain("may run only");
     expect(disallowed(["wget", "https://example.com"])).toContain(
       "wget is not one of",
     );
@@ -243,9 +248,10 @@ describe("checkLesson and checkProjects", () => {
   const cargoToml =
     '<Files>\n\n```toml title="Cargo.toml"\n[package]\n```\n\n</Files>';
   const ok: Runner = async () => ({ code: 0, output: "", timedOut: false });
-  const options = (run: Runner, lockfile: string | null = null) => ({
+  const options = (run: Runner, lockDir: string | null = null) => ({
     targetDir: "/unused",
-    lockfile,
+    lockDir,
+    venv: "/unused-venv",
     run,
     deadline: Date.now() + 60_000,
   });
@@ -263,24 +269,59 @@ describe("checkLesson and checkProjects", () => {
     });
   });
 
-  it("copies the course's Cargo.lock in once the crate exists", async () => {
-    const lock = join(await temp(), "Cargo.lock");
-    await writeFile(lock, "# lock\n");
-    let seen = false;
+  it("copies the course's locks in once their crate exists", async () => {
+    const locks = await temp();
+    await writeFile(join(locks, "Cargo.lock"), "# lock\n");
+    await mkdir(join(locks, "bpe-py"));
+    await writeFile(join(locks, "bpe-py/Cargo.lock"), "# py lock\n");
+    await mkdir(join(locks, "other"));
+    await writeFile(join(locks, "other/Cargo.lock"), "# unused\n");
+    const seen: string[] = [];
     const run: Runner = async (_words, cwd) => {
-      seen = existsSync(join(cwd, "Cargo.lock"));
+      for (const lock of [
+        "Cargo.lock",
+        "bpe-py/Cargo.lock",
+        "other/Cargo.lock",
+      ]) {
+        if (existsSync(join(cwd, lock))) seen.push(lock);
+      }
       return { code: 0, output: "", timedOut: false };
     };
     const work = await temp();
     await mkdir(join(work, "bpe"));
+    const pyToml =
+      '<Files>\n\n```toml title="bpe-py/Cargo.toml"\n[package]\n```\n\n</Files>';
     const results = await checkLesson(
-      lesson(`${cargoToml}\n\n${terminal("cd bpe\ncargo build")}`),
+      lesson(`${cargoToml}\n\n${pyToml}\n\n${terminal("cd bpe\ncargo build")}`),
       [],
-      options(run, lock),
+      options(run, locks),
       work,
     );
     expect(results).toMatchObject([{ ok: true }]);
-    expect(seen).toBe(true);
+    // No Cargo.toml in other/, so no lock there.
+    expect(seen).toEqual(["Cargo.lock", "bpe-py/Cargo.lock"]);
+  });
+
+  it("runs python -m venv into the course's venv and then activates it", async () => {
+    const venv = join(await temp(), ".venv");
+    const calls: { words: string[]; env: NodeJS.ProcessEnv }[] = [];
+    const run: Runner = async (words, _cwd, env) => {
+      calls.push({ words, env });
+      if (words[2] === "venv")
+        await mkdir(join(venv, "bin"), { recursive: true });
+      return { code: 0, output: "", timedOut: false };
+    };
+    const results = await checkLesson(
+      lesson(terminal("python3 -m venv .venv\npip install maturin==1.16.0")),
+      [],
+      { ...options(run), venv },
+      await temp(),
+    );
+    expect(results).toMatchObject([{ ok: true }]);
+    expect(calls[0].words).toEqual(["python3", "-m", "venv", venv]);
+    expect(calls[0].env.VIRTUAL_ENV).toBeUndefined();
+    expect(calls[1].env.VIRTUAL_ENV).toBe(venv);
+    expect(calls[1].env.PATH?.startsWith(join(venv, "bin"))).toBe(true);
   });
 
   it("copies a known download from the repo instead of fetching it", async () => {
@@ -359,6 +400,36 @@ describe("checkLesson and checkProjects", () => {
         )
       )[0].detail,
     ).toContain("budget");
+  });
+
+  it("keeps the venv between lessons of one run, and starts a run without one", async () => {
+    const course = join(await temp(), "rust");
+    await mkdir(course);
+    const workRoot = await temp();
+    const venv = join(workRoot, "rust", ".venv");
+    await mkdir(join(venv, "bin"), { recursive: true });
+    const front = (order: number) => `---\nstage: 7\norder: ${order}\n---\n\n`;
+    await writeFile(
+      join(course, "a.mdx"),
+      `${front(1)}${terminal("python3 -m venv .venv")}`,
+    );
+    await writeFile(
+      join(course, "b.mdx"),
+      `${front(2)}${terminal("maturin develop")}`,
+    );
+    const active: (string | undefined)[] = [];
+    const run: Runner = async (words, _cwd, env) => {
+      active.push(env.VIRTUAL_ENV);
+      if (words[2] === "venv")
+        await mkdir(join(venv, "bin"), { recursive: true });
+      return { code: 0, output: "", timedOut: false };
+    };
+    const report = await checkProjects(
+      [join(course, "a.mdx"), join(course, "b.mdx")],
+      { courseDir: course, base: course, targetDir: "/unused", run, workRoot },
+    );
+    expect(report.results).toMatchObject([{ ok: true }, { ok: true }]);
+    expect(active).toEqual([undefined, venv]);
   });
 
   it("doesn't run a lesson that builds on one that doesn't parse", async () => {

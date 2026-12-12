@@ -101,6 +101,25 @@ describe("<Terminal>", () => {
     expect(failing).toMatchObject({ exit: 101, expect: "E0277" });
   });
 
+  it("keeps a Windows form of the commands, never checked as a shell line", () => {
+    const [item] = parseLessonCode(
+      terminal(
+        `${sh("python3 -m venv .venv")}\n\n\`\`\`powershell\npy -m venv .venv\n\`\`\``,
+      ),
+    ).items;
+    expect(item).toMatchObject({
+      commands: ["python3 -m venv .venv"],
+      powershell: ["py -m venv .venv"],
+    });
+    expect(
+      problemsOf(
+        terminal(
+          `${sh("a")}\n\n\`\`\`powershell\nb\n\`\`\`\n\n\`\`\`powershell\nc\n\`\`\``,
+        ),
+      ),
+    ).toEqual(["line 11: <Terminal> has two ```powershell fences."]);
+  });
+
   it("lets an ignored Terminal use the shell", () => {
     expect(
       problemsOf(terminal(sh("pip install target/wheels/*.whl"), " ignore")),
@@ -125,7 +144,7 @@ describe("<Terminal>", () => {
     ).toEqual([
       'line 1: <Terminal expect="0277"> must be an error code like E0277.',
       'line 1: <Terminal exit="0"> must be a nonzero exit code, like exit="101".',
-      'line 3: <Terminal> fence must be ```sh (the commands) or ```text output, got "bash".',
+      'line 3: <Terminal> fence must be ```sh (the commands), ```powershell (the same on Windows) or ```text output, got "bash".',
       "line 11: <Terminal> has two ```text output fences.",
       "line 1: <Terminal> needs a ```sh fence with a command.",
     ]);
@@ -248,6 +267,16 @@ describe("remarkLessonCode for local blocks", () => {
         ),
       ),
     );
+    expect(
+      element(
+        run(
+          terminal(
+            `${sh("source .venv/bin/activate")}\n\n\`\`\`powershell\n.venv\\Scripts\\Activate.ps1\n\`\`\``,
+            " ignore",
+          ),
+        ),
+      ).attrs,
+    ).toMatchObject({ powershell: ".venv\\Scripts\\Activate.ps1" });
     expect(attrs).toMatchObject({
       commands: "cargo test",
       output: "ok",
@@ -391,6 +420,9 @@ describe("lessonMarkdown for local blocks", () => {
       files('```rust title="src/lib.rs"\nmod vocab;\n```'),
       files('```rust title="src/vocab.rs"\nSOLUTION-SECRET\n```', " solution"),
       terminal(sh("cargo build"), ' expect="E0603"'),
+      terminal(
+        `${sh("python3 -m venv .venv")}\n\n\`\`\`powershell\npy -m venv .venv\n\`\`\``,
+      ),
       '<Hints>\n<Hint title="Where to look">ONE</Hint>\n<Hint title="What to use">TWO</Hint>\n<Hint title="Nearly the code">THREE-SECRET</Hint>\n</Hints>',
     ].join("\n\n"),
     { title: "T", summary: "S" },
@@ -400,6 +432,12 @@ describe("lessonMarkdown for local blocks", () => {
     expect(md).toContain("Run:\n\n```sh\ncargo test\n```");
     expect(md).toContain("You should see:\n\n```text\nfinished in …\n```");
     expect(md).toContain("If you see something else:\n\nOpen a new terminal.");
+  });
+
+  it("gives the Windows form after the commands", () => {
+    expect(md).toContain(
+      "Run:\n\n```sh\npython3 -m venv .venv\n```\n\nOn Windows (PowerShell):\n\n```powershell\npy -m venv .venv\n```",
+    );
   });
 
   it("says when a command fails on purpose", () => {

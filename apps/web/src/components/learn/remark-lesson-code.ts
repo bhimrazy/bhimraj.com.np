@@ -15,8 +15,8 @@ function setAttribute(node: Element, name: string, value: string) {
  * `<Exercise>` and `<Predict>` onto the element as string props (`code`,
  * `starter`, `tests`, `expected`, `solution`, `starterCompileFail`) so the
  * client editor and runner get it verbatim. Only the visible fence stays as a child, for Shiki to
- * render before the editor loads. `<Terminal>` gets `commands` and `output`
- * and loses its fences; `<Files>` keeps its fences and gets `paths`. Throws
+ * render before the editor loads. `<Terminal>` gets `commands`,
+ * `powershell` and `output` and loses its fences; `<Files>` keeps its fences and gets `paths`. Throws
  * on any authoring problem.
  */
 export function remarkLessonCode() {
@@ -42,6 +42,8 @@ export function remarkLessonCode() {
         );
       } else if (item.kind === "terminal") {
         setAttribute(node, "commands", item.commands.join("\n"));
+        if (item.powershell)
+          setAttribute(node, "powershell", item.powershell.join("\n"));
         if (item.output !== undefined)
           setAttribute(node, "output", item.output);
         node.children = node.children.filter((child) => child.type !== "code");
