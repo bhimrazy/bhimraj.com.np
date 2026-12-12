@@ -845,18 +845,47 @@
 }
 
 /*
- * Lesson tables on phones: a three-column table puts its last column (the
- * note) on its own line under the other two, instead of squeezing it into
- * a narrow column off the right edge.
+ * Lesson tables with three or more columns (marked `stack-sm` by
+ * rehype-table-labels) stack on phones: each row is a block and each cell
+ * carries its column name above it, taken from `data-label`. The header row
+ * stays in the DOM for screen readers.
  */
 @media (max-width: 639px) {
-  .lesson-prose tr:has(> :nth-child(3):last-child) {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .lesson-prose table.stack-sm,
+  .lesson-prose table.stack-sm tbody,
+  .lesson-prose table.stack-sm tr,
+  .lesson-prose table.stack-sm td {
+    display: block;
   }
-  .lesson-prose tr:has(> :nth-child(3):last-child) > :last-child {
-    grid-column: 1 / -1;
-    padding-top: 0;
+  .lesson-prose table.stack-sm thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .lesson-prose table.stack-sm tr {
+    padding-block: 0.5rem;
+    border-top: 1px solid var(--site-border);
+  }
+  .lesson-prose table.stack-sm tbody tr:first-child {
+    border-top: 0;
+  }
+  .lesson-prose table.stack-sm td {
+    padding: 0.375rem 1rem;
+    border: 0;
+  }
+  .lesson-prose table.stack-sm td::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 0.125rem;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--site-text-secondary);
   }
 }
 
