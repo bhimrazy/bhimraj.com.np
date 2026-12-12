@@ -30,7 +30,7 @@ Rust never changes a number's type on its own, so `ids.push(b)` is E0308. `as u3
 
 ## The problem
 
-A tokenizer needs a vocabulary: for each id, the bytes of its token. Ids 0 to 255 are the single bytes. Each merge adds one token at the end. In the primer, merge 1 made `at`, the bytes `[97, 116]`, with id 256. Decoding will look ids up here.
+A tokenizer needs a vocabulary: for each id, the bytes of its token. Ids 0 to 255 are the single bytes. Each merge adds one token at the end. In [BPE in five minutes](/learn/rust/bpe-in-five-minutes), the primer, merge 1 made `at`, the bytes `[97, 116]`, with id 256. Decoding will look ids up here.
 
 In Python you would write a class. Rust splits a class in two: a `struct` holds the data, and an `impl` block holds the methods.
 

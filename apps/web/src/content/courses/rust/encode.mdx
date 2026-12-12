@@ -14,7 +14,7 @@ goals:
 
 <Warmup>
 
-<Quiz id="w-encode-collect" question="`let words = text.split_whitespace().collect();` stops with E0282, type annotations needed. What is missing?" choices={["What to build, such as `Vec<&str>`", "A `mut` after `let`", "A `for` loop to run the iterator"]} answer={0}>
+<Quiz id="w-encode-collect" question="`let words = text.split_whitespace().collect();` stops with E0282, type annotations needed. What is missing?" choices={["A `mut` after `let`", "A `for` loop to run the iterator", "What to build, such as `Vec<&str>`"]} answer={2}>
 
 `collect` can build many kinds of collection, so it needs to be told which. `let words: Vec<&str> = …` or `let words: Vec<_> = …` fixes it.
 
@@ -42,7 +42,7 @@ Training learns the merges once. After that, the tokenizer has to encode text it
 
 Merge number `i` makes the token `256 + i`. So encoding needs each merge and its position. In Python that is `for i, pair in enumerate(merges)`. Here is a first try in Rust. For now `Bpe` holds only its merges. Make a guess.
 
-<Predict id="encode-predict-enumerate" question="What happens when this runs?" choices={["It prints each merge with its id, 256 to 259", "It does not compile", "It prints the ids 256 to 259 but not the merges"]} answer={1} expect="E0599">
+<Predict id="encode-predict-enumerate" question="What happens when this runs?" choices={["It prints each merge with its id, 256 to 259", "It prints the ids 256 to 259 but not the merges", "It does not compile"]} answer={2} expect="E0599">
 
 ```rust
 struct Bpe {

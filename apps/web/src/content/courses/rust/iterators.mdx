@@ -14,13 +14,13 @@ goals:
 
 <Warmup>
 
-<Quiz id="w-iterators-lend" question="`words` is a `Vec<Word>`. What does `for word in &words { … }` do?" choices={["It lends each word to the loop, and `words` can still be used after it", "It moves each word into the loop, so `words` is gone after it", "It copies every word first"]} answer={0}>
+<Quiz id="w-iterators-lend" question="`words` is a `Vec<Word>`. What does `for word in &words { … }` do?" choices={["It moves each word into the loop, so `words` is gone after it", "It lends each word to the loop, and `words` can still be used after it", "It copies every word first"]} answer={1}>
 
 The `&` lends. The loop reads each word through a reference and `words` keeps them. Without the `&`, the loop would use up the `Vec`, as the loop over `counts` did in stage 1.
 
 </Quiz>
 
-<Quiz id="w-iterators-star" question="`id` is a `&u32`. Which condition compares the number with 97?" choices={["`*id == 97`", "`id == 97`", "`&id == 97`"]} answer={0}>
+<Quiz id="w-iterators-star" question="`id` is a `&u32`. Which condition compares the number with 97?" choices={["`id == 97`", "`&id == 97`", "`*id == 97`"]} answer={2}>
 
 `*id` reads the number behind the reference. `id == 97` compares a reference with a number, and the compiler stops with E0277.
 
@@ -72,7 +72,7 @@ Both print `[3, 3, 3, 2, 3, 3]`. Read the Rust chain from left to right:
 
 The chain above has a type on `lengths`. Remove it, and ask for the length of the result. Make a guess.
 
-<Predict id="iterators-predict-collect" question="What happens when this runs?" choices={["It prints 6 words", "It does not compile", "It prints 0 words"]} answer={1} expect="E0282">
+<Predict id="iterators-predict-collect" question="What happens when this runs?" choices={["It does not compile", "It prints 6 words", "It prints 0 words"]} answer={0} expect="E0282">
 
 ```rust
 fn main() {
@@ -152,7 +152,7 @@ fn to_ids(word: &str) -> Vec<u32> {
 
 This program maps each byte of `cat` to a `println!`. Make a guess.
 
-<Predict id="iterators-predict-lazy" question="What does this print?" choices={["99, 97 and 116 on their own lines, then done", "Only done", "It does not compile"]} answer={1}>
+<Predict id="iterators-predict-lazy" question="What does this print?" choices={["Only done", "99, 97 and 116 on their own lines, then done", "It does not compile"]} answer={0}>
 
 ```rust
 fn main() {
@@ -236,7 +236,7 @@ let total: i32 = words.iter().map(|w| w.count).sum();
 
 `token_count` gives the number of tokens in the whole text: each word's number of ids, times how often the word appears. `the` is 3 ids and appears 3 times, so it adds 9. Write it as one chain with `map` and `sum`.
 
-To keep the page short, stage 4's programs start from the four merges your `train` found in stage 3. `train` comes back, unchanged, in the wrap-up.
+Stage 4's programs start from the four merges your `train` found in stage 3. `train` comes back, unchanged, in the wrap-up.
 
 The starter compiles with warnings and fails the first check. When both checks pass, press **Run**: `main` applies the four merges and prints how the text shrinks.
 

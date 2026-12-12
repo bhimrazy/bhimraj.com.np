@@ -42,7 +42,7 @@ export const rustCourse: Course = {
   slug: "rust",
   title: "Learn Rust by building a tokenizer",
   promise:
-    "For Python developers. You build the byte-pair tokenizer behind GPT-style models, one small step at a time, and finish by importing it from Python.",
+    "For Python developers. You build a byte-pair tokenizer, the kind behind GPT-style models, one small step at a time, and finish by importing it from Python.",
   forWho:
     "You write Python and are at home with functions, dicts and classes. No C or systems background needed.",
   level: "Beginner",
@@ -94,7 +94,7 @@ export const rustCourse: Course = {
     {
       n: 6,
       title: "Make it fast",
-      ideas: "Measuring, rayon, Send and Sync",
+      ideas: "Measuring, rayon, RefCell, Mutex, Sync",
       can: "Your tokenizer trains on every core and remembers what it has encoded, and you know what each change gained.",
       where: "local",
       status: "written",

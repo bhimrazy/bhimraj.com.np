@@ -50,17 +50,17 @@ Two changes made things slower somewhere: the cache made the first run slower, a
 | --- | --- | --- |
 | [E0277](https://doc.rust-lang.org/error_codes/E0277.html) | `Duration` doesn't implement `std::fmt::Display` | Print it with `{:?}` or `{:.2?}`. |
 | [E0599](https://doc.rust-lang.org/error_codes/E0599.html) | no method named `par_iter_mut` | Import the trait: `use rayon::prelude::*;`. Not `iter_mut`, which runs on one thread. |
-| [E0596](https://doc.rust-lang.org/error_codes/E0596.html) | cannot borrow `self.pieces` as mutable, as it is behind a `&` reference | `&mut self`, or a `RefCell` field when the change is a hidden detail. |
+| [E0596](https://doc.rust-lang.org/error_codes/E0596.html) | cannot borrow `self.words` as mutable, as it is behind a `&` reference | `&mut self`, or a `RefCell` field when the change is a hidden detail. |
 | panic | `RefCell already borrowed` | End the first borrow in a `let` line of its own. |
 | [E0277](https://doc.rust-lang.org/error_codes/E0277.html) | `RefCell<…>` cannot be shared between threads safely | Use `Mutex`, which is `Sync`. |
 
 ## One last task: try it first
 
-Do this one on your own, with no AI, and give it about ten minutes. Everything you need is on this page and in your own `count_pairs_in`.
+Try this one on your own before you ask an AI, and give it about ten minutes. Everything you need is on this page and in your own `count_pairs_in`.
 
-The first encode is slow: on my machine, 0.71–0.80 s for the lines on one thread. For every new piece, `encode_piece` runs all 200 merges, and each `merge` builds a new `Vec`, even when the pair is not in the piece. Most of the 200 pairs are not in a short piece.
+The first encode is slow: on my machine, 0.71–0.80 s for the lines on one thread. For every new word, `encode_word` runs all 200 merges, and each `merge` builds a new `Vec`, even when the pair is not in the word. Most of the 200 pairs are not in a short word.
 
-Write `contains_pair(ids, pair)`: `true` when `pair.0` and `pair.1` sit side by side in `ids`, in that order. Then use it in `encode_piece` to skip the merges whose pair is not there.
+Write `contains_pair(ids, pair)`: `true` when `pair.0` and `pair.1` sit side by side in `ids`, in that order. Then use it in `encode_word` to skip the merges whose pair is not there.
 
 Start with this `src/training.rs`. `contains_pair` is near the middle, with two tests at the end. `todo!()` is Rust's `raise NotImplementedError`.
 
@@ -228,10 +228,10 @@ Cargo also warns that `ids` and `pair` are unused and that `contains_pair` is ne
 
 <Hints>
 <Hint title="Where to look">
-Two places. `contains_pair` in `src/training.rs`. Then the `for` loop over the merges in `encode_piece`, in `src/tokenizer.rs`: put the `merge` line inside an `if`. To call `contains_pair` from `tokenizer.rs`, import it next to `merge`.
+Two places. `contains_pair` in `src/training.rs`. Then the `for` loop over the merges in `encode_word`, in `src/tokenizer.rs`: put the `merge` line inside an `if`. To call `contains_pair` from `tokenizer.rs`, import it next to `merge`.
 </Hint>
 <Hint title="What to use">
-`ids.windows(2)` gives every two neighbors, as in `count_pairs_in`. Compare `(w[0], w[1])` with `pair`, and `return true` on a match. After the loop, the answer is `false`. In `tokenizer.rs`, the import becomes `use crate::training::{contains_pair, merge};`.
+`ids.windows(2)` gives every two neighbours, as in `count_pairs_in`. Compare `(w[0], w[1])` with `pair`, and `return true` on a match. After the loop, the answer is `false`. In `tokenizer.rs`, the import becomes `use crate::training::{contains_pair, merge};`.
 </Hint>
 <Hint title="Nearly the code">
 
@@ -447,7 +447,7 @@ struct Saved {
 pub struct Bpe {
     merges: Vec<(u32, u32)>,
     vocab: Vocab,
-    // ids of every piece encoded so far; a Mutex so threads can share a &Bpe
+    // ids of every word encoded so far; a Mutex so threads can share a &Bpe
     cache: Mutex<HashMap<String, Vec<u32>>>,
 }
 
@@ -483,20 +483,20 @@ impl Bpe {
         Ok(Bpe::new(saved.merges))
     }
 
-    fn encode_piece(&self, piece: &str) -> Vec<u32> {
+    fn encode_word(&self, word: &str) -> Vec<u32> {
         // the lock is let go at the end of this line, before the insert below
-        let cached = self.cache.lock().unwrap().get(piece).cloned();
+        let cached = self.cache.lock().unwrap().get(word).cloned();
         match cached {
             Some(ids) => ids,
             None => {
-                let mut ids = to_ids(piece);
+                let mut ids = to_ids(word);
                 for (i, pair) in self.merges.iter().enumerate() {
-                    // most merges are not in a short piece: skip them without copying
+                    // most merges are not in a short word: skip them without copying
                     if contains_pair(&ids, *pair) {
                         ids = merge(&ids, *pair, 256 + i as u32);
                     }
                 }
-                self.cache.lock().unwrap().insert(String::from(piece), ids.clone());
+                self.cache.lock().unwrap().insert(String::from(word), ids.clone());
                 ids
             }
         }
@@ -507,8 +507,8 @@ impl Tokenizer for Bpe {
     fn encode(&self, text: &str) -> Vec<u32> {
         // no merge contains a space, so cutting after each space changes no ids
         let mut ids = Vec::new();
-        for piece in text.split_inclusive(' ') {
-            ids.extend(self.encode_piece(piece));
+        for word in text.split_inclusive(' ') {
+            ids.extend(self.encode_word(word));
         }
         ids
     }

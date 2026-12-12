@@ -20,7 +20,7 @@ goals:
 
 </Quiz>
 
-<Quiz id="w-measure-first-debug" question="Which trait does `{:?}` in `println!` use?" choices={["`Debug`", "`Display`", "`Clone`"]} answer={0}>
+<Quiz id="w-measure-first-debug" question="Which trait does `{:?}` in `println!` use?" choices={["`Display`", "`Clone`", "`Debug`"]} answer={2}>
 
 `{:?}` uses `Debug`, the trait `#[derive(Debug)]` writes for you. `{}` uses `Display`, which a type must write by hand. This lesson's error is about that difference.
 
@@ -52,7 +52,7 @@ In PowerShell, type `curl.exe`: plain `curl` there is a different command.
 
 In Python you time a step with `time.perf_counter()`. Rust's twin is `Instant::now()`, and `start.elapsed()` gives the time since then. Here is a first try. Make a guess.
 
-<Predict id="measure-first-predict-display" question="What happens when this runs?" choices={["It prints 42 ids and a time", "It does not compile", "It prints 42 ids and 0"]} answer={1} expect="E0277">
+<Predict id="measure-first-predict-display" question="What happens when this runs?" choices={["It prints 42 ids and a time", "It prints 42 ids and 0", "It does not compile"]} answer={2} expect="E0277">
 
 ```rust
 use std::time::Instant;

@@ -14,7 +14,7 @@ goals:
 
 <Warmup>
 
-<Quiz id="w-save-and-load-e0603" question="A test in `tests/` calls `bpe::training::merge` and gets E0603. Why?" choices={["`training` is a private module, and `lib.rs` does not re-export `merge`", "`merge` is missing its `#[test]` line", "Files in `tests/` cannot use the library at all"]} answer={0}>
+<Quiz id="w-save-and-load-e0603" question="A test in `tests/` calls `bpe::training::merge` and gets E0603. Why?" choices={["`merge` is missing its `#[test]` line", "`training` is a private module, and `lib.rs` does not re-export `merge`", "Files in `tests/` cannot use the library at all"]} answer={1}>
 
 A file in `tests/` is its own crate. It sees only what `lib.rs` makes public, as any user would. `merge` is tested by a unit test inside `training.rs` instead.
 
