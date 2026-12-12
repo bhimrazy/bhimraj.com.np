@@ -78,7 +78,9 @@ export function postMeta(content: string, image: string): PostMeta {
     }
   }
   // GFM renders the References list only when the text cites it.
-  if (cites) toc.push({ id: REFERENCES_ID, text: "References", level: 2 });
+  // A heading of the post's own named "References" takes the plain id first.
+  if (cites)
+    toc.push({ id: slugger.slug(REFERENCES_ID), text: "References", level: 2 });
 
   const minutes = Math.max(1, Math.ceil(words / WORDS_PER_MINUTE));
   return {

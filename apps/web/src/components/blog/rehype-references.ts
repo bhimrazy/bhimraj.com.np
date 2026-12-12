@@ -1,3 +1,5 @@
+import GithubSlugger from "github-slugger";
+
 /**
  * Turns GFM footnotes (`text[^id]` … `[^id]: source`) into the article's
  * References: numbered superscript markers in the text and a compact list at
@@ -33,6 +35,7 @@ interface Parent {
 
 const GFM_LABEL_ID = "footnote-label";
 export const REFERENCES_ID = "references";
+const FOLLOWS_CLASS = "ref-follows";
 // U+FE0E keeps iOS from drawing ↩ as an emoji.
 const BACK_ARROW = "↩︎";
 const MAX_URL_TEXT = 48;
@@ -51,6 +54,12 @@ function* elements(node: Node): Generator<Element> {
     yield* elements(child);
   }
 }
+
+const isMarkerSup = (node: Node | undefined): node is Element =>
+  isElement(node, "sup") &&
+  node.children.some(
+    (c) => isElement(c, "a") && c.properties.dataFootnoteRef != null,
+  );
 
 const isBackref = (el: Element) => el.properties.dataFootnoteBackref != null;
 
@@ -122,10 +131,12 @@ function tidyEntry(li: Element) {
   });
 
   // Keep the back links together so they never wrap apart.
-  const holder = [...elements(li)].find((el) =>
-    el.children.some((c) => isElement(c) && isBackref(c)),
-  );
-  if (!holder) return;
+  // GFM puts them in the last paragraph, or straight in the <li> when the
+  // entry ends in a code block or list.
+  const holder =
+    [...elements(li)].find((el) =>
+      el.children.some((c) => isElement(c) && isBackref(c)),
+    ) ?? li;
   const first = holder.children.findIndex((c) => isElement(c) && isBackref(c));
   const group = holder.children.splice(first);
   holder.children.push({
@@ -146,6 +157,32 @@ function tidyEntry(li: Element) {
   });
 }
 
+/** Heading text without citation markers. */
+export function headingText(node: Node): string {
+  if (isMarkerSup(node as Node)) return "";
+  if (node.type === "text") return (node as Text).value;
+  if (hasChildren(node)) return node.children.map(headingText).join("");
+  return "";
+}
+
+/**
+ * rehype-slug runs before this plugin and puts a marker's number into the
+ * heading id ("head1-two"); postMeta's TOC slugs the source text without it.
+ * Re-slug headings that hold a marker so the two agree.
+ */
+function fixHeadingIds(tree: Parent) {
+  const slugger = new GithubSlugger();
+  for (const el of elements(tree)) {
+    if (!/^h[1-6]$/.test(el.tagName) || typeof el.properties.id !== "string") {
+      continue;
+    }
+    if (el.properties.id === GFM_LABEL_ID) continue;
+    const plain = headingText(el);
+    const slug = slugger.slug(plain);
+    if (plain !== textOf(el)) el.properties.id = slug;
+  }
+}
+
 export function references(tree: Parent) {
   let section: Element | undefined;
   for (const el of elements(tree)) {
@@ -156,11 +193,22 @@ export function references(tree: Parent) {
   }
   if (!section) return;
 
+  // A post with its own "## References" keeps that id; ours takes the next
+  // free one, as postMeta's slugger does.
+  const taken = new Set<string>();
+  for (const el of elements(tree)) {
+    if (typeof el.properties.id === "string") taken.add(el.properties.id);
+  }
+  let refsId = REFERENCES_ID;
+  for (let n = 1; taken.has(refsId); n++) refsId = `${REFERENCES_ID}-${n}`;
+
+  fixHeadingIds(tree);
+
   const previews = new Map<string, string>();
   for (const el of elements(section)) {
     if (el.tagName === "h2" && el.properties.id === GFM_LABEL_ID) {
       delete el.properties.className;
-      el.properties.id = REFERENCES_ID;
+      el.properties.id = refsId;
       el.children = [{ type: "text", value: "References" }];
     }
     if (el.tagName === "ol") {
@@ -176,6 +224,17 @@ export function references(tree: Parent) {
     }
   }
 
+  const markUp = (parent: Parent) => {
+    parent.children.forEach((sup, i) => {
+      // Text between two markers, even a space, means they are not adjacent.
+      if (isMarkerSup(sup) && isMarkerSup(parent.children[i - 1])) {
+        sup.properties.className = [FOLLOWS_CLASS];
+      }
+    });
+    for (const child of parent.children) if (hasChildren(child)) markUp(child);
+  };
+  markUp(tree);
+
   for (const sup of elements(tree)) {
     if (sup.tagName !== "sup") continue;
     const ref = sup.children.find(
@@ -184,7 +243,7 @@ export function references(tree: Parent) {
     );
     if (!ref) continue;
     ref.properties.ariaLabel = `Reference ${textOf(ref).trim()}`;
-    ref.properties.ariaDescribedBy = [REFERENCES_ID];
+    ref.properties.ariaDescribedBy = [refsId];
     const preview = previews.get(String(ref.properties.href));
     if (preview) {
       sup.children.push({

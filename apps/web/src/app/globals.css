@@ -535,10 +535,9 @@
   line-height: 0;
   font-size: 0.6875em;
 }
-/* [^a][^b] reads as "1,2", not "12". */
-.article-prose
-  sup:has(> [data-footnote-ref])
-  + sup:has(> [data-footnote-ref])::before {
+/* [^a][^b] reads as "1,2", not "12". The plugin adds the class only when the
+   markers touch; prose between them means no comma. */
+.article-prose sup.ref-follows::before {
   content: ",";
   color: var(--site-text-tertiary);
 }
@@ -575,12 +574,12 @@
 }
 
 /* Hover or keyboard focus shows the source above the marker. Pointer
-   devices with room for it only: on touch, tapping the marker goes to the
+   devices with room for it only (1024px and up, where the margins hold it): on touch, tapping the marker goes to the
    list. Hidden previews take no space, so they never widen the page. */
 .article-prose .ref-preview {
   display: none;
 }
-@media (hover: hover) and (min-width: 640px) {
+@media (hover: hover) and (min-width: 1024px) {
   .article-prose .ref-preview {
     position: absolute;
     bottom: calc(100% + 0.9rem);
@@ -592,7 +591,8 @@
     border: 1px solid var(--site-border);
     border-radius: var(--site-radius-sm);
     background: var(--site-card-bg);
-    box-shadow: 0 6px 20px -8px rgb(0 0 0 / 0.25);
+    box-shadow: 0 6px 20px -8px
+      color-mix(in srgb, var(--site-text) 30%, transparent);
     font-family: var(--font-body);
     font-size: 0.8125rem;
     font-weight: 400;

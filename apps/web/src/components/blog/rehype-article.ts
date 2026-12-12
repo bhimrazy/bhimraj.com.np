@@ -1,4 +1,4 @@
-import { references } from "./rehype-references";
+import { headingText, references } from "./rehype-references";
 
 /**
  * Rehype plugin that upgrades compiled blog markdown into editorial markup:
@@ -146,7 +146,7 @@ export default function rehypeArticle() {
           properties: {
             className: ["heading-anchor"],
             href: `#${id}`,
-            ariaLabel: `Link to section: ${textContent(el).trim()}`,
+            ariaLabel: `Link to section: ${headingText(el).trim()}`,
           },
           children: [],
         });

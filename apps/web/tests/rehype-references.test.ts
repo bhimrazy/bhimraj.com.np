@@ -1,4 +1,8 @@
+import { compileMDX } from "@content-collections/mdx";
+import rehypeSlug from "rehype-slug";
+import remarkGfm from "remark-gfm";
 import { describe, expect, it } from "vitest";
+import { feedHtml } from "@/components/blog/feed-html";
 import rehypeArticle from "@/components/blog/rehype-article";
 import { shortUrl } from "@/components/blog/rehype-references";
 
@@ -189,5 +193,65 @@ describe("shortUrl", () => {
   it("cuts a long last segment and leaves non-URLs as they are", () => {
     expect(shortUrl(`https://a.io/${"x".repeat(80)}`)).toHaveLength(48);
     expect(shortUrl("not a url")).toBe("not a url");
+  });
+});
+
+describe("references through the real MDX pipeline", () => {
+  // The same plugins as the blog collection, with remark-gfm's own output.
+  async function render(content: string) {
+    const mdx = await compileMDX(
+      { cache: (key, fn) => fn(key) } as Parameters<typeof compileMDX>[0],
+      {
+        content,
+        _meta: {
+          filePath: "x.mdx",
+          fileName: "x.mdx",
+          directory: ".",
+          extension: "mdx",
+          path: "x",
+        },
+      },
+      {
+        remarkPlugins: [remarkGfm],
+        rehypePlugins: [rehypeSlug, rehypeArticle],
+      },
+    );
+    return feedHtml(mdx, "/blog/x");
+  }
+  const sups = (html: string) =>
+    [...html.matchAll(/<sup( class="[^"]*")?>/g)].map((m) => m[1] ?? "");
+
+  it("marks a marker that touches the one before it", async () => {
+    const html = await render("A.[^a][^b] B.\n\n[^a]: One.\n[^b]: Two.\n");
+    expect(sups(html)).toEqual(["", ' class="ref-follows"']);
+  });
+
+  it("does not mark markers with text or a space between them", async () => {
+    const html = await render(
+      "A.[^a] text [^b] and[^a] [^b].\n\n[^a]: One.\n[^b]: Two.\n",
+    );
+    expect(sups(html)).toEqual(["", "", "", ""]);
+  });
+
+  it("groups back links when an entry ends in a code block", async () => {
+    const html = await render(
+      "A[^a] and[^a].\n\n[^a]:\n    Intro.\n\n    ```sh\n    ls\n    ```\n",
+    );
+    expect(html).toContain("ref-backlinks");
+    expect(html).toContain("Back to text, reference 1, mention 2");
+  });
+
+  it("keeps a citation out of its heading's id and permalink label", async () => {
+    const html = await render("## Head[^a] two\n\nText.\n\n[^a]: One.\n");
+    expect(html).toContain('id="head-two"');
+    expect(html).toContain("Link to section: Head two");
+  });
+
+  it("does not repeat the references id when the post has its own", async () => {
+    const html = await render(
+      "A[^a].\n\n## References\n\nMine.\n\n[^a]: One.\n",
+    );
+    expect(html.match(/id="references"/g)).toHaveLength(1);
+    expect(html).toContain('id="references-1"');
   });
 });

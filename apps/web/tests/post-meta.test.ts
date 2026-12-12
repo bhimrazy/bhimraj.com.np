@@ -55,3 +55,13 @@ describe("postMeta", () => {
     expect(postMeta(md, "/blog/other.png").coverInBody).toBe(false);
   });
 });
+
+describe("postMeta with a References heading of its own", () => {
+  it("gives the footnote list the next free id", () => {
+    const meta = postMeta(
+      "Intro.\n\n## References\n\nA[^a].\n\n[^a]: One.\n",
+      "",
+    );
+    expect(meta.toc.map((t) => t.id)).toEqual(["references", "references-1"]);
+  });
+});
