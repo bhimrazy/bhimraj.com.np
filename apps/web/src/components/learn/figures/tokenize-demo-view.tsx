@@ -73,13 +73,7 @@ export function TokenizeDemoView({
   return (
     <div className="[font-variant-ligatures:none]">
       <p className="font-mono text-site-text text-sm">&quot;{text}&quot;</p>
-      {/* The other view sits invisibly in the same cell, so switching doesn't move the buttons. */}
-      <div className="grid *:col-start-1 *:row-start-1">
-        <Pieces view={view} live />
-        <div aria-hidden className="invisible">
-          <Pieces view={views[mode === "bpe" ? "words" : "bpe"]} live={false} />
-        </div>
-      </div>
+      {/* Controls above the views, so switching never moves them. */}
       <ControlBar className="mt-3">
         <Segmented
           label="Split the text into"
@@ -90,6 +84,13 @@ export function TokenizeDemoView({
           className="max-sm:h-10"
         />
       </ControlBar>
+      {/* The other view sits invisibly in the same cell, so the card keeps one height. */}
+      <div className="grid *:col-start-1 *:row-start-1">
+        <Pieces view={view} live />
+        <div aria-hidden className="invisible">
+          <Pieces view={views[mode === "bpe" ? "words" : "bpe"]} live={false} />
+        </div>
+      </div>
     </div>
   );
 }
