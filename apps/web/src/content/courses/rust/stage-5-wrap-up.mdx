@@ -26,7 +26,7 @@ Your tokenizer is a cargo project that saves its merges to a file, loads them ba
 | `use crate::vocab::to_ids;` | `from .vocab import to_ids` | 5.2 |
 | `#[cfg(test)] mod tests { use super::*; … }` | tests that may use private names | 5.2 |
 | a file in `tests/` | a test that imports the package like a user | 5.2 |
-| `cargo add serde@=1.0.228 --features derive` | `pip install "pydantic[email]==2.0"` | 5.3 |
+| `cargo add serde@=1.0.228 --features derive` | `pip install "pkg[extra]==1.0"` | 5.3 |
 | `#[derive(Serialize, Deserialize)]` | a pydantic model | 5.3 |
 | `serde_json::to_string(&saved)`, `from_str(&json)` | `json.dumps(…)`, `json.loads(…)` | 5.3 |
 | `fs::write(path, json)`, `fs::read_to_string(path)` | `open(path, "w").write(json)`, `open(path).read()` | 5.3 |
