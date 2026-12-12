@@ -27,7 +27,15 @@ function Piece({ text }: { text: string }) {
   );
 }
 
-function Pieces({ view, live }: { view: TokenView; live: boolean }) {
+function Pieces({
+  view,
+  live,
+  note,
+}: {
+  view: TokenView;
+  live: boolean;
+  note: boolean;
+}) {
   return (
     <div>
       <ol
@@ -54,7 +62,7 @@ function Pieces({ view, live }: { view: TokenView; live: boolean }) {
         <span className="text-site-text-tertiary">ids </span>[
         {view.pieces.map((p) => p.id).join(", ")}]
       </p>
-      <Narration live={live}>{view.note}</Narration>
+      {note && <Narration live={live}>{view.note}</Narration>}
     </div>
   );
 }
@@ -63,9 +71,12 @@ function Pieces({ view, live }: { view: TokenView; live: boolean }) {
 export function TokenizeDemoView({
   text,
   views,
+  note = true,
 }: {
   text: string;
   views: Record<Mode, TokenView>;
+  /** The sentence under the ids that explains the view; off where the card is small. */
+  note?: boolean;
 }) {
   const [mode, setMode] = useState<Mode>("bpe");
   const view = views[mode];
@@ -86,9 +97,13 @@ export function TokenizeDemoView({
       </ControlBar>
       {/* The other view sits invisibly in the same cell, so the card keeps one height. */}
       <div className="grid *:col-start-1 *:row-start-1">
-        <Pieces view={view} live />
+        <Pieces view={view} live note={note} />
         <div aria-hidden className="invisible">
-          <Pieces view={views[mode === "bpe" ? "words" : "bpe"]} live={false} />
+          <Pieces
+            view={views[mode === "bpe" ? "words" : "bpe"]}
+            live={false}
+            note={note}
+          />
         </div>
       </div>
     </div>
