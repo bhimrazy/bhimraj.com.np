@@ -44,7 +44,8 @@ export function PlayButton({
 
 /**
  * One-of-n toggle; clicking the active option keeps it selected. Moving
- * focus with the arrow keys selects too, as in a radio group.
+ * focus with the arrow keys selects too, as in a radio group. The selected
+ * option is the tab stop, so tabbing in doesn't change the value.
  */
 export function Segmented<T extends string>({
   value,
@@ -70,6 +71,7 @@ export function Segmented<T extends string>({
         <ToggleGroupItem
           key={o.value}
           value={o.value}
+          tabIndex={o.value === value ? 0 : -1}
           onFocus={() => o.value !== value && onChange(o.value)}
         >
           {o.label}
