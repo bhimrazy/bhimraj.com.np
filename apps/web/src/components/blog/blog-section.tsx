@@ -90,7 +90,7 @@ function FeaturedPost({
       <div className="flex flex-col p-6 sm:p-8 lg:p-10">
         <div className="mb-5 flex flex-wrap items-center gap-x-3 gap-y-2 font-mono text-site-text-tertiary text-xs">
           {label && (
-            <span className="rounded-full bg-site-accent-subtle px-2.5 py-0.5 font-medium text-[10px] text-site-accent-text uppercase tracking-[1.5px]">
+            <span className="rounded-full bg-site-accent-subtle px-2.5 py-0.5 font-medium text-3xs text-site-accent-text uppercase tracking-[1.5px]">
               {label}
             </span>
           )}
@@ -178,7 +178,7 @@ function TagList({ tags, className }: { tags: string[]; className?: string }) {
       {tags.slice(0, 3).map((tag) => (
         <li
           key={tag}
-          className="rounded-md bg-site-accent-subtle px-2 py-0.5 font-mono text-[10px] text-site-accent-text"
+          className="rounded-md bg-site-accent-subtle px-2 py-0.5 font-mono text-3xs text-site-accent-text"
         >
           {tagLabel(tag)}
         </li>

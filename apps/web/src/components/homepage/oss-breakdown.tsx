@@ -104,7 +104,7 @@ export function OssBreakdown() {
         ))}
       </dl>
 
-      <p className="mt-7 border-site-border/60 border-t pt-5 font-mono text-[11px] text-site-text-tertiary uppercase tracking-[1px] dark:border-white/5">
+      <p className="mt-7 border-site-border/60 border-t pt-5 font-mono text-2xs text-site-text-tertiary uppercase tracking-[1px] dark:border-white/5">
         Merged PRs across the Lightning AI ecosystem
       </p>
       <div
@@ -139,7 +139,7 @@ export function OssBreakdown() {
                   {s.name}
                 </span>
               </span>
-              <span className="mt-1 block pl-4 font-mono text-[11px] text-site-text-tertiary">
+              <span className="mt-1 block pl-4 font-mono text-2xs text-site-text-tertiary">
                 <span className="text-site-text-secondary tabular-nums">
                   {atLeast(s.prs, 5)} PRs
                 </span>

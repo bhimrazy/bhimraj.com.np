@@ -269,7 +269,7 @@ export function FloatingPills({ items }: { items: readonly string[] }) {
         <button
           type="button"
           onClick={() => setPaused((p) => !p)}
-          className="absolute right-5 bottom-5 z-10 inline-flex items-center gap-1.5 rounded-full border border-site-border bg-site-card/90 px-2.5 py-1 font-mono text-[11px] text-site-text-tertiary transition-colors hover:text-site-text focus-visible:outline-2 focus-visible:outline-site-accent focus-visible:outline-offset-2 sm:right-6 sm:bottom-6 dark:border-white/8"
+          className="absolute right-5 bottom-5 z-10 inline-flex items-center gap-1.5 rounded-full border border-site-border bg-site-card/90 px-2.5 py-1 font-mono text-2xs text-site-text-tertiary transition-colors hover:text-site-text focus-visible:outline-2 focus-visible:outline-site-accent focus-visible:outline-offset-2 sm:right-6 sm:bottom-6 dark:border-white/8"
         >
           {paused ? (
             <PlayIcon aria-hidden className="size-3" />

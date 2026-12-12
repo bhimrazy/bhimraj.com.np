@@ -102,7 +102,7 @@ function YearGroup({
                 }
               />
             )}
-            <span className="font-medium font-mono text-[11px] text-site-accent-text uppercase tracking-[1px]">
+            <span className="font-medium font-mono text-2xs text-site-accent-text uppercase tracking-[1px]">
               {item.date}
             </span>
             <h3
@@ -134,7 +134,7 @@ function YearGroup({
                     <p className="relative text-site-text text-sm italic leading-relaxed">
                       “{q.text}”
                     </p>
-                    <footer className="relative mt-1.5 font-mono text-[11px] text-site-text-secondary">
+                    <footer className="relative mt-1.5 font-mono text-2xs text-site-text-secondary">
                       {q.author} · {q.role}
                     </footer>
                   </blockquote>

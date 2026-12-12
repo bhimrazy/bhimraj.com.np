@@ -59,7 +59,7 @@ function InlineField({
     <div className="flex h-8 items-center gap-2 rounded-lg border border-site-border/70 bg-site-bg px-2.5 transition-colors focus-within:border-site-accent/50 dark:border-white/8 dark:bg-site-bg-secondary">
       <label
         htmlFor={id}
-        className="w-11 shrink-0 font-mono text-[11px] text-site-text-tertiary uppercase tracking-[0.6px]"
+        className="w-11 shrink-0 font-mono text-2xs text-site-text-tertiary uppercase tracking-[0.6px]"
       >
         {label}
       </label>
@@ -409,7 +409,7 @@ export default function FeedbackWidget() {
 
               <p
                 id={`${fieldId}-hint`}
-                className="px-1 text-[11px] text-site-text-tertiary"
+                className="px-1 text-2xs text-site-text-tertiary"
               >
                 Your email is only used to reply.
               </p>
