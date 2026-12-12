@@ -19,7 +19,14 @@ type NavMenuComponent = ComponentType<NavMenuProps>;
 // ships a plain button, and the menu module loads when it is likely needed.
 let menuModule: Promise<NavMenuComponent> | undefined;
 const loadNavMenu = () => {
-  menuModule ??= import("./nav-menu").then((m) => m.NavMenu);
+  menuModule ??= import("./nav-menu").then(
+    (m) => m.NavMenu,
+    (error) => {
+      // Forget the failure so the next hover, focus or press retries.
+      menuModule = undefined;
+      throw error;
+    },
+  );
   return menuModule;
 };
 
@@ -28,7 +35,8 @@ type Props = Omit<NavMenuProps, "defaultOpen" | "triggerRef">;
 /**
  * NavMenu behind a placeholder trigger with the same markup. The menu loads
  * when the browser is idle (only if the trigger is visible) or on hover,
- * focus or press, and then replaces the placeholder.
+ * focus or press, and then replaces the placeholder. The placeholder's
+ * onClick, onFocus, onPointerDown and onPointerEnter replace any on `trigger`.
  */
 export function LazyNavMenu({ trigger, children, ...props }: Props) {
   const [Menu, setMenu] = useState<NavMenuComponent | null>(null);
@@ -38,10 +46,14 @@ export function LazyNavMenu({ trigger, children, ...props }: Props) {
   const hadFocus = useRef(false);
 
   const load = useCallback(() => {
-    loadNavMenu().then((component) => {
-      hadFocus.current = document.activeElement === placeholder.current;
-      setMenu(() => component);
-    });
+    loadNavMenu().then(
+      (component) => {
+        hadFocus.current = document.activeElement === placeholder.current;
+        setMenu(() => component);
+      },
+      // On failure the placeholder stays, and the next try loads again.
+      () => {},
+    );
   }, []);
 
   // display: none (wide screens, or the tab bar in a browser) has no rects.
