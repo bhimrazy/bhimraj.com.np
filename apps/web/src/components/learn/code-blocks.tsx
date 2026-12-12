@@ -46,8 +46,8 @@ function hintsIn(children: ReactNode): HintContent[] {
   });
 }
 
-/** Plain text fallback when the fence wasn't rendered by Shiki. */
-function plainCode(code: string): ReactNode {
+/** Plain text in Shiki's line structure, for code that wasn't rendered by Shiki. */
+export function plainCode(code: string): ReactNode {
   const lines = code.replace(/\n$/, "").split("\n");
   return (
     <code>

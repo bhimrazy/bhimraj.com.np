@@ -19,8 +19,15 @@ import { cn } from "@/lib/utils";
 export function LessonPre({
   className,
   children,
+  copy = true,
+  label = "Code",
   ...props
-}: ComponentPropsWithoutRef<"pre">) {
+}: ComponentPropsWithoutRef<"pre"> & {
+  /** Off for text to read, not paste (a Terminal's expected output). */
+  copy?: boolean;
+  /** Names the block for screen readers while it scrolls. */
+  label?: string;
+}) {
   const ref = useRef<HTMLPreElement>(null);
   const [scrolls, setScrolls] = useState(false);
 
@@ -44,11 +51,11 @@ export function LessonPre({
         )}
         {...props}
         tabIndex={scrolls ? 0 : -1}
-        {...(scrolls && { role: "region", "aria-label": "Code" })}
+        {...(scrolls && { role: "region", "aria-label": label })}
       >
         {children}
       </pre>
-      <CopyButton />
+      {copy && <CopyButton />}
     </div>
   );
 }

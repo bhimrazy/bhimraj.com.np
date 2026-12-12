@@ -117,6 +117,8 @@ declare module "content-collections" {
       id: string;
       kind: import("@/components/learn/lesson-code").ItemKind;
     }[];
+    /** Each `<Files>` block's files, in page order; see `learn/project.ts`. */
+    files: import("@/components/learn/project").ProjectFile[][];
     /** Plain Markdown of the lesson, without tests, solutions or answers. */
     markdown: string;
   }

@@ -1,7 +1,9 @@
 name: Rust lessons
 
-# Compiles and runs the Rust in course lessons (apps/web/scripts/check-rust.ts).
-# Path-filtered so other PRs don't wait for a Rust toolchain.
+# Compiles and runs the Rust in course lessons (apps/web/scripts/check-rust.ts),
+# and builds the local stages' project from the lessons and runs their
+# Terminal commands (check-projects.ts). Path-filtered so other PRs don't wait
+# for a Rust toolchain.
 on:
   pull_request:
     branches: [main, "release/*"]
@@ -10,7 +12,9 @@ on:
       - "apps/web/src/components/learn/lesson-code.ts"
       - "apps/web/src/components/learn/rust-version.ts"
       - "apps/web/src/components/learn/runner/**"
+      - "apps/web/src/components/learn/project.ts"
       - "apps/web/scripts/check-rust.ts"
+      - "apps/web/scripts/check-projects.ts"
       - "bun.lock"
       - ".github/workflows/rust-lessons.yml"
   push:
@@ -20,7 +24,9 @@ on:
       - "apps/web/src/components/learn/lesson-code.ts"
       - "apps/web/src/components/learn/rust-version.ts"
       - "apps/web/src/components/learn/runner/**"
+      - "apps/web/src/components/learn/project.ts"
       - "apps/web/scripts/check-rust.ts"
+      - "apps/web/scripts/check-projects.ts"
       - "bun.lock"
       - ".github/workflows/rust-lessons.yml"
   schedule:
@@ -66,11 +72,60 @@ jobs:
       - name: Check lessons and recorded outputs
         run: bun run check:rust
 
+  projects:
+    name: Check local lessons' projects
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Install Rust
+        id: rust
+        run: |
+          version="$(bun apps/web/scripts/check-rust.ts --print-rust-version)"
+          rustup toolchain install "$version" --profile minimal --no-self-update
+          rustup default "$version"
+          rustc --version
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      # Downloaded crates and their build output, shared by every lesson.
+      # The committed Cargo.lock pins them, so it keys the cache.
+      - name: Cache crates and build output
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            ${{ runner.temp }}/check-rust-target
+          key: rust-projects-${{ runner.os }}-${{ steps.rust.outputs.version }}-${{ hashFiles('apps/web/src/content/courses/*/project/Cargo.lock') }}
+          restore-keys: |
+            rust-projects-${{ runner.os }}-${{ steps.rust.outputs.version }}-
+
+      # TODO(stage 7): before the first lesson that runs python or maturin,
+      # add actions/setup-python (pinned to a full commit SHA) and the hashed
+      # maturin wheel here; see the plan's "Stage 7: Python in CI".
+
+      - name: Build each lesson's project and run its Terminals
+        env:
+          CHECK_RUST_TARGET_DIR: ${{ runner.temp }}/check-rust-target
+        run: bun run check:rust --local
+
   stable:
     name: Check lessons on latest stable
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -91,3 +146,7 @@ jobs:
 
       - name: Check lessons
         run: bun run check:rust --any-version
+
+      - name: Check local lessons' projects
+        if: success() || failure()
+        run: bun run check:rust --local --any-version

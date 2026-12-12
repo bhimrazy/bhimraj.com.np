@@ -135,6 +135,9 @@ const Lesson = defineCollection({
       slug: document._meta.fileName.replace(/\.mdx$/, ""),
       mdx,
       items: itemManifest(items),
+      files: items.flatMap((item) =>
+        item.kind === "files" ? [item.files] : [],
+      ),
       markdown: lessonMarkdown(content, meta),
     };
   },
