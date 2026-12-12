@@ -65,7 +65,7 @@ export default function Resources() {
         <section
           id="paths"
           aria-labelledby="paths-heading"
-          className="scroll-mt-24 pb-14"
+          className="scroll-mt-6 pb-14"
         >
           <Container className="px-4 sm:px-8">
             <h2

@@ -56,7 +56,8 @@ export function BackupControls({
 }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const link = cn(
-    "rounded-sm underline-offset-4 transition-colors hover:text-site-text hover:underline disabled:opacity-50",
+    // The pseudo-element gives each small text button a 40px tap area.
+    "relative rounded-sm underline-offset-4 transition-colors after:absolute after:-inset-x-2 after:-inset-y-3 hover:text-site-text hover:underline disabled:opacity-50",
     focusRing,
   );
 
