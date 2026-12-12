@@ -78,7 +78,7 @@ In Python you would write `if token is None:`, but nothing makes you write it. A
 Fix it in the Predict block. Add this arm below the `Some` arm and press **Run your change**:
 
 ```rust ignore
-            None => println!("{id}: unknown"),
+None => println!("{id}: unknown"),
 ```
 
 It prints `1: [105]`, then `7: unknown`. In the `Some(token)` arm, `token` is a new name for the value inside, ready to use.

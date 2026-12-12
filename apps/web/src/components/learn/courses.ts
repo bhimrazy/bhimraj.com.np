@@ -14,7 +14,8 @@ export type Stage = {
   can: string;
   /** "local" stages need Rust installed; the rest run in the browser. */
   where: "browser" | "local";
-  status: "written" | "planned";
+  /** "writing": no lessons out yet, but next in line; pages say "being written". */
+  status: "written" | "writing" | "planned";
   /** Off the main line; nothing later depends on it. */
   optional?: true;
 };
@@ -88,7 +89,7 @@ export const rustCourse: Course = {
       ideas: "serde, error handling, property tests",
       can: "Your tokenizer saves its vocabulary to a file, loads it back, and has tests that prove the round trip.",
       where: "local",
-      status: "planned",
+      status: "writing",
     },
     {
       n: 6,

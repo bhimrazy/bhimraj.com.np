@@ -6,7 +6,7 @@ import { Fragment } from "react";
 import { Chip } from "@/components/chip";
 import { focusRing } from "@/components/surface";
 import { cn } from "@/lib/utils";
-import type { OutlineStage } from "./catalog";
+import { notOutYet, notOutYetSummary, type OutlineStage } from "./catalog";
 import { kicker } from "./chrome";
 import { useCourseProgress } from "./lesson-provider";
 import { type Items, lessonState, nextStep, stageProgress } from "./progress";
@@ -36,7 +36,7 @@ function stageStateText(
   stage: OutlineStage,
   marker: ReturnType<typeof stageProgress>,
 ) {
-  if (stage.planned) return "planned, not written yet";
+  if (stage.planned) return `${notOutYet(stage)}, not out yet`;
   if (marker.state === "done") return "done";
   if (marker.state === "todo") return "not started";
   return `${marker.done} of ${marker.total} lessons done`;
@@ -194,7 +194,7 @@ export function RouteMap({ stages }: { stages: OutlineStage[] }) {
   );
 }
 
-/** "Stages 2–7 are planned", said once instead of on every stop. */
+/** "Stages 5–7 are planned", said once instead of on every stop. */
 function PlannedNote({
   stages,
   className,
@@ -202,17 +202,15 @@ function PlannedNote({
   stages: OutlineStage[];
   className?: string;
 }) {
-  const planned = stages.filter((s) => s.planned && !s.optional);
-  if (planned.length === 0) return null;
+  const summary = notOutYetSummary(stages);
+  if (!summary) return null;
   return (
     <p className={cn("text-xs text-site-text-tertiary", className)}>
       <span
         aria-hidden
         className="mr-2 inline-block w-5 border-t-2 border-dotted border-site-text-tertiary/60 align-middle"
       />
-      {planned.length === 1
-        ? `Stage ${planned[0].n} is planned, not written yet`
-        : `Stages ${planned[0].n}–${planned.at(-1)?.n} are planned, not written yet`}
+      {summary}
     </p>
   );
 }
@@ -264,7 +262,10 @@ export function StageList({
 }) {
   const { items } = useCourseProgress();
   const here = hereStage(stages, items);
-  const firstPlanned = stages.find((s) => s.planned);
+  // Each group of stages not out yet gets its word once, on its first stage.
+  const firstOfGroup = (stage: OutlineStage, i: number) =>
+    stage.planned &&
+    !(stages[i - 1]?.planned && stages[i - 1].writing === stage.writing);
 
   return (
     <ol>
@@ -319,9 +320,9 @@ export function StageList({
                 {where(stage)}
               </p>
             )}
-            {stage === firstPlanned && (
+            {firstOfGroup(stage, i) && (
               <p className={cn(kicker, "mb-1 text-site-text-tertiary")}>
-                Planned
+                {notOutYet(stage)}
               </p>
             )}
             {/* Planned stages stay one short block: name and ideas. */}

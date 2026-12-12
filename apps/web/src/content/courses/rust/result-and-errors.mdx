@@ -57,7 +57,19 @@ It does not compile. The error is E0308, `mismatched types`.
 
 ## Read the error
 
-Expected `String`, found `Result<String, FromUtf8Error>`: `from_utf8` does not give back the text. It gives back a `Result`, the text or an error that says why there is none.
+The top of the error:
+
+```text
+error[E0308]: mismatched types
+ --> src/main.rs:2:5
+  |
+1 | fn to_text(bytes: Vec<u8>) -> String {
+  |                               ------ expected `String` because of return type
+2 |     String::from_utf8(bytes)
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^ expected `String`, found `Result<String, FromUtf8Error>`
+```
+
+`from_utf8` does not give back the text. It gives back a `Result`, the text or an error that says why there is none.
 
 A `Result` is like an `Option` whose bad case carries a reason:
 
@@ -68,10 +80,10 @@ Python's `decode` gives back a `str` or raises an exception. Rust gives back the
 
 `String` is text your program owns, such as text built from bytes. The `&str` in your signatures is text borrowed from somewhere else. Stage 3 explains the difference.
 
-The help line suggests `.expect("REASON")`. Try it: in the Predict block, change line 2 to the line below, and press **Run your change**. It prints `hi`.
+The help line at the end of the error suggests `.expect("REASON")`. Try it: in the Predict block, change line 2 to the line below, and press **Run your change**. It prints `hi`.
 
 ```rust ignore
-    String::from_utf8(bytes).expect("not UTF-8")
+String::from_utf8(bytes).expect("not UTF-8")
 ```
 
 Now change `vec![104, 105]` to `vec![224, 164]` and run it again. The program stops with a panic. The panic shows your message, then the error:
@@ -121,7 +133,20 @@ Write `decode`. It gives back `Result<String, DecodeError>`:
 - `Err(DecodeError::NotUtf8)` if the bytes are not UTF-8,
 - otherwise `Ok` with the text.
 
-The starter is your `decode_bytes` with the new name and the new return type, so it does not compile yet. Press **Check** and read the first error: expected `Result<String, DecodeError>`, found `Option<_>`. It points at the `None` arm, which still gives back an `Option`. The last line, `Some(bytes)`, has the same problem.
+The starter is your `decode_bytes` with the new name and the new return type, so it does not compile yet. Press **Check** and read the first error:
+
+```text
+error[E0308]: mismatched types
+  --> src/main.rs:43:32
+   |
+38 |     fn decode(&self, ids: Vec<u32>) -> Result<String, DecodeError> {
+   |                                        --------------------------- expected `Result<String, DecodeError>` because of return type
+...
+43 |                 None => return None,
+   |                                ^^^^ expected `Result<String, DecodeError>`, found `Option<_>`
+```
+
+It points at the `None` arm, which still gives back an `Option`. The last line, `Some(bytes)`, has the same problem.
 
 To turn the bytes into text, `match` on `String::from_utf8(bytes)`. A `match` gives back a value, so with no semicolon after it, it can be the function's last line, the result. In a pattern, `_` stands for a value you don't use, so the error arm can be `Err(_)`.
 

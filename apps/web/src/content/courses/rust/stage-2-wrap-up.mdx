@@ -20,18 +20,15 @@ Your tokenizer turns text into byte ids and back, and says why when it can't. It
 | --- | --- | --- |
 | `for b in word.bytes() { … }` | `for b in word.encode("utf-8"):` | 2.1 |
 | `"नमस्ते".len()` is 18, in bytes | `len("नमस्ते")` is 6, in characters | 2.1 |
-| `u8`, `u32`, `usize` | `int` | 2.1 |
-| `b as u32` | nothing: Python has one `int` | 2.1 |
+| `u8`, `u32`, `usize`, converted with `b as u32` | `int`, one type with nothing to convert | 2.1 |
 | `if a && !b { … } else { … }` | `if a and not b: … else: …` | 2.1 |
 | `pair.0`, `pair.1` | `pair[0]`, `pair[1]` | 2.1 |
 | `for _ in 0..3 { … }`, `break;` | `for _ in range(3):`, `break` | 2.1 |
-| `struct Vocab { tokens: Vec<Vec<u8>> }` | the attributes `__init__` sets | 2.2 |
-| `impl Vocab { fn new() -> Vocab { … } }` | `class Vocab:` with `__init__` | 2.2 |
+| `struct Vocab { … }` with `impl Vocab { fn new() … }` | `class Vocab:` with `__init__` | 2.2 |
 | `fn len(&self)`, `fn push(&mut self, …)` | `def len(self)`, `def push(self, …)` | 2.2 |
 | `Vocab { tokens }`, short for `Vocab { tokens: tokens }` | `Vocab(tokens=tokens)` | 2.2 |
 | `tokens.get(i)`: `Some(token)` or `None` | `d.get(k)`: the value or `None` | 2.3 |
 | `match x { Some(t) => …, None => … }` | `if x is None: … else: …` | 2.3 |
-| `return None;` | `return None` | 2.3 |
 | `enum DecodeError { UnknownId(u32), NotUtf8 }` | two exception classes | 2.4 |
 | `Result<String, DecodeError>`: `Ok(text)` or `Err(e)` | return a value, or raise | 2.4 |
 | `#[derive(Debug, PartialEq)]` | `__repr__` and `__eq__` | 2.4 |
