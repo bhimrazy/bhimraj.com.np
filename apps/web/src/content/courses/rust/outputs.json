@@ -5,6 +5,12 @@
     "success": false,
     "rustVersion": "1.100.1"
   },
+  "1a181708ac43241fc2930a778ad909bbeaa016c9b3761a322587ebb5182e9ea6": {
+    "stdout": "done\n",
+    "stderr": "warning: unused `Map` that must be used\n --> src/main.rs:3:5\n  |\n3 |     word.bytes().map(|b| println!(\"{b}\"));\n  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  |\n  = note: iterators are lazy and do nothing unless consumed\n  = note: `#[warn(unused_must_use)]` (part of `#[warn(unused)]`) on by default\nhelp: use `let _ = ...` to ignore the resulting value\n  |\n3 |     let _ = word.bytes().map(|b| println!(\"{b}\"));\n  |     +++++++",
+    "success": true,
+    "rustVersion": "1.100.1"
+  },
   "20a8ea535263fb4a721853aaa121f08817a23853f8ca81f3057ef9b8ba6bc752": {
     "stdout": "\nrunning 2 tests\ntest __checks::devanagari_is_not_ascii ... FAILED\ntest __checks::plain_letters_are_ascii ... ok\n\nfailures:\n\n---- __checks::devanagari_is_not_ascii stdout ----\n\nthread '__checks::devanagari_is_not_ascii' panicked at src/main.rs:64:5:\nassertion failed: !ascii_only(\"नमस्ते\")\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    __checks::devanagari_is_not_ascii\n\ntest result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out\n\n",
     "stderr": "warning: unused variable: `word`\n  --> src/main.rs:30:15\n   |\n30 | fn ascii_only(word: &str) -> bool {\n   |               ^^^^ help: if this is intentional, prefix it with an underscore: `_word`\n   |\n   = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default",
@@ -53,6 +59,18 @@
     "success": false,
     "rustVersion": "1.100.1"
   },
+  "38b9cd2cec4b2f63fad64c8c44c1ad7c657d949632835d8e54cb46392fdcb7d2": {
+    "stdout": "[116, 104, 101] appears 3 times\n[115, 97, 116] appears 2 times\n",
+    "stderr": "",
+    "success": true,
+    "rustVersion": "1.100.1"
+  },
+  "47025c0929b823091f8c1a3f0ac93725a011745fea56f39d4eb0266540708f49": {
+    "stdout": "",
+    "stderr": "error[E0515]: cannot return value referencing local variable `lower`\n  --> src/main.rs:13:5\n   |\n13 |     count_words(&lower)\n   |     ^^^^^^^^^^^^------^\n   |     |           |\n   |     |           `lower` is borrowed here\n   |     returns a value referencing data owned by the current function\n\nerror[E0597]: `text` does not live long enough\n  --> src/main.rs:38:30\n   |\n37 |         let text = String::from(\"A b a\");\n   |             ---- binding `text` declared here\n38 |         counts = count_lower(&text);\n   |                              ^^^^^ borrowed value does not live long enough\n39 |     }\n   |     - `text` dropped here while still borrowed\n40 |     assert_eq!(counts[\"a\"], 2);\n   |                ------ borrow later used here",
+    "success": false,
+    "rustVersion": "1.100.1"
+  },
   "47b7bbc75031a757754abb246d3120ce1b0f1fbf3ba8d15fb73fd3a26cae8ea6": {
     "stdout": "",
     "stderr": "error[E0308]: mismatched types\n   --> src/main.rs:4:18\n    |\n  4 |         ids.push(b);\n    |             ---- ^ expected `u32`, found `u8`\n    |             |\n    |             arguments to this method are incorrect\n    |\nnote: method defined here\n   --> /playground/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/alloc/src/vec/mod.rs:962:12\n    |\n962 |     pub fn push(&mut self, value: T) {\n    |            ^^^^\nhelp: you can convert a `u8` to a `u32`\n    |\n  4 |         ids.push(b.into());\n    |                   +++++++",
@@ -80,6 +98,12 @@
   "4fd51c624d6f2c755eddf89da032e8840ef6f3b6083d2088c3c895120dc3f7fa": {
     "stdout": "",
     "stderr": "error[E0502]: cannot borrow `words` as mutable because it is also borrowed as immutable\n  --> src/main.rs:60:15\n   |\n59 |     let before = &words[1].ids;\n   |                   ----- immutable borrow occurs here\n60 |     merge_all(&mut words, (97, 116), 256);\n   |               ^^^^^^^^^^ mutable borrow occurs here\n61 |     println!(\"{before:?} -> {:?}, {} time\", words[1].ids, words[1].count);\n   |                ------ immutable borrow later used here",
+    "success": false,
+    "rustVersion": "1.100.1"
+  },
+  "51864360c7e639467312473d7f82f9a9c0533295bfb05006990dfdb3b9ddb467": {
+    "stdout": "",
+    "stderr": "error[E0046]: not all trait items implemented, missing: `decode`\n  --> src/main.rs:82:1\n   |\n75 |     fn decode(&self, ids: &[u32]) -> Result<String, DecodeError>;\n   |     ------------------------------------------------------------- `decode` from trait\n...\n82 | impl Tokenizer for ByteTokenizer {\n   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ missing `decode` in implementation",
     "success": false,
     "rustVersion": "1.100.1"
   },
@@ -155,9 +179,21 @@
     "success": true,
     "rustVersion": "1.100.1"
   },
+  "951044cf84508463d25116bc01772c095d5844de8879a88190f89f87000ac2b9": {
+    "stdout": "",
+    "stderr": "error[E0515]: cannot return value referencing local variable `lower`\n  --> src/main.rs:13:5\n   |\n13 |     count_words(&lower)\n   |     ^^^^^^^^^^^^------^\n   |     |           |\n   |     |           `lower` is borrowed here\n   |     returns a value referencing data owned by the current function",
+    "success": false,
+    "rustVersion": "1.100.1"
+  },
   "9eb2ba881aa8fd64bf372aa68eafc718a7ea4e43d79902a662bbe69b148ffa93": {
     "stdout": "",
     "stderr": "error[E0507]: cannot move out of `word.ids` which is behind a shared reference\n  --> src/main.rs:40:19\n   |\n40 |         let ids = word.ids;\n   |                   ^^^^^^^^ move occurs because `word.ids` has type `Vec<u32>`, which does not implement the `Copy` trait\n   |\nhelp: consider borrowing here\n   |\n40 |         let ids = &word.ids;\n   |                   +\nhelp: consider cloning the value if the performance cost is acceptable\n   |\n40 |         let ids = word.ids.clone();\n   |                           ++++++++",
+    "success": false,
+    "rustVersion": "1.100.1"
+  },
+  "9f47a0263db28bc24e95336787130ac233363376b9e1e654372a10f4d2a0726e": {
+    "stdout": "\nrunning 2 tests\ntest __checks::no_words_no_tokens ... ok\ntest __checks::counts_every_token_of_every_word ... FAILED\n\nfailures:\n\n---- __checks::counts_every_token_of_every_word stdout ----\n\nthread '__checks::counts_every_token_of_every_word' panicked at src/main.rs:78:5:\nassertion `left == right` failed\n  left: 0\n right: 32\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    __checks::counts_every_token_of_every_word\n\ntest result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out\n\n",
+    "stderr": "warning: unused variable: `words`\n  --> src/main.rs:52:16\n   |\n52 | fn token_count(words: &[Word]) -> i32 {\n   |                ^^^^^ help: if this is intentional, prefix it with an underscore: `_words`\n   |\n   = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default\n\nwarning: field `count` is never read\n  --> src/main.rs:17:5\n   |\n15 | struct Word {\n   |        ---- field in this struct\n16 |     ids: Vec<u32>,\n17 |     count: i32,\n   |     ^^^^^\n   |\n   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default",
     "success": false,
     "rustVersion": "1.100.1"
   },
@@ -185,15 +221,45 @@
     "success": true,
     "rustVersion": "1.100.1"
   },
+  "afc662e49105c53b51d92e22a19c21fa7fed0cab554bffb7ac9b053a982e41e8": {
+    "stdout": "\nrunning 2 tests\ntest __checks::an_empty_vocab_does_not_round_trip ... ok\ntest __checks::both_tokenizers_round_trip ... FAILED\n\nfailures:\n\n---- __checks::both_tokenizers_round_trip stdout ----\n\nthread '__checks::both_tokenizers_round_trip' panicked at src/main.rs:150:5:\nassertion `left == right` failed\n  left: false\n right: true\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    __checks::both_tokenizers_round_trip\n\ntest result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out\n\n",
+    "stderr": "warning: unused variable: `tok`\n   --> src/main.rs:125:19\n    |\n125 | fn round_trips<T>(tok: &T, text: &str) -> bool {\n    |                   ^^^ help: if this is intentional, prefix it with an underscore: `_tok`\n    |\n    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default\n\nwarning: unused variable: `text`\n   --> src/main.rs:125:28\n    |\n125 | fn round_trips<T>(tok: &T, text: &str) -> bool {\n    |                            ^^^^ help: if this is intentional, prefix it with an underscore: `_text`",
+    "success": false,
+    "rustVersion": "1.100.1"
+  },
+  "b089d8ac01df990b666823f3053521d2430d77014bfa57aef155f882f44d5ff2": {
+    "stdout": "UnknownId(258)\ntrue\nfalse\n",
+    "stderr": "",
+    "success": true,
+    "rustVersion": "1.100.1"
+  },
   "b0dcc9e4c941e0a2fd580fb18f80d9cb608495d11bcfdb75b8f20c1bd4adf685": {
     "stdout": "most common: the (3 times)\nthe: skip\nsat: more than once\ntoo: skip\nstopped after 3 tries\n",
     "stderr": "",
     "success": true,
     "rustVersion": "1.100.1"
   },
+  "b365c803389f30087a5d59c40ed80a371c099b763d24296dff0610e8929e66a7": {
+    "stdout": "",
+    "stderr": "error[E0282]: type annotations needed\n --> src/main.rs:3:9\n  |\n3 |     let lengths = text.split_whitespace().map(|w| w.len()).collect();\n  |         ^^^^^^^\n4 |     println!(\"{} words\", lengths.len());\n  |                          ------- type must be known at this point\n  |\nhelp: consider giving `lengths` an explicit type\n  |\n3 |     let lengths: Vec<_> = text.split_whitespace().map(|w| w.len()).collect();\n  |                ++++++++",
+    "success": false,
+    "rustVersion": "1.100.1"
+  },
+  "b58ee32223f04db0f70009fe9f554e7c237ba1074651b852764689e483db27c8": {
+    "stdout": "",
+    "stderr": "error[E0597]: `text` does not live long enough\n  --> src/main.rs:15:30\n   |\n14 |         let text = String::from(\"the cat sat\");\n   |             ---- binding `text` declared here\n15 |         counts = count_words(&text);\n   |                              ^^^^^ borrowed value does not live long enough\n16 |     }\n   |     - `text` dropped here while still borrowed\n17 |     println!(\"{}\", counts.len());\n   |                    ------ borrow later used here",
+    "success": false,
+    "rustVersion": "1.100.1"
+  },
   "bc1f31f047b8408f5081137435d0d990961eca04b4935a7176b380c678e568be": {
     "stdout": "\nrunning 3 tests\ntest __checks::unknown_token_gives_none ... ok\ntest __checks::finds_a_byte ... FAILED\ntest __checks::finds_a_pushed_token ... FAILED\n\nfailures:\n\n---- __checks::finds_a_byte stdout ----\n\nthread '__checks::finds_a_byte' panicked at src/main.rs:79:5:\nassertion `left == right` failed\n  left: None\n right: Some(104)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- __checks::finds_a_pushed_token stdout ----\n\nthread '__checks::finds_a_pushed_token' panicked at src/main.rs:86:5:\nassertion `left == right` failed\n  left: None\n right: Some(256)\n\n\nfailures:\n    __checks::finds_a_byte\n    __checks::finds_a_pushed_token\n\ntest result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out\n\n",
     "stderr": "warning: unused variable: `token`\n  --> src/main.rs:52:21\n   |\n52 |     fn id_of(&self, token: Vec<u8>) -> Option<u32> {\n   |                     ^^^^^ help: if this is intentional, prefix it with an underscore: `_token`\n   |\n   = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default",
+    "success": false,
+    "rustVersion": "1.100.1"
+  },
+  "c05d59c1cc7ef8b0aa04bdab78beeaceb968c1375083bbd24c8b1641eea9dd0f": {
+    "stdout": "\nrunning 4 tests\ntest __checks::decodes_what_it_encodes ... ok\ntest __checks::applies_merges_in_the_order_learned ... FAILED\ntest __checks::encodes_with_the_merges ... FAILED\ntest __checks::falls_back_to_bytes ... ok\n\nfailures:\n\n---- __checks::applies_merges_in_the_order_learned stdout ----\n\nthread '__checks::applies_merges_in_the_order_learned' panicked at src/main.rs:124:5:\nassertion `left == right` failed\n  left: [116, 104, 97, 116]\n right: [257, 256]\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- __checks::encodes_with_the_merges stdout ----\n\nthread '__checks::encodes_with_the_merges' panicked at src/main.rs:118:5:\nassertion `left == right` failed\n  left: [116, 104, 101, 32, 99, 97, 116]\n right: [258, 32, 99, 256]\n\n\nfailures:\n    __checks::applies_merges_in_the_order_learned\n    __checks::encodes_with_the_merges\n\ntest result: FAILED. 2 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out\n\n",
+    "stderr": "warning: function `merge` is never used\n  --> src/main.rs:55:4\n   |\n55 | fn merge(ids: &[u32], pair: (u32, u32), new_id: u32) -> Vec<u32> {\n   |    ^^^^^\n   |\n   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default\n\nwarning: field `merges` is never read\n  --> src/main.rs:74:5\n   |\n73 | struct Bpe {\n   |        --- field in this struct\n74 |     merges: Vec<(u32, u32)>,\n   |     ^^^^^^",
     "success": false,
     "rustVersion": "1.100.1"
   },
@@ -233,16 +299,40 @@
     "success": true,
     "rustVersion": "1.100.1"
   },
+  "d580aadcb892bfb2f17750c29832e785596f36098a05d7b99dcdb0e08848b348": {
+    "stdout": "",
+    "stderr": "error[E0599]: no method named `enumerate` found for struct `Vec<(u32, u32)>` in the current scope\n --> src/main.rs:7:38\n  |\n7 |         for (i, pair) in self.merges.enumerate() {\n  |                                      ^^^^^^^^^ `Vec<(u32, u32)>` is not an iterator\n  |\nhelp: call `.iter()` first\n  |\n7 |         for (i, pair) in self.merges.iter().enumerate() {\n  |                                      +++++++",
+    "success": false,
+    "rustVersion": "1.100.1"
+  },
   "e3c20dcb58131cfdef673bf4949fd247c8480837c29d98e999404c0eadc4247b": {
     "stdout": "",
     "stderr": "error[E0308]: mismatched types\n --> src/main.rs:2:5\n  |\n1 | fn to_text(bytes: Vec<u8>) -> String {\n  |                               ------ expected `String` because of return type\n2 |     String::from_utf8(bytes)\n  |     ^^^^^^^^^^^^^^^^^^^^^^^^ expected `String`, found `Result<String, FromUtf8Error>`\n  |\n  = note: expected struct `String`\n               found enum `Result<String, FromUtf8Error>`\nhelp: consider using `Result::expect` to unwrap the `Result<String, FromUtf8Error>` value, panicking if the value is a `Result::Err`\n  |\n2 |     String::from_utf8(bytes).expect(\"REASON\")\n  |                             +++++++++++++++++",
     "success": false,
     "rustVersion": "1.100.1"
   },
+  "ef673b573c05668b57ee3af30b0b9cdced0364feb5839cd3cc26c41625dea1cc": {
+    "stdout": "\nrunning 2 tests\ntest __checks::cat_is_three_bytes ... FAILED\ntest __checks::namaste_is_eighteen_bytes ... FAILED\n\nfailures:\n\n---- __checks::cat_is_three_bytes stdout ----\n\nthread '__checks::cat_is_three_bytes' panicked at src/main.rs:17:5:\nassertion `left == right` failed\n  left: []\n right: [99, 97, 116]\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- __checks::namaste_is_eighteen_bytes stdout ----\n\nthread '__checks::namaste_is_eighteen_bytes' panicked at src/main.rs:22:5:\nassertion `left == right` failed\n  left: 0\n right: 18\n\n\nfailures:\n    __checks::cat_is_three_bytes\n    __checks::namaste_is_eighteen_bytes\n\ntest result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out\n\n",
+    "stderr": "warning: unused variable: `word`\n --> src/main.rs:1:11\n  |\n1 | fn to_ids(word: &str) -> Vec<u32> {\n  |           ^^^^ help: if this is intentional, prefix it with an underscore: `_word`\n  |\n  = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default",
+    "success": false,
+    "rustVersion": "1.100.1"
+  },
+  "f0337b956493b507f2ebe3f554755d9b17f58313c9360afc9d470d0d26f57970": {
+    "stdout": "260 tokens in the vocab\nbytes: 42 tokens\nbpe: 30 tokens\nOk(\"the cat\")\n",
+    "stderr": "",
+    "success": true,
+    "rustVersion": "1.100.1"
+  },
   "f30c7bbc1ada991cddfe777a3e08442112636d4efc638d9055c62069cb204aa1": {
     "stdout": "[99, 97, 116]\n[99, 97, 116, 256]\n",
     "stderr": "",
     "success": true,
+    "rustVersion": "1.100.1"
+  },
+  "f9a317f3910da6698d966aa23c780c7b4fed578bb317a013adbbb23960f17afc": {
+    "stdout": "\nrunning 3 tests\ntest __checks::no_text_no_pieces ... ok\ntest __checks::byte_pieces_are_letters ... FAILED\ntest __checks::bpe_pieces_are_tokens ... FAILED\n\nfailures:\n\n---- __checks::byte_pieces_are_letters stdout ----\n\nthread '__checks::byte_pieces_are_letters' panicked at src/main.rs:232:5:\nassertion `left == right` failed\n  left: []\n right: [\"h\", \"i\"]\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- __checks::bpe_pieces_are_tokens stdout ----\n\nthread '__checks::bpe_pieces_are_tokens' panicked at src/main.rs:226:5:\nassertion `left == right` failed\n  left: []\n right: [\"the\", \" \", \"c\", \"at\", \" \", \"sat\"]\n\n\nfailures:\n    __checks::bpe_pieces_are_tokens\n    __checks::byte_pieces_are_letters\n\ntest result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out\n\n",
+    "stderr": "warning: unused variable: `tok`\n   --> src/main.rs:200:25\n    |\n200 | fn pieces<T: Tokenizer>(tok: &T, text: &str) -> Vec<String> {\n    |                         ^^^ help: if this is intentional, prefix it with an underscore: `_tok`\n    |\n    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default\n\nwarning: unused variable: `text`\n   --> src/main.rs:200:34\n    |\n200 | fn pieces<T: Tokenizer>(tok: &T, text: &str) -> Vec<String> {\n    |                                  ^^^^ help: if this is intentional, prefix it with an underscore: `_text`",
+    "success": false,
     "rustVersion": "1.100.1"
   },
   "fabf10359e319ecd1ca141a1ffd7266b8321f31d7fd37bb0cd07929d8850cc7e": {

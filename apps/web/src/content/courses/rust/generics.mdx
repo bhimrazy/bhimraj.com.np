@@ -1,0 +1,581 @@
+---
+title: Write it once for any tokenizer
+stage: 4
+order: 4
+summary: Write generic functions that work with any type that implements Tokenizer, and read the error that asks for a bound.
+minutes: 15
+status: published
+ai: ask
+goals:
+  - 'Read `fn report<T: Tokenizer>(…)` as "for any type `T` that implements `Tokenizer`"'
+  - Fix E0599 on a type parameter by adding the bound the compiler suggests
+  - Write a generic function and call it with both tokenizers
+---
+
+<Warmup>
+
+<Quiz id="w-generics-missing" question="A trait lists `encode` and `decode`. An `impl` block for it has only `encode`. What happens?" choices={["It does not compile: E0046, missing `decode`", "It compiles, and calling `decode` stops with a panic", "It compiles, and `decode` does nothing"]} answer={0}>
+
+A trait is a promise to have every method it lists. The compiler checks the promise, and E0046 names the method that is missing.
+
+</Quiz>
+
+<Quiz id="w-generics-derive" question="What does `#[derive(PartialEq)]` on a type do?" choices={["It writes an `impl PartialEq` from the fields, so `==` works", "It lets you print the type with `{:?}`", "It makes a copy of every value of the type"]} answer={0}>
+
+`derive` writes the trait's `impl` block for you. `PartialEq` is the trait `==` and `assert_eq!` use, like `__eq__` in Python. `{:?}` needs `Debug`.
+
+</Quiz>
+
+</Warmup>
+
+## The problem
+
+We want one line per tokenizer: how many tokens it makes for our sentence. With what we have so far, that is two functions with the same body, one that takes a `&ByteTokenizer` and one that takes a `&Bpe`. Every new tokenizer would need a third.
+
+In Python you write one function and pass either object. Rust can do the same with a generic function.
+
+## A generic function
+
+<Compare wide>
+
+```python
+from typing import TypeVar
+
+T = TypeVar("T", bound=Tokenizer)
+
+def report(name: str, tok: T, text: str) -> None:
+    print(f"{name}: {len(tok.encode(text))} tokens")
+```
+
+```rust ignore
+fn report<T: Tokenizer>(
+    name: &str,
+    tok: &T,
+    text: &str,
+) {
+    let n = tok.encode(text).len();
+    println!("{name}: {n} tokens");
+}
+```
+
+</Compare>
+
+Read `<T: Tokenizer>` as "for any type `T` that implements `Tokenizer`". `T` is a type parameter: a stand-in for a type, as `text` is a stand-in for a value. `: Tokenizer` is its bound. Then `tok: &T` borrows a value of that type. Python 3.12 even spells it almost the same way: `def report[T: Tokenizer](…)`.
+
+Here it is with both tokenizers from the last lesson. Press **Run**.
+
+<Playground id="generics-report">
+
+```rust
+fn to_ids(word: &str) -> Vec<u32> {
+    word.bytes().map(|b| b as u32).collect()
+}
+
+#[derive(Debug, PartialEq)]
+enum DecodeError {
+    UnknownId(u32),
+    NotUtf8,
+}
+
+struct Vocab {
+    tokens: Vec<Vec<u8>>,
+}
+
+impl Vocab {
+    fn new() -> Vocab {
+        let mut tokens = Vec::new();
+        for b in 0..256 {
+            tokens.push(vec![b as u8]);
+        }
+        Vocab { tokens }
+    }
+
+    fn len(&self) -> usize {
+        self.tokens.len()
+    }
+
+    fn push(&mut self, token: Vec<u8>) -> u32 {
+        let id = self.tokens.len() as u32;
+        self.tokens.push(token);
+        id
+    }
+
+    fn decode(&self, ids: &[u32]) -> Result<String, DecodeError> {
+        let mut bytes = Vec::new();
+        for id in ids {
+            match self.tokens.get(*id as usize) {
+                Some(token) => bytes.extend(token),
+                None => return Err(DecodeError::UnknownId(*id)),
+            }
+        }
+        match String::from_utf8(bytes) {
+            Ok(text) => Ok(text),
+            Err(_) => Err(DecodeError::NotUtf8),
+        }
+    }
+
+    fn add_merge(&mut self, pair: (u32, u32)) -> u32 {
+        let mut token = self.tokens[pair.0 as usize].clone();
+        token.extend(&self.tokens[pair.1 as usize]);
+        self.push(token)
+    }
+}
+
+fn merge(ids: &[u32], pair: (u32, u32), new_id: u32) -> Vec<u32> {
+    let mut out = Vec::new();
+    for id in ids {
+        let n = out.len();
+        if n > 0 && out[n - 1] == pair.0 && *id == pair.1 {
+            out[n - 1] = new_id;
+        } else {
+            out.push(*id);
+        }
+    }
+    out
+}
+
+// the four merges train learned from the primer sentence in stage 3
+fn primer_merges() -> Vec<(u32, u32)> {
+    vec![(97, 116), (116, 104), (257, 101), (115, 256)]
+}
+
+trait Tokenizer {
+    fn encode(&self, text: &str) -> Vec<u32>;
+    fn decode(&self, ids: &[u32]) -> Result<String, DecodeError>;
+}
+
+struct ByteTokenizer {
+    vocab: Vocab,
+}
+
+impl Tokenizer for ByteTokenizer {
+    fn encode(&self, text: &str) -> Vec<u32> {
+        to_ids(text)
+    }
+
+    fn decode(&self, ids: &[u32]) -> Result<String, DecodeError> {
+        self.vocab.decode(ids)
+    }
+}
+
+struct Bpe {
+    merges: Vec<(u32, u32)>,
+    vocab: Vocab,
+}
+
+impl Bpe {
+    fn new(merges: Vec<(u32, u32)>) -> Bpe {
+        let mut vocab = Vocab::new();
+        for pair in &merges {
+            vocab.add_merge(*pair);
+        }
+        Bpe { merges, vocab }
+    }
+}
+
+impl Tokenizer for Bpe {
+    fn encode(&self, text: &str) -> Vec<u32> {
+        let mut ids = to_ids(text);
+        for (i, pair) in self.merges.iter().enumerate() {
+            ids = merge(&ids, *pair, 256 + i as u32);
+        }
+        ids
+    }
+
+    fn decode(&self, ids: &[u32]) -> Result<String, DecodeError> {
+        self.vocab.decode(ids)
+    }
+}
+
+fn report<T: Tokenizer>(name: &str, tok: &T, text: &str) {
+    println!("{name}: {} tokens", tok.encode(text).len());
+}
+
+fn main() {
+    let text = "the cat sat on the mat and the dog sat too";
+    let bpe = Bpe::new(primer_merges());
+    println!("{} tokens in the vocab", bpe.vocab.len());
+    let bytes = ByteTokenizer { vocab: Vocab::new() };
+    report("bytes", &bytes, text);
+    report("bpe", &bpe, text);
+    println!("{:?}", bpe.decode(&bpe.encode("the cat")));
+}
+```
+
+</Playground>
+
+It prints `bytes: 42 tokens` and `bpe: 30 tokens`, from one function.
+
+**Break it.** Delete `: Tokenizer` from the first line of `report`, just above `main`, and run it again.
+
+## What the bound is for
+
+Without the bound, the compiler stops with E0599:
+
+```text
+error[E0599]: no method named `encode` found for reference `&T` in the current scope
+   --> src/main.rs:122:39
+    |
+122 |     println!("{name}: {} tokens", tok.encode(text).len());
+    |                                       ^^^^^^ method not found in `&T`
+    |
+    = help: items from traits can only be used if the type parameter is bounded by the trait
+help: the following trait defines an item `encode`, perhaps you need to restrict type parameter `T` with it:
+    |
+121 | fn report<T: Tokenizer>(name: &str, tok: &T, text: &str) {
+    |            +++++++++++
+```
+
+The last help line gives the fix back: restrict `T` with `Tokenizer`.
+
+Python checks `tok.encode` when that line runs, for the one object it has. Rust checks the body of `report` once, for every type `T` could ever be. With no bound, `T` could be a `String` or an `i32`, and they have no `encode`. The bound promises that every `T` does. That is what the error's help line means: "items from traits can only be used if the type parameter is bounded by the trait".
+
+The bound also checks every call. `report("n", &42, text)` stops with E0277: the trait `Tokenizer` is not implemented for the number. The help line lists the types that do implement it.
+
+## Exercise: round_trips
+
+Write `round_trips`: it encodes `text`, decodes the ids, and says whether that gives back the same text. It should work for any tokenizer.
+
+The starter compiles with two warnings and fails one of the two checks. Its `<T>` has no bound yet. Write the body first, and read what the compiler asks for.
+
+<Exercise id="generics-round-trips" ai="ask" check="tests">
+
+```rust starter
+fn to_ids(word: &str) -> Vec<u32> {
+    word.bytes().map(|b| b as u32).collect()
+}
+
+#[derive(Debug, PartialEq)]
+enum DecodeError {
+    UnknownId(u32),
+    NotUtf8,
+}
+
+struct Vocab {
+    tokens: Vec<Vec<u8>>,
+}
+
+impl Vocab {
+    fn new() -> Vocab {
+        let mut tokens = Vec::new();
+        for b in 0..256 {
+            tokens.push(vec![b as u8]);
+        }
+        Vocab { tokens }
+    }
+
+    fn len(&self) -> usize {
+        self.tokens.len()
+    }
+
+    fn push(&mut self, token: Vec<u8>) -> u32 {
+        let id = self.tokens.len() as u32;
+        self.tokens.push(token);
+        id
+    }
+
+    fn decode(&self, ids: &[u32]) -> Result<String, DecodeError> {
+        let mut bytes = Vec::new();
+        for id in ids {
+            match self.tokens.get(*id as usize) {
+                Some(token) => bytes.extend(token),
+                None => return Err(DecodeError::UnknownId(*id)),
+            }
+        }
+        match String::from_utf8(bytes) {
+            Ok(text) => Ok(text),
+            Err(_) => Err(DecodeError::NotUtf8),
+        }
+    }
+
+    fn add_merge(&mut self, pair: (u32, u32)) -> u32 {
+        let mut token = self.tokens[pair.0 as usize].clone();
+        token.extend(&self.tokens[pair.1 as usize]);
+        self.push(token)
+    }
+}
+
+fn merge(ids: &[u32], pair: (u32, u32), new_id: u32) -> Vec<u32> {
+    let mut out = Vec::new();
+    for id in ids {
+        let n = out.len();
+        if n > 0 && out[n - 1] == pair.0 && *id == pair.1 {
+            out[n - 1] = new_id;
+        } else {
+            out.push(*id);
+        }
+    }
+    out
+}
+
+// the four merges train learned from the primer sentence in stage 3
+fn primer_merges() -> Vec<(u32, u32)> {
+    vec![(97, 116), (116, 104), (257, 101), (115, 256)]
+}
+
+trait Tokenizer {
+    fn encode(&self, text: &str) -> Vec<u32>;
+    fn decode(&self, ids: &[u32]) -> Result<String, DecodeError>;
+}
+
+struct ByteTokenizer {
+    vocab: Vocab,
+}
+
+impl Tokenizer for ByteTokenizer {
+    fn encode(&self, text: &str) -> Vec<u32> {
+        to_ids(text)
+    }
+
+    fn decode(&self, ids: &[u32]) -> Result<String, DecodeError> {
+        self.vocab.decode(ids)
+    }
+}
+
+struct Bpe {
+    merges: Vec<(u32, u32)>,
+    vocab: Vocab,
+}
+
+impl Bpe {
+    fn new(merges: Vec<(u32, u32)>) -> Bpe {
+        let mut vocab = Vocab::new();
+        for pair in &merges {
+            vocab.add_merge(*pair);
+        }
+        Bpe { merges, vocab }
+    }
+}
+
+impl Tokenizer for Bpe {
+    fn encode(&self, text: &str) -> Vec<u32> {
+        let mut ids = to_ids(text);
+        for (i, pair) in self.merges.iter().enumerate() {
+            ids = merge(&ids, *pair, 256 + i as u32);
+        }
+        ids
+    }
+
+    fn decode(&self, ids: &[u32]) -> Result<String, DecodeError> {
+        self.vocab.decode(ids)
+    }
+}
+
+fn report<T: Tokenizer>(name: &str, tok: &T, text: &str) {
+    println!("{name}: {} tokens", tok.encode(text).len());
+}
+
+fn round_trips<T>(tok: &T, text: &str) -> bool {
+    // decode what encode gives, then compare it with text
+    false
+}
+
+fn main() {
+    let text = "the cat sat on the mat and the dog sat too";
+    let bpe = Bpe::new(primer_merges());
+    println!("{} tokens in the vocab", bpe.vocab.len());
+    let bytes = ByteTokenizer { vocab: Vocab::new() };
+    report("bytes", &bytes, text);
+    report("bpe", &bpe, text);
+    println!("{:?}", bytes.decode(&bpe.encode("the cat")));
+    println!("round trip: {}", round_trips(&bpe, "नमस्ते and the cat"));
+}
+```
+
+```rust tests
+#[test]
+fn both_tokenizers_round_trip() {
+    let bytes = ByteTokenizer { vocab: Vocab::new() };
+    let bpe = Bpe::new(primer_merges());
+    assert_eq!(round_trips(&bytes, "the cat, नमस्ते"), true);
+    assert_eq!(round_trips(&bpe, "the cat, नमस्ते"), true);
+}
+
+#[test]
+fn an_empty_vocab_does_not_round_trip() {
+    // this tokenizer knows no tokens, so decode gives an Err
+    let broken = ByteTokenizer { vocab: Vocab { tokens: Vec::new() } };
+    assert_eq!(round_trips(&broken, "the cat"), false);
+}
+```
+
+```rust solution
+fn to_ids(word: &str) -> Vec<u32> {
+    word.bytes().map(|b| b as u32).collect()
+}
+
+#[derive(Debug, PartialEq)]
+enum DecodeError {
+    UnknownId(u32),
+    NotUtf8,
+}
+
+struct Vocab {
+    tokens: Vec<Vec<u8>>,
+}
+
+impl Vocab {
+    fn new() -> Vocab {
+        let mut tokens = Vec::new();
+        for b in 0..256 {
+            tokens.push(vec![b as u8]);
+        }
+        Vocab { tokens }
+    }
+
+    fn len(&self) -> usize {
+        self.tokens.len()
+    }
+
+    fn push(&mut self, token: Vec<u8>) -> u32 {
+        let id = self.tokens.len() as u32;
+        self.tokens.push(token);
+        id
+    }
+
+    fn decode(&self, ids: &[u32]) -> Result<String, DecodeError> {
+        let mut bytes = Vec::new();
+        for id in ids {
+            match self.tokens.get(*id as usize) {
+                Some(token) => bytes.extend(token),
+                None => return Err(DecodeError::UnknownId(*id)),
+            }
+        }
+        match String::from_utf8(bytes) {
+            Ok(text) => Ok(text),
+            Err(_) => Err(DecodeError::NotUtf8),
+        }
+    }
+
+    fn add_merge(&mut self, pair: (u32, u32)) -> u32 {
+        let mut token = self.tokens[pair.0 as usize].clone();
+        token.extend(&self.tokens[pair.1 as usize]);
+        self.push(token)
+    }
+}
+
+fn merge(ids: &[u32], pair: (u32, u32), new_id: u32) -> Vec<u32> {
+    let mut out = Vec::new();
+    for id in ids {
+        let n = out.len();
+        if n > 0 && out[n - 1] == pair.0 && *id == pair.1 {
+            out[n - 1] = new_id;
+        } else {
+            out.push(*id);
+        }
+    }
+    out
+}
+
+// the four merges train learned from the primer sentence in stage 3
+fn primer_merges() -> Vec<(u32, u32)> {
+    vec![(97, 116), (116, 104), (257, 101), (115, 256)]
+}
+
+trait Tokenizer {
+    fn encode(&self, text: &str) -> Vec<u32>;
+    fn decode(&self, ids: &[u32]) -> Result<String, DecodeError>;
+}
+
+struct ByteTokenizer {
+    vocab: Vocab,
+}
+
+impl Tokenizer for ByteTokenizer {
+    fn encode(&self, text: &str) -> Vec<u32> {
+        to_ids(text)
+    }
+
+    fn decode(&self, ids: &[u32]) -> Result<String, DecodeError> {
+        self.vocab.decode(ids)
+    }
+}
+
+struct Bpe {
+    merges: Vec<(u32, u32)>,
+    vocab: Vocab,
+}
+
+impl Bpe {
+    fn new(merges: Vec<(u32, u32)>) -> Bpe {
+        let mut vocab = Vocab::new();
+        for pair in &merges {
+            vocab.add_merge(*pair);
+        }
+        Bpe { merges, vocab }
+    }
+}
+
+impl Tokenizer for Bpe {
+    fn encode(&self, text: &str) -> Vec<u32> {
+        let mut ids = to_ids(text);
+        for (i, pair) in self.merges.iter().enumerate() {
+            ids = merge(&ids, *pair, 256 + i as u32);
+        }
+        ids
+    }
+
+    fn decode(&self, ids: &[u32]) -> Result<String, DecodeError> {
+        self.vocab.decode(ids)
+    }
+}
+
+fn report<T: Tokenizer>(name: &str, tok: &T, text: &str) {
+    println!("{name}: {} tokens", tok.encode(text).len());
+}
+
+fn round_trips<T: Tokenizer>(tok: &T, text: &str) -> bool {
+    tok.decode(&tok.encode(text)) == Ok(String::from(text))
+}
+
+fn main() {
+    let text = "the cat sat on the mat and the dog sat too";
+    let bpe = Bpe::new(primer_merges());
+    println!("{} tokens in the vocab", bpe.vocab.len());
+    let bytes = ByteTokenizer { vocab: Vocab::new() };
+    report("bytes", &bytes, text);
+    report("bpe", &bpe, text);
+    println!("{:?}", bytes.decode(&bpe.encode("the cat")));
+    println!("round trip: {}", round_trips(&bpe, "नमस्ते and the cat"));
+}
+```
+
+<Hint title="Where to look">
+Two places in `round_trips`: the `<T>` on its first line, and the body. `report`, just above it, shows both.
+</Hint>
+
+<Hint title="What to use">
+`tok.encode(text)` gives the ids. `tok.decode(&ids)` gives a `Result<String, DecodeError>`. Compare it with `Ok(String::from(text))` (`String::from` copies a `&str` into a `String` you own) using `==`, which works because `DecodeError` derives `PartialEq`. If the compiler says E0599 for `encode` or `decode`, the `<T>` needs its bound: `<T: Tokenizer>`. If `an_empty_vocab_does_not_round_trip` panics, you used `unwrap`: compare the whole `Result` instead.
+</Hint>
+
+<Hint title="Nearly the code">
+
+```rust ignore
+fn round_trips<T: Tokenizer>(tok: &T, text: &str) -> bool {
+    tok.decode(&tok.encode(text)) == /* the text, as an Ok */
+}
+```
+
+</Hint>
+</Exercise>
+
+When both checks pass, press **Run**. The last line is `round trip: true`: `नमस्ते and the cat` comes back the same from `Bpe`, even though no merge knows Devanagari.
+
+<details>
+<summary>More detail: `impl Tokenizer` and `dyn Tokenizer`</summary>
+
+- `tok: &impl Tokenizer` is a shorter way to write the same generic function, with no `<T>`.
+- `tok: &dyn Tokenizer` also works. The difference is when the method is found. With `<T: Tokenizer>`, the compiler makes one copy of `report` for each type you call it with, and each copy calls that type's `encode` directly. With `dyn`, there is one copy, and it looks up `encode` while the program runs, as Python always does. You need `dyn` when different tokenizers must sit in one list. Generics are the usual first choice, and the course uses them.
+
+```rust ignore
+fn report(name: &str, tok: &dyn Tokenizer, text: &str) {
+    println!("{name}: {} tokens", tok.encode(text).len());
+}
+```
+
+</details>
+
+**Read more in the Rust Book:**
+
+- [ch. 10.1 Generic Data Types](https://doc.rust-lang.org/book/ch10-01-syntax.html)
+- [ch. 10.2 Traits: traits as parameters and trait bounds](https://doc.rust-lang.org/book/ch10-02-traits.html#traits-as-parameters)

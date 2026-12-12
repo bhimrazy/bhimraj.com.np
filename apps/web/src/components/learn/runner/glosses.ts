@@ -7,6 +7,8 @@
 const GLOSSES: Record<string, string> = {
   E0004:
     "A `match` is missing a case. Add an arm for the case the error names.",
+  E0046:
+    "An `impl` of a trait is missing one of the trait's methods. Add the method the error names, with the same signature.",
   E0106:
     "A reference in a type or signature needs a lifetime, and Rust can't work out which one, so you have to name it (like 'a).",
   E0277:
@@ -31,10 +33,14 @@ const GLOSSES: Record<string, string> = {
     "A value can't be borrowed as mutable while it is also borrowed as read-only (or the other way round) and the first borrow is still in use.",
   E0507:
     "The code tries to take a value out of something it only borrows, which would leave a hole. Borrow it with `&`, or make a copy with `.clone()`.",
+  E0515:
+    "A function returns a reference to a value it made itself, which is freed when the function ends. Return the owned value instead.",
   E0594:
     "The code assigns through a `&` reference or to a variable made without `mut`. Borrow it with `&mut`, or add `mut`.",
   E0596:
     "The code changes a value through something that only lets it read. Either the variable needs `let mut`, or a `&` (such as `&self`) needs to be `&mut`.",
+  E0597:
+    "A value is freed at the end of its block while something still borrows it. Keep the value alive longer, or store an owned copy.",
   E0599:
     "This type has no method with that name: check the spelling, or whether the method belongs to a different type.",
   E0606:

@@ -1,0 +1,288 @@
+---
+title: How long a borrow lives
+stage: 4
+order: 5
+summary: Find out why a function cannot return a borrow of its own local text, fix it with owned data, and learn to read a lifetime like 'a.
+minutes: 18
+status: published
+ai: no-ai
+goals:
+  - Say why a function cannot return a borrow of its own local variable
+  - Fix it by returning owned data
+  - Read a lifetime such as `'a`, and say why most functions need none
+---
+
+<Warmup>
+
+<Quiz id="w-lifetimes-bound" question="`fn report<T>(tok: &T, text: &str)` calls `tok.encode(text)` and stops with E0599. What fixes it?" choices={["Taking `tok: T` instead of `tok: &T`", "Calling `encode(tok, text)` instead", "The bound: `fn report<T: Tokenizer>(…)`"]} answer={2}>
+
+Without a bound, `T` could be any type at all, and most types have no `encode`. `T: Tokenizer` promises that every `T` does. The help line in the error suggests exactly this.
+
+</Quiz>
+
+<Quiz id="w-lifetimes-freed" question='A function makes `let lower = String::from("cat");` and does not return it. When is that text freed?' choices={["When a garbage collector gets to it", "When the function ends", "When the whole program ends"]} answer={1}>
+
+`lower` owns the text. The owner frees the value at the closing `}` of its block, here the end of the function, as stage 3 showed. Rust has no garbage collector.
+
+</Quiz>
+
+</Warmup>
+
+## The problem
+
+Stage 1 counted `The` and `the` as two different words. The usual fix is to lowercase the text first. In Python that is `count_words(text.lower())`. In Rust, `text.to_lowercase()` gives a new `String`. Here is a first try. Make a guess.
+
+<Predict id="lifetimes-predict-return" question="What happens when this runs?" choices={["It prints the: 2", "It does not compile", "It prints the: 1"]} answer={1} expect="E0515">
+
+```rust
+use std::collections::HashMap;
+
+fn count_words(text: &str) -> HashMap<&str, i32> {
+    let mut counts = HashMap::new();
+    for word in text.split_whitespace() {
+        *counts.entry(word).or_insert(0) += 1;
+    }
+    counts
+}
+
+fn count_lower(text: &str) -> HashMap<&str, i32> {
+    let lower = text.to_lowercase();
+    count_words(&lower)
+}
+
+fn main() {
+    let counts = count_lower("The cat sat on the mat");
+    println!("the: {}", counts["the"]);
+}
+```
+
+It does not compile. The error is E0515, `cannot return value referencing local variable lower`.
+
+</Predict>
+
+## Read the error
+
+```text
+error[E0515]: cannot return value referencing local variable `lower`
+  --> src/main.rs:13:5
+   |
+13 |     count_words(&lower)
+   |     ^^^^^^^^^^^^------^
+   |     |           |
+   |     |           `lower` is borrowed here
+   |     returns a value referencing data owned by the current function
+```
+
+The error has two labels. "`lower` is borrowed here" points at `&lower`. "returns a value referencing data owned by the current function" points at the whole call.
+
+Follow the text:
+
+1. `lower` is a `String` that `count_lower` owns.
+2. `count_words(&lower)` returns a map whose keys are `&str`: words borrowed from `lower`, not copies.
+3. `count_lower` ends, and `lower` is freed with it.
+4. The map would leave the function holding words that point into freed text.
+
+Rust refuses to compile that. In Python, `split()` copies each word into a new string, so the dict owns its keys. Rust's `split_whitespace` lends pieces of the text instead. The fix below does what Python does: it copies each word.
+
+Stage 1 had no such problem, because `count_words` borrowed the caller's text, and the caller keeps it.
+
+## Exercise: own the keys
+
+The fix is to return keys that own their text. Change `count_lower` so it returns a `HashMap<String, i32>`, with each word copied into a `String`. The starter is the program above, so it does not compile yet.
+
+<Exercise id="lifetimes-count-lower" ai="no-ai" check="tests">
+
+```rust starter compile_fail=E0515
+use std::collections::HashMap;
+
+fn count_words(text: &str) -> HashMap<&str, i32> {
+    let mut counts = HashMap::new();
+    for word in text.split_whitespace() {
+        *counts.entry(word).or_insert(0) += 1;
+    }
+    counts
+}
+
+fn count_lower(text: &str) -> HashMap<&str, i32> {
+    let lower = text.to_lowercase();
+    count_words(&lower)
+}
+
+fn main() {
+    let counts = count_lower("The cat sat on the mat. The end");
+    println!("the: {}", counts["the"]);
+}
+```
+
+```rust tests
+#[test]
+fn counts_ignore_case() {
+    let counts = count_lower("The the THE cat");
+    assert_eq!(counts["the"], 3);
+    assert_eq!(counts.len(), 2);
+}
+
+#[test]
+fn counts_outlive_the_text() {
+    let counts;
+    {
+        let text = String::from("A b a");
+        counts = count_lower(&text);
+    }
+    assert_eq!(counts["a"], 2);
+}
+```
+
+```rust solution
+use std::collections::HashMap;
+
+fn count_words(text: &str) -> HashMap<&str, i32> {
+    let mut counts = HashMap::new();
+    for word in text.split_whitespace() {
+        *counts.entry(word).or_insert(0) += 1;
+    }
+    counts
+}
+
+fn count_lower(text: &str) -> HashMap<String, i32> {
+    let lower = text.to_lowercase();
+    let mut counts = HashMap::new();
+    for (word, n) in count_words(&lower) {
+        counts.insert(String::from(word), n);
+    }
+    counts
+}
+
+fn main() {
+    let counts = count_lower("The cat sat on the mat. The end");
+    println!("the: {}", counts["the"]);
+}
+```
+
+<Hint title="Where to look">
+Two places in `count_lower`: the return type, and the last line, which hands back the borrowed map as it is. `count_words` stays the same.
+</Hint>
+
+<Hint title="What to use">
+Return `HashMap<String, i32>`. Make a new, empty map, then loop over `count_words(&lower)` and `insert` each word as `String::from(word)` with its count. The borrowed map is used up inside the function, while `lower` is still alive.
+</Hint>
+
+<Hint title="Nearly the code">
+
+```rust ignore
+fn count_lower(text: &str) -> HashMap<String, i32> {
+    let lower = text.to_lowercase();
+    let mut counts = HashMap::new();
+    for (word, n) in count_words(&lower) {
+        // insert an owned copy of word, with n
+    }
+    counts
+}
+```
+
+</Hint>
+</Exercise>
+
+When both checks pass, press **Run**. It prints `the: 3`. `counts["the"]` still works with `String` keys: a map with `String` keys can be read with a `&str`.
+
+## The same rule, from the caller's side
+
+The second check, `counts_outlive_the_text`, uses a new shape: `let counts;` makes a variable with no value yet, and a block in braces makes `text` live only until its `}`. Here is that shape with plain `count_words`, which returns borrowed keys. Make a guess.
+
+<Predict id="lifetimes-predict-block" question="What happens when this runs?" choices={["It prints 3", "It does not compile", "It prints 0"]} answer={1} expect="E0597">
+
+```rust
+use std::collections::HashMap;
+
+fn count_words(text: &str) -> HashMap<&str, i32> {
+    let mut counts = HashMap::new();
+    for word in text.split_whitespace() {
+        *counts.entry(word).or_insert(0) += 1;
+    }
+    counts
+}
+
+fn main() {
+    let counts;
+    {
+        let text = String::from("the cat sat");
+        counts = count_words(&text);
+    }
+    println!("{}", counts.len());
+}
+```
+
+It does not compile. The error is E0597: `text` does not live long enough. Its labels tell the story in order: `text` is borrowed, `text` is freed at the `}`, and `counts` still uses the borrow after that.
+
+</Predict>
+
+E0515 and E0597 are one rule: a borrow must not outlive the value it borrows from. You do not need to fix this one. `count_lower` already passes the same test, because its keys own their text.
+
+## Read a lifetime
+
+How did the compiler know that the keys of `count_words` borrow from `text`? From its signature. Here is the same function with nothing left out:
+
+```rust
+use std::collections::HashMap;
+
+fn count_words<'a>(text: &'a str) -> HashMap<&'a str, i32> {
+    let mut counts = HashMap::new();
+    for word in text.split_whitespace() {
+        *counts.entry(word).or_insert(0) += 1;
+    }
+    counts
+}
+
+fn main() {
+    let text = String::from("the cat sat on the mat");
+    let counts = count_words(&text);
+    println!("the: {}", counts["the"]);
+}
+```
+
+`'a` is a lifetime: a name for how long a borrow lives. It is declared in `<…>`, like `T` in the last lesson, and then used in the types. Read the signature as: "the keys borrow from `text`, so they cannot outlive it". A lifetime changes nothing at run time. It only tells the compiler which borrow comes from where.
+
+<Explain id="lifetimes-explain-elision" prompt="Stage 1's `count_words` had no `'a`, and it compiled. How could the compiler tell that the keys borrow from `text`? Hint: count the borrowed inputs." points={["The function has one borrowed input, `text`", "So any borrow in the result can only come from `text`", "The compiler fills in the same lifetime for both"]}>
+
+`count_words` takes one borrowed input, `text`. A borrow in the result can only come from there, so the compiler fills in the lifetime itself: the keys borrow from `text`. This rule is called lifetime elision. It is why most functions in this course have no `'a`.
+
+</Explain>
+
+## When the compiler cannot tell
+
+With two borrowed inputs and a borrowed result, there is no single answer. This function returns the longer of two words:
+
+```rust compile_fail=E0106
+fn longer(a: &str, b: &str) -> &str {
+    if a.len() >= b.len() { a } else { b }
+}
+
+fn main() {
+    println!("{}", longer("the", "cat"));
+}
+```
+
+```text
+error[E0106]: missing lifetime specifier
+ --> src/main.rs:1:32
+  |
+1 | fn longer(a: &str, b: &str) -> &str {
+  |              ----     ----     ^ expected named lifetime parameter
+  |
+  = help: this function's return type contains a borrowed value, but the signature does not say whether it is borrowed from `a` or `b`
+help: consider introducing a named lifetime parameter
+  |
+1 | fn longer<'a>(a: &'a str, b: &'a str) -> &'a str {
+  |          ++++     ++          ++          ++
+```
+
+`encode` has two borrowed inputs too, `&self` and `text`, but it returns an owned `Vec`, so there is nothing to say. Here, the help line says what is missing, and the fix reads: "the result borrows from `a` and `b`, so it lives no longer than either". You will meet `'a` like this when you read library code. In this course you will rarely write one.
+
+## Prefer owned data
+
+Most lifetime errors have the same plain fix you used today. When a function makes new data, as `to_lowercase` does, return it owned: a `String` or a `Vec`. Borrow, with `&str` or `&[u32]`, when you only read what the caller already has. The tokenizer follows this rule. `encode` returns an owned `Vec<u32>`, and `Bpe` owns its merges.
+
+**Read more in the Rust Book:**
+
+- [ch. 10.3 Validating References with Lifetimes](https://doc.rust-lang.org/book/ch10-03-lifetime-syntax.html)
+- [ch. 4.2 References and Borrowing: dangling references](https://doc.rust-lang.org/book/ch04-02-references-and-borrowing.html#dangling-references)
