@@ -13,7 +13,7 @@ const contentSecurityPolicy = [
     "https://challenges.cloudflare.com",
   ].join(" "),
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://i.ytimg.com https://i3.ytimg.com https://pbs.twimg.com https://opengraph.githubassets.com https://avatars.githubusercontent.com https://img.shields.io https://www.google-analytics.com https://www.googletagmanager.com",
+  "img-src 'self' data: blob: https://i.ytimg.com https://i3.ytimg.com https://pbs.twimg.com https://avatars.githubusercontent.com https://img.shields.io https://www.google-analytics.com https://www.googletagmanager.com",
   "font-src 'self' data:",
   [
     "connect-src 'self'",
@@ -71,10 +71,6 @@ const nextConfig: NextConfig = {
       {
         protocol: "https",
         hostname: "pbs.twimg.com",
-      },
-      {
-        protocol: "https",
-        hostname: "opengraph.githubassets.com",
       },
     ],
   },

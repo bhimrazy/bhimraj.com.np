@@ -185,15 +185,17 @@ export default async function ProjectDetail({
           </PageHeader>
 
           {project.image ? (
-            <figure className="my-10 overflow-hidden rounded-xl border border-site-border dark:border-white/5">
+            // The mat keeps the card's dark art off the light page. Empty alt:
+            // the card repeats the heading and description above it.
+            <figure className="my-10 rounded-xl border border-site-border bg-site-card p-1.5 sm:p-2 dark:border-white/5">
               <Image
                 src={project.image}
-                alt={`${project.title} title card`}
+                alt=""
                 width={1600}
                 height={900}
                 preload
-                sizes="(min-width: 768px) 768px, 100vw"
-                className="h-auto w-full"
+                fetchPriority="high"
+                className="h-auto w-full rounded-lg"
               />
             </figure>
           ) : (
