@@ -156,7 +156,7 @@ function ArchiveRow({ post }: { post: BlogPost }) {
             {post.title}
           </Link>
         </h4>
-        <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-site-text-secondary">
+        <p className="mt-2 line-clamp-2 max-w-2xl text-sm leading-relaxed text-site-text-secondary">
           {post.description}
         </p>
         <TagList tags={post.tags} className="mt-4" />

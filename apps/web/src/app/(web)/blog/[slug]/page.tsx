@@ -113,12 +113,11 @@ export default async function BlogPostPage({
       />
       <ReadingProgress targetId="post-body" />
 
-      <Container className="px-5 sm:px-8">
+      <Container className="px-4 sm:px-8">
         {/* Wide screens: TOC rail | article | share rail. The side rails are
             equal so the article column sits on the page's centre. Header,
-            text and blocks share its left edge; text keeps the measure and
-            blocks run on to the right (globals.css). */}
-        <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_minmax(0,var(--container-wide))_minmax(0,1fr)] xl:gap-12">
+            text and blocks all fill the column, so they share both edges. */}
+        <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_minmax(0,var(--container-measure))_minmax(0,1fr)] xl:gap-12">
           <aside className="hidden xl:block">
             <div className="sticky top-28 ml-auto max-w-52">
               <Toc items={post.toc} />
@@ -126,7 +125,7 @@ export default async function BlogPostPage({
             </div>
           </aside>
 
-          <article className="mx-auto max-w-wide min-w-0 xl:mx-0">
+          <article className="mx-auto max-w-measure min-w-0 xl:mx-0">
             <TitleSection blog={post} />
 
             {showCover && (
@@ -138,7 +137,7 @@ export default async function BlogPostPage({
                   height={1080}
                   loading="eager"
                   fetchPriority="high"
-                  sizes="(min-width: 768px) 736px, 100vw"
+                  sizes="(min-width: 768px) 672px, 100vw"
                   className="h-auto w-full"
                 />
               </figure>

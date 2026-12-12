@@ -273,10 +273,9 @@
 
 /* ── Blog reading experience ─────────────────────────────────────── */
 @theme {
-  /* Body copy measure (~70 characters) and the wider article column that
-     code blocks, figures and tables are allowed to use. */
-  --container-measure: 38rem;
-  --container-wide: 46rem;
+  /* The article column. Text, code, figures and tables all fill it, so it
+     doubles as the body measure: about 78 characters a line at 17px. */
+  --container-measure: 42rem;
 
   /* Small mono text in figures. T-shirt names so tailwind-merge in cn()
      treats them as font sizes, not colours. */
@@ -316,16 +315,6 @@
   font-size: 1.0625rem;
   line-height: 1.75;
   overflow-wrap: break-word;
-}
-
-/* One left edge: text sits at the reading measure; code, figures and
-   tables take the wide column, so they break out to the right only. */
-.article-prose > * {
-  max-width: var(--container-measure);
-  margin-inline: 0;
-}
-.article-prose > :is(pre, figure, .table-wrap, .code-block) {
-  max-width: none;
 }
 
 .article-prose > :first-child {

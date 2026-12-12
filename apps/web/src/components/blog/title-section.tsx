@@ -40,13 +40,12 @@ export default function TitleSection({ blog }: { blog: BlogPost }) {
         </p>
       )}
 
-      {/* The title runs to the column edge, like the cover; the dek keeps the reading measure. */}
       <h1 className="font-display text-[2rem] leading-[1.1] font-bold tracking-tight text-balance text-site-text sm:text-5xl sm:leading-[1.05]">
         {blog.title}
       </h1>
 
       {blog.dek && (
-        <p className="mt-5 max-w-measure font-display text-xl leading-snug tracking-tight text-pretty text-site-text-secondary sm:text-2xl">
+        <p className="mt-5 font-display text-xl leading-snug tracking-tight text-pretty text-site-text-secondary sm:text-2xl">
           {blog.dek}
         </p>
       )}
