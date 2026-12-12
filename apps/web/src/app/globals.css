@@ -837,6 +837,22 @@
   padding: 0.75rem 1rem;
 }
 
+/*
+ * Lesson tables on phones: a three-column table puts its last column (the
+ * note) on its own line under the other two, instead of squeezing it into
+ * a narrow column off the right edge.
+ */
+@media (max-width: 639px) {
+  .lesson-prose tr:has(> :nth-child(3):last-child) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .lesson-prose tr:has(> :nth-child(3):last-child) > :last-child {
+    grid-column: 1 / -1;
+    padding-top: 0;
+  }
+}
+
 .article-prose hr {
   margin-block: 3em;
   border: 0;
