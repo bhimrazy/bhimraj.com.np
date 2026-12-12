@@ -11,17 +11,17 @@
   },
   "scripts": {
     "sync": "bun run bin/sync.ts",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "bun check",
     "test": "vitest run",
     "test:watch": "vitest"
   },
   "dependencies": {
     "@bhimrazy/utils": "workspace:*",
-    "zod": "4.6.5"
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@types/bun": "1.4.2",
     "typescript": "6.0.3",
-    "vitest": "4.1.10"
+    "vitest": "4.1.12"
   }
 }

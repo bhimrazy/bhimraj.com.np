@@ -34,7 +34,8 @@ declare module "content-collections" {
     publishedAt: string;
     updatedAt?: string;
     tags: string[];
-    image: string;
+    /** `/projects/<slug>/cover.webp`; see content-collections.ts. */
+    image?: string;
     githubLink?: string;
     liveLink?: string;
     liveLabel?: string;

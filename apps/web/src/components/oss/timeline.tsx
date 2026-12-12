@@ -67,14 +67,14 @@ function YearGroup({
     <div className={leading ? "mt-10" : undefined}>
       {!headless && (
         <div className="mb-4 flex items-center gap-3">
-          <span className="font-bold font-display text-site-text text-xl">
+          <span className="font-display text-xl font-bold text-site-text">
             {year}
           </span>
           <span className="h-px flex-1 bg-site-border" />
         </div>
       )}
 
-      <ol className="relative ml-2 border-site-border border-l">
+      <ol className="relative ml-2 border-l border-site-border">
         {items.map((item, i) => (
           <li
             key={item.title}
@@ -102,19 +102,19 @@ function YearGroup({
                 }
               />
             )}
-            <span className="font-medium font-mono text-[11px] text-site-accent-text uppercase tracking-[1px]">
+            <span className="font-mono text-2xs font-medium tracking-[1px] text-site-accent-text uppercase">
               {item.date}
             </span>
             <h3
               className={
                 item.milestone
-                  ? "mt-1 font-display font-semibold text-lg text-site-text"
-                  : "mt-1 font-display font-semibold text-base text-site-text"
+                  ? "mt-1 font-display text-lg font-semibold text-site-text"
+                  : "mt-1 font-display text-base font-semibold text-site-text"
               }
             >
               {item.title}
             </h3>
-            <p className="mt-1.5 max-w-2xl text-site-text-secondary text-sm leading-relaxed">
+            <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-site-text-secondary">
               {item.body}
             </p>
 
@@ -123,18 +123,18 @@ function YearGroup({
                 {item.quotes.map((q) => (
                   <blockquote
                     key={q.author}
-                    className="relative overflow-hidden rounded-lg border border-site-accent/20 border-l-2 border-l-site-accent bg-site-accent-subtle px-4 py-3"
+                    className="relative overflow-hidden rounded-lg border border-l-2 border-site-accent/20 border-l-site-accent bg-site-accent-subtle px-4 py-3"
                   >
                     <span
                       aria-hidden
-                      className="pointer-events-none absolute top-0 right-2 font-display text-5xl text-site-accent/15 leading-none"
+                      className="pointer-events-none absolute top-0 right-2 font-display text-5xl leading-none text-site-accent/15"
                     >
                       “
                     </span>
-                    <p className="relative text-site-text text-sm italic leading-relaxed">
+                    <p className="relative text-sm leading-relaxed text-site-text italic">
                       “{q.text}”
                     </p>
-                    <footer className="relative mt-1.5 font-mono text-[11px] text-site-text-secondary">
+                    <footer className="relative mt-1.5 font-mono text-2xs text-site-text-secondary">
                       {q.author} · {q.role}
                     </footer>
                   </blockquote>

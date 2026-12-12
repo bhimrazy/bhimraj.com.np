@@ -51,7 +51,7 @@ function Marker({ n }: { n: number }) {
   return (
     <span
       aria-hidden
-      className="flex size-5 shrink-0 items-center justify-center rounded-full border border-site-accent font-medium font-mono text-3xs text-site-accent-text"
+      className="flex size-5 shrink-0 items-center justify-center rounded-full border border-site-accent font-mono text-3xs font-medium text-site-accent-text"
     >
       {n}
     </span>
@@ -77,7 +77,7 @@ export function ErrorAnatomy({
 }) {
   return (
     <Figure label={label} caption={<Caption>{caption}</Caption>}>
-      <div className="group/anatomy text-sm leading-relaxed [&_code]:whitespace-nowrap [&_code]:font-mono [&_code]:text-[0.85em] [&_code]:text-site-text [&_code]:[font-variant-ligatures:none]">
+      <div className="group/anatomy text-sm leading-relaxed [&_code]:font-mono [&_code]:text-[0.85em] [&_code]:whitespace-nowrap [&_code]:text-site-text [&_code]:[font-variant-ligatures:none]">
         <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
           <div className="grid min-w-max grid-cols-[1.25rem_max-content] gap-x-3 md:min-w-0 md:grid-cols-[1.25rem_minmax(0,1fr)_11rem]">
             {parts.map((part, i) => (
@@ -93,7 +93,7 @@ export function ErrorAnatomy({
                 </div>
                 <pre
                   className={cn(
-                    "m-0 rounded-md px-2 py-1 font-mono text-site-text text-xs leading-[1.7] transition-colors [font-variant-ligatures:none] motion-reduce:transition-none md:text-2xs",
+                    "m-0 rounded-md px-2 py-1 font-mono text-xs leading-[1.7] text-site-text transition-colors [font-variant-ligatures:none] motion-reduce:transition-none md:text-2xs",
                     TINT[part.n],
                   )}
                 >
@@ -110,7 +110,7 @@ export function ErrorAnatomy({
             ))}
           </div>
         </div>
-        <ol className="mt-5 space-y-2 border-site-border border-t pt-4 md:sr-only md:mt-0 md:border-0 md:pt-0">
+        <ol className="mt-5 space-y-2 border-t border-site-border pt-4 md:sr-only md:mt-0 md:border-0 md:pt-0">
           {parts.map((part) => (
             <li key={part.n} className="flex gap-3 text-sm">
               <Marker n={part.n} />

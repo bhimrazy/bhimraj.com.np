@@ -72,7 +72,7 @@ export function StartButton({
       <Link
         href={`/learn/${courseSlug}/${step.lesson.slug}`}
         className={cn(
-          "inline-flex h-12 items-center justify-center gap-2 rounded-lg px-6 font-semibold text-base transition-colors sm:min-w-56",
+          "inline-flex h-12 items-center justify-center gap-2 rounded-lg px-6 text-base font-semibold transition-colors sm:min-w-56",
           primary
             ? "bg-site-accent text-site-on-accent hover:bg-site-accent/85"
             : "border border-site-border-hover text-site-text hover:border-site-accent",
@@ -84,7 +84,7 @@ export function StartButton({
           : LABELS[step.kind]}
         <ArrowRightIcon aria-hidden className="size-4" />
       </Link>
-      <p className="font-mono text-site-text-tertiary text-xs">{line}</p>
+      <p className="font-mono text-xs text-site-text-tertiary">{line}</p>
     </div>
   );
 }
@@ -99,7 +99,7 @@ export function CourseProgressLine({ stages }: { stages: OutlineStage[] }) {
   const opened = lessons.some((l) => lessonState(items, l.slug) !== "todo");
   if (!opened) return null;
   return (
-    <p className="text-site-text-secondary text-sm">
+    <p className="text-sm text-site-text-secondary">
       {done} of {lessons.length} lessons done
     </p>
   );
@@ -113,7 +113,7 @@ export function ProgressTools() {
   const problem = status !== "loading" && status !== "ready" ? status : null;
 
   return (
-    <div className="text-site-text-secondary text-sm">
+    <div className="text-sm text-site-text-secondary">
       <BackupControls
         course={course}
         disabled={status !== "ready"}
@@ -122,17 +122,17 @@ export function ProgressTools() {
         className="mt-0 border-t-0 pt-0 text-sm"
       />
       {hasProgress && (
-        <p className="mt-3 text-site-text-tertiary text-xs">
+        <p className="mt-3 text-xs text-site-text-tertiary">
           Some browsers, Safari among them, clear saved data after 7 days
           without a visit. A backup keeps it safe.
         </p>
       )}
       {problem && (
-        <p className="mt-2 text-site-text-secondary text-xs">
+        <p className="mt-2 text-xs text-site-text-secondary">
           {problemMessage(problem, NO_STORAGE)}
         </p>
       )}
-      <p aria-live="polite" className="mt-2 text-site-text-secondary text-xs">
+      <p aria-live="polite" className="mt-2 text-xs text-site-text-secondary">
         {message}
       </p>
     </div>
