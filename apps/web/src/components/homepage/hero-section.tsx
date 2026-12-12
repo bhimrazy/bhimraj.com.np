@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { Container } from "@/components/container";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import AuroraBg from "./aurora-bg";
 import { LATEST, PERSON } from "./data";
 
@@ -56,24 +57,31 @@ export default function HeroSection() {
             </p>
 
             <div className="flex flex-wrap items-center gap-3">
-              <Button
-                asChild
-                className="bg-site-accent text-site-on-accent hover:bg-site-accent/85 focus-visible:ring-site-accent focus-visible:ring-offset-site-bg h-10 rounded-lg border-0 px-4 font-semibold focus-visible:ring-2 focus-visible:ring-offset-2 sm:px-6"
+              <a
+                href="#experience"
+                className={cn(
+                  buttonVariants({
+                    className:
+                      "h-10 rounded-lg border-0 bg-site-accent px-4 font-semibold text-site-on-accent hover:bg-site-accent/85 focus-visible:ring-2 focus-visible:ring-site-accent focus-visible:ring-offset-2 focus-visible:ring-offset-site-bg sm:px-6",
+                  }),
+                )}
               >
-                <a href="#experience">
-                  What I&apos;m working on
-                  <span aria-hidden>↓</span>
-                </a>
-              </Button>
-              <Button
-                asChild
-                variant="outline"
-                className="text-site-text focus-visible:ring-site-accent h-10 rounded-lg px-4 font-semibold focus-visible:ring-2 sm:px-6"
+                What I&apos;m working on
+                <span aria-hidden>↓</span>
+              </a>
+              <a
+                href="#contact"
+                data-open-chat=""
+                className={cn(
+                  buttonVariants({
+                    variant: "outline",
+                    className:
+                      "h-10 rounded-lg px-4 font-semibold text-site-text focus-visible:ring-2 focus-visible:ring-site-accent sm:px-6",
+                  }),
+                )}
               >
-                <a href="#contact" data-open-chat="">
-                  Get in touch
-                </a>
-              </Button>
+                Get in touch
+              </a>
             </div>
 
             <div className="mt-10 flex flex-wrap items-center gap-2.5">

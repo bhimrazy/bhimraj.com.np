@@ -10,13 +10,8 @@ import {
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
-import { MENU_CONTENT, MenuLinks } from "./mobile-menu";
+import { LazyNavMenu } from "./lazy-nav-menu";
 import { activeNavHref, MORE_LINKS, TAB_LINKS } from "./nav-links";
 import { nextTabBarScroll } from "./tab-bar-scroll";
 
@@ -115,22 +110,21 @@ export function TabBar({ activeHref = null }: { activeHref?: string | null }) {
           );
         })}
         <li className="flex min-w-0 flex-1">
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              className={cn(tab, "cursor-pointer", tabState(moreActive))}
-            >
-              <DotsHorizontalIcon aria-hidden className="size-5" />
-              More
-            </DropdownMenuTrigger>
-            <DropdownMenuContent
-              side="top"
-              align="end"
-              sideOffset={12}
-              className={MENU_CONTENT}
-            >
-              <MenuLinks links={MORE_LINKS} activeHref={activeHref} />
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <LazyNavMenu
+            links={MORE_LINKS}
+            activeHref={activeHref}
+            side="top"
+            sideOffset={12}
+            trigger={
+              <button
+                type="button"
+                className={cn(tab, "cursor-pointer", tabState(moreActive))}
+              />
+            }
+          >
+            <DotsHorizontalIcon aria-hidden className="size-5" />
+            More
+          </LazyNavMenu>
         </li>
       </ul>
     </nav>

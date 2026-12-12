@@ -5,7 +5,10 @@ import { Separator } from "@/components/ui/separator";
 export function SectionSeparator() {
   return (
     <Container>
-      <Separator className="via-site-border bg-transparent bg-linear-to-r from-transparent to-transparent dark:bg-transparent dark:via-white/8" />
+      <Separator
+        aria-hidden
+        className="via-site-border bg-transparent bg-linear-to-r from-transparent to-transparent dark:bg-transparent dark:via-white/8"
+      />
     </Container>
   );
 }

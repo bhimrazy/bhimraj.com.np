@@ -2,7 +2,7 @@ import { GitHubLogoIcon, LinkedInLogoIcon } from "@radix-ui/react-icons";
 import { Container } from "@/components/container";
 import { SectionHeading } from "@/components/section-heading";
 import { surface } from "@/components/surface";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { XLogoIcon } from "@/components/x-logo-icon";
 import { siteConfig } from "@/config/site";
 import { cn } from "@/lib/utils";
@@ -52,23 +52,27 @@ export default function ContactSection({ index }: { index?: string }) {
 
             <div className="mt-8 flex flex-wrap gap-3">
               {CHANNELS.map(({ label, href, icon: Icon, primary }) => (
-                <Button
+                <a
                   key={href}
-                  asChild
-                  size="lg"
-                  variant={primary ? "default" : "outline"}
+                  href={href}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className={cn(
-                    "rounded-lg px-5 font-semibold focus-visible:ring-2 focus-visible:ring-site-accent focus-visible:ring-offset-2 focus-visible:ring-offset-site-bg",
-                    primary
-                      ? "border-0 bg-site-accent text-site-on-accent hover:bg-site-accent/85"
-                      : "text-site-text",
+                    buttonVariants({
+                      size: "lg",
+                      variant: primary ? "default" : "outline",
+                      className: cn(
+                        "rounded-lg px-5 font-semibold focus-visible:ring-2 focus-visible:ring-site-accent focus-visible:ring-offset-2 focus-visible:ring-offset-site-bg",
+                        primary
+                          ? "border-0 bg-site-accent text-site-on-accent hover:bg-site-accent/85"
+                          : "text-site-text",
+                      ),
+                    }),
                   )}
                 >
-                  <a href={href} target="_blank" rel="noopener noreferrer">
-                    <Icon aria-hidden />
-                    {label}
-                  </a>
-                </Button>
+                  <Icon aria-hidden />
+                  {label}
+                </a>
               ))}
             </div>
           </div>
