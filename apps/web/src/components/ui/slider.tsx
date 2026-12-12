@@ -1,33 +1,34 @@
 "use client";
 
-import * as SliderPrimitive from "@radix-ui/react-slider";
-import type { ComponentProps } from "react";
-import { cn } from "@/lib/utils";
+import { Slider as SliderPrimitive } from "@base-ui/react/slider";
 
 /* Single-thumb slider in the figure style: hairline track, amber thumb. */
 
-function Slider({
+function Slider<Value extends number | readonly number[]>({
   className,
   "aria-label": ariaLabel,
   "aria-valuetext": ariaValueText,
   ...props
-}: ComponentProps<typeof SliderPrimitive.Root>) {
+}: Omit<SliderPrimitive.Root.Props<Value>, "className"> & {
+  className?: string;
+}) {
   return (
     <SliderPrimitive.Root
-      className={cn(
-        "relative flex h-8 touch-none select-none items-center",
-        className,
-      )}
+      thumbAlignment="edge"
+      className={className}
       {...props}
     >
-      <SliderPrimitive.Track className="relative h-0.5 grow rounded-full bg-site-border-hover">
-        <SliderPrimitive.Range className="absolute h-full rounded-full bg-site-accent/60" />
-      </SliderPrimitive.Track>
-      <SliderPrimitive.Thumb
-        aria-label={ariaLabel}
-        aria-valuetext={ariaValueText}
-        className="block size-3.5 cursor-grab rounded-full border-2 border-site-card bg-site-accent transition-transform hover:scale-110 focus-visible:outline-2 focus-visible:outline-site-accent focus-visible:outline-offset-2 active:cursor-grabbing motion-reduce:transition-none"
-      />
+      <SliderPrimitive.Control className="relative flex h-8 w-full touch-none select-none items-center">
+        <SliderPrimitive.Track className="relative h-0.5 grow rounded-full bg-site-border-hover">
+          <SliderPrimitive.Indicator className="absolute h-full rounded-full bg-site-accent/60" />
+        </SliderPrimitive.Track>
+        {/* Focus lands on the thumb's hidden range input, hence has-focus-visible. */}
+        <SliderPrimitive.Thumb
+          aria-label={ariaLabel}
+          aria-valuetext={ariaValueText}
+          className="block size-3.5 cursor-grab rounded-full border-2 border-site-card bg-site-accent transition-transform hover:scale-110 active:cursor-grabbing has-focus-visible:outline-2 has-focus-visible:outline-site-accent has-focus-visible:outline-offset-2 motion-reduce:transition-none"
+        />
+      </SliderPrimitive.Control>
     </SliderPrimitive.Root>
   );
 }
