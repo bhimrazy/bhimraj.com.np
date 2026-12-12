@@ -105,7 +105,7 @@ function PlaceRow({ place }: { place: Place }) {
 
 export default function WritingSection() {
   return (
-    <section id="writing" className="scroll-mt-20 py-20 sm:py-24">
+    <section id="writing" className="scroll-mt-2 py-20 sm:py-24">
       <Container className="px-4 sm:px-8">
         <SectionHeading
           index="03"

@@ -6,8 +6,9 @@ import { Button } from "@/components/ui/button";
 import { capture } from "@/lib/analytics";
 
 /**
- * Copies the code of the `<pre>` it sits in. Shown on hover/focus, always on
- * touch, where it grows to 40px and moves out so the icon stays put.
+ * Copies the code of the `<pre>` it sits in, or sits next to (lessons).
+ * Shown on hover/focus, always on touch, where it grows to 40px and moves
+ * out so the icon stays put.
  */
 export function CopyButton() {
   const [copied, setCopied] = useState(false);
@@ -15,7 +16,9 @@ export function CopyButton() {
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
   const copy = async (button: HTMLButtonElement) => {
-    const code = button.closest("pre")?.querySelector("code");
+    const pre =
+      button.closest("pre") ?? button.parentElement?.querySelector("pre");
+    const code = pre?.querySelector("code");
     try {
       // innerText keeps the line breaks of the rendered code; textContent can drop them.
       // biome-ignore lint/performance/useDomNodeTextContent: see above

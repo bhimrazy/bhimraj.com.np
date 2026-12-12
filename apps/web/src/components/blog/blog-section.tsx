@@ -77,13 +77,16 @@ function FeaturedPost({
   return (
     <article className="group relative grid overflow-hidden rounded-2xl border border-site-border bg-site-card transition-colors duration-200 hover:border-site-border-hover md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] dark:border-white/6 dark:bg-linear-to-br dark:from-site-card dark:to-site-bg-secondary dark:hover:border-white/12">
       <div className="relative aspect-video overflow-hidden border-b border-site-border bg-site-bg-secondary md:aspect-auto md:min-h-88 md:border-r md:border-b-0 dark:border-white/6">
+        {/* From md the column's shape follows the text beside it, so contain
+            keeps covers with text in them whole. */}
         <Image
           src={post.image}
           alt=""
           fill
-          preload
+          loading="eager"
+          fetchPriority="high"
           sizes="(min-width: 768px) 640px, 100vw"
-          className="object-cover transition-transform duration-700 group-hover:scale-[1.02] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+          className="object-cover transition-transform duration-700 group-hover:scale-[1.02] motion-reduce:transition-none motion-reduce:group-hover:scale-100 md:object-contain"
         />
       </div>
 
