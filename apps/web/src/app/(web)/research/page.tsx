@@ -243,7 +243,7 @@ export default function ResearchPage() {
             description="A short list of papers whose ideas I keep coming back to when reasoning about model architecture and training."
           />
 
-          <ol className="grid grid-cols-1 gap-4 md:grid-cols-3">
+          <ol className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
             {READING_LIST.map((paper, i) => (
               <li
                 key={paper.arxiv}
