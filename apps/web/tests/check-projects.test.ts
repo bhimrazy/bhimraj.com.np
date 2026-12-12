@@ -1,11 +1,20 @@
-import { describe, expect, it } from "vitest";
+import { existsSync } from "node:fs";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterAll, describe, expect, it } from "vitest";
+import { parseLessonCode } from "@/components/learn/lesson-code";
 import {
   type CommandRun,
+  checkLesson,
+  checkProjects,
   disallowed,
   judgeTerminal,
   lessonPlace,
   matchOutput,
   normalizeOutput,
+  type ProjectLesson,
+  type Runner,
 } from "../scripts/check-projects";
 
 describe("normalizeOutput", () => {
@@ -80,60 +89,90 @@ describe("disallowed", () => {
       "curl is not one of",
     );
     expect(disallowed(["cd"])).toBe("cd takes one folder");
+    expect(disallowed(["cd", ".."])).toBeNull();
+    expect(disallowed(["cargo", "new", "/tmp/x"])).toContain("outside");
+    expect(disallowed(["cargo", "new", "../../x"])).toContain("outside");
+    expect(
+      disallowed(["cargo", "run", "--manifest-path=../x/Cargo.toml"]),
+    ).toContain("outside");
   });
 });
 
 describe("judgeTerminal", () => {
   const run = (code: number, output = "", command = "cargo test") =>
     ({ command, code, output, timedOut: false }) satisfies CommandRun;
+  const one = { commands: ["cargo test"] };
 
   it("wants every command to succeed and the output to match", () => {
+    const item = {
+      commands: ["cargo new bpe", "cd bpe", "cargo run"],
+      output: "Hello, world!",
+    };
     expect(
-      judgeTerminal({ output: "Hello, world!" }, [
+      judgeTerminal(item, [
         run(0, "Created", "cargo new bpe"),
         run(0, "Hello, world!", "cargo run"),
       ]),
     ).toEqual({ ok: true, detail: "output matches 1 line(s)" });
-    expect(
-      judgeTerminal({}, [run(101, "error: no", "cargo new bpe"), run(0)]),
-    ).toMatchObject({
-      ok: false,
-      detail: expect.stringContaining("cargo new bpe"),
-    });
-    expect(judgeTerminal({ output: "bye" }, [run(0, "hi")])).toMatchObject({
+    expect(judgeTerminal({ ...one, output: "bye" }, [run(0, "hi")])).toEqual({
       ok: false,
       detail: expect.stringContaining('no line matching "bye"'),
     });
   });
 
+  // The checker stops at the first failing command, so its runs end there.
+  it("fails a Terminal whose earlier command failed, even with exit set", () => {
+    const item = {
+      commands: ["cargo build", "cargo run"],
+      exit: 101,
+      expect: "E0603",
+    };
+    const e0603 = "error[E0603]: module `training` is private\n";
+    expect(judgeTerminal(item, [run(101, e0603, "cargo build")])).toMatchObject(
+      {
+        ok: false,
+        detail: expect.stringContaining("`cargo build` exited with 101"),
+      },
+    );
+  });
+
   it("checks a failure the lesson shows on purpose", () => {
     const e0603 =
       "error[E0603]: module `training` is private\n --> src/main.rs:17:27\n";
-    expect(judgeTerminal({ expect: "E0603" }, [run(101, e0603)])).toEqual({
-      ok: true,
-      detail: "fails with E0603",
+    expect(
+      judgeTerminal({ ...one, expect: "E0603" }, [run(101, e0603)]),
+    ).toEqual({ ok: true, detail: "fails with E0603" });
+    expect(
+      judgeTerminal({ ...one, expect: "E0277" }, [run(101, e0603)]),
+    ).toMatchObject({
+      ok: false,
+      detail: expect.stringContaining("got E0603"),
     });
-    expect(judgeTerminal({ expect: "E0277" }, [run(101, e0603)])).toMatchObject(
-      { ok: false, detail: expect.stringContaining("got E0603") },
-    );
-    expect(judgeTerminal({ exit: 101 }, [run(0)])).toMatchObject({
+    expect(judgeTerminal({ ...one, exit: 101 }, [run(0)])).toMatchObject({
       ok: false,
     });
-    expect(judgeTerminal({ exit: 101 }, [run(1)])).toMatchObject({
+    expect(judgeTerminal({ ...one, exit: 101 }, [run(1)])).toMatchObject({
       ok: false,
       detail: expect.stringContaining("exit with 101, got 1"),
     });
-    expect(judgeTerminal({ expect: "E0603" }, [run(0)])).toMatchObject({
+    expect(judgeTerminal({ ...one, expect: "E0603" }, [run(0)])).toMatchObject({
       ok: false,
       detail: expect.stringContaining("to fail"),
     });
   });
 
-  it("fails a command that ran too long", () => {
-    expect(judgeTerminal({}, [{ ...run(1), timedOut: true }])).toEqual({
+  it("fails a command that ran too long, flooded or crashed", () => {
+    expect(judgeTerminal(one, [{ ...run(1), timedOut: true }])).toEqual({
       ok: false,
       detail: "`cargo test` ran too long",
     });
+    expect(judgeTerminal(one, [{ ...run(1), tooLong: true }])).toMatchObject({
+      ok: false,
+      detail: expect.stringContaining("printed more than"),
+    });
+    expect(
+      judgeTerminal({ ...one, exit: 1 }, [{ ...run(1), signal: "SIGSEGV" }]),
+    ).toEqual({ ok: false, detail: "`cargo test` was killed by SIGSEGV" });
   });
 });
 
@@ -150,5 +189,134 @@ describe("lessonPlace", () => {
       optional: false,
     });
     expect(lessonPlace("no frontmatter")).toBeNull();
+  });
+});
+
+describe("checkLesson and checkProjects", () => {
+  const dirs: string[] = [];
+  const temp = async () => {
+    const dir = await mkdtemp(join(tmpdir(), "check-projects-test-"));
+    dirs.push(dir);
+    return dir;
+  };
+  afterAll(async () => {
+    for (const dir of dirs) await rm(dir, { recursive: true, force: true });
+  });
+
+  const lesson = (body: string): ProjectLesson => {
+    const { items } = parseLessonCode(body);
+    return {
+      file: "x.mdx",
+      slug: "x",
+      stage: 5,
+      order: 1,
+      items,
+      files: items.flatMap((i) => (i.kind === "files" ? [i.files] : [])),
+    };
+  };
+  const terminal = (commands: string, props = "") =>
+    `<Terminal${props}>\n\n\`\`\`sh\n${commands}\n\`\`\`\n\n</Terminal>`;
+  const cargoToml =
+    '<Files>\n\n```toml title="Cargo.toml"\n[package]\n```\n\n</Files>';
+  const ok: Runner = async () => ({ code: 0, output: "", timedOut: false });
+  const options = (run: Runner, lockfile: string | null = null) => ({
+    targetDir: "/unused",
+    lockfile,
+    run,
+    deadline: Date.now() + 60_000,
+  });
+
+  it("keeps cd inside the project", async () => {
+    const [result] = await checkLesson(
+      lesson(terminal("cd ..\ncargo run")),
+      [],
+      options(ok),
+      await temp(),
+    );
+    expect(result).toMatchObject({
+      ok: false,
+      detail: "`cd ..`: no such folder in the project",
+    });
+  });
+
+  it("copies the course's Cargo.lock in once the crate exists", async () => {
+    const lock = join(await temp(), "Cargo.lock");
+    await writeFile(lock, "# lock\n");
+    let seen = false;
+    const run: Runner = async (_words, cwd) => {
+      seen = existsSync(join(cwd, "Cargo.lock"));
+      return { code: 0, output: "", timedOut: false };
+    };
+    const work = await temp();
+    await mkdir(join(work, "bpe"));
+    const results = await checkLesson(
+      lesson(`${cargoToml}\n\n${terminal("cd bpe\ncargo build")}`),
+      [],
+      options(run, lock),
+      work,
+    );
+    expect(results).toMatchObject([{ ok: true }]);
+    expect(seen).toBe(true);
+  });
+
+  it("fails on a timeout, a missing program and a spent budget", async () => {
+    const slow: Runner = async () => ({
+      code: 1,
+      output: "",
+      timedOut: true,
+    });
+    const missing: Runner = async () => {
+      throw Object.assign(new Error("spawn cargo ENOENT"), { code: "ENOENT" });
+    };
+    const body = lesson(terminal("cargo --version"));
+    expect(
+      (await checkLesson(body, [], options(slow), await temp()))[0].detail,
+    ).toBe("`cargo --version` ran too long");
+    expect(
+      (await checkLesson(body, [], options(missing), await temp()))[0].detail,
+    ).toBe("`cargo --version`: cargo is not installed here");
+    expect(
+      (
+        await checkLesson(
+          body,
+          [],
+          { ...options(ok), deadline: Date.now() - 1 },
+          await temp(),
+        )
+      )[0].detail,
+    ).toContain("budget");
+  });
+
+  it("doesn't run a lesson that builds on one that doesn't parse", async () => {
+    const course = join(await temp(), "rust");
+    await mkdir(course);
+    const front = (order: number) => `---\nstage: 5\norder: ${order}\n---\n\n`;
+    await writeFile(
+      join(course, "a.mdx"),
+      `${front(1)}${terminal("cargo run", ' exit="0"')}`,
+    );
+    await writeFile(
+      join(course, "b.mdx"),
+      `${front(2)}${terminal("cargo --version")}`,
+    );
+    const report = await checkProjects(
+      [join(course, "a.mdx"), join(course, "b.mdx")],
+      {
+        courseDir: course,
+        base: course,
+        targetDir: "/unused",
+        run: ok,
+        workRoot: await temp(),
+      },
+    );
+    expect(report.problems).toHaveLength(1);
+    expect(report.results).toMatchObject([
+      {
+        file: "b.mdx",
+        ok: false,
+        detail:
+          "not run: it builds on a.mdx, which has problems (listed below)",
+      },
+    ]);
   });
 });

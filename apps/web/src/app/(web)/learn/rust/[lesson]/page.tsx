@@ -138,7 +138,7 @@ export default async function LessonPage({ params }: Props) {
             >
               <LessonHeader course={course} lesson={lesson} place={place} />
               <div className="article-prose lesson-prose prose max-w-none">
-                {project.length > 0 && asOf && (
+                {lesson.local && project.length > 0 && asOf && (
                   <ProjectSoFar files={project} asOf={asOf} />
                 )}
                 <MDXContent code={lesson.mdx} components={lessonComponents} />

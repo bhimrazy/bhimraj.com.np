@@ -189,7 +189,11 @@ not yet implemented: write the merges to [..] as JSON
 
 </Terminal>
 
+<Hints>
 <Hint title="Where to look">`load` does the same steps in the other order.</Hint>
+<Hint title="What to use">`serde_json::to_string` turns `Saved` into a `String`; `fs::write` puts it in the file.</Hint>
+<Hint title="Nearly the code">Build `Saved { merges: self.merges.clone() }`, turn it into JSON, then write it to `path`.</Hint>
+</Hints>
 
 <Files solution>
 

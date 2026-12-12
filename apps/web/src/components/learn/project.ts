@@ -20,6 +20,30 @@ export type LessonFiles = {
   files: ProjectFile[][];
 };
 
+/**
+ * Why `paths` can't all exist in one folder, or null: the same path twice,
+ * two paths that differ only in case (one file on macOS and Windows), or a
+ * path that is also another's folder.
+ */
+export function pathClash(paths: string[]): string | null {
+  const seen = new Map<string, string>();
+  for (const path of paths) {
+    const key = path.toLowerCase();
+    const other = seen.get(key);
+    if (other === path) return `has "${path}" twice`;
+    if (other) return `has "${other}" and "${path}", which differ only in case`;
+    seen.set(key, path);
+  }
+  for (const key of seen.keys()) {
+    for (const other of seen.keys()) {
+      if (other.startsWith(`${key}/`)) {
+        return `has "${seen.get(key)}" as a file and as the folder of "${seen.get(other)}"`;
+      }
+    }
+  }
+  return null;
+}
+
 /** Writes `files` over `state`: a file with the same path is replaced whole. */
 export function applyFiles(
   state: Map<string, ProjectFile>,

@@ -127,10 +127,16 @@ function exercise(node: JsxElement, source: string): string {
 /** Commands, then the expected output with `[..]` as the page shows it. */
 function terminal(node: JsxElement, source: string): string {
   const children = node.children as Nodes[];
+  const code = text(attr(node, "expect"));
+  const run =
+    attr(node, "exit") !== undefined || code
+      ? `Run (it fails on purpose${code ? `, with ${code}` : ""}):`
+      : "Run:";
   const parts: string[] = [];
   for (const child of children) {
     if (child.type !== "code") continue;
-    if (child.lang === "sh") parts.push(`Run:\n\n${fence("sh", child.value)}`);
+    if (child.lang === "sh")
+      parts.push(`${run}\n\n${fence("sh", child.value)}`);
     else if (roleOf(child) === "output") {
       parts.push(
         `You should see:\n\n${fence("text", child.value.replaceAll("[..]", "…"))}`,
@@ -182,6 +188,12 @@ function component(node: JsxElement, source: string): string {
     }
     case "Explain":
       return `**Explain:** ${text(attr(node, "prompt"))}`;
+    case "Hints":
+      // As in an exercise: from the third on, hints come close to the answer.
+      return hintsIn(children)
+        .slice(0, 2)
+        .map((h, i) => hint(h, source, i + 1))
+        .join("\n\n");
     case "Terminal":
       return terminal(node, source);
     case "Files":

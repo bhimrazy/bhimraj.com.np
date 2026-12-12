@@ -16,6 +16,7 @@ import {
   applyFiles,
   type LessonFiles,
   type ProjectFile,
+  pathClash,
   projectBefore,
 } from "@/components/learn/project";
 import { remarkLessonCode } from "@/components/learn/remark-lesson-code";
@@ -67,6 +68,7 @@ describe("splitCommand", () => {
       'echo "$HOME"',
       "cd ~/bpe",
       ".venv\\Scripts\\activate",
+      "cargo add serde --features derive,std",
       "echo 'unclosed",
       "   ",
     ]) {
@@ -132,6 +134,22 @@ describe("<Terminal>", () => {
 const files = (inner: string, props = "") =>
   `<Files${props}>\n\n${inner}\n\n</Files>`;
 
+describe("<Terminal> output and exit", () => {
+  it("wants output that says something, and a reason for exit", () => {
+    expect(
+      problemsOf(terminal(`${sh("cargo run")}\n\n\`\`\`text output\n\n\`\`\``)),
+    ).toEqual([expect.stringContaining("text output fence is empty")]);
+    expect(
+      problemsOf(
+        terminal(`${sh("cargo run")}\n\n\`\`\`text output\n[..]\n\`\`\``),
+      ),
+    ).toEqual([expect.stringContaining("only [..] matches anything")]);
+    expect(problemsOf(terminal(sh("cargo test"), ' exit="101"'))).toEqual([
+      expect.stringContaining('also needs expect="EXXXX" or a text output'),
+    ]);
+  });
+});
+
 describe("<Files>", () => {
   it("reads whole files by path, with highlights allowed", () => {
     const { items, prose } = parseLessonCode(
@@ -182,6 +200,23 @@ describe("<Files>", () => {
     expect(problemsOf("<Files>\n</Files>")).toEqual([
       "line 1: <Files> needs at least one fence.",
     ]);
+    expect(
+      problemsOf(
+        files(
+          [
+            '```toml title="Cargo.lock"\n```',
+            '```rust title="src/Lib.rs"\n```',
+            '```rust title="src/lib.rs"\n```',
+            '```rust title="tests"\n```',
+            '```rust title="tests/a.rs"\n```',
+          ].join("\n\n"),
+        ),
+      ),
+    ).toEqual([
+      expect.stringContaining("can't show Cargo.lock"),
+      'line 9: <Files> has "src/Lib.rs" and "src/lib.rs", which differ only in case.',
+      'line 15: <Files> has "tests" as a file and as the folder of "tests/a.rs".',
+    ]);
   });
 });
 
@@ -226,6 +261,16 @@ describe("remarkLessonCode for local blocks", () => {
     );
     expect(attrs.paths).toBe("a.rs\nb/c.rs");
     expect(children).toHaveLength(2);
+  });
+});
+
+describe("pathClash", () => {
+  it("finds paths that can't share one folder", () => {
+    expect(pathClash(["Cargo.toml", "src/lib.rs", "src/vocab.rs"])).toBeNull();
+    expect(pathClash(["a.rs", "a.rs"])).toBe('has "a.rs" twice');
+    expect(pathClash(["src/a.rs", "src"])).toBe(
+      'has "src" as a file and as the folder of "src/a.rs"',
+    );
   });
 });
 
@@ -317,6 +362,8 @@ describe("lessonMarkdown for local blocks", () => {
       ),
       files('```rust title="src/lib.rs"\nmod vocab;\n```'),
       files('```rust title="src/vocab.rs"\nSOLUTION-SECRET\n```', " solution"),
+      terminal(sh("cargo build"), ' expect="E0603"'),
+      '<Hints>\n<Hint title="Where to look">ONE</Hint>\n<Hint title="What to use">TWO</Hint>\n<Hint title="Nearly the code">THREE-SECRET</Hint>\n</Hints>',
     ].join("\n\n"),
     { title: "T", summary: "S" },
   );
@@ -325,6 +372,18 @@ describe("lessonMarkdown for local blocks", () => {
     expect(md).toContain("Run:\n\n```sh\ncargo test\n```");
     expect(md).toContain("You should see:\n\n```text\nfinished in …\n```");
     expect(md).toContain("If you see something else:\n\nOpen a new terminal.");
+  });
+
+  it("says when a command fails on purpose", () => {
+    expect(md).toContain(
+      "Run (it fails on purpose, with E0603):\n\n```sh\ncargo build\n```",
+    );
+  });
+
+  it("numbers stand-alone hints and keeps the third on the page", () => {
+    expect(md).toContain("**Hint 1: Where to look**\n\nONE");
+    expect(md).toContain("**Hint 2: What to use**\n\nTWO");
+    expect(md).not.toContain("THREE-SECRET");
   });
 
   it("gives each file under its path and leaves out solutions", () => {

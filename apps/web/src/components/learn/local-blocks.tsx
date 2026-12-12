@@ -134,7 +134,6 @@ export function Files({
   const card = (
     <PracticeFrame
       label={solution ? "Solution" : "Files"}
-      title={list.join(", ")}
       note={`${list.length === 1 ? "1 file" : `${list.length} files`}: ${list.join(", ")}`}
       className={solution ? "my-0" : undefined}
     >
@@ -176,9 +175,16 @@ export function ProjectSoFar({
         <code>Cargo.toml</code>) and carry on from here.
       </p>
       {files.map((file) => (
-        <div key={file.path} className="code-block">
-          <div className="code-block-title">{file.path}</div>
-          <LessonPre className="shiki">{plainCode(file.code)}</LessonPre>
+        <div
+          key={file.path}
+          className="not-prose my-4 overflow-hidden rounded-lg border border-site-border bg-site-card dark:border-white/8"
+        >
+          <p className="border-b border-site-border px-4 py-2 font-mono text-xs text-site-text-tertiary sm:px-5 dark:border-white/8">
+            {file.path}
+          </p>
+          <LessonPre label={file.path} className={cn(blockPre, "pr-12")}>
+            {plainCode(file.code)}
+          </LessonPre>
         </div>
       ))}
     </details>

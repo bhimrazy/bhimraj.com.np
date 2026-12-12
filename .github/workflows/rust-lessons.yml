@@ -15,6 +15,8 @@ on:
       - "apps/web/src/components/learn/project.ts"
       - "apps/web/scripts/check-rust.ts"
       - "apps/web/scripts/check-projects.ts"
+      - "apps/web/scripts/playground-crate/**"
+      - "apps/web/tests/fixtures/learn/local/**"
       - "bun.lock"
       - ".github/workflows/rust-lessons.yml"
   push:
@@ -27,6 +29,8 @@ on:
       - "apps/web/src/components/learn/project.ts"
       - "apps/web/scripts/check-rust.ts"
       - "apps/web/scripts/check-projects.ts"
+      - "apps/web/scripts/playground-crate/**"
+      - "apps/web/tests/fixtures/learn/local/**"
       - "bun.lock"
       - ".github/workflows/rust-lessons.yml"
   schedule:
@@ -76,7 +80,8 @@ jobs:
     name: Check local lessons' projects
     if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # Two --local runs, each capped at 20 minutes by the checker.
+    timeout-minutes: 50
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -99,7 +104,8 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
       # Downloaded crates and their build output, shared by every lesson.
-      # The committed Cargo.lock pins them, so it keys the cache.
+      # Lessons build at fixed paths, so the target dir holds one build each.
+      # The committed Cargo.lock files pin the crates, so they key the cache.
       - name: Cache crates and build output
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -108,7 +114,7 @@ jobs:
             ~/.cargo/registry/cache
             ~/.cargo/git/db
             ${{ runner.temp }}/check-rust-target
-          key: rust-projects-${{ runner.os }}-${{ steps.rust.outputs.version }}-${{ hashFiles('apps/web/src/content/courses/*/project/Cargo.lock') }}
+          key: rust-projects-${{ runner.os }}-${{ steps.rust.outputs.version }}-${{ hashFiles('apps/web/src/content/courses/*/project/Cargo.lock', 'apps/web/tests/fixtures/learn/local/*/project/Cargo.lock') }}
           restore-keys: |
             rust-projects-${{ runner.os }}-${{ steps.rust.outputs.version }}-
 
@@ -120,6 +126,14 @@ jobs:
         env:
           CHECK_RUST_TARGET_DIR: ${{ runner.temp }}/check-rust-target
         run: bun run check:rust --local
+
+      # Three lessons built from the course's reference project, so the
+      # checker itself is tested end to end with cargo.
+      - name: Check the checker on its fixture lessons
+        if: success() || failure()
+        env:
+          CHECK_RUST_TARGET_DIR: ${{ runner.temp }}/check-rust-target
+        run: bun run check:rust --local --root apps/web/tests/fixtures/learn/local
 
   stable:
     name: Check lessons on latest stable

@@ -4,7 +4,8 @@
  * learner would on their own machine.
  *
  * For each lesson with a Terminal, in course order:
- *   1. A fresh temp folder. If earlier lessons built a project, it is written
+ *   1. A fresh folder, at the same path on every run so cargo's build cache
+ *      stays one entry per lesson. If earlier lessons built a project, it is written
  *      to `bpe/` and commands start there; otherwise they start in the empty
  *      folder, so `cargo new bpe` works.
  *   2. The course's committed `project/Cargo.lock`, if there is one, is
@@ -37,7 +38,14 @@ import {
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { basename, dirname, join, relative, resolve } from "node:path";
+import {
+  basename,
+  dirname,
+  isAbsolute,
+  join,
+  relative,
+  resolve,
+} from "node:path";
 import {
   LessonCodeError,
   type LessonItem,
@@ -49,6 +57,7 @@ import {
   applyFiles,
   type LessonFiles,
   type ProjectFile,
+  pathClash,
   projectBefore,
 } from "../src/components/learn/project";
 import { parseStderr } from "../src/components/learn/runner/output";
@@ -57,12 +66,16 @@ import { parseStderr } from "../src/components/learn/runner/output";
 const CRATE_DIR = "bpe";
 
 const COMMAND_TIMEOUT_MS = 10 * 60_000;
+/** For a whole `--local` run; CI's job timeout leaves room for two runs. */
+export const RUN_BUDGET_MS = 20 * 60_000;
 const OUTPUT_LIMIT = 1024 * 1024;
 
 /**
  * Programs a Terminal may run in CI, and which first argument each needs.
- * Anything else must be marked `ignore`, so lesson text can't run arbitrary
- * programs on the runner.
+ * This keeps lessons to the commands a learner types; it is not a sandbox.
+ * cargo runs build scripts and the lesson's own code, and python runs what
+ * it is given. What contains that is the CI job: read-only token, no
+ * secrets, a throwaway runner.
  */
 const ALLOWED: Record<string, string[]> = {
   cargo: ["new", "init", "add", "build", "check", "run", "test", "--version"],
@@ -72,9 +85,13 @@ const ALLOWED: Record<string, string[]> = {
   python3: ["-m", "-c"],
 };
 
+/** A path that leaves the project folder: absolute, or with a `..` part. */
+const OUTSIDE = /^(?:\/|[A-Za-z]:[\\/]|\\)|(?:^|[\\/])\.\.(?:[\\/]|$)/;
+
 /** Why `words` may not run in CI, or null when it may. */
 export function disallowed(words: string[]): string | null {
-  const [program, first] = words;
+  const [program, first, ...rest] = words;
+  // cd is checked against the work folder when it runs; `cd ..` is fine.
   if (program === "cd") {
     return words.length === 2 ? null : "cd takes one folder";
   }
@@ -84,6 +101,11 @@ export function disallowed(words: string[]): string | null {
   }
   if (!allowed.includes(first)) {
     return `${program} may run only ${allowed.join(", ")}`;
+  }
+  // `--manifest-path=../x` hides the path after `=`.
+  const outside = rest.find((w) => w.split("=").some((p) => OUTSIDE.test(p)));
+  if (program !== "python" && program !== "python3" && outside) {
+    return `"${outside}" points outside the project`;
   }
   return null;
 }
@@ -135,7 +157,13 @@ export type CommandRun = {
   code: number;
   output: string;
   timedOut: boolean;
+  /** Set when a signal ended it (a crash, or the output cap). */
+  signal?: string;
+  /** Printed more than the cap and was stopped. */
+  tooLong?: boolean;
 };
+
+const isCd = (command: string) => command.trim().split(/\s+/)[0] === "cd";
 
 const firstError = (output: string) =>
   parseStderr(output).diagnostics.find((d) => d.level === "error");
@@ -145,19 +173,31 @@ const lastLines = (output: string, n = 6) =>
 
 /** Whether a Terminal's runs meet what it shows, with a one-line reason. */
 export function judgeTerminal(
-  item: Pick<TerminalItem, "output" | "expect" | "exit">,
+  item: Pick<TerminalItem, "commands" | "output" | "expect" | "exit">,
   runs: CommandRun[],
 ): { ok: boolean; detail: string } {
   const fail = (detail: string) => ({ ok: false, detail });
   const slow = runs.find((r) => r.timedOut);
   if (slow) return fail(`\`${slow.command}\` ran too long`);
-  for (const run of runs.slice(0, -1)) {
+  const long = runs.find((r) => r.tooLong);
+  if (long) {
+    return fail(`\`${long.command}\` printed more than ${OUTPUT_LIMIT} bytes`);
+  }
+  const killed = runs.find((r) => r.signal);
+  if (killed)
+    return fail(`\`${killed.command}\` was killed by ${killed.signal}`);
+  // Only the Terminal's last command may fail on purpose; a run that
+  // stopped early ended on an earlier one.
+  const planned = item.commands.filter((c) => !isCd(c)).length;
+  const early = runs.length < planned;
+  for (const run of early ? runs : runs.slice(0, -1)) {
     if (run.code !== 0) {
       return fail(
         `\`${run.command}\` exited with ${run.code}: ${lastLines(run.output)}`,
       );
     }
   }
+  if (early) return fail("not every command ran");
   const last = runs.at(-1);
   if (!last) return { ok: true, detail: "nothing to run" };
   const output = runs.map((r) => r.output).join("\n");
@@ -246,44 +286,87 @@ function commandEnv(targetDir: string): NodeJS.ProcessEnv {
   });
 }
 
-/** Runs one command with stdout and stderr in one file, so lines keep their order. */
-async function runCommand(
+/** Runs one command; throws an ENOENT error when the program isn't installed. */
+export type Runner = (
   words: string[],
   cwd: string,
   env: NodeJS.ProcessEnv,
-  logFile: string,
-): Promise<Omit<CommandRun, "command">> {
-  const log = await open(logFile, "w");
+  timeoutMs: number,
+) => Promise<Omit<CommandRun, "command">>;
+
+/**
+ * Runs one command with stdout and stderr in one file, so lines keep their
+ * order. In its own process group, so a timeout also stops what it started
+ * (cargo's rustc, the test binary).
+ */
+export const runCommand: Runner = async (words, cwd, env, timeoutMs) => {
+  const logs = await mkdtemp(join(tmpdir(), "check-rust-log-"));
+  const logFile = join(logs, "output.log");
+  const log = await open(logFile, "w+");
   try {
-    const { code, timedOut } = await new Promise<{
+    const end = await new Promise<{
       code: number;
+      signal?: string;
       timedOut: boolean;
+      tooLong: boolean;
     }>((done, fail) => {
       const child = spawn(words[0], words.slice(1), {
         cwd,
         env,
         stdio: ["ignore", log.fd, log.fd],
+        detached: true,
       });
       let timedOut = false;
+      let tooLong = false;
+      const stop = () => {
+        try {
+          if (child.pid) process.kill(-child.pid, "SIGKILL");
+        } catch {
+          // Already gone.
+        }
+      };
       const timer = setTimeout(() => {
         timedOut = true;
-        child.kill("SIGKILL");
-      }, COMMAND_TIMEOUT_MS);
-      child.on("error", (error) => {
+        stop();
+      }, timeoutMs);
+      // Stops a command that floods the log instead of reading it all later.
+      const watch = setInterval(() => {
+        log.stat().then(
+          ({ size }) => {
+            if (size > OUTPUT_LIMIT) {
+              tooLong = true;
+              stop();
+            }
+          },
+          () => {},
+        );
+      }, 250);
+      const clear = () => {
         clearTimeout(timer);
+        clearInterval(watch);
+      };
+      child.on("error", (error) => {
+        clear();
         fail(error);
       });
-      child.on("close", (status) => {
-        clearTimeout(timer);
-        done({ code: status ?? 1, timedOut });
+      child.on("close", (code, signal) => {
+        clear();
+        done({
+          code: code ?? 1,
+          ...(signal && !timedOut && !tooLong ? { signal } : {}),
+          timedOut,
+          tooLong,
+        });
       });
     });
-    const output = (await readFile(logFile, "utf8")).slice(0, OUTPUT_LIMIT);
-    return { code, output, timedOut };
+    const buffer = Buffer.alloc(OUTPUT_LIMIT);
+    const { bytesRead } = await log.read(buffer, 0, OUTPUT_LIMIT, 0);
+    return { ...end, output: buffer.subarray(0, bytesRead).toString("utf8") };
   } finally {
     await log.close();
+    await rm(logs, { recursive: true, force: true });
   }
-}
+};
 
 export type ProjectResult = {
   file: string;
@@ -295,7 +378,10 @@ export type ProjectResult = {
   output?: string[];
 };
 
-type ProjectLesson = LessonFiles & { file: string; items: LessonItem[] };
+export type ProjectLesson = LessonFiles & {
+  file: string;
+  items: LessonItem[];
+};
 
 async function writeProject(crate: string, files: ProjectFile[]) {
   for (const file of files) {
@@ -314,16 +400,22 @@ const exists = (path: string) =>
     () => false,
   );
 
-/** Runs one lesson's Terminals in `work`; one result per Terminal. */
-async function checkLesson(
+export type LessonOptions = {
+  targetDir: string;
+  lockfile: string | null;
+  run: Runner;
+  /** `Date.now()` after which no command starts. */
+  deadline: number;
+};
+
+/** Runs one lesson's Terminals in the empty folder `work`; one result per Terminal. */
+export async function checkLesson(
   lesson: ProjectLesson,
   lessons: LessonFiles[],
-  { targetDir, lockfile }: { targetDir: string; lockfile: string | null },
+  { targetDir, lockfile, run, deadline }: LessonOptions,
   work: string,
 ): Promise<ProjectResult[]> {
   const crate = join(work, CRATE_DIR);
-  const logs = join(work, ".logs");
-  await mkdir(logs);
   const before = projectBefore(lessons, lesson.slug);
   // The page's "Project so far" is built from Files blocks alone, so a file
   // only a command made (`cargo new`'s Cargo.toml) must also be in one.
@@ -343,13 +435,23 @@ async function checkLesson(
   let cwd = before.length > 0 ? crate : work;
   const env = commandEnv(targetDir);
   const results: ProjectResult[] = [];
-  let n = 0;
+  const state = new Map(before.map((f) => [f.path, f]));
 
   for (const item of lesson.items) {
     if (item.kind === "files") {
-      const state = new Map<string, ProjectFile>();
       applyFiles(state, item.files);
-      await writeProject(crate, [...state.values()]);
+      const clash = pathClash([...state.keys()]);
+      if (clash) {
+        results.push({
+          file: lesson.file,
+          line: item.line,
+          label: "Files",
+          ok: false,
+          detail: `the project ${clash}`,
+        });
+        return results;
+      }
+      await writeProject(crate, item.files);
       continue;
     }
     if (item.kind !== "terminal" || item.ignore) continue;
@@ -370,12 +472,18 @@ async function checkLesson(
       }
       if (words[0] === "cd") {
         const next = resolve(cwd, words[1]);
-        if (relative(work, next).startsWith("..") || !(await exists(next))) {
+        const rel = relative(work, next);
+        if (rel.startsWith("..") || isAbsolute(rel) || !(await exists(next))) {
           problem = `\`${command}\`: no such folder in the project`;
           break;
         }
         cwd = next;
         continue;
+      }
+      const left = deadline - Date.now();
+      if (left <= 0) {
+        problem = `not run: the ${RUN_BUDGET_MS / 60_000}-minute budget for --local is used up`;
+        break;
       }
       if (
         lockfile &&
@@ -384,10 +492,19 @@ async function checkLesson(
       ) {
         await copyFile(lockfile, join(crate, "Cargo.lock"));
       }
-      const run = await runCommand(words, cwd, env, join(logs, `${n++}.log`));
-      runs.push({ command, ...run });
+      let result: Omit<CommandRun, "command">;
+      try {
+        result = await run(words, cwd, env, Math.min(COMMAND_TIMEOUT_MS, left));
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+        problem = `\`${command}\`: ${words[0]} is not installed here`;
+        break;
+      }
+      runs.push({ command, ...result });
       const last = i === item.commands.length - 1;
-      if (run.timedOut || (run.code !== 0 && !last)) break;
+      if (result.code !== 0 || result.signal || result.timedOut) {
+        if (!last || result.timedOut || result.signal || result.tooLong) break;
+      }
     }
     const verdict = problem
       ? { ok: false, detail: problem }
@@ -421,13 +538,21 @@ export async function checkProjects(
     base = process.cwd(),
     targetDir,
     only,
+    run = runCommand,
+    workRoot = join(tmpdir(), "check-rust-work"),
+    budgetMs = RUN_BUDGET_MS,
   }: {
     courseDir: string;
     base?: string;
     targetDir: string;
     only?: string;
+    run?: Runner;
+    /** Each lesson builds in `<workRoot>/<course>/<lesson>`, emptied first. */
+    workRoot?: string;
+    budgetMs?: number;
   },
 ): Promise<ProjectReport> {
+  const deadline = Date.now() + budgetMs;
   const problems: string[] = [];
   const lessons: ProjectLesson[] = [];
   /** Lessons that didn't parse: later projects would miss their files. */
@@ -489,10 +614,17 @@ export async function checkProjects(
       });
       continue;
     }
-    const work = await mkdtemp(join(tmpdir(), "check-rust-project-"));
+    const work = join(workRoot, basename(courseDir), lesson.slug);
+    await rm(work, { recursive: true, force: true });
+    await mkdir(work, { recursive: true });
     try {
       results.push(
-        ...(await checkLesson(lesson, lessons, { targetDir, lockfile }, work)),
+        ...(await checkLesson(
+          lesson,
+          lessons,
+          { targetDir, lockfile, run, deadline },
+          work,
+        )),
       );
       lock = await readFile(join(work, CRATE_DIR, "Cargo.lock"), "utf8").catch(
         () => lock,

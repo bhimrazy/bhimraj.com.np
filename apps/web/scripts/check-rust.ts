@@ -28,8 +28,9 @@
  * with cargo against pinned versions; the rest with bare rustc.
  */
 import { execFile } from "node:child_process";
-import { rmSync } from "node:fs";
+import { readFileSync, rmSync } from "node:fs";
 import {
+  copyFile,
   mkdir,
   mkdtemp,
   readdir,
@@ -524,23 +525,26 @@ function spawn(
 /** Temp dirs of jobs in flight, removed on a fatal exit too. */
 const tempDirs = new Set<string>();
 
-/**
- * Crates lessons use that the Playground also offers, pinned like the course
- * project. The Playground's serde 1.0.229 is yanked on crates.io, so this
- * stays on 1.0.228; the diagnostics lessons show are the same.
- */
-const SNIPPET_CRATES = `serde = { version = "=1.0.228", features = ["derive"] }
-serde_json = "=1.0.154"
-thiserror = "=2.0.21"
-rayon = "=1.12.0"
-`;
-const USES_CRATE = /\b(?:serde|serde_json|thiserror|rayon)\b/;
+/** The snippet package's manifest and lock (crates the Playground also offers). */
+const PLAYGROUND_CRATE = fileURLToPath(
+  new URL("./playground-crate/", import.meta.url),
+);
+/** Crate names from that manifest's [dependencies]. */
+const SNIPPET_CRATES = (
+  /\[dependencies\]\n([\s\S]*?)(?:\n\[|$)/.exec(
+    readFileSync(join(PLAYGROUND_CRATE, "Cargo.toml"), "utf8"),
+  )?.[1] ?? ""
+)
+  .split("\n")
+  .flatMap((line) => /^([\w-]+)\s*=/.exec(line)?.[1] ?? []);
+const USES_CRATE = new RegExp(`\\b(?:${SNIPPET_CRATES.join("|")})\\b`);
 const CARGO_BUILD_TIMEOUT_MS = 10 * 60_000;
 
 /**
- * Builds and runs code that uses `SNIPPET_CRATES` as a cargo package named
- * `playground`, like the Playground does. One package for the whole run, so
- * one job at a time; dependencies build once into the shared target dir.
+ * Builds and runs code that uses one of `SNIPPET_CRATES` as the cargo
+ * package `playground`, like the Playground does, with its committed lock
+ * (`--locked`). One package at a fixed path for the whole run, so one job
+ * at a time, and the shared target dir keeps one build of it.
  */
 function cargoSnippets() {
   let pkg: Promise<string> | null = null;
@@ -553,14 +557,13 @@ function cargoSnippets() {
   };
 
   const setup = async () => {
-    const dir = await mkdtemp(join(tmpdir(), "check-rust-cargo-"));
+    const dir = join(tmpdir(), "check-rust-work", "playground");
+    await rm(dir, { recursive: true, force: true });
     tempDirs.add(dir);
-    await mkdir(join(dir, "src"));
-    await writeFile(
-      join(dir, "Cargo.toml"),
-      // Each snippet uses some of the crates; cargo would warn about the rest.
-      `[package]\nname = "playground"\nversion = "0.0.1"\nedition = "2024"\n\n[dependencies]\n${SNIPPET_CRATES}\n[lints.cargo]\nunused_dependencies = "allow"\n`,
-    );
+    await mkdir(join(dir, "src"), { recursive: true });
+    for (const name of ["Cargo.toml", "Cargo.lock"]) {
+      await copyFile(join(PLAYGROUND_CRATE, name), join(dir, name));
+    }
     return dir;
   };
 
@@ -574,6 +577,7 @@ function cargoSnippets() {
       [
         tests ? "test" : "build",
         ...(tests ? ["--no-run"] : []),
+        "--locked",
         "--message-format=json-render-diagnostics",
       ],
       dir,
@@ -934,11 +938,17 @@ export async function main(
 }
 
 if (import.meta.main) {
+  const cleanUp = () => {
+    for (const dir of tempDirs) rmSync(dir, { recursive: true, force: true });
+  };
   main(process.argv.slice(2))
-    .then((code) => process.exit(code))
+    .then((code) => {
+      cleanUp();
+      process.exit(code);
+    })
     .catch((error) => {
       console.error(error instanceof UsageError ? error.message : error);
-      for (const dir of tempDirs) rmSync(dir, { recursive: true, force: true });
+      cleanUp();
       process.exit(2);
     });
 }

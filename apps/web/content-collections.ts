@@ -138,6 +138,7 @@ const Lesson = defineCollection({
       files: items.flatMap((item) =>
         item.kind === "files" ? [item.files] : [],
       ),
+      local: items.some((i) => i.kind === "terminal" || i.kind === "files"),
       markdown: lessonMarkdown(content, meta),
     };
   },

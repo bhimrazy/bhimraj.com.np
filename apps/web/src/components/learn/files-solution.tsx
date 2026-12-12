@@ -55,20 +55,21 @@ export function FilesSolution({
             {count === 1 ? "1 file" : `${count} files`}, hidden
           </span>
         </p>
-        {state === "closed" && (
-          <Button
-            type="button"
-            variant="outline-strong"
-            size="touch-sm"
-            ref={showButton}
-            onClick={() => {
-              asked.current = true;
-              setState("confirm");
-            }}
-          >
-            Show the solution
-          </Button>
-        )}
+        {/* Toggles the confirm, like an exercise's "Show solution". */}
+        <Button
+          type="button"
+          variant="outline-strong"
+          size="touch-sm"
+          ref={showButton}
+          aria-expanded={state === "confirm"}
+          aria-controls={state === "confirm" ? id : undefined}
+          onClick={() => {
+            asked.current = true;
+            setState(state === "confirm" ? "closed" : "confirm");
+          }}
+        >
+          Show solution
+        </Button>
       </div>
       {state === "confirm" && (
         <SolutionConfirm
