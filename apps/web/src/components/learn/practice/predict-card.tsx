@@ -209,7 +209,8 @@ export function PredictCard({
                 size="touch-wrap"
                 className="justify-start text-left font-normal [&_code]:text-[0.85em]"
               >
-                {inlineCode(choice)}
+                {/* One flex item, so text and code wrap as one line. */}
+                <span>{inlineCode(choice)}</span>
               </Button>
             ))}
             <Button

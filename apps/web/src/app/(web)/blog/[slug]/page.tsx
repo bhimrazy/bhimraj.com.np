@@ -136,7 +136,8 @@ export default async function BlogPostPage({
                   alt={post.title}
                   width={1920}
                   height={1080}
-                  preload
+                  loading="eager"
+                  fetchPriority="high"
                   sizes="(min-width: 768px) 736px, 100vw"
                   className="h-auto w-full"
                 />
