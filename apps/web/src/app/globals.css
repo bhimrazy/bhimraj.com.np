@@ -415,10 +415,19 @@
     width: auto;
   }
   .lesson-code-static .line {
+    position: relative;
     width: 100%;
     /* Wrapped rows continue under the line's indent (hanging-indent.tsx). */
     padding-left: calc(var(--lc-gutter) + var(--indent, 0) * 1ch);
     text-indent: calc(var(--indent, 0) * -1ch);
+  }
+  /* Out of the text flow, or the row could break after the number and
+     leave it on a row of its own. */
+  .lesson-code-static .line::before {
+    position: absolute;
+    top: 0;
+    left: 0;
+    margin-left: 0;
   }
   .lesson-code-static .lc-indent {
     white-space: pre;
