@@ -77,16 +77,16 @@ export default function RustCoursePage() {
             <p className={cn(kicker, "text-site-accent-text")}>
               Course · Rust for Python developers
             </p>
-            <h1 className="mt-3 text-balance font-bold font-display text-[2rem] text-site-text leading-[1.1] tracking-tight sm:text-5xl">
+            <h1 className="mt-3 font-display text-[2rem] leading-[1.1] font-bold tracking-tight text-balance text-site-text sm:text-5xl">
               {course.title}
             </h1>
-            <p className="mt-5 max-w-2xl text-pretty text-base text-site-text-secondary leading-relaxed sm:text-[17px]">
+            <p className="mt-5 max-w-2xl text-base leading-relaxed text-pretty text-site-text-secondary sm:text-[17px]">
               {course.promise}
             </p>
             <div className="mt-8">
               <StartButton stages={stages} courseSlug={course.slug} />
             </div>
-            <p className="mt-5 font-mono text-site-text-tertiary text-xs">
+            <p className="mt-5 font-mono text-xs text-site-text-tertiary">
               Free · no sign-up · stages 1–{browserStages} run in your browser
             </p>
           </header>
@@ -136,7 +136,7 @@ export default function RustCoursePage() {
                   {LOOP.map(([name, line], i) => (
                     <li
                       key={name}
-                      className="flex gap-3 lg:flex-col lg:gap-2 lg:border-site-border lg:border-t lg:pt-3 lg:dark:border-white/8"
+                      className="flex gap-3 lg:flex-col lg:gap-2 lg:border-t lg:border-site-border lg:pt-3 lg:dark:border-white/8"
                     >
                       <p
                         className={cn(
@@ -147,7 +147,7 @@ export default function RustCoursePage() {
                         <span className="text-site-text-tertiary">{i + 1}</span>{" "}
                         {name}
                       </p>
-                      <p className="text-pretty text-site-text-secondary text-sm leading-relaxed">
+                      <p className="text-sm leading-relaxed text-pretty text-site-text-secondary">
                         {line}
                       </p>
                     </li>
@@ -170,7 +170,7 @@ export default function RustCoursePage() {
                 <h2 id="written-heading" className={heading}>
                   Written while I learn
                 </h2>
-                <div className="mt-4 space-y-3 text-pretty text-site-text-secondary leading-relaxed">
+                <div className="mt-4 space-y-3 leading-relaxed text-pretty text-site-text-secondary">
                   <p>
                     I write Python for a living and I'm learning Rust as I write
                     this course. Each lesson is the explanation I wanted when I
@@ -211,8 +211,8 @@ const lead = "mt-2 text-pretty text-site-text-secondary leading-relaxed";
 function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div>
-      <dt className="font-medium text-site-text text-sm">{label}</dt>
-      <dd className="mt-1 text-pretty text-site-text-secondary leading-relaxed">
+      <dt className="text-sm font-medium text-site-text">{label}</dt>
+      <dd className="mt-1 leading-relaxed text-pretty text-site-text-secondary">
         {children}
       </dd>
     </div>

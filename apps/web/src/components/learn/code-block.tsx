@@ -111,7 +111,7 @@ const iconButton = cn(
 );
 
 const primaryButton = cn(
-  "inline-flex h-11 items-center justify-center gap-1.5 rounded-lg bg-site-accent px-4 font-semibold text-site-on-accent text-sm transition-colors hover:bg-site-accent/85 max-sm:w-full md:pointer-fine:h-9",
+  "inline-flex h-11 items-center justify-center gap-1.5 rounded-lg bg-site-accent px-4 text-sm font-semibold text-site-on-accent transition-colors hover:bg-site-accent/85 max-sm:w-full md:pointer-fine:h-9",
   focusRing,
 );
 
@@ -627,13 +627,13 @@ export function CodeBlock(props: CodeBlockProps) {
   const idle = isExercise ? (
     check === "tests" ? (
       <div>
-        <p className="mb-2 text-site-text-secondary text-sm">
+        <p className="mb-2 text-sm text-site-text-secondary">
           Check runs these {testRows.length} checks on your code:
         </p>
         <Checklist rows={testRows} pending />
       </div>
     ) : (
-      <p className="text-site-text-tertiary text-sm">
+      <p className="text-sm text-site-text-tertiary">
         Output appears here. Check compares it with the expected output.
       </p>
     )
@@ -669,7 +669,7 @@ export function CodeBlock(props: CodeBlockProps) {
       }}
     >
       {/* Header strip */}
-      <div className="flex min-h-11 items-center gap-2 border-site-border border-b py-1 pr-1.5 pl-4 sm:pl-5 dark:border-white/8">
+      <div className="flex min-h-11 items-center gap-2 border-b border-site-border py-1 pr-1.5 pl-4 sm:pl-5 dark:border-white/8">
         <h3 id={headingId} className={cn(kicker, "text-site-text-secondary")}>
           {label}
           {id && <span className="sr-only">: {itemTitle(id, lesson)}</span>}
@@ -683,7 +683,7 @@ export function CodeBlock(props: CodeBlockProps) {
           />
         )}
         {draft.restored && (
-          <span className="text-site-text-tertiary text-xs">
+          <span className="text-xs text-site-text-tertiary">
             · your saved code
           </span>
         )}
@@ -708,13 +708,13 @@ export function CodeBlock(props: CodeBlockProps) {
             <DropdownMenuContent align="end" className={menuContent}>
               <DropdownMenuItem
                 className={menuItem}
-                onSelect={() => copy(code.current, "Copied the code.")}
+                onClick={() => copy(code.current, "Copied the code.")}
               >
                 Copy code
               </DropdownMenuItem>
               <DropdownMenuItem
                 className={menuItem}
-                onSelect={() =>
+                onClick={() =>
                   window.open(
                     playgroundUrl(programFor(code.current)),
                     "_blank",
@@ -737,15 +737,15 @@ export function CodeBlock(props: CodeBlockProps) {
         <p
           id={aiReasonId}
           hidden={!aiOpen}
-          className="text-pretty border-site-border border-b px-4 py-2.5 text-site-text-secondary text-sm sm:px-5 dark:border-white/8"
+          className="border-b border-site-border px-4 py-2.5 text-sm text-pretty text-site-text-secondary sm:px-5 dark:border-white/8"
         >
           {aiReason(ai)}
         </p>
       )}
 
       {draft.elsewhere && (
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-site-border border-b bg-site-bg-secondary px-4 py-3 sm:px-5 dark:border-white/8">
-          <p className="min-w-0 flex-1 basis-60 text-pretty text-site-text text-sm">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-site-border bg-site-bg-secondary px-4 py-3 sm:px-5 dark:border-white/8">
+          <p className="min-w-0 flex-1 basis-60 text-sm text-pretty text-site-text">
             This code was also changed in another tab. The tab that saves last
             wins.
           </p>
@@ -778,8 +778,8 @@ export function CodeBlock(props: CodeBlockProps) {
       )}
 
       {draft.restored?.outdated && (
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-site-border border-b bg-site-bg-secondary px-4 py-3 sm:px-5 dark:border-white/8">
-          <p className="min-w-0 flex-1 basis-60 text-pretty text-site-text text-sm">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-site-border bg-site-bg-secondary px-4 py-3 sm:px-5 dark:border-white/8">
+          <p className="min-w-0 flex-1 basis-60 text-sm text-pretty text-site-text">
             This exercise changed since you saved your code. Keep your code or
             reset to the new starter?
           </p>
@@ -827,7 +827,7 @@ export function CodeBlock(props: CodeBlockProps) {
         <div
           aria-label="Insert a symbol"
           role="toolbar"
-          className="flex gap-1 overflow-x-auto border-site-border border-t px-2 py-1.5 dark:border-white/8"
+          className="flex gap-1 overflow-x-auto border-t border-site-border px-2 py-1.5 dark:border-white/8"
         >
           {SYMBOLS.map((s) => (
             <button
@@ -850,7 +850,7 @@ export function CodeBlock(props: CodeBlockProps) {
       )}
 
       {/* Action bar */}
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-site-border border-t px-4 py-3 sm:px-5 dark:border-white/8">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-site-border px-4 py-3 sm:px-5 dark:border-white/8">
         {PLAYGROUND_RUN_ENABLED ? (
           <>
             <button
@@ -898,7 +898,7 @@ export function CodeBlock(props: CodeBlockProps) {
             <ExternalLinkIcon aria-hidden className="size-3.5" />
           </a>
         )}
-        <p className="min-w-0 flex-1 basis-48 text-pretty text-site-text-secondary text-sm">
+        <p className="min-w-0 flex-1 basis-48 text-sm text-pretty text-site-text-secondary">
           {passedNow ? (
             <>
               <CheckIcon
@@ -943,7 +943,7 @@ export function CodeBlock(props: CodeBlockProps) {
             </>
           )}
         </p>
-        <p className="text-site-text-tertiary text-xs max-sm:w-full">
+        <p className="text-xs text-site-text-tertiary max-sm:w-full">
           <span id={hintId} className={focused && !coarse ? "" : "sr-only"}>
             Tab indents. Press Esc, then Tab to leave the editor.
           </span>
@@ -970,7 +970,7 @@ export function CodeBlock(props: CodeBlockProps) {
           <>
             {checkedButFailedToCompile && (
               <div className="mt-4">
-                <p className="mb-2 text-site-text-secondary text-sm">
+                <p className="mb-2 text-sm text-site-text-secondary">
                   The checks run once the code compiles:
                 </p>
                 <Checklist rows={testRows} />
@@ -978,7 +978,7 @@ export function CodeBlock(props: CodeBlockProps) {
             )}
             {askExplanation && (
               <form
-                className="mt-4 space-y-2 border-site-border border-t pt-4 dark:border-white/8"
+                className="mt-4 space-y-2 border-t border-site-border pt-4 dark:border-white/8"
                 onSubmit={(e) => {
                   e.preventDefault();
                   saveExplanation();
@@ -986,7 +986,7 @@ export function CodeBlock(props: CodeBlockProps) {
               >
                 <label
                   htmlFor={`${headingId}-explain`}
-                  className="block text-pretty text-site-text text-sm"
+                  className="block text-sm text-pretty text-site-text"
                 >
                   You used the solution, which is fine. In one sentence: what
                   does its key line do?
@@ -1016,18 +1016,18 @@ export function CodeBlock(props: CodeBlockProps) {
                   >
                     Skip
                   </button>
-                  <span className="text-site-text-tertiary text-xs">
+                  <span className="text-xs text-site-text-tertiary">
                     Kept in this browser only.
                   </span>
                 </div>
               </form>
             )}
             {explainState === "saved" && (
-              <p className="mt-4 text-site-text-secondary text-sm">
+              <p className="mt-4 text-sm text-site-text-secondary">
                 Saved your explanation in this browser.
               </p>
             )}
-            <p className="mt-4 text-site-text-tertiary text-xs">
+            <p className="mt-4 text-xs text-site-text-tertiary">
               Runs on play.rust-lang.org
             </p>
           </>
@@ -1038,7 +1038,7 @@ export function CodeBlock(props: CodeBlockProps) {
         check === "stdout" &&
         expected !== undefined &&
         !stdoutChecked && (
-          <div className="border-site-border border-t px-4 py-4 sm:px-5 dark:border-white/8">
+          <div className="border-t border-site-border px-4 py-4 sm:px-5 dark:border-white/8">
             <p className={cn(kicker, "text-site-text-tertiary")}>
               Check expects this output
             </p>
@@ -1049,7 +1049,7 @@ export function CodeBlock(props: CodeBlockProps) {
         )}
 
       {isExercise && (
-        <div className="space-y-4 border-site-border border-t px-4 py-4 sm:px-5 dark:border-white/8">
+        <div className="space-y-4 border-t border-site-border px-4 py-4 sm:px-5 dark:border-white/8">
           <HintLadder
             hints={hints}
             open={openHints}
@@ -1112,7 +1112,7 @@ export function CodeBlock(props: CodeBlockProps) {
             <StuckMenu actions={stuck} />
           </div>
           {storage !== "ready" && storage !== "loading" && (
-            <p className="text-site-text-secondary text-sm">
+            <p className="text-sm text-site-text-secondary">
               {problemMessage(
                 storage,
                 "This browser isn't letting the page save, so your code and progress last only until you leave.",
@@ -1120,7 +1120,7 @@ export function CodeBlock(props: CodeBlockProps) {
             </p>
           )}
           {failedChecks >= 3 && !solutionOpen && (
-            <p className="text-site-text-secondary text-sm">
+            <p className="text-sm text-site-text-secondary">
               Stuck? The solution is there when you want it.
             </p>
           )}

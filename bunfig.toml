@@ -1,0 +1,27 @@
+[install]
+# Skip versions published in the last 7 days (seconds).
+# For an urgent security fix, list the package in minimumReleaseAgeExcludes,
+# e.g. ["next@16.4.6"], and remove it once the version is 7 days old.
+minimumReleaseAge = 604800
+
+# bun fmt formats code; Biome lints and sorts imports.
+# Prettier's defaults (2 spaces, width 80, double quotes) are the repo style.
+[fmt]
+# Markdown and YAML stay as written for now, so content branches don't churn.
+ignorePatterns = [
+  "**/*.md",
+  "**/*.mdx",
+  "**/*.yml",
+  "**/*.yaml",
+  "apps/web/public/",
+  "**/data/snapshot.json",
+]
+
+# Sorts class, className and cn/clsx/cva strings with the site's Tailwind.
+[fmt.sortTailwindcss]
+stylesheet = "./apps/web/src/app/globals.css"
+
+# Emails use react-email's Tailwind and theme, not the site stylesheet.
+[[fmt.overrides]]
+files = ["apps/web/src/emails/**"]
+options = { sortTailwindcss = false }

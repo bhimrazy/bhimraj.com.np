@@ -1,3 +1,5 @@
+import { headingText, references } from "./rehype-references";
+
 /**
  * Rehype plugin that upgrades compiled blog markdown into editorial markup:
  *
@@ -5,6 +7,7 @@
  *   becomes its `<figcaption>` (the "Figure:" prefix is rendered by CSS).
  * - h2/h3 headings get a hover/focus permalink anchor.
  * - Tables are wrapped in a horizontally scrollable container.
+ * - GFM footnotes become References (see rehype-references.ts).
  * - External links open in a new tab.
  *
  * Only structure changes — the author's words are left untouched.
@@ -126,17 +129,24 @@ function walk(node: Node, visit: (el: Element, parent: Parent) => void) {
 export default function rehypeArticle() {
   return (tree: Parent) => {
     transformFigures(tree);
+    references(tree);
 
     walk(tree, (el, parent) => {
       const id = el.properties.id;
-      if ((el.tagName === "h2" || el.tagName === "h3") && id) {
+      // The References label (in GFM's <section>) is a quiet caption, not a
+      // section to link to.
+      if (
+        (el.tagName === "h2" || el.tagName === "h3") &&
+        id &&
+        !isElement(parent, "section")
+      ) {
         el.children.push({
           type: "element",
           tagName: "a",
           properties: {
             className: ["heading-anchor"],
             href: `#${id}`,
-            ariaLabel: `Link to section: ${textContent(el).trim()}`,
+            ariaLabel: `Link to section: ${headingText(el).trim()}`,
           },
           children: [],
         });

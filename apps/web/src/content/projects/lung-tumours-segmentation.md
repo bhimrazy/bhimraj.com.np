@@ -5,7 +5,6 @@ description: "3D semantic segmentation of lung tumours from CT scans using PyTor
 publishedAt: "2022-04-24"
 tags: [PyTorch, MONAI, Medical AI, Segmentation]
 category: "Computer Vision & Medical AI"
-image: "https://opengraph.githubassets.com/1/bhimrazy/lung-tumours-segmentation"
 githubLink: "https://github.com/bhimrazy/lung-tumours-segmentation"
 liveLink: "https://lightning.ai/bhimrajyadav/studios/empowering-3d-lung-tumour-segmentation-with-monai"
 ---

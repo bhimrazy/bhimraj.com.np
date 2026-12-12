@@ -23,7 +23,7 @@ import type { RunnerState } from "./use-runner";
 
 /** Quiet text buttons inside the panel. */
 export const textButton = cn(
-  "inline-flex min-h-11 items-center gap-1.5 rounded-md font-medium text-site-text-secondary text-sm underline decoration-site-border underline-offset-4 hover:text-site-text hover:decoration-site-text-tertiary md:pointer-fine:min-h-8",
+  "inline-flex min-h-11 items-center gap-1.5 rounded-md text-sm font-medium text-site-text-secondary underline decoration-site-border underline-offset-4 hover:text-site-text hover:decoration-site-text-tertiary md:pointer-fine:min-h-8",
   focusRing,
 );
 
@@ -42,7 +42,7 @@ function Disclosure({
     <details className="group/d" open={open}>
       <summary
         className={cn(
-          "inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-md text-site-text-secondary text-sm hover:text-site-text md:pointer-fine:min-h-8 [&::-webkit-details-marker]:hidden",
+          "inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-md text-sm text-site-text-secondary hover:text-site-text md:pointer-fine:min-h-8 [&::-webkit-details-marker]:hidden",
           focusRing,
         )}
       >
@@ -158,14 +158,14 @@ function ErrorCard({
           <Prose text={error.message} />
           {/* rustc's label can hold the key words; the snippet may scroll them out of view. */}
           {error.label && (
-            <span className="mt-0.5 block font-normal text-site-text-secondary text-sm">
+            <span className="mt-0.5 block text-sm font-normal text-site-text-secondary">
               <Prose text={error.label} />
             </span>
           )}
         </span>
       </p>
       {error.gloss && (
-        <p className="text-pretty text-site-text-secondary text-sm leading-relaxed">
+        <p className="text-sm leading-relaxed text-pretty text-site-text-secondary">
           <span className="text-site-text">In plain words:</span>{" "}
           <Prose text={error.gloss} />
         </p>
@@ -184,7 +184,7 @@ function ErrorCard({
             <p className="font-medium text-site-text">The compiler suggests</p>
             {error.help.map((h) => (
               <div key={`${h.text}\n${h.code}`} className="mt-1">
-                <p className="text-pretty text-site-text-secondary leading-relaxed">
+                <p className="leading-relaxed text-pretty text-site-text-secondary">
                   {h.text}
                 </p>
                 {h.code && (
@@ -237,7 +237,7 @@ function CompileErrors({
   return (
     <div className="space-y-4">
       {view.missing && (
-        <p className="text-pretty text-site-text-secondary text-sm leading-relaxed">
+        <p className="text-sm leading-relaxed text-pretty text-site-text-secondary">
           The checks call <code>{view.missing}</code>, and your code doesn't
           define it yet. Keep its name and signature as the starter has them.
         </p>
@@ -401,7 +401,7 @@ function Lines({
           className={cn(
             "block",
             i + 1 === mark &&
-              "-mx-3 border-site-accent border-l-2 bg-site-accent-subtle pr-3 pl-2.5",
+              "-mx-3 border-l-2 border-site-accent bg-site-accent-subtle pr-3 pl-2.5",
           )}
         >
           {l || " "}
@@ -549,7 +549,7 @@ function Unreachable({
 }
 
 export const outlineButton = cn(
-  "inline-flex items-center justify-center gap-1.5 rounded-lg border border-site-border px-3.5 font-medium text-site-text text-sm transition-colors hover:border-site-border-hover hover:bg-site-bg-secondary dark:border-white/10",
+  "inline-flex items-center justify-center gap-1.5 rounded-lg border border-site-border px-3.5 text-sm font-medium text-site-text transition-colors hover:border-site-border-hover hover:bg-site-bg-secondary dark:border-white/10",
   focusRing,
 );
 
@@ -567,7 +567,7 @@ function ViewBody({
       return (
         <div className="space-y-3">
           {view.stdout === "" ? (
-            <p className="text-site-text-secondary text-sm">
+            <p className="text-sm text-site-text-secondary">
               It ran and printed nothing.
             </p>
           ) : (
@@ -588,7 +588,7 @@ function ViewBody({
       return <CompileErrors view={view} onGoToLine={onGoToLine} />;
     case "panic":
       return (
-        <div className="space-y-3 border-site-danger border-l-2 pl-4">
+        <div className="space-y-3 border-l-2 border-site-danger pl-4">
           <p className="flex items-start gap-2 font-medium text-site-text">
             <ExclamationTriangleIcon
               aria-hidden
@@ -600,7 +600,7 @@ function ViewBody({
             {view.line ? ` at line ${view.line}` : ""}
           </p>
           {view.panicked && (
-            <p className="text-pretty text-site-text-secondary text-sm leading-relaxed">
+            <p className="text-sm leading-relaxed text-pretty text-site-text-secondary">
               <span className="text-site-text">In Python terms:</span> an
               uncaught exception. Rust calls it a panic.
             </p>
@@ -716,7 +716,7 @@ export function RunResultPanel({
       ref={panelRef}
       aria-label={heading}
       aria-busy={!!running}
-      className="relative border-site-border border-t px-4 py-4 sm:px-5 dark:border-white/8"
+      className="relative border-t border-site-border px-4 py-4 sm:px-5 dark:border-white/8"
     >
       {running && (
         <div
@@ -729,12 +729,12 @@ export function RunResultPanel({
       <div className="mb-3 flex flex-wrap items-baseline gap-x-2">
         <p className={label}>{heading}</p>
         {old && (
-          <p className="text-site-text-tertiary text-xs">
+          <p className="text-xs text-site-text-tertiary">
             · from your previous run
           </p>
         )}
         {last?.outcome.recorded && !old && (
-          <p className="text-site-text-tertiary text-xs">
+          <p className="text-xs text-site-text-tertiary">
             · {last.outcome.recorded}
           </p>
         )}
@@ -762,7 +762,7 @@ export function RunResultPanel({
         </div>
       ) : (
         (idle ?? (
-          <p className="text-site-text-tertiary text-sm">
+          <p className="text-sm text-site-text-tertiary">
             Output appears here.
           </p>
         ))

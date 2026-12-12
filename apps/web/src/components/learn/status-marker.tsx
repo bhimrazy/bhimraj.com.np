@@ -41,7 +41,7 @@ export function StatusMarker({
     <span
       aria-hidden
       className={cn(
-        "relative flex shrink-0 items-center justify-center rounded-full border font-medium font-mono text-xs transition-colors duration-500 motion-reduce:transition-none",
+        "relative flex shrink-0 items-center justify-center rounded-full border font-mono text-xs font-medium transition-colors duration-500 motion-reduce:transition-none",
         s.box,
         state === "done" &&
           "border-site-accent bg-site-accent text-site-on-accent",
@@ -54,8 +54,8 @@ export function StatusMarker({
         state === "planned" &&
           (size === "sm"
             ? "border-transparent"
-            : "border-site-text-tertiary/70 border-dotted bg-site-bg text-site-text-tertiary"),
-        current && "outline-2 outline-site-accent/60 outline-offset-2",
+            : "border-dotted border-site-text-tertiary/70 bg-site-bg text-site-text-tertiary"),
+        current && "outline-2 outline-offset-2 outline-site-accent/60",
         className,
       )}
     >

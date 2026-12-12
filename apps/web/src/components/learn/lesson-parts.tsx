@@ -23,7 +23,7 @@ export function DraftNote({ className }: { className?: string }) {
     <p
       className={cn(
         kicker,
-        "inline-flex rounded-md border border-site-border-hover border-dashed px-2.5 py-1 text-site-text-secondary",
+        "inline-flex rounded-md border border-dashed border-site-border-hover px-2.5 py-1 text-site-text-secondary",
         className,
       )}
     >
@@ -58,10 +58,10 @@ export function LessonHeader({
         </p>
         {draft && <DraftNote />}
       </div>
-      <h1 className="mt-4 text-balance font-bold font-display text-[2rem] text-site-text leading-[1.1] tracking-tight sm:text-5xl sm:leading-[1.05]">
+      <h1 className="mt-4 font-display text-[2rem] leading-[1.1] font-bold tracking-tight text-balance text-site-text sm:text-5xl sm:leading-[1.05]">
         {lesson.title}
       </h1>
-      <p className="mt-4 max-w-measure text-pretty text-lg text-site-text-secondary leading-relaxed">
+      <p className="mt-4 max-w-measure text-lg leading-relaxed text-pretty text-site-text-secondary">
         {lesson.summary}
       </p>
       <LessonMeta ai={lesson.ai}>
@@ -97,7 +97,7 @@ function Goals({
         {goals.map((goal) => (
           <li
             key={goal}
-            className="flex gap-3 text-pretty text-site-text leading-snug"
+            className="flex gap-3 leading-snug text-pretty text-site-text"
           >
             <span
               aria-hidden
@@ -134,7 +134,7 @@ export function LessonEnd({
         className="rounded-xl border border-site-border bg-site-card p-5 sm:p-6 dark:border-white/8"
       >
         <Goals title="Before you move on, can you" goals={lesson.goals} />
-        <div className="mt-6 border-site-border border-t pt-5 dark:border-white/8">
+        <div className="mt-6 border-t border-site-border pt-5 dark:border-white/8">
           <MarkDone stage={stage} />
         </div>
       </section>
@@ -226,14 +226,14 @@ function NavCard({
         </span>
         <span
           className={cn(
-            "mt-1 block text-pretty font-display font-semibold leading-snug transition-colors group-hover:text-site-accent-text",
+            "mt-1 block font-display leading-snug font-semibold text-pretty transition-colors group-hover:text-site-accent-text",
             next ? "text-site-text" : "text-site-text-secondary",
           )}
         >
           {title}
         </span>
         {meta && (
-          <span className="mt-1 block font-mono text-site-text-tertiary text-xs">
+          <span className="mt-1 block font-mono text-xs text-site-text-tertiary">
             {meta}
           </span>
         )}
@@ -272,11 +272,11 @@ export function WhatsNext({
       </p>
       <h2
         id="whats-next-heading"
-        className="mt-2 font-display font-semibold text-lg text-site-text"
+        className="mt-2 font-display text-lg font-semibold text-site-text"
       >
         {stage.title}
       </h2>
-      <p className="mt-1 mb-4 text-pretty text-site-text-secondary text-sm leading-relaxed">
+      <p className="mt-1 mb-4 text-sm leading-relaxed text-pretty text-site-text-secondary">
         {`${stage.can} Subscribe to the newsletter to hear when it's out.`}
       </p>
       <SubscribeForm />

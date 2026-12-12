@@ -17,6 +17,8 @@ export function CopyButton() {
   const copy = async (button: HTMLButtonElement) => {
     const code = button.closest("pre")?.querySelector("code");
     try {
+      // innerText keeps the line breaks of the rendered code; textContent can drop them.
+      // biome-ignore lint/performance/useDomNodeTextContent: see above
       await navigator.clipboard.writeText(code?.innerText ?? "");
     } catch {
       return; // Clipboard permission denied or unavailable.

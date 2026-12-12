@@ -146,7 +146,7 @@ export function UNetExplorer() {
             ? `${stageTitle(stage, shapes.depth)}: ${formatShape(stage)}`
             : "")}
       </p>
-      <div className="mt-3 min-h-18 space-y-1 border-site-border border-t pt-3 text-sm">
+      <div className="mt-3 min-h-18 space-y-1 border-t border-site-border pt-3 text-sm">
         {shapes.error ? (
           <p className="text-site-text-secondary">
             <span className="font-mono text-site-accent-text">✕</span>{" "}
@@ -159,7 +159,7 @@ export function UNetExplorer() {
               <span className="font-medium text-site-text">
                 {stageTitle(stage, shapes.depth)}
               </span>
-              <code className="font-mono text-site-accent-text text-xs">
+              <code className="font-mono text-xs text-site-accent-text">
                 {formatShape(stage)}
               </code>
             </p>
@@ -171,7 +171,7 @@ export function UNetExplorer() {
                   {i > 0 && ", "}
                   <a
                     href={s.href}
-                    className="font-mono text-site-accent-text text-xs underline-offset-2 hover:underline"
+                    className="font-mono text-xs text-site-accent-text underline-offset-2 hover:underline"
                   >
                     {s.label}
                   </a>
