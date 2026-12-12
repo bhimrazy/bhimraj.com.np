@@ -96,7 +96,11 @@ const Project = defineCollection({
     ]),
   }),
   transform: async (document, context) => {
-    const html = await compileMarkdown(context, document, { rehypePlugins });
+    // GFM for tables, which project pages use.
+    const html = await compileMarkdown(context, document, {
+      remarkPlugins: [remarkGfm],
+      rehypePlugins,
+    });
     return { ...document, html };
   },
 });
