@@ -11,7 +11,7 @@ import {
 } from "@/components/learn/course-home-client";
 import { RouteMap, StageList } from "@/components/learn/course-map";
 import { rustCourse as course } from "@/components/learn/courses";
-import { TokenizeDemo } from "@/components/learn/figures";
+import { HeroDemo } from "@/components/learn/hero-demo";
 import { DraftNote, WhatsNext } from "@/components/learn/lesson-parts";
 import { CourseProgressProvider } from "@/components/learn/lesson-provider";
 import { getOutline } from "@/components/learn/lessons";
@@ -75,7 +75,7 @@ export default function RustCoursePage() {
         <Container className="px-5 pt-28 sm:px-8 sm:pt-32">
           {course.status === "draft" && <DraftNote className="mb-6" />}
           {/* The hero shares the columns of the grid below, so the demo lines up with the facts card under it. */}
-          <div className={cn(columns, "grid gap-10 lg:items-start")}>
+          <div className={cn(columns, "grid gap-10 lg:items-center")}>
             <header className="min-w-0">
               <p className={cn(kicker, "text-site-accent-text")}>
                 Course · Rust for Python developers
@@ -93,8 +93,8 @@ export default function RustCoursePage() {
                 Free · no sign-up · stages 1–{browserStages} run in your browser
               </p>
             </header>
-            <div className="max-w-xl min-w-0 [&>figure]:my-0">
-              <TokenizeDemo />
+            <div className="min-w-0">
+              <HeroDemo courseSlug={course.slug} />
             </div>
           </div>
 
