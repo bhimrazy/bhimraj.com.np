@@ -77,7 +77,7 @@ export default function HeroSection() {
             </div>
 
             <div className="mt-10 flex flex-wrap items-center gap-2.5">
-              <span className="flex items-center gap-2 font-mono text-[11px] text-site-text-tertiary uppercase tracking-[1.2px]">
+              <span className="flex items-center gap-2 font-mono text-2xs text-site-text-tertiary uppercase tracking-[1.2px]">
                 <span
                   aria-hidden
                   className="size-1.5 rounded-full bg-site-success motion-safe:animate-pulse-dot"
@@ -141,7 +141,7 @@ export default function HeroSection() {
               <p className="font-display font-semibold text-[15px] text-site-text leading-tight">
                 {PERSON.name}
               </p>
-              <p className="mt-1 font-mono text-[11px] text-site-text-tertiary">
+              <p className="mt-1 font-mono text-2xs text-site-text-tertiary">
                 From Lahan · based in{" "}
                 <span className="font-semibold text-site-accent-text">
                   Kathmandu

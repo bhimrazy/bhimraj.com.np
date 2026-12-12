@@ -19,7 +19,7 @@ export default function TitleSection({ blog }: { blog: BlogPost }) {
       </Link>
 
       {blog.tags.length > 0 && (
-        <p className="mb-5 flex flex-wrap items-center gap-x-2 gap-y-1 font-medium font-mono text-[11px] text-site-accent-text uppercase tracking-[1.5px]">
+        <p className="mb-5 flex flex-wrap items-center gap-x-2 gap-y-1 font-medium font-mono text-2xs text-site-accent-text uppercase tracking-[1.5px]">
           {blog.tags.slice(0, 3).map((tag, i) => (
             <span
               key={tag}

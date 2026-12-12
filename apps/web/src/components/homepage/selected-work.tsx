@@ -77,7 +77,7 @@ function Arrow({ href }: { href: string }) {
 
 function KindRow({ work }: { work: Work }) {
   return (
-    <p className="flex items-center justify-between gap-3 font-mono text-[11px]">
+    <p className="flex items-center justify-between gap-3 font-mono text-2xs">
       <span className="rounded-md bg-site-accent-subtle px-2 py-0.5 text-site-accent-text">
         {work.kind}
       </span>
@@ -164,7 +164,7 @@ function FeaturedCard({ work }: { work: Featured }) {
               vectorEffect="non-scaling-stroke"
             />
           </svg>
-          <p className="mt-2 flex justify-between font-mono text-[10px] text-site-text-tertiary uppercase tracking-[0.5px]">
+          <p className="mt-2 flex justify-between font-mono text-3xs text-site-text-tertiary uppercase tracking-[0.5px]">
             <span>{since ?? ""}</span>
             <span>GitHub stars · now</span>
           </p>
@@ -225,7 +225,7 @@ function WorkCard({ work }: { work: Work }) {
       </p>
       {"terminal" in work && (
         <div className="mt-5 flex flex-1 flex-col justify-center">
-          <pre className="overflow-x-auto rounded-lg border border-site-border/60 bg-site-bg/60 p-4 font-mono text-[11px] leading-relaxed dark:border-white/5">
+          <pre className="overflow-x-auto rounded-lg border border-site-border/60 bg-site-bg/60 p-4 font-mono text-2xs leading-relaxed dark:border-white/5">
             {work.terminal.map(({ cmd, out }) => (
               <span key={cmd} className="not-first:mt-2 block">
                 <span className="text-site-accent-text">$</span>{" "}

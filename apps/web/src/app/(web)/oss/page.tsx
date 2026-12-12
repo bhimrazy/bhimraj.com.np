@@ -141,7 +141,7 @@ export default async function OSSPage() {
               </div>
             ))}
           </dl>
-          <p className="mt-3 text-right font-mono text-[11px] text-site-text-tertiary">
+          <p className="mt-3 text-right font-mono text-2xs text-site-text-tertiary">
             Synced from GitHub {formatShortDate(generatedAt)}
           </p>
         </Container>
@@ -209,7 +209,7 @@ export default async function OSSPage() {
                 <h3 className="min-w-0 truncate font-display font-semibold text-[15px] text-site-text">
                   {c.name}
                 </h3>
-                <Chip className="ml-auto shrink-0 font-mono text-[10px] sm:ml-0">
+                <Chip className="ml-auto shrink-0 font-mono text-3xs sm:ml-0">
                   {c.org}
                 </Chip>
               </div>
@@ -223,7 +223,7 @@ export default async function OSSPage() {
                 </p>
               )}
 
-              <div className="grid shrink-0 grid-cols-2 gap-x-3 gap-y-0.5 font-mono text-[11px] text-site-text-tertiary sm:ml-auto sm:flex sm:items-center">
+              <div className="grid shrink-0 grid-cols-2 gap-x-3 gap-y-0.5 font-mono text-2xs text-site-text-tertiary sm:ml-auto sm:flex sm:items-center">
                 <span className="text-site-accent-text">
                   {atLeast(c.commits, 5)} commits
                 </span>

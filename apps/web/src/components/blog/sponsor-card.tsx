@@ -32,7 +32,7 @@ export default function SponsorCard({ ad }: { ad: AdConfig }) {
           />
         </div>
         <div className="bg-site-card px-2.5 py-2">
-          <p className="font-display font-semibold text-[11px] text-site-text leading-tight">
+          <p className="font-display font-semibold text-2xs text-site-text leading-tight">
             {ad.name}
           </p>
           <p className="mt-0.5 font-mono text-[9px] text-site-text-tertiary leading-snug">

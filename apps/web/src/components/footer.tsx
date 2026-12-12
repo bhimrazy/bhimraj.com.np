@@ -20,7 +20,7 @@ const linkClass =
 
 function ColumnLabel({ children }: { children: string }) {
   return (
-    <p className="mb-1 font-medium font-mono text-[11px] text-site-text-tertiary uppercase tracking-widest">
+    <p className="mb-1 font-medium font-mono text-2xs text-site-text-tertiary uppercase tracking-widest">
       {children}
     </p>
   );

@@ -34,7 +34,7 @@ export function ContributionGraph({ data }: { data: MonthlyContribution[] }) {
           </p>
         </div>
         {peak && peak.commits > 0 && (
-          <span className="font-mono text-[11px] text-site-text-tertiary uppercase tracking-[0.5px]">
+          <span className="font-mono text-2xs text-site-text-tertiary uppercase tracking-[0.5px]">
             Peak · {peak.label} {peak.year} · {peak.commits}
           </span>
         )}
@@ -66,7 +66,7 @@ export function ContributionGraph({ data }: { data: MonthlyContribution[] }) {
                     <span className="font-display font-semibold text-site-text text-xs">
                       {d.label} {d.year}
                     </span>
-                    <span className="font-mono text-[11px] text-site-accent-text">
+                    <span className="font-mono text-2xs text-site-accent-text">
                       {count}
                     </span>
                   </span>
@@ -75,7 +75,7 @@ export function ContributionGraph({ data }: { data: MonthlyContribution[] }) {
                       {d.byRepo.map((r) => (
                         <span
                           key={r.repo}
-                          className="flex items-center justify-between gap-2 font-mono text-[11px]"
+                          className="flex items-center justify-between gap-2 font-mono text-2xs"
                         >
                           <span className="truncate text-site-text-secondary">
                             {r.name}
@@ -87,7 +87,7 @@ export function ContributionGraph({ data }: { data: MonthlyContribution[] }) {
                       ))}
                     </span>
                   ) : (
-                    <span className="mt-2 block font-mono text-[11px] text-site-text-tertiary">
+                    <span className="mt-2 block font-mono text-2xs text-site-text-tertiary">
                       No contributions
                     </span>
                   )}
@@ -103,7 +103,7 @@ export function ContributionGraph({ data }: { data: MonthlyContribution[] }) {
                   style={{ height: `${heightPct}%` }}
                 />
               </button>
-              <span className="font-mono text-[10px] text-site-text-tertiary">
+              <span className="font-mono text-3xs text-site-text-tertiary">
                 {d.label}
               </span>
             </div>
