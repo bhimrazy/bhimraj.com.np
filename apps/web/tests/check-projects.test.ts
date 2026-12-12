@@ -3,13 +3,13 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
-import { parseLessonCode } from "@/components/learn/lesson-code";
+import { lessonFiles, parseLessonCode } from "@/components/learn/lesson-code";
+import { download } from "@/components/learn/project";
 import {
   type CommandRun,
   checkLesson,
   checkProjects,
   disallowed,
-  download,
   judgeTerminal,
   lessonPlace,
   matchOutput,
@@ -235,7 +235,7 @@ describe("checkLesson and checkProjects", () => {
       stage: 5,
       order: 1,
       items,
-      files: items.flatMap((i) => (i.kind === "files" ? [i.files] : [])),
+      files: lessonFiles(items),
     };
   };
   const terminal = (commands: string, props = "") =>
@@ -301,6 +301,36 @@ describe("checkLesson and checkProjects", () => {
     expect(readFileSync(join(work, "corpus.txt"), "utf8")).toBe(
       "the cat sat\n",
     );
+  });
+
+  it("gives a later lesson an earlier lesson's download", async () => {
+    const web = await temp();
+    await mkdir(join(web, "data/rust"), { recursive: true });
+    await writeFile(join(web, "data/rust/corpus.txt"), "five novels\n");
+    const earlier = {
+      ...lesson(
+        `${cargoToml}\n\n${terminal(`curl -L -o corpus.txt ${CORPUS_URL}`)}`,
+      ),
+      slug: "measure",
+    };
+    const later = {
+      ...lesson(terminal("cargo run")),
+      slug: "faster",
+      order: 2,
+    };
+    let corpus = "";
+    const run: Runner = async (_words, cwd) => {
+      corpus = readFileSync(join(cwd, "corpus.txt"), "utf8");
+      return { code: 0, output: "", timedOut: false };
+    };
+    const results = await checkLesson(
+      later,
+      [earlier, later],
+      { ...options(run), webRoot: web },
+      await temp(),
+    );
+    expect(results).toMatchObject([{ ok: true }]);
+    expect(corpus).toBe("five novels\n");
   });
 
   it("fails on a timeout, a missing program and a spent budget", async () => {

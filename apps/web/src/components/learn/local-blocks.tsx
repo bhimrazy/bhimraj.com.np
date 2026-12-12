@@ -182,9 +182,22 @@ export function ProjectSoFar({
           <p className="border-b border-site-border px-4 py-2 font-mono text-xs text-site-text-tertiary sm:px-5 dark:border-white/8">
             {file.path}
           </p>
-          <LessonPre label={file.path} className={cn(blockPre, "pr-12")}>
-            {plainCode(file.code)}
-          </LessonPre>
+          {file.url ? (
+            <p className="px-4 py-3 text-sm text-site-text-secondary sm:px-5">
+              Too big to show here:{" "}
+              <a
+                href={file.url}
+                className="font-medium text-site-accent-text underline decoration-site-accent/50 underline-offset-4 hover:decoration-site-accent"
+              >
+                download {file.path}
+              </a>
+              .
+            </p>
+          ) : (
+            <LessonPre label={file.path} className={cn(blockPre, "pr-12")}>
+              {plainCode(file.code)}
+            </LessonPre>
+          )}
         </div>
       ))}
     </details>

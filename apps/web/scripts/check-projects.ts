@@ -50,12 +50,15 @@ import { fileURLToPath } from "node:url";
 import {
   LessonCodeError,
   type LessonItem,
+  lessonFiles,
   parseLessonCode,
   splitCommand,
   type TerminalItem,
 } from "../src/components/learn/lesson-code";
 import {
   applyFiles,
+  DOWNLOADS,
+  download,
   type LessonFiles,
   type ProjectFile,
   pathClash,
@@ -86,32 +89,8 @@ const ALLOWED: Record<string, string[]> = {
   python3: ["-m", "-c"],
 };
 
-// Files lessons download from this repo: the checker copies the checkout's copy (paths from apps/web) instead of fetching.
-const DOWNLOADS: Record<string, string> = {
-  "https://raw.githubusercontent.com/bhimrazy/bhimraj.com.np/main/apps/web/data/rust/corpus.txt":
-    "data/rust/corpus.txt",
-};
-
 /** apps/web, where `DOWNLOADS` paths start. */
 const WEB_ROOT = fileURLToPath(new URL("../", import.meta.url));
-
-/**
- * For `curl -L -o <file> <url>` with a known URL: the file name and the
- * repo path to copy. Null for any other curl.
- */
-export function download(
-  words: string[],
-): { name: string; source: string } | null {
-  const [program, follow, out, name, url, ...rest] = words;
-  if (program !== "curl" || follow !== "-L" || out !== "-o" || rest.length) {
-    return null;
-  }
-  const source = DOWNLOADS[url];
-  if (!source || !name || /[\\/]/.test(name) || name.startsWith(".")) {
-    return null;
-  }
-  return { name, source };
-}
 
 /** A path that leaves the project folder: absolute, or with a `..` part. */
 const OUTSIDE = /^(?:\/|[A-Za-z]:[\\/]|\\)|(?:^|[\\/])\.\.(?:[\\/]|$)/;
@@ -416,10 +395,18 @@ export type ProjectLesson = LessonFiles & {
   items: LessonItem[];
 };
 
-async function writeProject(crate: string, files: ProjectFile[]) {
+async function writeProject(
+  crate: string,
+  files: ProjectFile[],
+  webRoot: string,
+) {
   for (const file of files) {
     const path = join(crate, file.path);
     await mkdir(dirname(path), { recursive: true });
+    if (file.url) {
+      await copyFile(join(webRoot, DOWNLOADS[file.url]), path);
+      continue;
+    }
     await writeFile(
       path,
       file.code.endsWith("\n") ? file.code : `${file.code}\n`,
@@ -466,7 +453,7 @@ export async function checkLesson(
       },
     ];
   }
-  if (before.length > 0) await writeProject(crate, before);
+  if (before.length > 0) await writeProject(crate, before, webRoot);
   let cwd = before.length > 0 ? crate : work;
   const env = commandEnv(targetDir);
   const results: ProjectResult[] = [];
@@ -486,7 +473,7 @@ export async function checkLesson(
         });
         return results;
       }
-      await writeProject(crate, item.files);
+      await writeProject(crate, item.files, webRoot);
       continue;
     }
     if (item.kind !== "terminal" || item.ignore) continue;
@@ -618,7 +605,7 @@ export async function checkProjects(
         file,
         slug: basename(path, ".mdx"),
         items,
-        files: items.flatMap((i) => (i.kind === "files" ? [i.files] : [])),
+        files: lessonFiles(items),
       });
     } catch (error) {
       if (!place.optional) unread.push({ file, ...place });

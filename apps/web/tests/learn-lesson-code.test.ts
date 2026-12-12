@@ -184,8 +184,13 @@ describe("parseLessonCode errors", () => {
         `<Playground expect="oops">\n\n${fence("rust")}\n\n</Playground>`,
       ),
     ).toEqual([
-      'line 1: <Playground expect="oops"> must be an error code like E0384.',
+      'line 1: <Playground expect="oops"> must be an error code like E0384, or "panic".',
     ]);
+    expect(
+      problemsOf(
+        `<Predict id="p" expect="panic">\n\n${fence("rust")}\n\n</Predict>`,
+      ),
+    ).toEqual([]);
     expect(
       problemsOf(`<Predict id="p">\n\n${fence("rust starter")}\n\n</Predict>`),
     ).toEqual(["line 1: <Predict> needs exactly one plain ```rust fence."]);

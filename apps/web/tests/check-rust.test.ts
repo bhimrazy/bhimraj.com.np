@@ -170,6 +170,18 @@ describe("judge", () => {
     ).toBe("starter ran too long");
   });
 
+  it("wants a panic, not a compile error or a clean run, for expect=panic", () => {
+    const panics = { type: "panics" } as const;
+    expect(judge(panics, fixture("panic-main"))).toEqual({
+      ok: true,
+      detail: "panics",
+    });
+    expect(judge(panics, fixture("hello-ok")).detail).toBe(
+      "expected a panic, but it ran without one",
+    );
+    expect(judge(panics, errors("E0382")).ok).toBe(false);
+  });
+
   it("wants a solution to run every listed test, none ignored", () => {
     const all = fixture("tests-pass");
     expect(
