@@ -25,6 +25,16 @@ describe("postMeta", () => {
     ]);
   });
 
+  it("lists References last when the text cites a footnote", () => {
+    const meta = postMeta("Intro.[^a]\n\n## Setup\n\n[^a]: Source.\n", "");
+    expect(meta.toc.at(-1)).toEqual({
+      id: "references",
+      text: "References",
+      level: 2,
+    });
+    expect(postMeta("Intro.\n\n[^a]: Unused.\n", "").toc).toEqual([]);
+  });
+
   it("finds headings inside JSX and ignores JS expressions", () => {
     const meta = postMeta(
       'Intro.\n\n<Figure label="x">\n\n## Inside\n\n</Figure>\n\n{1 + 1}\n',

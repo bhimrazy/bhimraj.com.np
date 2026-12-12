@@ -523,6 +523,195 @@
   color: var(--site-accent);
 }
 
+/*
+ * References (GFM footnotes, shaped by rehype-references.ts). Markers are
+ * small superscript numbers; the list at the end is a compact caption-sized
+ * block on the article's left edge. Lessons share .article-prose, so they
+ * get the same styles.
+ */
+.article-prose sup:has(> [data-footnote-ref]) {
+  position: relative;
+  /* line-height 0 keeps markers from opening up the line. */
+  line-height: 0;
+  font-size: 0.6875em;
+}
+/* [^a][^b] reads as "1,2", not "12". */
+.article-prose
+  sup:has(> [data-footnote-ref])
+  + sup:has(> [data-footnote-ref])::before {
+  content: ",";
+  color: var(--site-text-tertiary);
+}
+.article-prose a[data-footnote-ref] {
+  position: relative;
+  margin-inline: 0.05em;
+  padding-inline: 0.1em;
+  border-radius: 0.1875rem;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--site-accent-text);
+  text-decoration: none;
+  scroll-margin-top: 7rem;
+}
+/* A 24px tap target that doesn't change the line. */
+.article-prose a[data-footnote-ref]::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, 1.5rem);
+  height: 1.5rem;
+  translate: -50% -50%;
+}
+/* A tight ring, so it doesn't cover the full stop before the marker. */
+.article-prose a[data-footnote-ref]:focus-visible {
+  outline-offset: 1px;
+}
+.article-prose a[data-footnote-ref]:hover,
+.article-prose a[data-footnote-ref]:target {
+  background: var(--site-accent-subtle);
+  color: var(--site-accent-text);
+}
+
+/* Hover or keyboard focus shows the source above the marker. Pointer
+   devices only: on touch, tapping the marker goes to the list. */
+.article-prose .ref-preview {
+  display: none;
+}
+@media (hover: hover) {
+  .article-prose .ref-preview {
+    position: absolute;
+    bottom: calc(100% + 0.9rem);
+    left: 50%;
+    z-index: 20;
+    display: block;
+    width: max-content;
+    max-width: min(22rem, calc(100vw - 2rem));
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--site-border);
+    border-radius: var(--site-radius-sm);
+    background: var(--site-card-bg);
+    box-shadow: 0 6px 20px -8px rgb(0 0 0 / 0.25);
+    font-family: var(--font-body);
+    font-size: 0.8125rem;
+    font-weight: 400;
+    line-height: 1.5;
+    text-align: left;
+    color: var(--site-text-secondary);
+    overflow-wrap: anywhere;
+    translate: -50% 0;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+      opacity 0.12s,
+      visibility 0.12s;
+  }
+  .article-prose
+    a[data-footnote-ref]:is(:hover, :focus-visible)
+    + .ref-preview {
+    opacity: 1;
+    visibility: visible;
+    transition-delay: 0.15s;
+  }
+}
+
+.article-prose section[data-footnotes] {
+  margin-top: 3.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--site-border);
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  color: var(--site-text-secondary);
+  overflow-wrap: anywhere;
+}
+.article-prose section[data-footnotes] > h2 {
+  margin: 0 0 0.75rem;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--site-text-tertiary);
+}
+.article-prose section[data-footnotes] > ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: reference;
+}
+/* Negative inline margin lets the :target tint bleed past the text while
+   the numbers stay on the article's left edge. */
+.article-prose section[data-footnotes] li {
+  position: relative;
+  margin: 0 -0.5rem;
+  padding: 0.1875rem 0.5rem 0.1875rem 2rem;
+  border-radius: 0.375rem;
+  counter-increment: reference;
+  scroll-margin-top: 7rem;
+}
+.article-prose section[data-footnotes] li::before {
+  content: counter(reference);
+  position: absolute;
+  top: 0.1875rem;
+  left: 0.5rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  /* Same line box as the 0.8125rem text, so the number sits on its baseline. */
+  line-height: 1.68;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  color: var(--site-accent-text);
+}
+.article-prose section[data-footnotes] li:target {
+  background: var(--site-accent-subtle);
+  color: var(--site-text);
+}
+.article-prose section[data-footnotes] p {
+  margin: 0;
+}
+.article-prose section[data-footnotes] a:not([data-footnote-backref]) {
+  font-weight: 400;
+  color: inherit;
+  text-decoration-color: var(--site-border-hover);
+}
+.article-prose section[data-footnotes] a:not([data-footnote-backref]):hover {
+  color: var(--site-accent-text);
+  text-decoration-color: var(--site-accent);
+}
+.article-prose .ref-backlinks {
+  margin-left: 0.375em;
+  white-space: nowrap;
+}
+.article-prose a[data-footnote-backref] {
+  position: relative;
+  padding-inline: 0.125em;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--site-text-tertiary);
+  text-decoration: none;
+}
+.article-prose a[data-footnote-backref]::after {
+  content: "";
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: 1.5rem;
+  height: 1.5rem;
+  translate: -50% -50%;
+}
+.article-prose a[data-footnote-backref]:hover {
+  color: var(--site-accent-text);
+}
+.article-prose a[data-footnote-backref] + a[data-footnote-backref] {
+  margin-left: 0.25em;
+}
+.article-prose a[data-footnote-backref] sup {
+  font-size: 0.7em;
+}
+
 /* Small screens: code runs edge to edge instead of scrolling in a thin box. */
 @media (max-width: 639px) {
   .shiki,
