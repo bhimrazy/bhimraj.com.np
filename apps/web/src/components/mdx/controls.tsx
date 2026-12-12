@@ -42,17 +42,22 @@ export function PlayButton({
   );
 }
 
-/** One-of-n toggle; clicking the active option keeps it selected. */
+/**
+ * One-of-n toggle; clicking the active option keeps it selected. The
+ * options are radios, so moving focus with the arrow keys selects too.
+ */
 export function Segmented<T extends string>({
   value,
   options,
   onChange,
   label,
+  className,
 }: {
   value: T;
   options: readonly { value: T; label: ReactNode }[];
   onChange: (value: T) => void;
   label: string;
+  className?: string;
 }) {
   return (
     <ToggleGroup
@@ -60,9 +65,14 @@ export function Segmented<T extends string>({
       aria-label={label}
       value={value}
       onValueChange={(v) => v && onChange(v as T)}
+      className={className}
     >
       {options.map((o) => (
-        <ToggleGroupItem key={o.value} value={o.value}>
+        <ToggleGroupItem
+          key={o.value}
+          value={o.value}
+          onFocus={() => o.value !== value && onChange(o.value)}
+        >
           {o.label}
         </ToggleGroupItem>
       ))}

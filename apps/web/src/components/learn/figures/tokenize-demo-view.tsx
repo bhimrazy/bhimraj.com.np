@@ -72,6 +72,8 @@ export function TokenizeDemoView({
           value={mode}
           options={OPTIONS}
           onChange={setMode}
+          // 34px tall options, for touch.
+          className="max-sm:h-10"
         />
       </ControlBar>
     </div>
