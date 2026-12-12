@@ -3,7 +3,7 @@ title: A Python class backed by Rust
 stage: 7
 order: 2
 summary: Wrap your tokenizer in a PyO3 class with encode and decode, and turn Rust's decode error into a Python ValueError.
-minutes: 19
+minutes: 21
 status: published
 ai: ask
 goals:
@@ -14,7 +14,7 @@ goals:
 
 <Warmup>
 
-<Quiz id="w-python-class-rebuild" question="You changed `bpe-py/src/lib.rs`. What makes Python see the change?" choices={["Run `maturin develop --release` again, then start Python again", "Nothing: the install is editable", "Run `cargo test`"]} answer={0}>
+<Quiz id="w-python-class-rebuild" question="You changed `bpe-py/src/lib.rs`. What makes Python see the change?" choices={["Nothing: the install is editable", "Run `cargo test`", "Run `maturin develop --release` again, then start Python again"]} answer={2}>
 
 Editable or not, Python loads the compiled library, and only a rebuild changes it. A Python session that already imported `rust_bpe` keeps the old one.
 
@@ -235,7 +235,33 @@ The rule stops two crates from writing the same impl in two different ways.
 
 In 5.4 it worked because your `Error` enum was defined in the same crate as its `From` impls. Here the simplest fix needs no trait at all: convert the error where it happens, with `map_err`. It takes a closure that turns one error into another (closures are from 4.1).
 
-<Files>
+## Exercise: convert the error with `map_err`
+
+Delete the `impl From` block, and make `decode` turn the `DecodeError` into a Python `ValueError` with `map_err`. Then rebuild.
+
+<Hints>
+
+<Hint title="Where to look">
+Only `decode` changes, once the `impl From` block is gone: without it, `?` has no way to turn the error into a `PyErr`.
+</Hint>
+
+<Hint title="What to use">
+`result.map_err(|e| …)` changes the error inside a `Result` and leaves an `Ok` as it is. `PyValueError::new_err(e.to_string())` makes the `ValueError`, with the message from `#[error(…)]`.
+</Hint>
+
+<Hint title="Nearly the code">
+
+```rust ignore
+    fn decode(&self, ids: Vec<u32>) -> PyResult<String> {
+        self.inner.decode(&ids).map_err(|e| /* a ValueError from e */)
+    }
+```
+
+</Hint>
+
+</Hints>
+
+<Files solution>
 
 ```rust title="bpe-py/src/lib.rs" {28}
 use bpe::Tokenizer;

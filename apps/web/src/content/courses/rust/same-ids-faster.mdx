@@ -13,13 +13,13 @@ goals:
 
 <Warmup>
 
-<Quiz id="w-same-ids-valueerror" question="Rust's `decode` returns `Err(DecodeError::UnknownId(999))`. What does Python see?" choices={["`ValueError: unknown token id 999`", "`None`", "A Rust panic message"]} answer={0}>
+<Quiz id="w-same-ids-valueerror" question="Rust's `decode` returns `Err(DecodeError::UnknownId(999))`. What does Python see?" choices={["`None`", "`ValueError: unknown token id 999`", "A Rust panic message"]} answer={1}>
 
 `map_err` turned the error into a `PyValueError`, with the message from `#[error(…)]`. Python raises it like any other `ValueError`.
 
 </Quiz>
 
-<Quiz id="w-same-ids-orphan" question="Why did `impl From<bpe::DecodeError> for PyErr` fail in `bpe-py`?" choices={["Neither the trait nor either type is defined in `bpe-py`", "`PyErr` can't hold a message", "`From` needs `#[from]`"]} answer={0}>
+<Quiz id="w-same-ids-orphan" question="Why did `impl From<bpe::DecodeError> for PyErr` fail in `bpe-py`?" choices={["`PyErr` can't hold a message", "`From` needs `#[from]`", "Neither the trait nor either type is defined in `bpe-py`"]} answer={2}>
 
 An impl needs a local part. `From` is the standard library's, `PyErr` is PyO3's and `DecodeError` is the `bpe` crate's, so the fix was `map_err`.
 
@@ -152,11 +152,11 @@ Read them with care:
 <details>
 <summary>More detail: a fairer encode</summary>
 
-I gave the Python encode the same cache: a dict from each space-separated piece to its ids. Its time fell from about 0.9 s to about 0.25 s on my machine, and Rust was still about 20× faster. So the cache explains part of the 80×, and compiled code most of the rest. To try it, keep a dict next to `encode`, keyed by the piece, and encode a piece only when it is not in the dict.
+I gave the Python encode the same cache: a dict from each space-separated word to its ids. Its time fell from about 0.9 s to about 0.25 s on my machine, and Rust was still about 20× faster. So the cache explains part of the 80×, and compiled code most of the rest. To try it, keep a dict next to `encode`, keyed by the piece, and encode a piece only when it is not in the dict.
 
 </details>
 
-## Optional: let other Python threads run
+## Optional: let other Python threads run (about 5 min)
 
 Skip this section if you like; nothing after it depends on it.
 
@@ -294,6 +294,14 @@ python compare.py ../corpus.txt
 
 When the first line says the same, press **Mark as done**.
 
+## Errors you can now read
+
+| Error | What it says | The usual fix |
+| --- | --- | --- |
+| [E0277](https://doc.rust-lang.org/error_codes/E0277.html) | `Bpe` cannot be converted to a Python object | Return a `#[pyclass]` type, or plain values PyO3 converts. |
+| [E0117](https://doc.rust-lang.org/error_codes/E0117.html) | only traits defined in the current crate can be implemented for types defined outside of the crate | Convert with a function instead, such as `map_err`. |
+| [E0277](https://doc.rust-lang.org/error_codes/E0277.html) | `RefCell<…>` cannot be shared between threads safely, in a `#[pyclass]` | Use `Mutex`: Python can share one object between threads. |
+
 ## What you built
 
 | Stage | Your tokenizer | Rust you used |
@@ -308,19 +316,11 @@ When the first line says the same, press **Mark as done**.
 
 It has the same shape as the tokenizers you import: a Rust core and a thin PyO3 layer. Theirs add a Python package on top, a regex pre-tokenizer, special tokens and vocabularies of 50,000 tokens and more. The core is the one you wrote: merges learned from pair counts, applied in the order they were learned.
 
-### Errors you met in this stage
-
-| Error | What it says | The usual fix |
-| --- | --- | --- |
-| [E0277](https://doc.rust-lang.org/error_codes/E0277.html) | `Bpe` cannot be converted to a Python object | Return a `#[pyclass]` type, or plain values PyO3 converts. |
-| [E0117](https://doc.rust-lang.org/error_codes/E0117.html) | only traits defined in the current crate can be implemented for types defined outside of the crate | Convert with a function instead, such as `map_err`. |
-| [E0277](https://doc.rust-lang.org/error_codes/E0277.html) | `RefCell<…>` cannot be shared between threads safely, in a `#[pyclass]` | Use `Mutex`: Python can share one object between threads. |
-
 ## Where to go next
 
 - **Share it.** `maturin build --release` makes a wheel that `pip install` takes in any Python 3.10+ environment on your machine. For other systems and for PyPI, see [maturin's distribution guide](https://www.maturin.rs/distribution.html).
 - **Read a real one.** tiktoken's [`src/py.rs`](https://github.com/openai/tiktoken/blob/main/src/py.rs) and Hugging Face's [`bindings/python`](https://github.com/huggingface/tokenizers/tree/main/bindings/python) use the same tools as this stage.
-- **The Extras.** A command-line tool for your tokenizer, and matching GPT-2's tokenizer id for id. They are being written.
+- **The Extras.** A command-line tool for your tokenizer, and matching GPT-2's tokenizer id for id. They are planned.
 
 <details>
 <summary>More detail: build a wheel and install it in a fresh environment</summary>

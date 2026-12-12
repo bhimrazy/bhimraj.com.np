@@ -3,7 +3,7 @@ title: Call Rust from Python
 stage: 7
 order: 1
 summary: Install maturin in a virtual environment, wrap your Rust train function with PyO3, and import it from Python.
-minutes: 18
+minutes: 20
 status: published
 ai: use
 goals:
@@ -14,13 +14,7 @@ goals:
 
 <Warmup>
 
-<Quiz id="w-call-rust-release" question="Stage 6 measured everything with `cargo run --release`. Why?" choices={["`--release` turns on the compiler's optimizations, so the timings mean something", "`--release` runs the code on every core", "`--release` skips the tests"]} answer={0}>
-
-A plain `cargo build` is a debug build: quick to compile, slow to run. This stage builds the Python module with `--release` for the same reason.
-
-</Quiz>
-
-<Quiz id="w-call-rust-mutex" question="6.4 moved the encode cache from a `RefCell` to a `Mutex`. What did that buy?" choices={["A `Bpe` can be shared between threads", "Encoding one text got faster", "The cache can hold more entries"]} answer={0}>
+<Quiz id="w-call-rust-mutex" question="6.4 moved the encode cache from a `RefCell` to a `Mutex`. What did that buy?" choices={["Encoding one text got faster", "A `Bpe` can be shared between threads", "The cache can hold more entries"]} answer={1}>
 
 A `RefCell` checks its borrows for one thread only, so the compiler won't let threads share it: it is not `Sync`. A `Mutex` is. The next lesson needs that.
 
@@ -179,9 +173,33 @@ Every value a Rust function returns to Python must become a Python object. PyO3 
 
 `bpe::Bpe` is your own struct, so PyO3 has no conversion for it. The note names the fix: `#[pyclass]`, which makes a Rust struct a Python class. That is the next lesson.
 
-For now, return what Python can already hold: the merges, a `Vec<(u32, u32)>`, which arrives as a list of tuples.
+## Exercise: return what Python can hold
 
-<Files>
+For now, change `train` so it returns something from the table instead of a `bpe::Bpe`. The merges are the natural choice: Python gets them as a list of tuples. Write it, then run the next command.
+
+<Hints>
+
+<Hint title="Where to look">
+Only the line with `-> bpe::Bpe` and the line under it change. `bpe::train(text, num_merges)` already gives the merges.
+</Hint>
+
+<Hint title="What to use">
+The merges are a `Vec<(u32, u32)>`: a `Vec` of tuples, and both are in the table. A `///` line above `#[pyfunction]` becomes the Python docstring.
+</Hint>
+
+<Hint title="Nearly the code">
+
+```rust ignore
+fn train(text: &str, num_merges: usize) -> Vec<(u32, u32)> {
+    // return the merges themselves
+}
+```
+
+</Hint>
+
+</Hints>
+
+<Files solution>
 
 ```rust title="bpe-py/src/lib.rs" {3,5-6}
 use pyo3::prelude::*;
