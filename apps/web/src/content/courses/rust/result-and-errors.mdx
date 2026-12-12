@@ -14,7 +14,7 @@ goals:
 
 <Warmup>
 
-<Quiz id="w-result-and-errors-get" question="The vocab has 257 tokens. What does `vocab.tokens.get(999)` give back?" choices={["`None`", "It stops with a panic", "`Some([])`"]} answer={0}>
+<Quiz id="w-result-and-errors-get" question="The vocab has 257 tokens. What does `vocab.tokens.get(999)` give back?" choices={["It stops with a panic", "`Some([])`", "`None`"]} answer={2}>
 
 `get` gives back `None` for a position past the end. It never panics. Indexing, `vocab.tokens[999]`, would.
 
@@ -339,7 +339,7 @@ text: नमस्ते
 
 The last line comes from the `match` in `main`, because text for people prints with `{}`: `{:?}` shows some characters as escape codes.
 
-<Quiz id="result-and-errors-order" question="What does `vocab.decode(vec![224, 164, 999])` give back?" choices={["`Err(NotUtf8)`", "`Err(UnknownId(999))`", '`Ok("")`']} answer={1}>
+<Quiz id="result-and-errors-order" question="What does `vocab.decode(vec![224, 164, 999])` give back?" choices={["`Err(NotUtf8)`", '`Ok("")`', "`Err(UnknownId(999))`"]} answer={2}>
 
 `Err(UnknownId(999))`. The loop looks up every id before any bytes become text. It meets 999 and returns at once, so `from_utf8` never runs and never sees the half character.
 

@@ -15,7 +15,7 @@ goals:
 
 <Warmup>
 
-<Quiz id="w-borrow-it-move" question="`let ids = vec![99, 97, 116];` then `let copy = ids;`. Which name can you still use?" choices={["Only `copy`", "Only `ids`", "Both"]} answer={0}>
+<Quiz id="w-borrow-it-move" question="`let ids = vec![99, 97, 116];` then `let copy = ids;`. Which name can you still use?" choices={["Only `ids`", "Both", "Only `copy`"]} answer={2}>
 
 The assignment moves the `Vec` into `copy`. Using `ids` afterwards is E0382, `borrow of moved value`.
 
