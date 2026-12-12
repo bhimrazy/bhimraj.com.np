@@ -9,7 +9,7 @@ export default function TitleSection({ blog }: { blog: BlogPost }) {
   const updated = wasUpdated(blog) ? blog.updatedAt : null;
 
   return (
-    <header className="max-w-measure mb-10 sm:mb-12">
+    <header className="mb-10 sm:mb-12">
       <Link
         href="/blog"
         className="group text-site-text-secondary hover:text-site-accent-text focus-visible:outline-site-accent -mt-3.5 mb-6.5 inline-flex items-center gap-2 rounded-sm py-3.5 font-mono text-xs tracking-[1.5px] uppercase transition-colors focus-visible:outline-2 focus-visible:outline-offset-4"
@@ -40,12 +40,13 @@ export default function TitleSection({ blog }: { blog: BlogPost }) {
         </p>
       )}
 
+      {/* The title runs to the column edge, like the cover; the dek keeps the reading measure. */}
       <h1 className="font-display text-site-text text-[2rem] leading-[1.1] font-bold tracking-tight text-balance sm:text-5xl sm:leading-[1.05]">
         {blog.title}
       </h1>
 
       {blog.dek && (
-        <p className="font-display text-site-text-secondary mt-5 text-xl leading-snug tracking-tight text-pretty sm:text-2xl">
+        <p className="font-display text-site-text-secondary max-w-measure mt-5 text-xl leading-snug tracking-tight text-pretty sm:text-2xl">
           {blog.dek}
         </p>
       )}
