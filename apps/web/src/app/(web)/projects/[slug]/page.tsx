@@ -5,6 +5,7 @@ import {
 } from "@radix-ui/react-icons";
 import { allProjects } from "content-collections";
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Chip } from "@/components/chip";
@@ -183,10 +184,26 @@ export default async function ProjectDetail({
             )}
           </PageHeader>
 
-          <ProjectCover
-            slug={project._meta.path}
-            className="border-site-border mt-10 mb-10 rounded-xl border dark:border-white/5"
-          />
+          {project.image ? (
+            // The mat keeps the card's dark art off the light page. Empty alt:
+            // the card repeats the heading and description above it.
+            <figure className="border-site-border bg-site-card my-10 rounded-xl border p-1.5 sm:p-2 dark:border-white/5">
+              <Image
+                src={project.image}
+                alt=""
+                width={1600}
+                height={900}
+                preload
+                fetchPriority="high"
+                className="h-auto w-full rounded-lg"
+              />
+            </figure>
+          ) : (
+            <ProjectCover
+              slug={project._meta.path}
+              className="border-site-border my-10 rounded-xl border dark:border-white/5"
+            />
+          )}
 
           <div
             className="prose dark:prose-invert prose-headings:scroll-mt-24 prose-code:rounded prose-img:rounded-xl prose-pre:rounded-xl prose-img:border prose-pre:border prose-blockquote:border-l-site-accent prose-code:px-1.5 prose-code:py-0.5 prose-code:font-mono prose-headings:font-bold prose-headings:font-display prose-a:text-site-accent-text prose-code:text-[13px] prose-h2:text-2xl prose-h3:text-xl prose-li:text-site-text-secondary prose-p:text-site-text-secondary prose-pre:text-[13px] prose-blockquote:not-italic prose-p:leading-relaxed prose-headings:tracking-tight prose-a:no-underline prose-code:before:content-none prose-code:after:content-none hover:prose-a:underline dark:prose-img:border-site-border dark:prose-pre:border-site-border dark:prose-code:text-site-text dark:prose-headings:text-site-text dark:prose-li:text-site-text-secondary dark:prose-p:text-site-text-secondary dark:prose-strong:text-site-text max-w-none overflow-hidden wrap-break-word whitespace-normal"
