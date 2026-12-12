@@ -40,10 +40,10 @@ export default function LearnPage() {
       <Container className="px-5 pt-28 sm:px-8 sm:pt-32">
         <header className="max-w-2xl">
           <p className={cn(kicker, "text-site-accent-text")}>Learn</p>
-          <h1 className="mt-3 text-balance font-bold font-display text-[2rem] text-site-text leading-[1.1] tracking-tight sm:text-5xl">
+          <h1 className="mt-3 font-display text-[2rem] leading-[1.1] font-bold tracking-tight text-balance text-site-text sm:text-5xl">
             Courses
           </h1>
-          <p className="mt-5 text-pretty text-site-text-secondary leading-relaxed sm:text-[17px]">
+          <p className="mt-5 leading-relaxed text-pretty text-site-text-secondary sm:text-[17px]">
             {DESCRIPTION}
           </p>
         </header>
@@ -71,7 +71,7 @@ function CourseCard({ course }: { course: Course }) {
       >
         <h2
           id={`course-${course.slug}`}
-          className="text-balance font-display font-semibold text-2xl text-site-text tracking-tight"
+          className="font-display text-2xl font-semibold tracking-tight text-balance text-site-text"
         >
           <Link
             href={courseHref(course)}
@@ -83,14 +83,14 @@ function CourseCard({ course }: { course: Course }) {
             {course.title}
           </Link>
         </h2>
-        <p className="mt-2 max-w-measure text-pretty text-site-text-secondary leading-relaxed">
+        <p className="mt-2 max-w-measure leading-relaxed text-pretty text-site-text-secondary">
           {course.promise}
         </p>
 
         <ol className="mt-6 space-y-1 text-sm">
           {written.map((stage) => (
             <li key={stage.n} className="flex gap-3">
-              <span className="w-4 shrink-0 font-mono text-site-text-tertiary text-xs leading-5">
+              <span className="w-4 shrink-0 font-mono text-xs leading-5 text-site-text-tertiary">
                 {stage.n}
               </span>
               <span className="text-site-text">
@@ -105,7 +105,7 @@ function CourseCard({ course }: { course: Course }) {
           ))}
         </ol>
         {planned.length > 0 && (
-          <p className="mt-2 ml-7 text-pretty text-site-text-tertiary text-sm leading-relaxed">
+          <p className="mt-2 ml-7 text-sm leading-relaxed text-pretty text-site-text-tertiary">
             Planned next: {planned.map((s) => s.title).join(" → ")}
           </p>
         )}

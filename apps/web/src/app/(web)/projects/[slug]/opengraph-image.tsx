@@ -1,6 +1,6 @@
 import { allProjects } from "content-collections";
 import { notFound } from "next/navigation";
-import { OG_CONTENT_TYPE, OG_SIZE, ogImage } from "@/lib/og";
+import { OG_CONTENT_TYPE, OG_SIZE, ogCover, ogImage } from "@/lib/og";
 
 export const alt = "Project by Bhimraj Yadav";
 export const size = OG_SIZE;
@@ -18,6 +18,7 @@ export default async function Image({
   const { slug } = await params;
   const project = allProjects.find((p) => p._meta.path === slug);
   if (!project) notFound();
+  if (project.image) return ogCover(slug);
   return ogImage({
     kicker: project.category,
     title: project.title,

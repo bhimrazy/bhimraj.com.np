@@ -37,7 +37,7 @@ export function LessonPre({
     <pre
       ref={ref}
       className={cn(
-        "group relative focus-visible:outline-2 focus-visible:outline-site-accent focus-visible:outline-offset-2",
+        "group relative focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-site-accent",
         className,
       )}
       {...props}

@@ -97,7 +97,7 @@ export function RouteMap({ stages }: { stages: OutlineStage[] }) {
             className={cn(
               SPAN[g.size],
               kicker,
-              "flex items-center gap-1.5 border-site-border border-b pb-2 text-site-text-tertiary dark:border-white/8",
+              "flex items-center gap-1.5 border-b border-site-border pb-2 text-site-text-tertiary dark:border-white/8",
               g.label === "Optional" &&
                 "border-transparent dark:border-transparent",
             )}
@@ -126,7 +126,7 @@ export function RouteMap({ stages }: { stages: OutlineStage[] }) {
               </StatusMarker>
               <span
                 className={cn(
-                  "mt-3 block text-pretty font-medium text-sm leading-snug",
+                  "mt-3 block text-sm leading-snug font-medium text-pretty",
                   stage.planned
                     ? "text-site-text-tertiary"
                     : "text-site-text group-hover:text-site-accent-text",
@@ -136,7 +136,7 @@ export function RouteMap({ stages }: { stages: OutlineStage[] }) {
               </span>
               {stage.planned ? (
                 // What the stop gives you says more than "Planned" seven times; the dotted marker says planned.
-                <span className="mt-1 block text-pretty text-site-text-tertiary text-xs leading-snug">
+                <span className="mt-1 block text-xs leading-snug text-pretty text-site-text-tertiary">
                   {canShort(stage)}
                 </span>
               ) : (
@@ -205,10 +205,10 @@ function PlannedNote({
   const planned = stages.filter((s) => s.planned && !s.optional);
   if (planned.length === 0) return null;
   return (
-    <p className={cn("text-site-text-tertiary text-xs", className)}>
+    <p className={cn("text-xs text-site-text-tertiary", className)}>
       <span
         aria-hidden
-        className="mr-2 inline-block w-5 border-site-text-tertiary/60 border-t-2 border-dotted align-middle"
+        className="mr-2 inline-block w-5 border-t-2 border-dotted border-site-text-tertiary/60 align-middle"
       />
       {planned.length === 1
         ? `Stage ${planned[0].n} is planned, not written yet`
@@ -286,7 +286,7 @@ export function StageList({
                 className={cn(
                   "absolute top-10 bottom-2 left-4 w-0 -translate-x-1/2 border-l-2 transition-colors duration-500 motion-reduce:transition-none",
                   next.planned
-                    ? "border-site-text-tertiary/50 border-dotted"
+                    ? "border-dotted border-site-text-tertiary/50"
                     : marker.state === "done"
                       ? "border-site-accent"
                       : "border-site-border-hover",
@@ -327,10 +327,10 @@ export function StageList({
             {/* Planned stages stay one short block: name and ideas. */}
             <h3
               className={cn(
-                "text-balance font-display font-semibold leading-snug tracking-tight",
+                "font-display leading-snug font-semibold tracking-tight text-balance",
                 stage.planned
                   ? "pt-1 text-base text-site-text-secondary"
-                  : "mt-1.5 text-site-text text-xl",
+                  : "mt-1.5 text-xl text-site-text",
               )}
             >
               {stage.title}
@@ -340,7 +340,7 @@ export function StageList({
             </h3>
             <p
               className={cn(
-                "mt-1 text-pretty text-sm leading-relaxed",
+                "mt-1 text-sm leading-relaxed text-pretty",
                 stage.planned
                   ? "text-site-text-tertiary"
                   : "text-site-text-secondary",
@@ -363,10 +363,10 @@ export function StageList({
                         )}
                       >
                         <StatusMarker state={state} />
-                        <span className="w-7 shrink-0 font-mono text-site-text-tertiary text-xs">
+                        <span className="w-7 shrink-0 font-mono text-xs text-site-text-tertiary">
                           {lesson.number}
                         </span>
-                        <span className="min-w-0 flex-1 text-pretty font-medium text-site-text text-sm leading-snug transition-colors group-hover:text-site-accent-text">
+                        <span className="min-w-0 flex-1 text-sm leading-snug font-medium text-pretty text-site-text transition-colors group-hover:text-site-accent-text">
                           {lesson.title}
                           <span className="sr-only">
                             {state === "done"
@@ -380,7 +380,7 @@ export function StageList({
                           <Chip tone="neutral">Optional</Chip>
                         )}
                         {lesson.draft && <Chip tone="neutral">Draft</Chip>}
-                        <span className="shrink-0 font-mono text-site-text-tertiary text-xs">
+                        <span className="shrink-0 font-mono text-xs text-site-text-tertiary">
                           {lesson.minutes} min
                         </span>
                       </Link>

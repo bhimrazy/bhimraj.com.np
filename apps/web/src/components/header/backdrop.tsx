@@ -22,8 +22,8 @@ export default function HeaderBackdrop() {
       className={cn(
         "pointer-events-none absolute inset-0 transition-all duration-300",
         scrolled
-          ? "border-site-border/50 border-b backdrop-blur-xl dark:border-white/4"
-          : "border-transparent border-b",
+          ? "border-b border-site-border/50 backdrop-blur-xl dark:border-white/4"
+          : "border-b border-transparent",
       )}
       style={{
         background: scrolled

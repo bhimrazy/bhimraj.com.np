@@ -5,7 +5,8 @@ description: "Text-to-Speech API built on Resemble AI's Chatterbox model with Li
 publishedAt: "2026-03-12"
 tags: [LitServe, TTS, Voice Cloning, AI]
 category: "Model Serving"
-image: "https://opengraph.githubassets.com/1/bhimrazy/litserve-examples"
+# Title card from the repo README, https://github.com/user-attachments/assets/dfa9d07b-b293-441b-be31-375d997116ef (fetched 2026-12-12)
+image: "/projects/chatterbox-tts/cover.webp"
 githubLink: "https://github.com/bhimrazy/litserve-examples/tree/main/chatterbox-tts"
 liveLink: "https://lightning.ai/bhimrajyadav/studios/build-a-production-ready-tts-api-with-chatterbox-powered-by-litserve"
 ---
