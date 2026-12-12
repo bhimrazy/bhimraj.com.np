@@ -113,7 +113,7 @@ export default async function BlogPostPage({
       />
       <ReadingProgress targetId="post-body" />
 
-      <Container className="px-5 sm:px-8">
+      <Container className="px-4 sm:px-8">
         {/* Wide screens: TOC rail | article | share rail. The side rails are
             equal so the article column sits on the page's centre. Header,
             text and blocks all fill the column, so they share both edges. */}
@@ -137,7 +137,7 @@ export default async function BlogPostPage({
                   height={1080}
                   loading="eager"
                   fetchPriority="high"
-                  sizes="(min-width: 768px) 640px, 100vw"
+                  sizes="(min-width: 768px) 672px, 100vw"
                   className="h-auto w-full"
                 />
               </figure>

@@ -274,8 +274,8 @@
 /* ── Blog reading experience ─────────────────────────────────────── */
 @theme {
   /* The article column. Text, code, figures and tables all fill it, so it
-     doubles as the body measure: about 73 characters a line at 17px. */
-  --container-measure: 40rem;
+     doubles as the body measure: about 78 characters a line at 17px. */
+  --container-measure: 42rem;
 
   /* Small mono text in figures. T-shirt names so tailwind-merge in cn()
      treats them as font sizes, not colours. */
