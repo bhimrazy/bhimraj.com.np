@@ -490,6 +490,29 @@
   border-color: color-mix(in srgb, var(--color-white) 8%, transparent);
 }
 /*
+ * LessonPre wraps each code block so the copy button stays put while the
+ * code scrolls. The wrapper takes the block's place in the column.
+ */
+.lesson-prose > .lesson-pre {
+  max-width: none;
+  margin-block: 2.5rem;
+}
+.lesson-prose > .lesson-pre > pre.shiki {
+  margin: 0;
+}
+.dark .lesson-prose > .lesson-pre > pre.shiki {
+  border-color: color-mix(in srgb, var(--color-white) 8%, transparent);
+}
+@media (max-width: 639px) {
+  .lesson-prose > .lesson-pre {
+    margin-inline: -1.25rem;
+  }
+  .lesson-prose > .lesson-pre > pre.shiki {
+    border-inline: 0;
+    border-radius: 0;
+  }
+}
+/*
  * The copy button sits over the end of the first line. Room for it there
  * means a line that reaches the button scrolls (or wraps) into view
  * instead of ending under it.
