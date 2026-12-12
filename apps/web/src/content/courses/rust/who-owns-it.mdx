@@ -12,7 +12,7 @@ goals:
   - Make a separate copy of a `Vec` with `.clone()`
 ---
 
-Stage 3 has no AI. Each lesson is built on one compiler error, and reading it yourself is the lesson.
+Stage 3 is Try it first: have a go before you ask an AI. Each lesson is built on one compiler error, and reading it yourself is the lesson.
 
 <Warmup>
 
@@ -22,7 +22,7 @@ This is E0596 from lesson 2.2. `push` changes the vocabulary, so its signature s
 
 </Quiz>
 
-<Quiz id="w-who-owns-it-decode" question="`vocab` is a fresh `Vocab::new()`. What does `vocab.decode(vec![104, 999])` give back?" choices={["`Ok(\"h\")`", "`Err(UnknownId(999))`", "`Err(NotUtf8)`"]} answer={1}>
+<Quiz id="w-who-owns-it-decode" question="`vocab` is a fresh `Vocab::new()`. What does `vocab.decode(vec![104, 999])` give back?" choices={["`Ok(\"h\")`", "`Err(NotUtf8)`", "`Err(UnknownId(999))`"]} answer={2}>
 
 There are only 256 tokens, so `get` finds nothing for 999. `decode` returns early with `UnknownId(999)` and never gets to the UTF-8 check.
 

@@ -14,13 +14,13 @@ goals:
 
 <Warmup>
 
-<Quiz id="w-error-types-serialize" question="`serde_json::to_string(&saved)` stops with E0277: the trait bound `Saved: serde::Serialize` is not satisfied. What fixes it?" choices={["Add `Serialize` to the struct's `derive` line", "Call `.unwrap()` on the result", "Make the struct `pub`"]} answer={0}>
+<Quiz id="w-error-types-serialize" question="`serde_json::to_string(&saved)` stops with E0277: the trait bound `Saved: serde::Serialize` is not satisfied. What fixes it?" choices={["Call `.unwrap()` on the result", "Make the struct `pub`", "Add `Serialize` to the struct's `derive` line"]} answer={2}>
 
 `to_string` accepts only types that implement `Serialize`. `#[derive(Serialize)]` writes that implementation from the fields. The compiler's note suggests exactly this.
 
 </Quiz>
 
-<Quiz id="w-error-types-pin" question={"`Cargo.toml` says `serde_json = \"=1.0.154\"`. What does the `=` ask for?"} choices={["Exactly version 1.0.154", "1.0.154 or any later 1.x", "The newest version"]} answer={0}>
+<Quiz id="w-error-types-pin" question={"`Cargo.toml` says `serde_json = \"=1.0.154\"`. What does the `=` ask for?"} choices={["1.0.154 or any later 1.x", "Exactly version 1.0.154", "The newest version"]} answer={1}>
 
 Without the `=`, cargo may pick any later 1.x. The course pins its crates so your build matches the page. `Cargo.lock` then pins everything else.
 
@@ -30,7 +30,7 @@ Without the `=`, cargo may pick any later 1.x. The course pins its crates so you
 
 ## The problem
 
-`save` and `load` stop the whole program with `.expect` when anything goes wrong. A missing or broken merges file is something the caller should decide about. In stage 7, Python code will call `load`, and it should get an exception it can catch, not a crash.
+`save` and `load` stop the whole program with `.expect` when anything goes wrong. A missing or broken merges file is something the caller should decide about. It should get an error it can handle, not a crash.
 
 In Python, a function raises and the exception travels up by itself. In Rust, a function that can fail returns a `Result`, as `decode` has since stage 2.
 
@@ -64,7 +64,7 @@ The [thiserror](https://docs.rs/thiserror) crate writes the repetitive parts:
 
 The enum below has a variant for file errors only. Make a guess.
 
-<Predict id="error-types-predict-from" question="What happens when this runs?" choices={["It prints one line per file", "It does not compile", "It panics on broken.json"]} answer={1} expect="E0277">
+<Predict id="error-types-predict-from" question="What happens when this runs?" choices={["It does not compile", "It prints one line per file", "It panics on broken.json"]} answer={0} expect="E0277">
 
 ```rust
 use std::fs;
@@ -363,6 +363,7 @@ fn rejects_a_merge_that_uses_a_later_token() {
 
 </Files>
 
+- `save` and `main` end with `Ok(())`: success, with nothing to give back, like a Python function that returns `None`.
 - `main` returns `Result<(), Error>`, so it can use `?` too. If `corpus.txt` is missing, the program prints `Error: Io(Os { code: 2, kind: NotFound, … })` and exits with code 1.
 - `decode` returns a `DecodeError`, a different type, so `main` handles it with a `match` and prints it with `{e:?}`.
 - `matches!(result, Err(Error::BadMerge(1)))` is `true` when the value fits the pattern: a one-arm `match`.

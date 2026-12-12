@@ -14,7 +14,7 @@ goals:
 
 <Warmup>
 
-<Quiz id="w-count-words-mut" question="Why does `let total = 0;` followed by `total += 1;` fail to compile?" choices={["A variable cannot change unless it is made with `let mut`", "Rust has no `+=` operator", "`total` needs a written type"]} answer={0}>
+<Quiz id="w-count-words-mut" question="Why does `let total = 0;` followed by `total += 1;` fail to compile?" choices={["Rust has no `+=` operator", "`total` needs a written type", "A variable cannot change unless it is made with `let mut`"]} answer={2}>
 
 A variable made with plain `let` keeps its first value. The compiler stops with E0384, and its help line suggests `let mut total = 0;`. Rust has `+=`, and it works out the type of `total` without help.
 

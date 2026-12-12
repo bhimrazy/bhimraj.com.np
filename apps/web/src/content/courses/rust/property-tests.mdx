@@ -14,13 +14,13 @@ goals:
 
 <Warmup>
 
-<Quiz id="w-property-tests-from" question="`load` returns `Result<Bpe, Error>` and calls `serde_json::from_str(&json)?`. What lets that `?` turn a `serde_json::Error` into an `Error`?" choices={["`#[from]` on the `Json` variant", "`#[error(\"…\")]` on the `Json` variant", "`#[derive(Debug)]` on `Error`"]} answer={0}>
+<Quiz id="w-property-tests-from" question="`load` returns `Result<Bpe, Error>` and calls `serde_json::from_str(&json)?`. What lets that `?` turn a `serde_json::Error` into an `Error`?" choices={["`#[error(\"…\")]` on the `Json` variant", "`#[derive(Debug)]` on `Error`", "`#[from]` on the `Json` variant"]} answer={2}>
 
 `#[from]` writes the `From` conversion that `?` calls. `#[error]` writes the message, which is what `{e}` prints.
 
 </Quiz>
 
-<Quiz id="w-property-tests-panic" question="Before the `BadMerge` check, what did `load` do with a file whose merge used token 300?" choices={["It panicked: index out of bounds", "It returned an `Err`", "It skipped that merge"]} answer={0}>
+<Quiz id="w-property-tests-panic" question="Before the `BadMerge` check, what did `load` do with a file whose merge used token 300?" choices={["It returned an `Err`", "It panicked: index out of bounds", "It skipped that merge"]} answer={1}>
 
 The file was valid JSON, so no `?` returned early, and `Bpe::new` looked up a token that did not exist. The check turns that crash into `Err(Error::BadMerge(1))`.
 

@@ -21,7 +21,7 @@ goals:
 
 </Quiz>
 
-<Quiz id="w-one-writer-or-insert" question="What does `counts.entry(w).or_insert(0)` give back?" choices={["An `i32`, the count", "A `&mut i32`, a reference to the count in the map", "An `Option<i32>`"]} answer={1}>
+<Quiz id="w-one-writer-or-insert" question="What does `counts.entry(w).or_insert(0)` give back?" choices={["An `i32`, the count", "An `Option<i32>`", "A `&mut i32`, a reference to the count in the map"]} answer={2}>
 
 It gives back a `&mut` to the number in the map. That is why the counting line starts with `*`: `+= 1` changes the number behind the reference.
 

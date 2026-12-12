@@ -14,13 +14,13 @@ goals:
 
 <Warmup>
 
-<Quiz id="w-lifetimes-bound" question="`fn report<T>(tok: &T, text: &str)` calls `tok.encode(text)` and stops with E0599. What fixes it?" choices={["The bound: `fn report<T: Tokenizer>(…)`", "Taking `tok: T` instead of `tok: &T`", "Calling `encode(tok, text)` instead"]} answer={0}>
+<Quiz id="w-lifetimes-bound" question="`fn report<T>(tok: &T, text: &str)` calls `tok.encode(text)` and stops with E0599. What fixes it?" choices={["Taking `tok: T` instead of `tok: &T`", "Calling `encode(tok, text)` instead", "The bound: `fn report<T: Tokenizer>(…)`"]} answer={2}>
 
 Without a bound, `T` could be any type at all, and most types have no `encode`. `T: Tokenizer` promises that every `T` does. The help line in the error suggests exactly this.
 
 </Quiz>
 
-<Quiz id="w-lifetimes-freed" question='A function makes `let lower = String::from("cat");` and does not return it. When is that text freed?' choices={["When the function ends", "When a garbage collector gets to it", "When the whole program ends"]} answer={0}>
+<Quiz id="w-lifetimes-freed" question='A function makes `let lower = String::from("cat");` and does not return it. When is that text freed?' choices={["When a garbage collector gets to it", "When the function ends", "When the whole program ends"]} answer={1}>
 
 `lower` owns the text. The owner frees the value at the closing `}` of its block, here the end of the function, as stage 3 showed. Rust has no garbage collector.
 
@@ -164,7 +164,7 @@ Two places in `count_lower`: the return type, and the last line, which hands bac
 </Hint>
 
 <Hint title="What to use">
-Return `HashMap<String, i32>`. Make a new, empty map, then loop over `count_words(&lower)` and `insert` each word as `String::from(word)` with its count. `String::from` copies borrowed text into a `String` you own. The borrowed map is used up inside the function, while `lower` is still alive.
+Return `HashMap<String, i32>`. Make a new, empty map, then loop over `count_words(&lower)` and `insert` each word as `String::from(word)` with its count. The borrowed map is used up inside the function, while `lower` is still alive.
 </Hint>
 
 <Hint title="Nearly the code">

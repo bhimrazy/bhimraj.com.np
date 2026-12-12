@@ -14,7 +14,7 @@ goals:
 
 <Warmup>
 
-<Quiz id="w-option-and-match-mut-self" question="Why does `push` take `&mut self` while `len` takes `&self`?" choices={["`push` changes the vocab's tokens; `len` only reads them", "`push` gives back a number", "`push` takes a second parameter"]} answer={0}>
+<Quiz id="w-option-and-match-mut-self" question="Why does `push` take `&mut self` while `len` takes `&self`?" choices={["`push` gives back a number", "`push` takes a second parameter", "`push` changes the vocab's tokens; `len` only reads them"]} answer={2}>
 
 `&self` lets a method read the value. `&mut self` lets it change the value. `push` adds a token, so it needs `&mut self`, and the variable you call it on needs `let mut`.
 
