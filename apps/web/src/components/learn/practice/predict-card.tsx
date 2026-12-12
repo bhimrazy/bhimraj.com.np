@@ -216,7 +216,8 @@ export function PredictCard({
                   "h-auto min-h-11 justify-start py-2 text-left font-normal whitespace-normal [&_code]:text-[0.85em]",
                 )}
               >
-                {inlineCode(choice)}
+                {/* One flex item, so text and code wrap as one line. */}
+                <span>{inlineCode(choice)}</span>
               </button>
             ))}
             <button
