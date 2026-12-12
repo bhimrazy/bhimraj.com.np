@@ -32,7 +32,7 @@ Cargo puts compiled code there. Delete it and the next build makes it again. The
 
 `src/main.rs` is now about 240 lines: the vocab, training, encoding, `main` and the tests, all in one file. Later stages need the tokenizer as a library: stage 7's Python module uses it from another crate.
 
-In Python you would turn the file into a package: `vocab.py`, `training.py` and `tokenizer.py` in a folder, with an `__init__.py` that picks what `import bpe` gives you. Rust works the same way.
+In Python you would turn the file into a package: `vocab.py`, `training.py` and `tokenizer.py` in a folder, with an `__init__.py` that picks what `import bpe` gives you. Rust works much the same way.
 
 ## A file is a module
 
