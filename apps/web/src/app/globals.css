@@ -266,6 +266,12 @@
   border: 0;
   border-radius: 0;
 }
+/* The last file of a <Files> card ends at the card's rounded corner. */
+[data-files] > [data-practice-code]:last-child :is(.shiki, .code-block) {
+  border-end-start-radius: calc(0.75rem - 1px);
+  border-end-end-radius: calc(0.75rem - 1px);
+}
+
 .shiki span {
   color: var(--shiki-light);
   font-style: var(--shiki-light-font-style);
@@ -565,7 +571,15 @@
   max-width: var(--container-measure);
   margin-inline: 0;
 }
-.article-prose > :is(pre, figure, .table-wrap, .code-block, [data-practice]) {
+.article-prose
+  > :is(
+    pre,
+    figure,
+    .table-wrap,
+    .code-block,
+    [data-practice],
+    [data-project]
+  ) {
   max-width: none;
 }
 
@@ -1228,4 +1242,25 @@ giscus-widget {
 giscus-widget::part(iframe) {
   display: block;
   min-height: 23.25rem;
+}
+
+/*
+ * A long file in <Files>, folded: only lines without data-fold="hide"
+ * (set by the Shiki fold transformer) show. Lines stack as flex items, so
+ * the newline text between them takes no space.
+ */
+[data-files] [data-folded] pre.shiki > code {
+  display: flex;
+  flex-direction: column;
+}
+[data-files] [data-folded] pre.shiki > code > .line {
+  min-height: 1lh;
+}
+[data-files] [data-folded] pre.shiki > code > .line[data-fold="hide"] {
+  display: none;
+}
+[data-files] [data-folded] pre.shiki > code > .line[data-fold="gap"] {
+  margin-top: 0.5rem;
+  border-top: 1px dashed var(--site-border);
+  padding-top: 0.5rem;
 }

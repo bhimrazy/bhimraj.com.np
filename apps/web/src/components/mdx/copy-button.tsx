@@ -19,10 +19,14 @@ export function CopyButton() {
     const pre =
       button.closest("pre") ?? button.parentElement?.querySelector("pre");
     const code = pre?.querySelector("code");
+    // A folded file hides lines from innerText; its Shiki lines are joined by
+    // newline text, so textContent has them all.
+    const folded = button.closest("[data-folded]") !== null;
     try {
       // innerText keeps the line breaks of the rendered code; textContent can drop them.
       // biome-ignore lint/performance/useDomNodeTextContent: see above
-      await navigator.clipboard.writeText(code?.innerText ?? "");
+      const text = folded ? code?.textContent : code?.innerText;
+      await navigator.clipboard.writeText(text ?? "");
     } catch {
       return; // Clipboard permission denied or unavailable.
     }
@@ -38,7 +42,7 @@ export function CopyButton() {
       size="icon"
       aria-label={copied ? "Copied" : "Copy code"}
       onClick={(e) => copy(e.currentTarget)}
-      className="absolute top-2.5 right-2.5 size-7 bg-site-bg-secondary text-site-text-tertiary opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 data-[copied=true]:text-site-accent pointer-coarse:top-1 pointer-coarse:right-1 pointer-coarse:size-10 pointer-coarse:opacity-100 [&_svg]:size-3.5"
+      className="absolute top-2.5 right-2.5 size-7 bg-site-bg-secondary text-site-text-tertiary opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-site-accent focus-visible:outline-solid data-[copied=true]:text-site-accent pointer-coarse:top-1 pointer-coarse:right-1 pointer-coarse:size-10 pointer-coarse:opacity-100 [&_svg]:size-3.5"
       data-copied={copied}
     >
       {copied ? <CheckIcon /> : <CopyIcon />}

@@ -20,11 +20,14 @@ export function LessonPre({
   className,
   children,
   copy = true,
+  gutter = false,
   label = "Code",
   ...props
 }: ComponentPropsWithoutRef<"pre"> & {
   /** Off for text to read, not paste (a Terminal's expected output). */
   copy?: boolean;
+  /** Keeps the copy button out of the scrolling area, so it covers no text. */
+  gutter?: boolean;
   /** Names the block for screen readers while it scrolls. */
   label?: string;
 }) {
@@ -42,7 +45,7 @@ export function LessonPre({
   }, []);
 
   return (
-    <div className="lesson-pre group relative">
+    <div className={cn("lesson-pre group relative", gutter && copy && "pr-11")}>
       <pre
         ref={ref}
         className={cn(

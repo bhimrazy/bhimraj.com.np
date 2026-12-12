@@ -115,6 +115,8 @@ describe("download", () => {
       ["curl", "-L", "-o", "../corpus.txt", CORPUS_URL],
       ["curl", "-o", "corpus.txt", CORPUS_URL],
       ["curl", "-L", "-o", "corpus.txt", CORPUS_URL, "-k"],
+      ["curl", "-L", "-o", "corpus.txt", "constructor"],
+      ["curl", "-L", "-o", "corpus.txt", "__proto__"],
     ]) {
       expect(download(other), other.join(" ")).toBeNull();
       expect(disallowed(other)).toContain("curl may only fetch");
