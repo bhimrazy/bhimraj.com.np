@@ -68,10 +68,10 @@ export function CourseOutline({
                 // The lesson rows below show progress; the stage only done.
                 state={progress.state === "started" ? "todo" : progress.state}
               />
-              <span className="w-4 shrink-0 font-mono text-site-text-tertiary text-xs">
+              <span className="w-4 shrink-0 font-mono text-xs text-site-text-tertiary">
                 {stage.optional ? "+" : stage.n}
               </span>
-              <span className="min-w-0 flex-1 text-pretty leading-snug">
+              <span className="min-w-0 flex-1 leading-snug text-pretty">
                 {stage.title}
               </span>
             </>
@@ -102,12 +102,12 @@ export function CourseOutline({
                   )}
                 >
                   {heading}
-                  <span className="shrink-0 font-mono text-site-text-tertiary text-xs">
+                  <span className="shrink-0 font-mono text-xs text-site-text-tertiary">
                     {progress.done}/{progress.total}
                     <span className="sr-only"> lessons done</span>
                   </span>
                 </summary>
-                <ol className="mt-1 mb-2 ml-2 border-site-border border-l pl-3 dark:border-white/8">
+                <ol className="mt-1 mb-2 ml-2 border-l border-site-border pl-3 dark:border-white/8">
                   {stage.lessons.map((lesson) => {
                     const here = lesson.slug === current;
                     const stored = lessonState(items, lesson.slug);
@@ -129,13 +129,13 @@ export function CourseOutline({
                           )}
                         >
                           <StatusMarker state={state} className="mt-0.5" />
-                          <span className="w-6 shrink-0 font-mono text-site-text-tertiary text-xs leading-5">
+                          <span className="w-6 shrink-0 font-mono text-xs leading-5 text-site-text-tertiary">
                             {lesson.number}
                           </span>
-                          <span className="min-w-0 flex-1 text-pretty leading-snug">
+                          <span className="min-w-0 flex-1 leading-snug text-pretty">
                             {lesson.title}
                             {lesson.optional && (
-                              <span className="ml-1.5 whitespace-nowrap font-normal text-site-text-tertiary text-xs">
+                              <span className="ml-1.5 text-xs font-normal whitespace-nowrap text-site-text-tertiary">
                                 Optional
                               </span>
                             )}
@@ -162,7 +162,7 @@ export function CourseOutline({
               )}
             >
               <StatusMarker state="planned" />
-              <span className="min-w-0 flex-1 text-pretty leading-snug">
+              <span className="min-w-0 flex-1 leading-snug text-pretty">
                 {planned.length === 1
                   ? `Stage ${planned[0].n} is planned`
                   : `Stages ${planned[0].n}–${planned.at(-1)?.n} are planned`}
@@ -172,7 +172,7 @@ export function CourseOutline({
         )}
       </ol>
 
-      <p className="mt-8 border-site-border border-t pt-4 text-site-text-tertiary text-xs leading-relaxed dark:border-white/8">
+      <p className="mt-8 border-t border-site-border pt-4 text-xs leading-relaxed text-site-text-tertiary dark:border-white/8">
         Progress is saved in this browser.{" "}
         <Link
           href={`/learn/${courseSlug}#progress`}

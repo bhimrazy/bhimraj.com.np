@@ -17,7 +17,7 @@ export function LessonMeta({
   return (
     <div className="mt-3">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <p className="font-mono text-site-text-tertiary text-xs">{children}</p>
+        <p className="font-mono text-xs text-site-text-tertiary">{children}</p>
         <AiChip
           mode={ai}
           expanded={open}
@@ -28,7 +28,7 @@ export function LessonMeta({
       <p
         id={reasonId}
         hidden={!open}
-        className="mt-2 max-w-measure text-pretty text-site-text-secondary text-sm leading-relaxed"
+        className="mt-2 max-w-measure text-sm leading-relaxed text-pretty text-site-text-secondary"
       >
         {aiReason(ai)}
       </p>

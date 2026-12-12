@@ -70,7 +70,7 @@ export function MarkDone({ stage }: { stage: StageInfo }) {
         <p className="font-medium text-site-text">
           {done ? "Lesson done" : "Done with this lesson?"}
         </p>
-        <p className="mt-0.5 text-pretty text-site-text-secondary text-sm">
+        <p className="mt-0.5 text-sm text-pretty text-site-text-secondary">
           {note}
         </p>
         <p aria-live="polite" className="sr-only">
@@ -82,7 +82,7 @@ export function MarkDone({ stage }: { stage: StageInfo }) {
         onClick={toggle}
         disabled={problem !== null}
         className={cn(
-          "inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-lg px-4 font-semibold text-sm transition-colors disabled:opacity-50 max-sm:w-full",
+          "inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-lg px-4 text-sm font-semibold transition-colors disabled:opacity-50 max-sm:w-full",
           done
             ? "border border-site-border text-site-text-secondary hover:text-site-text dark:border-white/10"
             : "bg-site-accent text-site-on-accent hover:bg-site-accent/85",
@@ -119,7 +119,7 @@ export function StageMilestone({ stage }: { stage: StageInfo }) {
         <p className={cn(kicker, "text-site-accent-text")}>
           Stage {stage.n} done
         </p>
-        <p className="mt-1.5 text-pretty text-site-text leading-relaxed">
+        <p className="mt-1.5 leading-relaxed text-pretty text-site-text">
           {stage.can}
         </p>
       </div>
