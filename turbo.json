@@ -27,6 +27,10 @@
       "persistent": true
     },
     "knip": {},
+    "check:rust": {
+      "cache": false,
+      "passThroughEnv": ["RUSTUP_TOOLCHAIN", "RUSTUP_HOME", "CARGO_HOME"]
+    },
     "sync": {
       "cache": false,
       "passThroughEnv": ["GITHUB_TOKEN", "YOUTUBE_API_KEY"]

@@ -1,0 +1,22 @@
+{
+  "capturedAt": "2026-12-11T16:06:56.921Z",
+  "learnerCode": "fn main() {\n    println!(\"Hello, world!\");\n}",
+  "testsFence": null,
+  "request": {
+    "channel": "stable",
+    "mode": "debug",
+    "edition": "2024",
+    "crateType": "bin",
+    "tests": false,
+    "code": "fn main() {\n    println!(\"Hello, world!\");\n}",
+    "backtrace": false
+  },
+  "status": 200,
+  "elapsedMs": 2424,
+  "body": {
+    "success": true,
+    "exitDetail": "Exited with status 0",
+    "stdout": "Hello, world!\n",
+    "stderr": "   Compiling playground v0.0.1 (/playground)\n    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.51s\n     Running `target/debug/playground`\n"
+  }
+}

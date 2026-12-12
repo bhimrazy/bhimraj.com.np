@@ -22,6 +22,7 @@
     "format:check": "bun fmt --check",
     "verify": "biome check && bun fmt --check && turbo run build",
     "knip": "turbo run knip",
+    "check:rust": "turbo run check:rust --filter=web --",
     "lint:versions": "syncpack lint",
     "fix:versions": "syncpack fix-mismatches",
     "email:preview": "turbo run email:preview --filter=web",

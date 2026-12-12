@@ -1,0 +1,22 @@
+{
+  "capturedAt": "2026-12-11T16:31:05.387Z",
+  "learnerCode": "fn main() {\n    let v: Vec<u64> = Vec::with_capacity(usize::MAX);\n    println!(\"{}\", v.len());\n}",
+  "testsFence": null,
+  "request": {
+    "channel": "stable",
+    "mode": "debug",
+    "edition": "2024",
+    "crateType": "bin",
+    "tests": false,
+    "code": "fn main() {\n    let v: Vec<u64> = Vec::with_capacity(usize::MAX);\n    println!(\"{}\", v.len());\n}",
+    "backtrace": false
+  },
+  "status": 200,
+  "elapsedMs": 1627,
+  "body": {
+    "success": false,
+    "exitDetail": "Exited with status 101",
+    "stdout": "",
+    "stderr": "   Compiling playground v0.0.1 (/playground)\n    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.55s\n     Running `target/debug/playground`\n\nthread 'main' (14) panicked at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/alloc/src/raw_vec/mod.rs:29:5:\ncapacity overflow\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
+  }
+}

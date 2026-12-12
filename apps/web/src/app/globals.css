@@ -102,6 +102,8 @@
   --animate-flow-slow: flow 40s linear infinite;
   --animate-accordion-down: accordion-down 0.2s ease-out;
   --animate-accordion-up: accordion-up 0.2s ease-out;
+  /* A run in flight: a bar that slides along the result panel's top edge. */
+  --animate-indeterminate: indeterminate 1.4s ease-in-out infinite;
 
   @keyframes accordion-down {
     from {
@@ -123,6 +125,14 @@
   @keyframes flow {
     to {
       translate: -50% 0;
+    }
+  }
+  @keyframes indeterminate {
+    from {
+      translate: -100% 0;
+    }
+    to {
+      translate: 300% 0;
     }
   }
   @keyframes pulse-dot {
@@ -276,6 +286,201 @@
   color: #8b949e;
 }
 
+/*
+ * Lesson code blocks (Playground, Exercise). The server renders Shiki's
+ * tokens; CodeMirror takes over with the same metrics from these variables
+ * (its theme lives in components/learn/editor/codemirror.ts), so the swap
+ * doesn't move anything. --code-* is the GitHub palette Shiki uses, for
+ * CodeMirror's highlighter.
+ */
+/* No ligatures: a learner should see the `->` they have to type. */
+.lesson-code {
+  font-variant-ligatures: none;
+  --lc-font-size: 0.8125rem;
+  --lc-line-height: 1.7;
+  --lc-pad-y: 1rem;
+  --lc-pad-x: 1rem;
+  --lc-gutter: 3rem;
+  /* Taller code scrolls inside, so Run stays near it. */
+  --lc-max-height: min(32rem, 60dvh);
+  --code-text: #24292e;
+  --code-keyword: #d73a49;
+  --code-entity: #6f42c1;
+  --code-constant: #005cc5;
+  --code-string: #032f62;
+  --code-comment: #6a737d;
+}
+.dark .lesson-code {
+  --code-text: #e1e4e8;
+  --code-keyword: #f97583;
+  --code-entity: #b392f0;
+  --code-constant: #79b8ff;
+  --code-string: #9ecbff;
+  --code-comment: #8b949e;
+}
+/* 16px stops iOS zooming the page when the editor takes focus. The
+   on-screen keyboard takes about half the screen. */
+@media (pointer: coarse) {
+  .lesson-code {
+    --lc-font-size: 1rem;
+    --lc-max-height: min(24rem, 50dvh);
+  }
+}
+@media (max-width: 639px) {
+  .lesson-code {
+    --lc-gutter: 2.25rem;
+    --lc-pad-x: 0.75rem;
+  }
+}
+/* Also carries .shiki for the token colours; these undo its block look. */
+.lesson-code-static {
+  margin: 0;
+  padding: var(--lc-pad-y) var(--lc-pad-x) var(--lc-pad-y) 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  overflow: auto;
+  max-height: var(--lc-max-height);
+  overscroll-behavior: contain;
+  font-family: var(--font-mono);
+  font-size: var(--lc-font-size);
+  line-height: var(--lc-line-height);
+  color: var(--code-text);
+  white-space: pre;
+}
+/* CodeMirror drops its own outline; the block shows keyboard focus instead. */
+.lesson-code:has(.cm-focused) {
+  outline: 2px solid var(--site-accent);
+  outline-offset: -2px;
+}
+
+/*
+ * Shadows on the top and bottom edges while there is more code that way,
+ * so a cut-off program reads as cut off. Same technique as
+ * .lesson-output-scroll, turned vertical.
+ */
+.lesson-code-static,
+.lesson-code .cm-scroller {
+  --scroll-bg: var(--site-card-bg);
+  --scroll-shadow: color-mix(in oklab, var(--site-text) 18%, transparent);
+  background-image:
+    linear-gradient(var(--scroll-bg) 40%, transparent),
+    linear-gradient(transparent, var(--scroll-bg) 60%),
+    linear-gradient(var(--scroll-shadow), transparent),
+    linear-gradient(transparent, var(--scroll-shadow));
+  background-position:
+    center top,
+    center bottom,
+    center top,
+    center bottom;
+  background-size:
+    100% 2.5rem,
+    100% 2.5rem,
+    100% 0.75rem,
+    100% 0.75rem;
+  background-repeat: no-repeat;
+  background-attachment: local, local, scroll, scroll;
+}
+.lesson-code-static code {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+  font: inherit;
+}
+.lesson-code-static .line {
+  display: inline-block;
+  box-sizing: border-box;
+  min-width: 100%;
+  margin-inline: 0;
+  padding: 0 0 0 var(--lc-gutter);
+}
+.lesson-code-static .line::before {
+  content: attr(data-line);
+  display: inline-block;
+  box-sizing: border-box;
+  width: var(--lc-gutter);
+  margin-left: calc(-1 * var(--lc-gutter));
+  padding-right: var(--lc-pad-x);
+  text-align: right;
+  text-indent: 0;
+  color: var(--site-text-tertiary);
+}
+/* Narrow screens wrap, as the editor does there. */
+@media (max-width: 639px) {
+  .lesson-code-static {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .lesson-code-static code {
+    width: auto;
+  }
+  .lesson-code-static .line {
+    position: relative;
+    /* A blank line keeps its row (and its number) without inline content. */
+    min-height: 1lh;
+    vertical-align: top;
+    width: 100%;
+    /* Wrapped rows continue under the line's indent (hanging-indent.tsx). */
+    padding-left: calc(var(--lc-gutter) + var(--indent, 0) * 1ch);
+    text-indent: calc(var(--indent, 0) * -1ch);
+  }
+  /* Out of the text flow, or the row could break after the number and
+     leave it on a row of its own. */
+  .lesson-code-static .line::before {
+    position: absolute;
+    top: 0;
+    left: 0;
+    margin-left: 0;
+  }
+  .lesson-code-static .lc-indent {
+    white-space: pre;
+  }
+}
+/* Code in a hint sits on a tint, not in a third bordered box. */
+.lesson-hint pre.shiki {
+  --code-px: 0.75rem;
+  margin: 0.5rem 0;
+  padding-block: 0.75rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background-color: var(--site-bg-secondary);
+}
+/* Compiler output keeps rustc's columns: never wrap it. */
+.lesson-output-pre {
+  margin: 0;
+  font-variant-ligatures: none;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  white-space: pre;
+}
+/*
+ * A shadow on the edge that has more to scroll to. The covers move with the
+ * content (local) and hide the shadows (scroll) once an edge is reached.
+ */
+.lesson-output-scroll {
+  --scroll-bg: var(--site-bg-secondary);
+  --scroll-shadow: color-mix(in oklab, var(--site-text) 22%, transparent);
+  background-image:
+    linear-gradient(to right, var(--scroll-bg) 40%, transparent),
+    linear-gradient(to left, var(--scroll-bg) 40%, transparent),
+    linear-gradient(to right, var(--scroll-shadow), transparent),
+    linear-gradient(to left, var(--scroll-shadow), transparent);
+  background-position:
+    left center,
+    right center,
+    left center,
+    right center;
+  background-size:
+    2.5rem 100%,
+    2.5rem 100%,
+    1rem 100%,
+    1rem 100%;
+  background-repeat: no-repeat;
+  background-attachment: local, local, scroll, scroll;
+}
+
 /* ── Blog reading experience ─────────────────────────────────────── */
 @theme {
   /* Body copy measure (~70 characters) and the wider article column that
@@ -343,6 +548,10 @@
   font-family: var(--font-display);
   letter-spacing: -0.02em;
   text-wrap: balance;
+}
+/* Headings inside a not-prose block (a lesson block's name) keep their own utilities. */
+.article-prose .not-prose :is(h2, h3, h4) {
+  all: revert-layer;
 }
 .article-prose :is(h2, h3, h4) strong {
   font-weight: inherit;
@@ -878,6 +1087,10 @@
   }
   .article-prose pre.shiki {
     padding-block: 1.25rem;
+  }
+  /* The editor's stand-in keeps the editor's padding. */
+  .article-prose pre.lesson-code-static {
+    padding-block: var(--lc-pad-y);
   }
 }
 
