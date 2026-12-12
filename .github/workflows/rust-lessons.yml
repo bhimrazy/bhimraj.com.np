@@ -133,7 +133,7 @@ jobs:
         if: success() || failure()
         env:
           CHECK_RUST_TARGET_DIR: ${{ runner.temp }}/check-rust-target
-        run: bun run check:rust --local --root apps/web/tests/fixtures/learn/local
+        run: bun run check:rust --local --root tests/fixtures/learn/local
 
   stable:
     name: Check lessons on latest stable
