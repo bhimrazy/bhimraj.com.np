@@ -2,7 +2,8 @@
  * Rehype plugin for lessons: on tables with three or more columns, copies
  * each header cell's text onto the matching body cells as `data-label` and
  * adds the `stack-sm` class, so CSS can stack the rows on phones with the
- * column name above each value. Types are local, as in `rehype-article`.
+ * column name above each value. A last "Lesson" column's cells also get
+ * `data-aside`. Types are local, as in `rehype-article`.
  */
 
 interface Text {
@@ -48,11 +49,15 @@ function labelTable(table: Element) {
   const labels = cellsOf(headerRow).map((c) => textContent(c).trim());
   if (labels.length < 3) return;
 
+  // A last "Lesson" column holds only a number like "2.1": stacked, it moves
+  // up beside the row's first label instead of taking two lines of its own.
+  const asideAt = labels.at(-1) === "Lesson" ? labels.length - 1 : -1;
   for (const section of sections) {
     if (section.tagName !== "tbody") continue;
     for (const row of rowsOf(section)) {
       cellsOf(row).forEach((cell, i) => {
         if (labels[i]) cell.properties.dataLabel = labels[i];
+        if (i === asideAt) cell.properties.dataAside = "";
       });
     }
   }

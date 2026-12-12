@@ -890,6 +890,7 @@
     white-space: nowrap;
   }
   .lesson-prose table.stack-sm tr {
+    position: relative;
     padding-block: 0.5rem;
     border-top: 1px solid var(--site-border);
   }
@@ -910,6 +911,31 @@
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--site-text-secondary);
+  }
+  /* A label over nothing reads as missing content. */
+  .lesson-prose table.stack-sm td:empty {
+    display: none;
+  }
+  /* "Lesson 2.1" on the row's first line, at the right (rehype-table-labels). */
+  .lesson-prose table.stack-sm td[data-aside] {
+    position: absolute;
+    top: 0.875rem;
+    right: 0;
+    padding-block: 0;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    line-height: inherit;
+    color: var(--site-text-secondary);
+  }
+  .lesson-prose table.stack-sm td[data-aside]::before {
+    display: inline;
+    margin-right: 0.5ch;
+  }
+  /* Error-code links get a touch target their own size. */
+  .lesson-prose table.stack-sm td a {
+    display: inline-flex;
+    min-height: 2rem;
+    align-items: center;
   }
 }
 
