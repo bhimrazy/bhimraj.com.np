@@ -1,6 +1,7 @@
 export type StarPoint = { t: number; stars: number };
 
-export const STAR_HISTORY_MAX_PAGES = 12;
+// Safety cap on /stargazers/history pages (100 weeks each).
+export const STAR_HISTORY_MAX_PAGES = 20;
 export const STAR_HISTORY_POINTS = 40;
 
 /**
@@ -32,4 +33,24 @@ export function buildStarHistory(
     totalStars,
   );
   return points;
+}
+
+const DAY_SECONDS = 86_400;
+
+export type StarWeek = { week: number; total: number; days: number[] };
+
+/**
+ * Expands the weekly buckets from `/stargazers/history` into one timestamp
+ * (epoch ms, start of the day) per star, sorted ascending, so the result can go
+ * straight into `buildStarHistory`. Pages may arrive in any order.
+ */
+export function weeksToTimestamps(weeks: StarWeek[]): number[] {
+  const timestamps: number[] = [];
+  for (const { week, days } of [...weeks].sort((a, b) => a.week - b.week)) {
+    days.forEach((count, day) => {
+      const t = (week + day * DAY_SECONDS) * 1000;
+      for (let i = 0; i < count; i++) timestamps.push(t);
+    });
+  }
+  return timestamps;
 }

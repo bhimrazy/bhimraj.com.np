@@ -1,14 +1,14 @@
 {
-  "generatedAt": "2026-12-12T07:15:40.047Z",
-  "stars": 1128,
+  "generatedAt": "2026-12-12T10:42:35.777Z",
+  "stars": 1130,
   "contributions": 546,
   "lightningCommits": 460,
   "featuredRepo": {
     "name": "receipt-ocr",
     "fullName": "bhimrazy/receipt-ocr",
-    "description": "An efficient OCR engine for receipt image processing.",
-    "stars": 760,
-    "forks": 91,
+    "description": "Receipt OCR: turn receipt photos into structured JSON with OpenAI-compatible vision models. CLI, library and FastAPI service.",
+    "stars": 772,
+    "forks": 92,
     "language": "Python",
     "url": "https://github.com/bhimrazy/receipt-ocr",
     "history": [
@@ -17,160 +17,160 @@
         "stars": 1
       },
       {
-        "t": 1725825301000,
-        "stars": 20
+        "t": 1725894201000,
+        "stars": 21
       },
       {
-        "t": 1734201684000,
-        "stars": 40
+        "t": 1735331776000,
+        "stars": 41
       },
       {
-        "t": 1739983910000,
-        "stars": 59
+        "t": 1740288232000,
+        "stars": 60
       },
       {
-        "t": 1747368449000,
-        "stars": 79
+        "t": 1748054876000,
+        "stars": 80
       },
       {
-        "t": 1753031932000,
-        "stars": 98
+        "t": 1753606001000,
+        "stars": 100
       },
       {
-        "t": 1757492706000,
-        "stars": 118
+        "t": 1757560850000,
+        "stars": 120
       },
       {
-        "t": 1760586058000,
-        "stars": 137
+        "t": 1760893576000,
+        "stars": 139
       },
       {
-        "t": 1764279614000,
-        "stars": 157
+        "t": 1764440978000,
+        "stars": 159
       },
       {
-        "t": 1767346840000,
-        "stars": 176
+        "t": 1768377380000,
+        "stars": 179
       },
       {
-        "t": 1771851554000,
-        "stars": 196
+        "t": 1772569581000,
+        "stars": 199
       },
       {
-        "t": 1775746377000,
-        "stars": 215
+        "t": 1776514859000,
+        "stars": 218
       },
       {
-        "t": 1779495490000,
-        "stars": 235
+        "t": 1780002945000,
+        "stars": 238
       },
       {
-        "t": 1780012244000,
-        "stars": 254
+        "t": 1780014448000,
+        "stars": 258
       },
       {
-        "t": 1780036190000,
-        "stars": 273
+        "t": 1780039576000,
+        "stars": 278
       },
       {
-        "t": 1780059377000,
-        "stars": 293
+        "t": 1780071718000,
+        "stars": 298
       },
       {
-        "t": 1780098998000,
-        "stars": 312
+        "t": 1780115944000,
+        "stars": 317
       },
       {
-        "t": 1780250249000,
-        "stars": 332
+        "t": 1780796479000,
+        "stars": 337
       },
       {
-        "t": 1782226676000,
-        "stars": 351
+        "t": 1783229519000,
+        "stars": 357
       },
       {
-        "t": 1785189083000,
-        "stars": 371
+        "t": 1786720966000,
+        "stars": 377
       },
       {
-        "t": 1787326101000,
-        "stars": 390
+        "t": 1787342706000,
+        "stars": 396
       },
       {
-        "t": 1787394050000,
-        "stars": 410
+        "t": 1787987517000,
+        "stars": 416
       },
       {
-        "t": 1788049332000,
-        "stars": 429
+        "t": 1788052878000,
+        "stars": 436
       },
       {
-        "t": 1788058872000,
-        "stars": 449
+        "t": 1788063429000,
+        "stars": 456
       },
       {
-        "t": 1788072926000,
-        "stars": 468
+        "t": 1788075609000,
+        "stars": 475
       },
       {
-        "t": 1788085823000,
-        "stars": 488
+        "t": 1788089512000,
+        "stars": 495
       },
       {
-        "t": 1788097533000,
-        "stars": 507
+        "t": 1788108736000,
+        "stars": 515
       },
       {
-        "t": 1788113583000,
-        "stars": 526
+        "t": 1788117702000,
+        "stars": 535
       },
       {
-        "t": 1788121556000,
-        "stars": 546
+        "t": 1788127454000,
+        "stars": 555
       },
       {
-        "t": 1788133833000,
-        "stars": 565
+        "t": 1788151492000,
+        "stars": 574
       },
       {
-        "t": 1788157086000,
-        "stars": 585
+        "t": 1788165714000,
+        "stars": 594
       },
       {
-        "t": 1788167941000,
-        "stars": 604
+        "t": 1788178970000,
+        "stars": 614
       },
       {
-        "t": 1788190317000,
-        "stars": 624
+        "t": 1788239388000,
+        "stars": 634
       },
       {
-        "t": 1788273416000,
-        "stars": 643
+        "t": 1788344383000,
+        "stars": 653
       },
       {
-        "t": 1788385953000,
-        "stars": 663
+        "t": 1788593056000,
+        "stars": 673
       },
       {
-        "t": 1788774399000,
-        "stars": 682
+        "t": 1789238031000,
+        "stars": 693
       },
       {
-        "t": 1789468925000,
-        "stars": 702
+        "t": 1790079380000,
+        "stars": 713
       },
       {
-        "t": 1790338683000,
-        "stars": 721
+        "t": 1791471546000,
+        "stars": 732
       },
       {
-        "t": 1791970754000,
-        "stars": 741
+        "t": 1794656491000,
+        "stars": 752
       },
       {
-        "t": 1795277217000,
-        "stars": 760
+        "t": 1797022087000,
+        "stars": 772
       }
     ]
   },
@@ -209,15 +209,15 @@
         "fullName": "Lightning-AI/pytorch-lightning",
         "description": "Pretrain, finetune ANY AI model of ANY size on 1 or 10,000+ GPUs with zero code changes.",
         "prs": 58,
-        "stars": 31506,
-        "forks": 3903
+        "stars": 31508,
+        "forks": 3904
       },
       {
         "name": "LitGPT",
         "fullName": "Lightning-AI/litgpt",
         "description": "20+ high-performance LLMs with recipes to pretrain, finetune and deploy at scale.",
         "prs": 31,
-        "stars": 13785,
+        "stars": 13786,
         "forks": 1566
       }
     ]
@@ -240,8 +240,18 @@
       "description": "Pretrain, finetune ANY AI model of ANY size on 1 or 10,000+ GPUs with zero code changes.",
       "commits": 123,
       "prs": 58,
-      "stars": 31506,
-      "forks": 3903
+      "stars": 31508,
+      "forks": 3904
+    },
+    {
+      "name": "receipt-ocr",
+      "fullName": "bhimrazy/receipt-ocr",
+      "org": "bhimrazy",
+      "description": "Receipt OCR: turn receipt photos into structured JSON with OpenAI-compatible vision models. CLI, library and FastAPI service.",
+      "commits": 88,
+      "prs": 43,
+      "stars": 772,
+      "forks": 92
     },
     {
       "name": "LitServe",
@@ -254,23 +264,13 @@
       "forks": 343
     },
     {
-      "name": "receipt-ocr",
-      "fullName": "bhimrazy/receipt-ocr",
-      "org": "bhimrazy",
-      "description": "An efficient OCR engine for receipt image processing.",
-      "commits": 71,
-      "prs": 27,
-      "stars": 772,
-      "forks": 92
-    },
-    {
       "name": "litgpt",
       "fullName": "Lightning-AI/litgpt",
       "org": "Lightning-AI",
       "description": "20+ high-performance LLMs with recipes to pretrain, finetune and deploy at scale.",
       "commits": 49,
       "prs": 31,
-      "stars": 13785,
+      "stars": 13786,
       "forks": 1566
     },
     {
@@ -291,7 +291,7 @@
       "commits": 20,
       "prs": 14,
       "stars": 2487,
-      "forks": 617
+      "forks": 618
     },
     {
       "name": "lightning-thunder",

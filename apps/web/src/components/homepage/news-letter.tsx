@@ -59,7 +59,7 @@ export default function NewsletterForm() {
           placeholder="Your email address"
           required
           aria-label="Email for newsletter"
-          className="h-10 flex-1 rounded-lg border border-site-border bg-site-bg text-sm text-site-text placeholder:text-site-text-tertiary focus-visible:border-site-accent/50 focus-visible:ring-site-accent/20 dark:border-white/8 dark:bg-site-bg-secondary"
+          className="h-10 rounded-lg border border-site-border bg-site-bg text-base text-site-text placeholder:text-site-text-tertiary focus-visible:border-site-accent/50 focus-visible:ring-site-accent/20 sm:flex-1 sm:text-sm dark:border-white/8 dark:bg-site-bg-secondary"
           // readOnly rather than disabled, so the field keeps focus while submitting.
           readOnly={loading}
         />

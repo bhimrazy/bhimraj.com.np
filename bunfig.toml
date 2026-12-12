@@ -18,6 +18,7 @@ ignorePatterns = [
 ]
 
 # Sorts class, className and cn/clsx/cva strings with the site's Tailwind.
+# A class prop with another name must be added to `attributes`.
 [fmt.sortTailwindcss]
 stylesheet = "./apps/web/src/app/globals.css"
 

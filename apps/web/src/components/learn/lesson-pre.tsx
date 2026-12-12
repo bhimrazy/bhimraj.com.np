@@ -10,10 +10,11 @@ import { CopyButton } from "@/components/mdx/copy-button";
 import { cn } from "@/lib/utils";
 
 /**
- * Code blocks get a copy button, as on the blog. A block joins the tab order
- * only while it overflows sideways, so keyboard users can scroll it; the
- * rest stay out, and a lesson's many snippets don't stand between one
- * runnable block and the next.
+ * Code blocks get a copy button, as on the blog. The button sits in a wrapper
+ * beside the `<pre>`, not inside it, so it stays put while the code scrolls.
+ * A block joins the tab order only while it overflows sideways, so keyboard
+ * users can scroll it; the rest stay out, and a lesson's many snippets don't
+ * stand between one runnable block and the next.
  */
 export function LessonPre({
   className,
@@ -34,18 +35,20 @@ export function LessonPre({
   }, []);
 
   return (
-    <pre
-      ref={ref}
-      className={cn(
-        "group relative focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-site-accent",
-        className,
-      )}
-      {...props}
-      tabIndex={scrolls ? 0 : -1}
-      {...(scrolls && { role: "region", "aria-label": "Code" })}
-    >
-      {children}
+    <div className="lesson-pre group relative">
+      <pre
+        ref={ref}
+        className={cn(
+          "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-site-accent",
+          className,
+        )}
+        {...props}
+        tabIndex={scrolls ? 0 : -1}
+        {...(scrolls && { role: "region", "aria-label": "Code" })}
+      >
+        {children}
+      </pre>
       <CopyButton />
-    </pre>
+    </div>
   );
 }

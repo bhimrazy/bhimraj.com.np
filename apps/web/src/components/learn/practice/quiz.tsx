@@ -336,7 +336,8 @@ function Choice({
           name={name}
           checked={checked}
           onChange={onSelect}
-          className="mt-0.5 size-4 shrink-0 accent-site-accent"
+          // The row draws the focus ring, so the radio skips the browser's.
+          className="mt-0.5 size-4 shrink-0 accent-site-accent focus-visible:outline-none"
         />
       )}
       <span className="min-w-0 flex-1 text-pretty [&_code]:text-[0.85em]">

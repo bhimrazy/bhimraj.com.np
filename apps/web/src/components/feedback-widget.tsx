@@ -38,6 +38,11 @@ type Reason = (typeof REASONS)[number];
 const isReason = (value: string | undefined): value is Reason =>
   REASONS.includes(value as Reason);
 
+/** Same rule as the launcher's `max-sm:[body:has([data-no-chat-launcher])_&]:hidden`. */
+const launcherHidden = () =>
+  window.matchMedia("(width < 40rem)").matches &&
+  document.querySelector("[data-no-chat-launcher]") !== null;
+
 /** My reply once a topic is picked, so the panel reads like a conversation. */
 const FOLLOW_UPS: Record<Reason, string> = {
   "Hiring / collab": "Great! Tell me a bit about the role or project.",
@@ -76,7 +81,8 @@ function InlineField({
 /**
  * Chat-style feedback box. Besides the launcher and the auto-open, any element
  * with `data-open-chat` opens it; a value naming one of REASONS preselects it.
- * On phones, a `data-no-chat-launcher` element (video player) hides the launcher.
+ * On phones, a `data-no-chat-launcher` element (video player, lesson) hides
+ * the launcher and stops the auto-open.
  */
 export default function FeedbackWidget() {
   const [open, setOpen] = useState(false);
@@ -116,6 +122,8 @@ export default function FeedbackWidget() {
       if (max > 0 && window.scrollY / max >= SCROLL_TRIGGER) tryAutoOpen();
     };
     function tryAutoOpen() {
+      // Not spent here: scrolling a later page can still open it.
+      if (launcherHidden()) return;
       if (fired) return;
       fired = true;
       window.clearTimeout(timer);

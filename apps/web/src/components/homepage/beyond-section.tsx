@@ -16,7 +16,7 @@ const CURRENTLY = [
 /** The person behind the work: what he's on right now, and off the clock. */
 export default function BeyondSection() {
   return (
-    <section id="beyond" className="scroll-mt-20 pt-4 pb-20 sm:pb-24">
+    <section id="beyond" className="scroll-mt-2 pt-4 pb-20 sm:pb-24">
       <Container className="px-4 sm:px-8">
         <SectionHeading
           index="05"

@@ -3,7 +3,7 @@ import { Effect, Schedule } from "effect";
 import type { z } from "zod";
 import {
   fetchEffect,
-  type HttpError,
+  HttpError,
   isRetryableHttpError,
   jsonEffect,
 } from "./lib/http";
@@ -45,6 +45,51 @@ export function githubJson<T>(
     ...init,
     headers: { ...GITHUB_HEADERS, ...init.headers },
   }).pipe(Effect.flatMap((res) => jsonEffect(res, schema)));
+}
+
+const NEXT_LINK = /<([^>]+)>;\s*rel="next"/;
+
+/**
+ * GET every page of a paginated GitHub REST list by following the `Link`
+ * header's `rel="next"`, and concatenate the validated pages. Each page is
+ * retried; any page that still fails fails the whole call, so the caller never
+ * sees a partial list. Stops with an error past `maxPages`.
+ */
+export function githubJsonPages<T>(
+  url: string,
+  schema: z.ZodType<T[]>,
+  maxPages: number,
+): Effect.Effect<T[], HttpError> {
+  const fetchPage = (pageUrl: string) =>
+    fetchEffect(pageUrl, { headers: GITHUB_HEADERS }).pipe(
+      Effect.flatMap((res) =>
+        jsonEffect(res, schema).pipe(
+          Effect.map((items) => ({
+            items,
+            next: NEXT_LINK.exec(res.headers.get("link") ?? "")?.[1],
+          })),
+        ),
+      ),
+      Effect.retry({
+        schedule: Schedule.exponential("500 millis"),
+        times: 2,
+        while: isRetryableHttpError,
+      }),
+    );
+
+  return Effect.gen(function* () {
+    const items: T[] = [];
+    let next: string | undefined = url;
+    for (let page = 1; next; page++) {
+      if (page > maxPages) {
+        return yield* Effect.fail(new HttpError("Too many pages"));
+      }
+      const result: { items: T[]; next?: string } = yield* fetchPage(next);
+      items.push(...result.items);
+      next = result.next;
+    }
+    return items;
+  });
 }
 
 /**
