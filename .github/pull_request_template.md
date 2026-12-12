@@ -38,7 +38,7 @@
 
 <!--
 Before review:
-- bun format:write, bun lint, bun typecheck, bun test, bun run knip all pass.
+- The checks in AGENTS.md pass (`bun run test`, not `bun test`).
 - Content or data change? Rebuild locally; clear apps/web/.content-collections after schema edits.
 - Delete any section you didn't use.
 -->
