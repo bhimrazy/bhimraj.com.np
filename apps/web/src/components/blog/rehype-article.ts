@@ -1,3 +1,5 @@
+import { join } from "node:path";
+import { imageSize } from "./image-size";
 import { headingText, references } from "./rehype-references";
 
 /**
@@ -5,6 +7,7 @@ import { headingText, references } from "./rehype-references";
  *
  * - `<p><img></p>` becomes `<figure>`; a following "Figure: …" paragraph
  *   becomes its `<figcaption>` (the "Figure:" prefix is rendered by CSS).
+ *   Local images get their width and height from the file in `public/`.
  * - h2/h3 headings get a hover/focus permalink anchor.
  * - Tables are wrapped in a horizontally scrollable container.
  * - GFM footnotes become References (see rehype-references.ts).
@@ -74,9 +77,24 @@ function toCaptionChildren(p: Element): Node[] {
   return children;
 }
 
-function transformFigures(parent: Parent) {
+export interface ArticleOptions {
+  /** The post's cover. When the body shows it, it is the page's main image. */
+  cover?: string;
+  /** Where `/…` image paths live. */
+  publicDir?: string;
+}
+
+function sizeImage(img: Element, publicDir: string) {
+  const src = img.properties.src;
+  if (typeof src !== "string" || !src.startsWith("/")) return;
+  const size = imageSize(join(publicDir, decodeURIComponent(src)));
+  if (!size) return;
+  img.properties.width = size.width;
+  img.properties.height = size.height;
+}
+
+function transformFigures(parent: Parent, options: Required<ArticleOptions>) {
   const { children } = parent;
-  let seenImage = false;
   for (let i = 0; i < children.length; i++) {
     const node = children[i];
     if (!isElement(node, "p")) continue;
@@ -85,10 +103,15 @@ function transformFigures(parent: Parent) {
     const img = content[0];
     if (content.length !== 1 || !isElement(img, "img")) continue;
 
-    // The first figure may be above the fold, so it loads eagerly; the rest
-    // wait until scrolled near. No fetchPriority: the page's cover owns that.
-    if (seenImage) img.properties.loading = "lazy";
-    seenImage = true;
+    sizeImage(img, options.publicDir);
+    // The page shows the cover above the body unless the body has it, so
+    // only the cover loads eagerly. An eager image is also preloaded, and a
+    // preload for an image far down the page goes unused.
+    if (img.properties.src === options.cover) {
+      img.properties.fetchPriority = "high";
+    } else {
+      img.properties.loading = "lazy";
+    }
     img.properties.decoding = "async";
 
     const figure: Element = {
@@ -126,9 +149,12 @@ function walk(node: Node, visit: (el: Element, parent: Parent) => void) {
   }
 }
 
-export default function rehypeArticle() {
+export default function rehypeArticle({
+  cover = "",
+  publicDir = join(process.cwd(), "public"),
+}: ArticleOptions = {}) {
   return (tree: Parent) => {
-    transformFigures(tree);
+    transformFigures(tree, { cover, publicDir });
     references(tree);
 
     walk(tree, (el, parent) => {

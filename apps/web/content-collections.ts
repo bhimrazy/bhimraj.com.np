@@ -35,10 +35,10 @@ const rehypePlugins: Pluggable[] = [
 // Blog posts get extra editorial markup (figures, heading anchors); the dek
 // shows under the title, so the body drops it. GFM brings `[^id]` footnotes,
 // which rehypeArticle turns into the References list.
-const blogMdxOptions = {
+const blogMdxOptions = (cover: string) => ({
   remarkPlugins: [remarkGfm, remarkDropDek],
-  rehypePlugins: [...rehypePlugins, rehypeArticle],
-};
+  rehypePlugins: [...rehypePlugins, [rehypeArticle, { cover }] as Pluggable],
+});
 
 const BlogPost = defineCollection({
   name: "BlogPost",
@@ -58,7 +58,11 @@ const BlogPost = defineCollection({
     featured: z.boolean().default(false),
   }),
   transform: async (document, context) => {
-    const mdx = await compileMDX(context, document, blogMdxOptions);
+    const mdx = await compileMDX(
+      context,
+      document,
+      blogMdxOptions(document.image),
+    );
     return {
       ...document,
       ...postMeta(document.content, document.image),

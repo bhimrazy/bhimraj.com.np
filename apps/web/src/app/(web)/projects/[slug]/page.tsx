@@ -193,7 +193,7 @@ export default async function ProjectDetail({
                 alt=""
                 width={1600}
                 height={900}
-                preload
+                loading="eager"
                 fetchPriority="high"
                 className="h-auto w-full rounded-lg"
               />
