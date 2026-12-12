@@ -416,6 +416,9 @@
   }
   .lesson-code-static .line {
     position: relative;
+    /* A blank line keeps its row (and its number) without inline content. */
+    min-height: 1lh;
+    vertical-align: top;
     width: 100%;
     /* Wrapped rows continue under the line's indent (hanging-indent.tsx). */
     padding-left: calc(var(--lc-gutter) + var(--indent, 0) * 1ch);
