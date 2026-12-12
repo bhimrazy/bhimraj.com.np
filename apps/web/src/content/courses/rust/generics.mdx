@@ -545,7 +545,7 @@ Two places in `round_trips`: the `<T>` on its first line, and the body. `report`
 </Hint>
 
 <Hint title="What to use">
-`tok.encode(text)` gives the ids. `tok.decode(&ids)` gives a `Result<String, DecodeError>`. Compare it with `Ok(String::from(text))` using `==`, which works because `DecodeError` derives `PartialEq`. If the compiler says E0599 for `encode` or `decode`, the `<T>` needs its bound: `<T: Tokenizer>`. If `an_empty_vocab_does_not_round_trip` panics, you used `unwrap`: compare the whole `Result` instead.
+`tok.encode(text)` gives the ids. `tok.decode(&ids)` gives a `Result<String, DecodeError>`. Compare it with `Ok(String::from(text))` (`String::from` copies a `&str` into a `String` you own) using `==`, which works because `DecodeError` derives `PartialEq`. If the compiler says E0599 for `encode` or `decode`, the `<T>` needs its bound: `<T: Tokenizer>`. If `an_empty_vocab_does_not_round_trip` panics, you used `unwrap`: compare the whole `Result` instead.
 </Hint>
 
 <Hint title="Nearly the code">

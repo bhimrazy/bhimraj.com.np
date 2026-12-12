@@ -427,7 +427,7 @@ These are the four merges from [BPE in five minutes](/learn/rust/bpe-in-five-min
 
 Sebastian Raschka's [LLMs-from-scratch](https://github.com/rasbt/LLMs-from-scratch) builds a BPE tokenizer in Python in the notebooks under [`ch02/05_bpe-from-scratch`](https://github.com/rasbt/LLMs-from-scratch/tree/main/ch02/05_bpe-from-scratch). Its code is Apache-2.0, and the book it goes with is a separate work. It is a good second read after this stage.
 
-The core is the same as ours: start from 256 one-character tokens, give each merge the next free id, merge the most common pair (a tie goes to the pair seen first), and apply merges in the order learned. Two things differ:
+The core is the same as ours: start from 256 single tokens, give each merge the next free id, merge the most common pair (a tie goes to the pair seen first), and apply merges in the order learned. Two things differ:
 
 - We train on words from `split_whitespace`, so a space is always token 32 and needs no marker. It follows GPT-2 and marks a space with `Ġ` at the start of the next word.
 - It starts from characters: ids 0–255 are the first 256 Unicode characters, and `Ġ` and `<|endoftext|>` get ids before the first merge. We start every word from its UTF-8 bytes, so our first merge is always 256, and a word never seen in training, such as `नमस्ते`, still encodes, as 18 byte ids.

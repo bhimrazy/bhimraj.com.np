@@ -42,7 +42,7 @@ export const rustCourse: Course = {
   slug: "rust",
   title: "Learn Rust by building a tokenizer",
   promise:
-    "For Python developers. You build the byte-pair tokenizer behind GPT-style models, one small step at a time, and finish by importing it from Python.",
+    "For Python developers. You build a byte-pair tokenizer, the kind behind GPT-style models, one small step at a time, and finish by importing it from Python.",
   forWho:
     "You write Python and are at home with functions, dicts and classes. No C or systems background needed.",
   level: "Beginner",
