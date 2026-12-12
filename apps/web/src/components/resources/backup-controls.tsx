@@ -56,13 +56,22 @@ export function BackupControls({
 }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const resetRef = useRef<HTMLButtonElement>(null);
-  const confirmRef = useRef<HTMLButtonElement>(null);
+  const cancelRef = useRef<HTMLButtonElement>(null);
   const questionId = useId();
   // null: no question asked yet, so there is nothing to move focus to.
   const [confirming, setConfirming] = useState<boolean | null>(null);
   useEffect(() => {
-    if (confirming) confirmRef.current?.focus();
+    // Cancel is the safe default; Enter or Space on it can't clear anything.
+    if (confirming) cancelRef.current?.focus();
     else if (confirming === false) resetRef.current?.focus();
+  }, [confirming]);
+  useEffect(() => {
+    if (!confirming) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setConfirming(false);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
   }, [confirming]);
   const link = cn(
     // The pseudo-element gives each small text button a 40px tap area.
@@ -170,7 +179,6 @@ export function BackupControls({
               Clear your progress for this course?
             </span>
             <button
-              ref={confirmRef}
               type="button"
               aria-describedby={questionId}
               disabled={disabled}
@@ -182,6 +190,7 @@ export function BackupControls({
               Clear progress
             </button>
             <button
+              ref={cancelRef}
               type="button"
               onClick={() => setConfirming(false)}
               className={cn(
