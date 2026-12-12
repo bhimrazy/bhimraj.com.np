@@ -31,7 +31,7 @@ const CHANNELS = [
 
 export default function ContactSection({ index }: { index?: string }) {
   return (
-    <section id="contact" className="scroll-mt-20 pb-24 sm:pb-28">
+    <section id="contact" className="scroll-mt-2 pb-24 sm:pb-28">
       <Container className="px-4 sm:px-8">
         <div
           className={cn(surface, "grid grid-cols-1 lg:grid-cols-[1.4fr_1fr]")}

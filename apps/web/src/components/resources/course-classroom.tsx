@@ -181,7 +181,7 @@ export function CourseClassroom({
     <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-10">
       <div
         ref={playerRef}
-        className="scroll-mt-24 lg:sticky lg:top-24 lg:self-start"
+        className="scroll-mt-6 lg:sticky lg:top-24 lg:self-start"
       >
         {lecture ? (
           <>
