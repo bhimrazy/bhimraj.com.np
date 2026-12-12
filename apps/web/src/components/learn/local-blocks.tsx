@@ -53,6 +53,7 @@ export function Terminal({
     (node) => typeof node !== "string" || node.trim() !== "",
   );
   const failing = expect !== undefined || exit !== undefined;
+  const commandCount = lines(commands).length;
   return (
     <PracticeFrame
       label="Terminal"
@@ -71,7 +72,8 @@ export function Terminal({
               <span className="before:text-site-text-tertiary before:content-['$_'] before:select-none">
                 {line}
               </span>
-              {"\n"}
+              {/* Between lines only: a pasted trailing newline would run the last command. */}
+              {i < commandCount - 1 && "\n"}
             </span>
           ))}
         </code>
