@@ -40,6 +40,9 @@ const contentSecurityPolicy = [
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
+  // Keep links prefetching as they did before this option existed; Next 16.5
+  // warns when it's unset alongside cacheComponents.
+  partialPrefetching: false,
   poweredByHeader: false,
   transpilePackages: [
     "@bhimrazy/github",
