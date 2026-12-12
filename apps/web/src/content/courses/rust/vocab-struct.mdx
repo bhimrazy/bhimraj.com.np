@@ -120,7 +120,22 @@ It does not compile. The error is E0596. `push` changes `self.tokens`, but it on
 
 ## Read the error
 
-`cannot borrow self.tokens as mutable, as it is behind a & reference`. In plain words: `&self` lets a method read the value, not change it. Python's `self` does both. Rust makes you say which one a method needs:
+Here is the error, with the help that follows it:
+
+```text
+error[E0596]: cannot borrow `self.tokens` as mutable, as it is behind a `&` reference
+  --> src/main.rs:15:9
+   |
+15 |         self.tokens.push(token);
+   |         ^^^^^^^^^^^ `self` is a `&` reference, so it cannot be borrowed as mutable
+   |
+help: consider changing this to be a mutable reference
+   |
+14 |     fn push(&mut self, token: Vec<u8>) {
+   |              +++
+```
+
+In plain words: `&self` lets a method read the value, not change it. Python's `self` does both. Rust makes you say which one a method needs:
 
 - `&self`: the method only reads. `len` is one.
 - `&mut self`: the method changes the value. `push` is one, and the variable you call it on needs `let mut`.
@@ -131,11 +146,15 @@ The help line shows the fix. Change `&self` to `&mut self` on line 14 and press 
 
 ## Start with the 256 bytes
 
-A new vocab should not be empty. It starts with one token per byte: id 0 is `[0]`, id 97 is `[97]` (the letter `a`), and id 255 is `[255]`. Three small pieces build it:
+A new vocab should not be empty. It starts with one token per byte: id 0 is `[0]`, id 97 is `[97]` (the letter `a`), and id 255 is `[255]`. A loop over `0..256` counts from 0 to 255, like `range(256)`:
 
-- `for b in 0..256` counts from 0 to 255, like `range(256)`.
-- `vec![b as u8]` is a list with one byte in it. `b` is an `i32` here, Rust's default for a whole number, so `as u8` converts it.
-- `Vocab { tokens }` is short for `Vocab { tokens: tokens }`. It works when a variable has the same name as the field.
+```rust ignore
+for b in 0..256 {
+    // b is 0, then 1, and so on up to 255
+}
+```
+
+Inside it, `vec![b as u8]` is a list with one byte in it. `b` is an `i32` here, Rust's default for a whole number, so `as u8` converts it. After the loop, `Vocab { tokens }` is short for `Vocab { tokens: tokens }`. It works when a variable has the same name as the field.
 
 ## Exercise: the vocabulary
 
