@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
-import { activeNavHref, MENU_LINKS } from "./nav-links";
+import { activeNavHref, CROWDED, MENU_LINKS } from "./nav-links";
 
 /**
  * Reads the URL, so it only resolves at request time — render it inside a
@@ -15,13 +15,6 @@ export function ActiveNavIsland() {
   const pathname = usePathname();
   return <NavIsland activeHref={activeNavHref(pathname)} />;
 }
-
-/**
- * Home plus five links fit at 768px. A sixth ("Learn", once a course is live)
- * would reach the logo, so below lg the island then drops its Home icon (the
- * logo links home too) and tightens the pills.
- */
-const crowded = MENU_LINKS.length > 6;
 
 /** The floating glass nav island. Prerenderable: the active tab is a prop. */
 export function NavIsland({
@@ -91,7 +84,7 @@ export function NavIsland({
             itemRefs.current[link.href] = el;
           }}
           onMouseEnter={() => moveIndicator(link.href)}
-          className={cn(crowded && link.href === "/" && "max-lg:hidden")}
+          className={cn(CROWDED && link.href === "/" && "max-lg:hidden")}
         >
           <Link
             href={link.href}
@@ -103,7 +96,7 @@ export function NavIsland({
               // so the one-line island clears the logo at 768px.
               link.href === "/"
                 ? "px-2.5 lg:px-3"
-                : crowded
+                : CROWDED
                   ? "px-2.5 lg:px-4"
                   : "px-3 lg:px-4",
               link.href === activeHref
