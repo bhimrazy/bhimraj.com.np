@@ -29,7 +29,7 @@ An impl needs a local part. `From` is the standard library's, `PyErr` is PyO3's 
 
 One thing is left: check that your Rust tokenizer gives the same ids as the Python from lesson 1.6, and time both.
 
-## Same ids, faster
+## Check and time both
 
 `python_bpe.py` is the Python from lesson 1.6, "BPE in five minutes", without its prints. `compare.py` trains both on the first 300,000 characters of the `corpus.txt` from stage 6, in your `bpe` folder. Then it encodes every line with both, and stops with an `AssertionError` if a single merge or id differs.
 
@@ -137,9 +137,9 @@ If you see `AssertionError: the merges differ`, your `bpe` library has drifted f
 
 </Terminal>
 
-Same merges, same ids, on about 300 KB of real text. What I saw on my machine (an M4 Mac) over ten runs:
+Same merges, same ids, on about 300 KB of real text. What I saw on my machine (a 10-core M4 Mac) over ten runs:
 
-| | Python | Rust | |
+| Step | Python | Rust | Rust is |
 | --- | --- | --- | --- |
 | train, 100 merges | 0.91–1.06 s | 0.11–0.18 s | about 8× |
 | encode 5,702 lines | 0.86–0.97 s | 0.010–0.012 s | about 80× |
@@ -150,7 +150,7 @@ Read them with care:
 - **Encode** is not a fair race. Rust has the cache from 6.3 and the skip from 6.5: each distinct word is encoded once, then looked up, and merges that are not in a word are skipped. The Python has neither and runs every merge over every line. At about 10 ms, run-to-run noise also matters.
 
 <details>
-<summary>A fairer encode</summary>
+<summary>More detail: a fairer encode</summary>
 
 I gave the Python encode the same cache: a dict from each space-separated piece to its ids. Its time fell from about 0.9 s to about 0.25 s on my machine, and Rust was still about 20× faster. So the cache explains part of the 80×, and compiled code most of the rest. To try it, keep a dict next to `encode`, keyed by the piece, and encode a piece only when it is not in the dict.
 
@@ -274,7 +274,7 @@ in four threads:   [..] s
 
 </Terminal>
 
-On my machine (10 cores): about 0.47 s one after another, 0.24–0.32 s in four threads. The four trainings now overlap. It is not four times faster, because the four trainings share rayon's one pool of threads. tiktoken does the same around its encode calls ([src/py.rs](https://github.com/openai/tiktoken/blob/main/src/py.rs)).
+On my machine (a 10-core M4 Mac): about 0.47 s one after another, 0.24–0.32 s in four threads. The four trainings now overlap. It is not four times faster, because the four trainings share rayon's one pool of threads. tiktoken does the same around its encode calls ([src/py.rs](https://github.com/openai/tiktoken/blob/main/src/py.rs)).
 
 ## Done when
 
@@ -308,6 +308,14 @@ When the first line says the same, press **Mark as done**.
 
 It has the same shape as the tokenizers you import: a Rust core and a thin PyO3 layer. Theirs add a Python package on top, a regex pre-tokenizer, special tokens and vocabularies of 50,000 tokens and more. The core is the one you wrote: merges learned from pair counts, applied in the order they were learned.
 
+### Errors you met in this stage
+
+| Error | What it says | The usual fix |
+| --- | --- | --- |
+| [E0277](https://doc.rust-lang.org/error_codes/E0277.html) | `Bpe` cannot be converted to a Python object | Return a `#[pyclass]` type, or plain values PyO3 converts. |
+| [E0117](https://doc.rust-lang.org/error_codes/E0117.html) | only traits defined in the current crate can be implemented for types defined outside of the crate | Convert with a function instead, such as `map_err`. |
+| [E0277](https://doc.rust-lang.org/error_codes/E0277.html) | `RefCell<…>` cannot be shared between threads safely, in a `#[pyclass]` | Use `Mutex`: Python can share one object between threads. |
+
 ## Where to go next
 
 - **Share it.** `maturin build --release` makes a wheel that `pip install` takes in any Python 3.10+ environment on your machine. For other systems and for PyPI, see [maturin's distribution guide](https://www.maturin.rs/distribution.html).
@@ -315,7 +323,7 @@ It has the same shape as the tokenizers you import: a Rust core and a thin PyO3 
 - **The Extras.** A command-line tool for your tokenizer, and matching GPT-2's tokenizer id for id. They are being written.
 
 <details>
-<summary>Build a wheel and install it in a fresh environment</summary>
+<summary>More detail: build a wheel and install it in a fresh environment</summary>
 
 From `bpe-py`, with the course environment active:
 

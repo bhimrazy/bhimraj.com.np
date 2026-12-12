@@ -19,9 +19,12 @@
  * Python: `python -m venv <name>` makes the course's one environment,
  * outside the lesson folders, so a later lesson keeps what an earlier one
  * installed (7.3 starts with 7.2's build). Once it exists, commands run
- * with it first on PATH and VIRTUAL_ENV set, as activating it would. With
- * CHECK_RUST_WHEELS set, pip installs only from that folder (CI fills it
- * from a hashed requirements file).
+ * with it first on PATH and VIRTUAL_ENV set, as activating it would, so
+ * `source <name>/bin/activate` does nothing here. `pip install` takes only
+ * `name==version`. With CHECK_RUST_WHEELS set (CI, from a hashed
+ * requirements file), pip installs only from that folder; without it, as
+ * on a local run, pip fetches the pinned version from PyPI with no hash
+ * check.
  *
  * A Terminal passes when every command but the last exits 0; the last exits
  * 0, or `exit`, or nonzero when `expect` is set; the first error has the
@@ -103,6 +106,23 @@ const ALLOWED: Record<string, string[]> = {
 /** `python compare.py`: a script in the folder the command runs in. */
 const SCRIPT = /^[\w.-]+\.py$/;
 
+/** `maturin==1.16.0`: no options, URLs, files or ranges. */
+const PIN = /^[A-Za-z0-9][\w.-]*==[\w.+!-]+$/;
+
+/** `source .venv/bin/activate`: activation, which the checker already does. */
+export const activates = (words: string[]) =>
+  words.length === 2 &&
+  words[0] === "source" &&
+  /^(?!-|\.\.?\/)[\w.-]+\/bin\/activate$/.test(words[1]);
+
+/** `python -m venv <name>` (one relative name), which the checker redirects. */
+export const makesVenv = (words: string[]) =>
+  words.length === 4 &&
+  words[0].startsWith("python") &&
+  words[1] === "-m" &&
+  words[2] === "venv" &&
+  /^(?!-|\.\.?$)[\w.-]+$/.test(words[3]);
+
 /** apps/web, where `DOWNLOADS` paths start. */
 const WEB_ROOT = fileURLToPath(new URL("../", import.meta.url));
 
@@ -121,9 +141,22 @@ export function disallowed(words: string[]): string | null {
       ? null
       : "curl may only fetch a file this repo serves, as curl -L -o <file> <url>";
   }
+  if (program === "source") {
+    return activates(words)
+      ? null
+      : "source may only activate the venv, as source <name>/bin/activate";
+  }
+  if (program === "pip" && first === "install") {
+    return rest.length > 0 && rest.every((w) => PIN.test(w))
+      ? null
+      : "pip install takes only name==version";
+  }
+  if (program.startsWith("python") && first === "-m") {
+    return makesVenv(words) ? null : "python -m may run only venv <name>";
+  }
   const allowed = ALLOWED[program];
   if (!allowed) {
-    return `${program} is not one of ${["cd", ...Object.keys(ALLOWED)].join(", ")}`;
+    return `${program} is not one of ${["cd", "curl", "source", ...Object.keys(ALLOWED)].join(", ")}`;
   }
   const script = program.startsWith("python") && SCRIPT.test(first);
   if (!allowed.includes(first) && !script) {
@@ -326,16 +359,8 @@ async function withVenv(
   return { ...env, PATH: `${bin}${delimiter}${env.PATH}`, VIRTUAL_ENV: venv };
 }
 
-/** `python -m venv <name>` (one relative name), which the checker redirects. */
-const makesVenv = (words: string[]) =>
-  words.length === 4 &&
-  words[0].startsWith("python") &&
-  words[1] === "-m" &&
-  words[2] === "venv" &&
-  !OUTSIDE.test(words[3]);
-
 /** Every `Cargo.lock` under `dir`, as paths relative to it; none in dot folders. */
-async function locksIn(dir: string): Promise<string[]> {
+export async function locksIn(dir: string): Promise<string[]> {
   const all = await readdir(dir, { recursive: true }).catch(() => []);
   return all
     .filter((p) => basename(p) === "Cargo.lock")
@@ -558,6 +583,10 @@ export async function checkLesson(
         cwd = next;
         continue;
       }
+      if (activates(words)) {
+        runs.push({ command, code: 0, output: "", timedOut: false });
+        continue;
+      }
       const fetched = download(words);
       if (fetched && cwd !== crate) {
         // lessonFiles puts a download next to Cargo.toml for later lessons.
@@ -696,12 +725,39 @@ export async function checkProjects(
     ? projectDir(courseDir)
     : null;
   const venv = join(workRoot, basename(courseDir), ".venv");
-  // A full run starts with no venv; --only keeps the one earlier runs made.
-  if (!only) await rm(venv, { recursive: true, force: true });
+  await rm(venv, { recursive: true, force: true });
+  // With --only, a lesson after the one that makes the venv would run
+  // against no venv, or a stale one from another run.
+  const maker = lessons.find((l) =>
+    l.items.some(
+      (i) =>
+        i.kind === "terminal" &&
+        !i.ignore &&
+        i.commands.some((c) => {
+          const split = splitCommand(c);
+          return "words" in split && makesVenv(split.words);
+        }),
+    ),
+  );
   const results: ProjectResult[] = [];
   let locks: Record<string, string> = {};
   for (const lesson of lessons) {
     if (only && lesson.slug !== only) continue;
+    if (
+      only &&
+      maker &&
+      maker !== lesson &&
+      lessons.indexOf(maker) < lessons.indexOf(lesson)
+    ) {
+      results.push({
+        file: lesson.file,
+        line: 1,
+        label: "Project so far",
+        ok: false,
+        detail: `not run with --only: it uses the Python environment ${maker.file} makes. Run without --only.`,
+      });
+      continue;
+    }
     if (!lesson.items.some((i) => i.kind === "terminal" && !i.ignore)) {
       continue;
     }

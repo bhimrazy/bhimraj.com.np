@@ -36,51 +36,23 @@ This stage does the same with your tokenizer. By the end of this lesson, `import
 
 maturin is the build tool. It compiles a Rust crate into a Python package and installs it, the job setuptools or hatchling do for pure Python. Install it in a virtual environment inside your `bpe` folder, so it stays out of your other projects.
 
-Run these in the `bpe` folder. The project needs Python 3.10 or newer, so check that first:
-
-<Terminal>
-
-```sh
-python3 --version
-```
-
-```powershell
-py --version
-```
-
-```text output
-Python 3.[..]
-```
-
-The `python3` in Apple's command line tools is 3.9. If you see 3.9 or older, install a newer Python from [python.org](https://www.python.org/downloads/) and open a new terminal. On Windows, if `py` is not found, try `python --version`.
-
-</Terminal>
-
-Create the environment, then activate it:
+The project needs Python 3.10 or newer: check with `python3 --version` (`py --version` on Windows). In the `bpe` folder, create the environment, then activate it:
 
 <Terminal>
 
 ```sh
 python3 -m venv .venv
-```
-
-```powershell
-py -m venv .venv
-```
-
-On Debian or Ubuntu, if this says `ensurepip is not available`, run `sudo apt install python3-venv` and try again.
-
-</Terminal>
-
-<Terminal ignore>
-
-```sh
 source .venv/bin/activate
 ```
 
 ```powershell
+py -m venv .venv
 .venv\Scripts\Activate.ps1
 ```
+
+If `python3 --version` shows 3.9 or older (the `python3` in Apple's command line tools is 3.9), install a newer Python from [python.org](https://www.python.org/downloads/) and open a new terminal. On Windows, if `py` is not found, try `python`.
+
+On Debian or Ubuntu, if this says `ensurepip is not available`, run `sudo apt install python3-venv` and try again.
 
 If PowerShell says running scripts is disabled, run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once, then activate again.
 

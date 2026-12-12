@@ -61,7 +61,12 @@ import {
   runRust,
 } from "../src/components/learn/runner/playground";
 import { RUST_VERSION } from "../src/components/learn/rust-version";
-import { checkProjects, defaultTargetDir, projectDir } from "./check-projects";
+import {
+  checkProjects,
+  defaultTargetDir,
+  locksIn,
+  projectDir,
+} from "./check-projects";
 
 /** What a backend reports for one program. */
 export type Execution = {
@@ -843,6 +848,12 @@ async function mainLocal(
           await mkdir(dirname(path), { recursive: true });
           await writeFile(path, text);
           console.log(`\nWrote ${shown(path)}`);
+        }
+        // A crate the lessons no longer build keeps no lock.
+        for (const lock of await locksIn(projectDir(course.dir))) {
+          if (lock in report.locks) continue;
+          await rm(join(projectDir(course.dir), lock));
+          console.log(`\nRemoved ${shown(join(projectDir(course.dir), lock))}`);
         }
       } else {
         console.log(

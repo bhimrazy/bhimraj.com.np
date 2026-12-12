@@ -127,7 +127,9 @@ jobs:
           python-version: "3.12"
 
       # Only the wheels whose hashes are committed; the lessons' own
-      # `pip install` then installs from this folder, offline.
+      # `pip install` then installs from this folder, offline. A local run
+      # without CHECK_RUST_WHEELS installs maturin by its version pin alone,
+      # with no hash check.
       - name: Download the hashed maturin wheel
         run: >-
           python -m pip download --require-hashes --only-binary=:all: --no-deps
@@ -146,6 +148,7 @@ jobs:
         if: success() || failure()
         env:
           CHECK_RUST_TARGET_DIR: ${{ runner.temp }}/check-rust-target
+          CHECK_RUST_WHEELS: ${{ runner.temp }}/wheels
         run: bun run check:rust --local --root tests/fixtures/learn/local
 
   stable:

@@ -91,6 +91,36 @@ describe("disallowed", () => {
     expect(disallowed(["python", "-W", "x.py"])).toContain("may run only");
     expect(disallowed(["python", "../x.py"])).toContain("may run only");
     expect(disallowed(["pip", "download", "x"])).toContain("may run only");
+  });
+
+  it("keeps pip to pinned names and python -m to venv", () => {
+    expect(disallowed(["pip", "install", "maturin==1.16.0"])).toBeNull();
+    for (const args of [
+      [],
+      ["maturin"],
+      ["maturin>=1.16"],
+      ["-r", "requirements.txt"],
+      ["-e", "."],
+      ["--index-url", "https://example.com", "maturin==1.16.0"],
+      ["https://example.com/maturin.whl"],
+      ["git+https://github.com/PyO3/maturin"],
+      ["./maturin.whl"],
+    ]) {
+      expect(disallowed(["pip", "install", ...args]), args.join(" ")).toBe(
+        "pip install takes only name==version",
+      );
+    }
+    expect(disallowed(["python", "-m", "pip", "install", "x==1"])).toBe(
+      "python -m may run only venv <name>",
+    );
+    for (const name of ["--clear", "../v", "/tmp/v"]) {
+      expect(disallowed(["python3", "-m", "venv", name])).toContain("venv");
+    }
+    expect(disallowed(["python3", "-m", "venv", "--clear", ".venv"])).toContain(
+      "venv",
+    );
+    expect(disallowed(["source", ".venv/bin/activate"])).toBeNull();
+    expect(disallowed(["source", "setup.sh"])).toContain("source may only");
     expect(disallowed(["wget", "https://example.com"])).toContain(
       "wget is not one of",
     );
@@ -304,6 +334,22 @@ describe("checkLesson and checkProjects", () => {
     expect(seen).toEqual(["Cargo.lock", "bpe-py/Cargo.lock"]);
   });
 
+  it("treats source <venv>/bin/activate as done already", async () => {
+    const calls: string[][] = [];
+    const run: Runner = async (words) => {
+      calls.push(words);
+      return { code: 0, output: "", timedOut: false };
+    };
+    const results = await checkLesson(
+      lesson(terminal("python3 -m venv .venv\nsource .venv/bin/activate")),
+      [],
+      options(run),
+      await temp(),
+    );
+    expect(results).toMatchObject([{ ok: true }]);
+    expect(calls).toEqual([["python3", "-m", "venv", "/unused-venv"]]);
+  });
+
   it("runs python -m venv into the course's venv and then activates it", async () => {
     const venv = join(await temp(), ".venv");
     const calls: { words: string[]; env: NodeJS.ProcessEnv }[] = [];
@@ -442,6 +488,41 @@ describe("checkLesson and checkProjects", () => {
     );
     expect(report.results).toMatchObject([{ ok: true }, { ok: true }]);
     expect(active).toEqual([undefined, venv]);
+  });
+
+  it("won't run --only on a lesson that needs an earlier lesson's venv", async () => {
+    const course = join(await temp(), "rust");
+    await mkdir(course);
+    const front = (order: number) => `---\nstage: 7\norder: ${order}\n---\n\n`;
+    await writeFile(
+      join(course, "a.mdx"),
+      `${front(1)}${terminal("python3 -m venv .venv")}`,
+    );
+    await writeFile(
+      join(course, "b.mdx"),
+      `${front(2)}${terminal("maturin develop")}`,
+    );
+    const paths = [join(course, "a.mdx"), join(course, "b.mdx")];
+    const common = {
+      courseDir: course,
+      base: course,
+      targetDir: "/unused",
+      run: ok,
+    };
+    const report = await checkProjects(paths, {
+      ...common,
+      only: "b",
+      workRoot: await temp(),
+    });
+    expect(report.results).toMatchObject([
+      { ok: false, detail: expect.stringContaining("not run with --only") },
+    ]);
+    const first = await checkProjects(paths, {
+      ...common,
+      only: "a",
+      workRoot: await temp(),
+    });
+    expect(first.results).toMatchObject([{ ok: true }]);
   });
 
   it("doesn't run a lesson that builds on one that doesn't parse", async () => {
