@@ -53,9 +53,9 @@ export function fetchEffect(
     },
     catch: toHttpError,
   }).pipe(
-    Effect.timeoutFail({
+    Effect.timeoutOrElse({
       duration: `${timeoutMs} millis`,
-      onTimeout: () => new HttpError("Request timed out"),
+      orElse: () => Effect.fail(new HttpError("Request timed out")),
     }),
   );
 }

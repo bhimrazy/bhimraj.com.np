@@ -112,7 +112,7 @@ function fetchRepoWeeks(
         ),
       ),
     ),
-    Effect.catchAll(() => Effect.succeed(null)),
+    Effect.catch(() => Effect.succeed(null)),
   );
 
   return Effect.runPromise(program);
