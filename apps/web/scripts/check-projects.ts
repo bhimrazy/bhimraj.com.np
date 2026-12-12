@@ -46,6 +46,7 @@ import {
   relative,
   resolve,
 } from "node:path";
+import { fileURLToPath } from "node:url";
 import {
   LessonCodeError,
   type LessonItem,
@@ -85,6 +86,33 @@ const ALLOWED: Record<string, string[]> = {
   python3: ["-m", "-c"],
 };
 
+// Files lessons download from this repo: the checker copies the checkout's copy (paths from apps/web) instead of fetching.
+const DOWNLOADS: Record<string, string> = {
+  "https://raw.githubusercontent.com/bhimrazy/bhimraj.com.np/main/apps/web/data/rust/corpus.txt":
+    "data/rust/corpus.txt",
+};
+
+/** apps/web, where `DOWNLOADS` paths start. */
+const WEB_ROOT = fileURLToPath(new URL("../", import.meta.url));
+
+/**
+ * For `curl -L -o <file> <url>` with a known URL: the file name and the
+ * repo path to copy. Null for any other curl.
+ */
+export function download(
+  words: string[],
+): { name: string; source: string } | null {
+  const [program, follow, out, name, url, ...rest] = words;
+  if (program !== "curl" || follow !== "-L" || out !== "-o" || rest.length) {
+    return null;
+  }
+  const source = DOWNLOADS[url];
+  if (!source || !name || /[\\/]/.test(name) || name.startsWith(".")) {
+    return null;
+  }
+  return { name, source };
+}
+
 /** A path that leaves the project folder: absolute, or with a `..` part. */
 const OUTSIDE = /^(?:\/|[A-Za-z]:[\\/]|\\)|(?:^|[\\/])\.\.(?:[\\/]|$)/;
 
@@ -94,6 +122,11 @@ export function disallowed(words: string[]): string | null {
   // cd is checked against the work folder when it runs; `cd ..` is fine.
   if (program === "cd") {
     return words.length === 2 ? null : "cd takes one folder";
+  }
+  if (program === "curl") {
+    return download(words)
+      ? null
+      : "curl may only fetch a file this repo serves, as curl -L -o <file> <url>";
   }
   const allowed = ALLOWED[program];
   if (!allowed) {
@@ -402,6 +435,8 @@ const exists = (path: string) =>
 
 export type LessonOptions = {
   targetDir: string;
+  /** Where `DOWNLOADS` paths start; apps/web unless a test says otherwise. */
+  webRoot?: string;
   lockfile: string | null;
   run: Runner;
   /** `Date.now()` after which no command starts. */
@@ -412,7 +447,7 @@ export type LessonOptions = {
 export async function checkLesson(
   lesson: ProjectLesson,
   lessons: LessonFiles[],
-  { targetDir, lockfile, run, deadline }: LessonOptions,
+  { targetDir, lockfile, run, deadline, webRoot = WEB_ROOT }: LessonOptions,
   work: string,
 ): Promise<ProjectResult[]> {
   const crate = join(work, CRATE_DIR);
@@ -478,6 +513,17 @@ export async function checkLesson(
           break;
         }
         cwd = next;
+        continue;
+      }
+      const fetched = download(words);
+      if (fetched) {
+        const source = join(webRoot, fetched.source);
+        if (!(await exists(source))) {
+          problem = `\`${command}\`: ${fetched.source} is not in this checkout`;
+          break;
+        }
+        await copyFile(source, join(cwd, fetched.name));
+        runs.push({ command, code: 0, output: "", timedOut: false });
         continue;
       }
       const left = deadline - Date.now();

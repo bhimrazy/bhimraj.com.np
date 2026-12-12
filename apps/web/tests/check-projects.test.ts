@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -9,6 +9,7 @@ import {
   checkLesson,
   checkProjects,
   disallowed,
+  download,
   judgeTerminal,
   lessonPlace,
   matchOutput,
@@ -73,7 +74,7 @@ test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 });
 
 describe("disallowed", () => {
-  it("lets cargo, rustc, maturin, python and cd through, nothing else", () => {
+  it("lets cargo, rustc, maturin, python, cd and known downloads through", () => {
     expect(disallowed(["cargo", "test"])).toBeNull();
     expect(disallowed(["cargo", "run", "--release"])).toBeNull();
     expect(disallowed(["rustc", "--version"])).toBeNull();
@@ -85,8 +86,8 @@ describe("disallowed", () => {
       "cargo may run only new, init, add, build, check, run, test, --version",
     );
     expect(disallowed(["python", "script.py"])).toContain("may run only");
-    expect(disallowed(["curl", "https://example.com"])).toContain(
-      "curl is not one of",
+    expect(disallowed(["wget", "https://example.com"])).toContain(
+      "wget is not one of",
     );
     expect(disallowed(["cd"])).toBe("cd takes one folder");
     expect(disallowed(["cd", ".."])).toBeNull();
@@ -95,6 +96,29 @@ describe("disallowed", () => {
     expect(
       disallowed(["cargo", "run", "--manifest-path=../x/Cargo.toml"]),
     ).toContain("outside");
+  });
+});
+
+const CORPUS_URL =
+  "https://raw.githubusercontent.com/bhimrazy/bhimraj.com.np/main/apps/web/data/rust/corpus.txt";
+
+describe("download", () => {
+  it("knows the corpus URL and nothing else", () => {
+    const words = ["curl", "-L", "-o", "corpus.txt", CORPUS_URL];
+    expect(download(words)).toEqual({
+      name: "corpus.txt",
+      source: "data/rust/corpus.txt",
+    });
+    expect(disallowed(words)).toBeNull();
+    for (const other of [
+      ["curl", "-L", "-o", "corpus.txt", "https://example.com/x.txt"],
+      ["curl", "-L", "-o", "../corpus.txt", CORPUS_URL],
+      ["curl", "-o", "corpus.txt", CORPUS_URL],
+      ["curl", "-L", "-o", "corpus.txt", CORPUS_URL, "-k"],
+    ]) {
+      expect(download(other), other.join(" ")).toBeNull();
+      expect(disallowed(other)).toContain("curl may only fetch");
+    }
   });
 });
 
@@ -257,6 +281,26 @@ describe("checkLesson and checkProjects", () => {
     );
     expect(results).toMatchObject([{ ok: true }]);
     expect(seen).toBe(true);
+  });
+
+  it("copies a known download from the repo instead of fetching it", async () => {
+    const web = await temp();
+    await mkdir(join(web, "data/rust"), { recursive: true });
+    await writeFile(join(web, "data/rust/corpus.txt"), "the cat sat\n");
+    const never: Runner = async () => {
+      throw new Error("curl must not run");
+    };
+    const work = await temp();
+    const results = await checkLesson(
+      lesson(terminal(`curl -L -o corpus.txt ${CORPUS_URL}`)),
+      [],
+      { ...options(never), webRoot: web },
+      work,
+    );
+    expect(results).toMatchObject([{ ok: true }]);
+    expect(readFileSync(join(work, "corpus.txt"), "utf8")).toBe(
+      "the cat sat\n",
+    );
   });
 
   it("fails on a timeout, a missing program and a spent budget", async () => {
