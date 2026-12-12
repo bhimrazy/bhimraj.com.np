@@ -31,6 +31,18 @@ type EventProps = {
   /** The site's own courses; `course` is e.g. "learn/rust", `lesson` the slug. */
   lesson_started: { course: string; lesson: string };
   lesson_completed: { course: string; lesson: string };
+  /**
+   * First try at a question, prediction or exercise. `revealed`: the answer
+   * was shown without a guess. Never the learner's text.
+   */
+  course_answer: {
+    course: string;
+    item: string;
+    kind: "quiz" | "predict" | "exercise";
+    correct: boolean;
+    hints?: number;
+    revealed?: boolean;
+  };
   /** Debounced; `query` is trimmed, lowercased and capped at 60 chars. */
   resources_filtered: {
     kind: string | null;

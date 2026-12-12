@@ -7,8 +7,8 @@ import { capture } from "@/lib/analytics";
 
 /**
  * Copies the code of the `<pre>` it sits in, or sits next to (lessons).
- * Shown on hover/focus, always on touch, where its hit area grows to 44px
- * without covering more code.
+ * Shown on hover/focus, always on touch. On touch it grows to 40px and shifts
+ * toward the corner, so the icon stays in the same spot.
  */
 export function CopyButton() {
   const [copied, setCopied] = useState(false);
@@ -38,7 +38,7 @@ export function CopyButton() {
       size="icon"
       aria-label={copied ? "Copied" : "Copy code"}
       onClick={(e) => copy(e.currentTarget)}
-      className="absolute top-2.5 right-2.5 size-7 bg-site-bg-secondary text-site-text-tertiary opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-site-accent focus-visible:outline-solid data-[copied=true]:text-site-accent pointer-coarse:opacity-100 pointer-coarse:after:absolute pointer-coarse:after:-inset-2 [&_svg]:size-3.5"
+      className="absolute top-2.5 right-2.5 size-7 bg-site-bg-secondary text-site-text-tertiary opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-site-accent focus-visible:outline-solid data-[copied=true]:text-site-accent pointer-coarse:top-1 pointer-coarse:right-1 pointer-coarse:size-10 pointer-coarse:opacity-100 [&_svg]:size-3.5"
       data-copied={copied}
     >
       {copied ? <CheckIcon /> : <CopyIcon />}

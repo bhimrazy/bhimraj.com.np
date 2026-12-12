@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { notOutYetSummary, type OutlineStage } from "./catalog";
 import { kicker } from "./chrome";
 import { useCourseProgress, useLesson } from "./lesson-provider";
+import { LessonTools } from "./practice/lesson-tools";
 import { lessonState, stageProgress } from "./progress";
 import { StatusMarker } from "./status-marker";
 
@@ -32,7 +33,7 @@ export function CourseOutline({
   inDialog?: boolean;
 }) {
   const { items } = useCourseProgress();
-  const { items: lessonItems } = useLesson();
+  const { items: lessonItems, tools } = useLesson();
   // Opening a lesson stores it; it counts as started once something in it is answered or run.
   const touched = lessonItems.some((item) => items[item.id]);
   const written = stages.filter((s) => !s.planned);
@@ -170,7 +171,19 @@ export function CourseOutline({
         )}
       </ol>
 
-      <p className="mt-8 border-t border-site-border pt-4 text-xs leading-relaxed text-site-text-tertiary dark:border-white/8">
+      {tools && (
+        <div className="mt-8 border-t border-site-border pt-3 dark:border-white/8">
+          <p className="mb-1 text-xs text-site-text-tertiary">This lesson</p>
+          <LessonTools {...tools} />
+        </div>
+      )}
+
+      <p
+        className={cn(
+          "border-t border-site-border pt-4 text-xs leading-relaxed text-site-text-tertiary dark:border-white/8",
+          tools ? "mt-4" : "mt-8",
+        )}
+      >
         Progress is saved in this browser.{" "}
         <Link
           href={`/learn/${courseSlug}#progress`}

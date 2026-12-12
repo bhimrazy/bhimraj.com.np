@@ -260,7 +260,8 @@
   color: var(--site-text-tertiary);
 }
 .code-block > .shiki,
-[data-walkthrough] :is(.shiki, .code-block) {
+[data-walkthrough] :is(.shiki, .code-block),
+[data-practice-code] :is(.shiki, .code-block) {
   margin: 0;
   border: 0;
   border-radius: 0;
@@ -459,7 +460,8 @@
  * A shadow on the edge that has more to scroll to. The covers move with the
  * content (local) and hide the shadows (scroll) once an edge is reached.
  */
-.lesson-output-scroll {
+.lesson-output-scroll,
+[data-compare] pre.shiki {
   --scroll-bg: var(--site-bg-secondary);
   --scroll-shadow: color-mix(in oklab, var(--site-text) 22%, transparent);
   background-image:
@@ -479,6 +481,35 @@
     1rem 100%;
   background-repeat: no-repeat;
   background-attachment: local, local, scroll, scroll;
+}
+/* Two panes side by side: less padding, so typical lines fit at 1440; the
+   same top padding as the editor. */
+[data-compare] pre.shiki {
+  --scroll-bg: var(--site-card-bg);
+  --code-px: 1.25rem;
+}
+.article-prose [data-compare] pre.shiki {
+  padding-block: 1rem;
+}
+/* Phones wrap instead of hiding the end of the key line; wrapped rows hang
+   under the line's indent, as in the editor. */
+@media (max-width: 639px) {
+  .article-prose [data-compare] pre.shiki {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  [data-compare] pre.shiki code {
+    width: auto;
+  }
+  [data-compare] pre.shiki .line {
+    box-sizing: border-box;
+    width: calc(100% + 2 * var(--code-px));
+    padding-left: calc(var(--code-px) + var(--indent, 0) * 1ch);
+    text-indent: calc(var(--indent, 0) * -1ch);
+  }
+  [data-compare] .lc-indent {
+    white-space: pre;
+  }
 }
 
 /* ── Blog reading experience ─────────────────────────────────────── */
@@ -534,7 +565,7 @@
   max-width: var(--container-measure);
   margin-inline: 0;
 }
-.article-prose > :is(pre, figure, .table-wrap, .code-block) {
+.article-prose > :is(pre, figure, .table-wrap, .code-block, [data-practice]) {
   max-width: none;
 }
 

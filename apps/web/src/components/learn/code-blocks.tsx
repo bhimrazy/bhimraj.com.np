@@ -21,7 +21,7 @@ type Props = { children?: ReactNode };
 type Element = ReactElement<{ className?: string; children?: ReactNode }>;
 
 /** Shiki's `<code>` inside the fence's `<pre class="shiki">`. */
-function shikiCode(children: ReactNode): ReactNode {
+export function shikiCode(children: ReactNode): ReactNode {
   for (const child of Children.toArray(children)) {
     if (!isValidElement(child)) continue;
     const el = child as Element;
