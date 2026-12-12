@@ -357,7 +357,19 @@ a t appears 4 times
 
 ## Read what changed
 
-The error was E0594, `cannot assign to word.ids, which is behind a & reference`. Its first label said why: `this iterator yields & references`. A loop over a `&[Word]` gives a `&Word` for each row, and you can't write through a `&`.
+The error was E0594:
+
+```text
+error[E0594]: cannot assign to `word.ids`, which is behind a `&` reference
+   --> src/main.rs:114:9
+    |
+113 |     for word in words {
+    |                 ----- this iterator yields `&` references
+114 |         word.ids = merge(&word.ids, pair, new_id);
+    |         ^^^^^^^^ `word` is a `&` reference, so it cannot be written to
+```
+
+Its first label says why: a loop over a `&[Word]` gives a `&Word` for each row, and you can't write through a `&`.
 
 `&mut` has to be asked for at each step. The variable is `let mut words`, so it may change. The call lends it with `&mut words`. The parameter `&mut [Word]` accepts that kind of borrow.
 

@@ -146,7 +146,21 @@ fn main() {
 
 </Playground>
 
-The error has three labels, in the order things happened:
+Here is the top of the error:
+
+```text
+error[E0382]: borrow of moved value: `ids`
+  --> src/main.rs:47:16
+   |
+45 |     let ids = to_ids("cat");
+   |         --- move occurs because `ids` has type `Vec<u32>`, which does not implement the `Copy` trait
+46 |     println!("{:?}", vocab.decode(ids));
+   |                                   --- value moved here
+47 |     println!("{ids:?}");
+   |                ^^^ value borrowed here after move
+```
+
+It has three labels, in the order things happened:
 
 1. `move occurs because ids has type Vec<u32>, which does not implement the Copy trait`: the line that made `ids`, and why it moves.
 2. `value moved here`: the call `vocab.decode(ids)`. `decode` owns the list now, and frees it when it returns.
