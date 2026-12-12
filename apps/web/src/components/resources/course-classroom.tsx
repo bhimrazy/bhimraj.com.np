@@ -397,7 +397,7 @@ export function CourseClassroom({
               <li
                 key={l.id}
                 className={cn(
-                  "flex items-start gap-2 rounded-xl p-2 transition-colors",
+                  "relative flex items-start gap-2 rounded-xl p-2 transition-colors",
                   isCurrent
                     ? "bg-site-accent-subtle"
                     : "hover:bg-site-bg-secondary",
@@ -410,7 +410,7 @@ export function CourseClassroom({
                   aria-label={`Mark "${l.title}" as watched`}
                   onClick={() => toggleDone(l)}
                   className={cn(
-                    "relative mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full border transition-colors after:absolute after:-inset-2 disabled:opacity-50",
+                    "relative z-10 mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full border transition-colors after:absolute after:-inset-2 disabled:opacity-50",
                     focusRing,
                     saved?.done
                       ? "border-site-accent bg-site-accent text-site-on-accent"
@@ -423,8 +423,10 @@ export function CourseClassroom({
                   type="button"
                   aria-current={isCurrent ? "true" : undefined}
                   onClick={() => select(l.id, true)}
+                  // The pseudo-element makes the whole row the tap area; the
+                  // watched toggle sits above it (z-10).
                   className={cn(
-                    "min-w-0 flex-1 rounded-md text-left",
+                    "min-w-0 flex-1 rounded-md text-left after:absolute after:inset-0 after:rounded-xl",
                     focusRing,
                   )}
                 >
@@ -523,7 +525,8 @@ function BackupControls({
 }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const link = cn(
-    "rounded-sm underline-offset-4 transition-colors hover:text-site-text hover:underline disabled:opacity-50",
+    // The pseudo-element gives each small text button a 40px tap area.
+    "relative rounded-sm underline-offset-4 transition-colors after:absolute after:-inset-x-2 after:-inset-y-3 hover:text-site-text hover:underline disabled:opacity-50",
     focusRing,
   );
 
