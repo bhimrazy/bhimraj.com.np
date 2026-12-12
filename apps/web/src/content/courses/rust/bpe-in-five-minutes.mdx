@@ -77,7 +77,7 @@ Counting every word in the sentence, repeats included, it started as 32 characte
 
 <Quiz id="bpe-in-five-minutes-cat" question="After these four merges, how many tokens is `cat`?" choices={["1", "2", "3"]} answer={1}>
 
-Two: `c` and `at`. Merge 1 made `at`. No merge joins `c` with `at`, because that pair appeared only once.
+Two: `c` and `at`. Merge 1 made `at`, but none of the four merges joins `c` with `at`. A fifth merge would: after merge 4 every pair left appears once, and `c at` is the first one seen.
 
 </Quiz>
 
