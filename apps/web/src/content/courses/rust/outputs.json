@@ -131,10 +131,22 @@
     "success": true,
     "rustVersion": "1.100.1"
   },
+  "653442a126eb9e254233c386853463c9a7a4de4d3c3787a8200309f2a7473f4f": {
+    "stdout": "{\"merges\":[[97,116],[116,104]]}\n[(97, 116), (116, 104)]\n",
+    "stderr": "",
+    "success": true,
+    "rustVersion": "1.100.1"
+  },
   "659ac30afe3bcbabc61cb048b333ddedcce995c62adfd661ead84b0bf62a9b62": {
     "stdout": "1 and\n2 sat\n1 mat\n3 the\n1 cat\n1 dog\n1 too\n1 on\n",
     "stderr": "",
     "success": true,
+    "rustVersion": "1.100.1"
+  },
+  "6e370c44f4eaff90edf30ea744864e4fd2d5616854d0a9f88a9b1020f8984792": {
+    "stdout": "",
+    "stderr": "error[E0277]: `?` couldn't convert the error to `Error`\n  --> src/main.rs:18:51\n   |\n16 | fn load(path: &str) -> Result<Saved, Error> {\n   |                        -------------------- expected `Error` because of this\n17 |     let json = fs::read_to_string(path)?;\n18 |     let saved: Saved = serde_json::from_str(&json)?;\n   |                        ---------------------------^ the trait `From<serde_json::Error>` is not implemented for `Error`\n   |                        |\n   |                        this can't be annotated with `?` because it has type `Result<_, serde_json::Error>`\n   |\nnote: `Error` needs to implement `From<serde_json::Error>`\n  --> src/main.rs:11:1\n   |\n11 | enum Error {\n   | ^^^^^^^^^^\n   = note: the question mark operation (`?`) implicitly performs a conversion on the error value using the `From` trait\nhelp: the trait `From<serde_json::Error>` is not implemented for `Error`\n      but trait `From<std::io::Error>` is implemented for it\n  --> src/main.rs:13:10\n   |\n13 |     Io(#[from] std::io::Error),\n   |          ^^^^\n   = help: for that trait implementation, expected `std::io::Error`, found `serde_json::Error`",
+    "success": false,
     "rustVersion": "1.100.1"
   },
   "761bc760824697249d052cd5d910678e8c006fa5a617cb800d02f4c865a5448e": {

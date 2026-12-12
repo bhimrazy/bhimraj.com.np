@@ -86,10 +86,10 @@ export const rustCourse: Course = {
     {
       n: 5,
       title: "Save, load and test it",
-      ideas: "serde, error handling, property tests",
-      can: "Your tokenizer saves its vocabulary to a file, loads it back, and has tests that prove the round trip.",
+      ideas: "Cargo, modules, serde, error types, property tests",
+      can: "Your tokenizer is a cargo project that saves its merges to a file, loads them back, and has property tests for the round trip.",
       where: "local",
-      status: "writing",
+      status: "written",
     },
     {
       n: 6,
@@ -97,7 +97,7 @@ export const rustCourse: Course = {
       ideas: "rayon, Send and Sync, benchmarks",
       can: "Your tokenizer trains on every core, with benchmarks that show the speed-up.",
       where: "local",
-      status: "planned",
+      status: "writing",
     },
     {
       n: 7,

@@ -1,0 +1,197 @@
+---
+title: Stage 5 wrap-up
+stage: 5
+order: 6
+summary: Everything stage 5 taught, the errors you can now read, and one last property to write on your own.
+minutes: 14
+status: published
+ai: no-ai
+goals:
+  - Find each stage 5 command and construct and its Python twin on one page
+  - Say what each stage 5 error asks you to change
+  - Write a property test on your own
+---
+
+Your tokenizer is a cargo project that saves its merges to a file, loads them back, and has property tests for the round trip.
+
+## What you can read and write now
+
+| Rust | Python | Lesson |
+| --- | --- | --- |
+| `cargo new bpe`, `cargo run`, `cargo test` | make a project folder, `python main.py`, `pytest` | 5.1 |
+| `Cargo.toml`, `Cargo.lock` | `pyproject.toml`, `uv.lock` | 5.1 |
+| `mod vocab;` in `src/lib.rs` | `vocab.py` in the package | 5.2 |
+| `pub fn`, `pub struct` | a name without a leading `_` | 5.2 |
+| `pub use training::train;` | `from .training import train` in `__init__.py` | 5.2 |
+| `use crate::vocab::to_ids;` | `from .vocab import to_ids` | 5.2 |
+| `#[cfg(test)] mod tests { use super::*; … }` | tests that may use private names | 5.2 |
+| a file in `tests/` | a test that imports the package like a user | 5.2 |
+| `cargo add serde@=1.0.228 --features derive` | `pip install "pkg[extra]==1.0"` | 5.3 |
+| `#[derive(Serialize, Deserialize)]` | a pydantic model | 5.3 |
+| `serde_json::to_string(&saved)`, `from_str(&json)` | `json.dumps(…)`, `json.loads(…)` | 5.3 |
+| `fs::write(path, json)`, `fs::read_to_string(path)` | `open(path, "w").write(json)`, `open(path).read()` | 5.3 |
+| `let json = fs::read_to_string(path)?;` | let the exception travel up | 5.4 |
+| `#[derive(thiserror::Error)] enum Error { … }` | `class Error(Exception)` with subclasses | 5.4 |
+| `#[error("not a merges file: {0}")]` | `__str__` | 5.4 |
+| `Json(#[from] serde_json::Error)` | `raise Error(…) from e`, written for you | 5.4 |
+| `proptest! { fn …(text in ".*") { … } }` | `@given(st.text())` | 5.5 |
+| `prop_assert_eq!(a, b)` | `assert a == b` in a Hypothesis test | 5.5 |
+| `cargo add proptest@=1.12.0 --dev` | a test-only dependency group | 5.5 |
+
+## Errors you can now read
+
+| Error | What it says | The usual fix |
+| --- | --- | --- |
+| [E0603](https://doc.rust-lang.org/error_codes/E0603.html) | module `training` is private | Use what `lib.rs` re-exports, add a `pub use`, or test it in a unit test. |
+| [E0277](https://doc.rust-lang.org/error_codes/E0277.html) | the trait bound `Saved: serde::Serialize` is not satisfied | Add `Serialize` (or `Deserialize`) to the `derive` line. |
+| [E0277](https://doc.rust-lang.org/error_codes/E0277.html) | `?` couldn't convert the error to `Error` | Add a variant with `#[from]` for that error type. |
+| panic | index out of bounds: the len is 257 but the index is 300 | Check data from a file before you use it, and return an error. |
+| proptest | minimal failing input: text = "¡" | Run that input by hand; it is the smallest one that fails. |
+
+## One last task: try it first
+
+Try this one on your own before you ask an AI, and give it about eight minutes. Everything you need is on this page and in `tests/properties.rs`.
+
+Training cuts the text at whitespace, so no merge contains a space. That makes a promise: the text after a space encodes on its own. Encoding `"the cat"` gives the same ids as encoding `"the "` and `"cat"` one at a time and joining the two lists. Stage 6 builds on this: it remembers the ids of each word it has encoded and reuses them, which is only right if a word's ids don't depend on what came before the space.
+
+Write that promise as a property, for any two texts `a` and `b`. Replace `tests/properties.rs` with this starter. Its third property compares with an empty list, so it fails:
+
+<Files>
+
+```rust title="tests/properties.rs" {18-26}
+use bpe::{Bpe, Tokenizer, train};
+use proptest::prelude::*;
+
+const PRIMER: &str = "the cat sat on the mat and the dog sat too";
+
+proptest! {
+    #[test]
+    fn decode_undoes_encode(text in ".*") {
+        let bpe = Bpe::new(train(PRIMER, 10));
+        prop_assert_eq!(bpe.decode(&bpe.encode(&text)), Ok(text));
+    }
+
+    #[test]
+    fn round_trips_after_training_on_anything(train_text in "\\PC{0,40}", text in "\\PC{0,40}") {
+        let bpe = Bpe::new(train(&train_text, 20));
+        prop_assert_eq!(bpe.decode(&bpe.encode(&text)), Ok(text));
+    }
+
+    #[test]
+    fn text_after_a_space_encodes_on_its_own(a in "\\PC{0,20}", b in "\\PC{0,20}") {
+        let bpe = Bpe::new(train(PRIMER, 10));
+        let whole = bpe.encode(&format!("{a} {b}"));
+        // encode a with its space, then b, and join the two lists
+        let parts: Vec<u32> = Vec::new();
+        prop_assert_eq!(whole, parts);
+    }
+}
+```
+
+</Files>
+
+`format!` builds a `String` the way `println!` prints one, Python's f-string: `format!("{a} {b}")` is `f"{a} {b}"`.
+
+<Terminal exit="101">
+
+```sh
+cargo test --test properties
+```
+
+```text output
+test text_after_a_space_encodes_on_its_own ... FAILED
+left: `[32]`,
+right: `[]` at tests/properties.rs:25.
+minimal failing input: a = "", b = ""
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in [..]
+```
+
+</Terminal>
+
+With `a` and `b` empty, the whole text is one space, id 32, and the starter's list is empty.
+
+<Hints>
+
+<Hint title="Where to look">
+Two calls to `bpe.encode`: one for `a` followed by a space, one for `b`. Then put the second list on the end of the first, and compare with `whole`.
+</Hint>
+
+<Hint title="What to use">
+`format!("{a} ")` is `a` with its space. `parts` must be `mut` to grow. `Vec`'s `extend` adds every item of another list to the end, as `decode` does with bytes. `prop_assert_eq!` compares the two lists.
+</Hint>
+
+<Hint title="Nearly the code">
+
+```rust ignore
+        let mut parts = bpe.encode(/* a and a space */);
+        parts.extend(/* b, encoded */);
+```
+
+</Hint>
+
+</Hints>
+
+<Files solution>
+
+```rust title="tests/properties.rs" {23-24}
+use bpe::{Bpe, Tokenizer, train};
+use proptest::prelude::*;
+
+const PRIMER: &str = "the cat sat on the mat and the dog sat too";
+
+proptest! {
+    #[test]
+    fn decode_undoes_encode(text in ".*") {
+        let bpe = Bpe::new(train(PRIMER, 10));
+        prop_assert_eq!(bpe.decode(&bpe.encode(&text)), Ok(text));
+    }
+
+    #[test]
+    fn round_trips_after_training_on_anything(train_text in "\\PC{0,40}", text in "\\PC{0,40}") {
+        let bpe = Bpe::new(train(&train_text, 20));
+        prop_assert_eq!(bpe.decode(&bpe.encode(&text)), Ok(text));
+    }
+
+    #[test]
+    fn text_after_a_space_encodes_on_its_own(a in "\\PC{0,20}", b in "\\PC{0,20}") {
+        let bpe = Bpe::new(train(PRIMER, 10));
+        let whole = bpe.encode(&format!("{a} {b}"));
+        let mut parts = bpe.encode(&format!("{a} "));
+        parts.extend(bpe.encode(&b));
+        prop_assert_eq!(whole, parts);
+    }
+}
+```
+
+</Files>
+
+## Done when
+
+<Terminal id="stage-5-wrap-up-done">
+
+```sh
+cargo test
+```
+
+```text output
+Running tests/properties.rs [..]
+running 3 tests
+test decode_undoes_encode ... ok
+test round_trips_after_training_on_anything ... ok
+test text_after_a_space_encodes_on_its_own ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in [..]
+```
+
+</Terminal>
+
+Eleven tests pass in all. When you see the same, press **Mark as done**.
+
+## Where this goes
+
+Stage 6 makes it fast. It trains on five novels instead of one sentence, measures where the time goes, spreads the counting over every core with rayon, and adds a cache that relies on the property you just wrote.
+
+**Read more in the Rust Book:**
+
+- [ch. 7 Packages, Crates, and Modules](https://doc.rust-lang.org/book/ch07-00-managing-growing-projects-with-packages-crates-and-modules.html)
+- [ch. 9 Error Handling](https://doc.rust-lang.org/book/ch09-00-error-handling.html)
+- [ch. 11 Writing Automated Tests](https://doc.rust-lang.org/book/ch11-00-testing.html)
