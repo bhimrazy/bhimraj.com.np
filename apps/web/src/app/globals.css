@@ -306,10 +306,11 @@
   overflow-wrap: break-word;
 }
 
-/* Text sits at the reading measure; code, figures and tables break out. */
+/* One left edge: text sits at the reading measure; code, figures and
+   tables take the wide column, so they break out to the right only. */
 .article-prose > * {
   max-width: var(--container-measure);
-  margin-inline: auto;
+  margin-inline: 0;
 }
 .article-prose > :is(pre, figure, .table-wrap, .code-block) {
   max-width: none;
@@ -573,13 +574,14 @@
   color: var(--site-accent-text);
 }
 
-/* Hover or keyboard focus shows the source above the marker. Pointer
-   devices with room for it only (1024px and up, where the margins hold it): on touch, tapping the marker goes to the
-   list. Hidden previews take no space, so they never widen the page. */
+/* Hover or keyboard focus shows the source above the marker. Only on
+   pointer devices 1280px and wider, where the text sits far enough from the
+   screen edge for the centred preview; on touch, tapping the marker goes to
+   the list. Hidden previews take no space, so they never widen the page. */
 .article-prose .ref-preview {
   display: none;
 }
-@media (hover: hover) and (min-width: 1024px) {
+@media (hover: hover) and (min-width: 1280px) {
   .article-prose .ref-preview {
     position: absolute;
     bottom: calc(100% + 0.9rem);
