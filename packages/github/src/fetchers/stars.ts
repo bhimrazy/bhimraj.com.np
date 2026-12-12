@@ -74,7 +74,7 @@ export async function getGitHubStars(
         ),
       ),
     ),
-    Effect.catchAll(() => Effect.succeed(fallback)),
+    Effect.catch(() => Effect.succeed(fallback)),
   );
 
   return Effect.runPromise(program);
@@ -174,7 +174,7 @@ export async function getFeaturedRepoStats(
           log.warn("featured repo request failed", { fullName }, error),
         ),
       ),
-      Effect.catchAll(() => Effect.succeed(null)),
+      Effect.catch(() => Effect.succeed(null)),
     ),
   );
 }

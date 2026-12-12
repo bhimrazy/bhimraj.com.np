@@ -112,7 +112,7 @@ export async function getOSSActivity(
           log.warn("activity metric failed", { metric }, error),
         ),
       ),
-      Effect.catchAll(() => Effect.succeed(fallback)),
+      Effect.catch(() => Effect.succeed(fallback)),
     );
   const orZero = <E>(metric: OSSActivityMetric, e: Effect.Effect<number, E>) =>
     orFallback(metric, e, 0);
