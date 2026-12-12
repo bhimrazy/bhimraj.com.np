@@ -51,13 +51,10 @@ jobs:
 
       - name: Refresh snapshot
         env:
-          # Use SYNC_TOKEN when set: since July 2026 GitHub limits the
-          # stargazers list to admins and collaborators, which the default
-          # Actions token is not for bhimrazy/receipt-ocr. A fine-grained,
-          # read-only PAT from the repo owner passes. Without it, fall back to
-          # the default token (1,000 req/hr) and the star history keeps the
-          # last snapshot.
-          GITHUB_TOKEN: ${{ secrets.SYNC_TOKEN || secrets.GITHUB_TOKEN }}
+          # The default Actions token authenticates GitHub API requests
+          # (1,000 req/hr) — plenty for the handful of calls the sync makes,
+          # and enough to fetch full, accurate data.
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: bun run sync
 
       # Validation runs stop here: report what the sync would have written,
