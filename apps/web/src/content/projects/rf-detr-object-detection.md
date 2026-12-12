@@ -26,5 +26,5 @@ liveLink: "https://lightning.ai/bhimrajyadav/studios/deploy-rf-detr-a-sota-real-
 cd rfdetr-object-detection
 pip install -r requirements.txt
 python server.py
-curl -X POST http://localhost:8000/predict -F "image=@photo.jpg"
+curl -X POST http://localhost:8000/predict -F "request=@photo.jpg"
 ```

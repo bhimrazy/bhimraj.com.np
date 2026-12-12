@@ -48,7 +48,7 @@ export default function PostEnd({
   return (
     <footer className="mt-16 sm:mt-20">
       {/* End mark + tags + share */}
-      <div className="mx-auto max-w-measure">
+      <div className="max-w-measure">
         <EndMark className="mb-10" />
 
         <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
@@ -81,7 +81,7 @@ export default function PostEnd({
       {/* Author + subscribe */}
       <section
         aria-labelledby="about-author"
-        className="mx-auto mt-12 max-w-measure overflow-hidden rounded-2xl border border-site-border bg-site-card dark:border-white/6 dark:bg-linear-to-br dark:from-site-card dark:to-site-bg-secondary"
+        className="mt-12 max-w-measure overflow-hidden rounded-2xl border border-site-border bg-site-card dark:border-white/6 dark:bg-linear-to-br dark:from-site-card dark:to-site-bg-secondary"
       >
         <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 p-6 sm:items-start sm:gap-x-5 sm:p-7">
           <Image
@@ -162,10 +162,7 @@ function KeepReading({ related }: { related: RelatedPost[] }) {
   const single = related.length === 1;
 
   return (
-    <section
-      aria-labelledby="keep-reading"
-      className="mx-auto mt-16 max-w-wide"
-    >
+    <section aria-labelledby="keep-reading" className="mt-16 max-w-wide">
       <div className="mb-5 flex items-baseline justify-between gap-4">
         <h2
           id="keep-reading"
