@@ -34,9 +34,10 @@ const rehypePlugins: Pluggable[] = [
 ];
 
 // Blog posts get extra editorial markup (figures, heading anchors); the dek
-// shows under the title, so the body drops it.
+// shows under the title, so the body drops it. GFM brings `[^id]` footnotes,
+// which rehypeArticle turns into the References list.
 const blogMdxOptions = {
-  remarkPlugins: [remarkDropDek],
+  remarkPlugins: [remarkGfm, remarkDropDek],
   rehypePlugins: [...rehypePlugins, rehypeArticle],
 };
 
@@ -137,7 +138,12 @@ const Project = defineCollection({
     publishedAt: z.string(),
     updatedAt: z.string().optional(),
     tags: z.array(z.string()),
-    image: z.string(),
+    /**
+     * `/projects/<slug>/cover.webp`, 1600×900: the page hero. The share card
+     * reads a 1200×675 `cover.jpg` beside it. Without one, both keep the
+     * generated art.
+     */
+    image: z.string().optional(),
     githubLink: z.string().optional(),
     liveLink: z.string().optional(),
     /** CTA text for `liveLink`; see `liveLabel()` for the default. */
@@ -151,7 +157,11 @@ const Project = defineCollection({
     ]),
   }),
   transform: async (document, context) => {
-    const html = await compileMarkdown(context, document, { rehypePlugins });
+    // GFM for tables, which project pages use.
+    const html = await compileMarkdown(context, document, {
+      remarkPlugins: [remarkGfm],
+      rehypePlugins,
+    });
     return { ...document, html };
   },
 });

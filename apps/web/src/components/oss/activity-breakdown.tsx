@@ -44,12 +44,12 @@ const SECONDARY: readonly Tile[] = [
 
 const tileClass = cn(
   surfaceInteractive,
-  "group flex flex-col p-6 focus-visible:outline-2 focus-visible:outline-site-accent focus-visible:outline-offset-2",
+  "group flex flex-col p-6 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-site-accent",
 );
 
 function VerifyHint({ label }: { label?: string }) {
   return (
-    <span className="mt-auto whitespace-nowrap pt-3 font-mono text-[11px] text-site-text-tertiary transition-colors group-hover:text-site-accent-text">
+    <span className="mt-auto pt-3 font-mono text-2xs whitespace-nowrap text-site-text-tertiary transition-colors group-hover:text-site-accent-text">
       {label ?? (
         <>
           Verify<span className="hidden sm:inline"> on GitHub</span>
@@ -79,10 +79,10 @@ function ReviewedVsMerged({
     >
       {rows.map((row) => (
         <div key={row.label} className="grid grid-cols-[1fr_auto] gap-x-3">
-          <dt className="font-mono text-[11px] text-site-text-tertiary uppercase tracking-[1px]">
+          <dt className="font-mono text-2xs tracking-[1px] text-site-text-tertiary uppercase">
             {row.label}
           </dt>
-          <dd className="font-mono text-[11px] text-site-text-secondary tabular-nums">
+          <dd className="font-mono text-2xs text-site-text-secondary tabular-nums">
             {atLeast(row.value)}
           </dd>
           <dd className="col-span-2 h-1.5 overflow-hidden rounded-full bg-site-bg-tertiary">
@@ -117,18 +117,18 @@ export function ActivityBreakdown() {
         className={cn(tileClass, "col-span-2 sm:p-7 lg:row-span-2")}
       >
         <span className="pointer-events-none absolute -top-16 -right-12 size-48 rounded-full bg-site-accent-subtle blur-3xl" />
-        <span className="relative font-mono text-[11px] text-site-accent-text uppercase tracking-[1.5px]">
+        <span className="relative font-mono text-2xs tracking-[1.5px] text-site-accent-text uppercase">
           Code review
         </span>
-        <span className="relative mt-4 font-bold font-display text-5xl text-site-text tracking-tight sm:text-6xl">
+        <span className="relative mt-4 font-display text-5xl font-bold tracking-tight text-site-text sm:text-6xl">
           {atLeast(activity.prsReviewed)}
         </span>
-        <span className="relative mt-1 font-display font-semibold text-lg text-site-text">
+        <span className="relative mt-1 font-display text-lg font-semibold text-site-text">
           PRs reviewed for other contributors
         </span>
         {reviewRatio > 1 && (
           <>
-            <p className="relative mt-3 max-w-sm text-site-text-secondary text-sm leading-relaxed">
+            <p className="relative mt-3 max-w-sm text-sm leading-relaxed text-site-text-secondary">
               That&apos;s{" "}
               <strong className="font-semibold text-site-accent-text">
                 {reviewRatio.toFixed(1)}×
@@ -154,7 +154,7 @@ export function ActivityBreakdown() {
           rel="nofollow noopener noreferrer"
           className={tileClass}
         >
-          <span className="flex items-center gap-2 font-bold font-display text-[26px] text-site-text tabular-nums tracking-tight sm:text-[28px]">
+          <span className="flex items-center gap-2 font-display text-[26px] font-bold tracking-tight text-site-text tabular-nums sm:text-[28px]">
             {/* Open PRs go up and down, so no floor. */}
             {tile.metric === "prsOpen"
               ? activity[tile.metric]
@@ -167,10 +167,10 @@ export function ActivityBreakdown() {
               />
             )}
           </span>
-          <span className="mt-1 font-medium text-site-text text-sm">
+          <span className="mt-1 text-sm font-medium text-site-text">
             {tile.label}
           </span>
-          <span className="mt-0.5 text-site-text-tertiary text-xs leading-snug">
+          <span className="mt-0.5 text-xs leading-snug text-site-text-tertiary">
             {tile.hint}
           </span>
           <VerifyHint label={tile.linkLabel} />

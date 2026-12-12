@@ -2,7 +2,7 @@ import { GitHubLogoIcon, LinkedInLogoIcon } from "@radix-ui/react-icons";
 import { Container } from "@/components/container";
 import { SectionHeading } from "@/components/section-heading";
 import { surface } from "@/components/surface";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { XLogoIcon } from "@/components/x-logo-icon";
 import { siteConfig } from "@/config/site";
 import { cn } from "@/lib/utils";
@@ -52,32 +52,36 @@ export default function ContactSection({ index }: { index?: string }) {
 
             <div className="mt-8 flex flex-wrap gap-3">
               {CHANNELS.map(({ label, href, icon: Icon, primary }) => (
-                <Button
+                <a
                   key={href}
-                  asChild
-                  size="lg"
-                  variant={primary ? "default" : "outline"}
+                  href={href}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className={cn(
-                    "rounded-lg px-5 font-semibold focus-visible:ring-2 focus-visible:ring-site-accent focus-visible:ring-offset-2 focus-visible:ring-offset-site-bg",
-                    primary
-                      ? "border-0 bg-site-accent text-site-on-accent hover:bg-site-accent/85"
-                      : "text-site-text",
+                    buttonVariants({
+                      size: "lg",
+                      variant: primary ? "default" : "outline",
+                      className: cn(
+                        "rounded-lg px-5 font-semibold focus-visible:ring-2 focus-visible:ring-site-accent focus-visible:ring-offset-2 focus-visible:ring-offset-site-bg",
+                        primary
+                          ? "border-0 bg-site-accent text-site-on-accent hover:bg-site-accent/85"
+                          : "text-site-text",
+                      ),
+                    }),
                   )}
                 >
-                  <a href={href} target="_blank" rel="noopener noreferrer">
-                    <Icon aria-hidden />
-                    {label}
-                  </a>
-                </Button>
+                  <Icon aria-hidden />
+                  {label}
+                </a>
               ))}
             </div>
           </div>
 
-          <div className="relative border-site-border/70 border-t p-7 sm:p-10 lg:border-t-0 lg:border-l lg:p-12 dark:border-white/5">
-            <h3 className="font-display font-semibold text-lg text-site-text">
+          <div className="relative border-t border-site-border/70 p-7 sm:p-10 lg:border-t-0 lg:border-l lg:p-12 dark:border-white/5">
+            <h3 className="font-display text-lg font-semibold text-site-text">
               Not ready to talk? Stay in the loop.
             </h3>
-            <p className="mt-2 mb-6 text-pretty text-site-text-secondary text-sm leading-relaxed">
+            <p className="mt-2 mb-6 text-sm leading-relaxed text-pretty text-site-text-secondary">
               New posts, releases, and the occasional research note, sent only
               when there&apos;s something worth sharing.
             </p>

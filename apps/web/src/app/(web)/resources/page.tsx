@@ -70,14 +70,14 @@ export default function Resources() {
           <Container className="px-4 sm:px-8">
             <h2
               id="paths-heading"
-              className="flex items-baseline gap-3 font-display font-semibold text-2xl text-site-text tracking-tight"
+              className="flex items-baseline gap-3 font-display text-2xl font-semibold tracking-tight text-site-text"
             >
               Learning paths
-              <span className="font-mono font-normal text-site-text-tertiary text-xs">
+              <span className="font-mono text-xs font-normal text-site-text-tertiary">
                 {paths.length}
               </span>
             </h2>
-            <p className="mt-2 mb-5 max-w-2xl text-pretty text-site-text-secondary text-sm">
+            <p className="mt-2 mb-5 max-w-2xl text-sm text-pretty text-site-text-secondary">
               A few of these in the order I'd take them, with a line on why each
               comes where it does.
             </p>

@@ -56,10 +56,9 @@ export function Segmented<T extends string>({
 }) {
   return (
     <ToggleGroup
-      type="single"
       aria-label={label}
-      value={value}
-      onValueChange={(v) => v && onChange(v as T)}
+      value={[value]}
+      onValueChange={([v]) => v && onChange(v)}
     >
       {options.map((o) => (
         <ToggleGroupItem key={o.value} value={o.value}>

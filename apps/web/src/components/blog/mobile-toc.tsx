@@ -18,29 +18,29 @@ export default function MobileToc({
   return (
     <details
       className={cn(
-        "group mx-auto mb-10 max-w-measure rounded-xl border border-site-border bg-site-card open:pb-2 dark:border-white/6",
+        "group mb-10 max-w-measure rounded-xl border border-site-border bg-site-card open:pb-2 dark:border-white/6",
         className,
       )}
     >
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-3.5 focus-visible:outline-2 focus-visible:outline-site-accent focus-visible:outline-offset-2 [&::-webkit-details-marker]:hidden">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-3.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-site-accent [&::-webkit-details-marker]:hidden">
         <span className="flex items-baseline gap-2.5">
-          <span className="font-medium font-mono text-[11px] text-site-text uppercase tracking-[1.5px]">
+          <span className="font-mono text-2xs font-medium tracking-[1.5px] text-site-text uppercase">
             On this page
           </span>
-          <span className="font-mono text-[11px] text-site-text-tertiary">
+          <span className="font-mono text-2xs text-site-text-tertiary">
             {items.length} {items.length === 1 ? "section" : "sections"}
           </span>
         </span>
         <ChevronDownIcon className="size-4 text-site-text-tertiary transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none" />
       </summary>
       <nav aria-label="Table of contents" className="px-4 pb-2">
-        <ol className="flex flex-col border-site-border border-t pt-2">
+        <ol className="flex flex-col border-t border-site-border pt-2">
           {items.map((item) => (
             <li key={item.id}>
               <a
                 href={`#${item.id}`}
                 className={cn(
-                  "block rounded-sm py-1.5 text-site-text-secondary text-sm leading-snug transition-colors hover:text-site-accent-text focus-visible:outline-2 focus-visible:outline-site-accent",
+                  "block rounded-sm py-1.5 text-sm leading-snug text-site-text-secondary transition-colors hover:text-site-accent-text focus-visible:outline-2 focus-visible:outline-site-accent",
                   item.level === 3 && "pl-4 text-[13px]",
                 )}
               >
