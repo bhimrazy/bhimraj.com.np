@@ -14,7 +14,7 @@ goals:
 
 <Warmup>
 
-<Quiz id="w-sort-counts-mut-help" question="The compiler says: cannot assign twice to immutable variable `n`. What is the usual fix?" choices={["Add `mut` after the `let` that makes `n`", "Write the type of `n` after its name", "Write `n = n + 1` instead of `n += 1`"]} answer={0}>
+<Quiz id="w-sort-counts-mut-help" question="The compiler says: cannot assign twice to immutable variable `n`. What is the usual fix?" choices={["Write the type of `n` after its name", "Write `n = n + 1` instead of `n += 1`", "Add `mut` after the `let` that makes `n`"]} answer={2}>
 
 This is E0384 from lesson 1. Its help line shows where `mut` goes. A written type does not make a variable changeable. `n = n + 1` is also an assignment, so it fails in the same way.
 
