@@ -9,6 +9,11 @@ on:
     # Link check daily, code checks still run on push/PR
     - cron: "0 0 * * *"
 
+# Opt out of Next.js and Turborepo telemetry on CI runners.
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
+  TURBO_TELEMETRY_DISABLED: "1"
+
 jobs:
   test:
     runs-on: ubuntu-latest
