@@ -34,6 +34,6 @@
     "lint-staged": "17.5.1",
     "syncpack": "15.3.3",
     "turbo": "2.11.2",
-    "typescript": "6.0.3"
+    "typescript": "7.0.2"
   }
 }
