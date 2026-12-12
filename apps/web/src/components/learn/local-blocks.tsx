@@ -104,9 +104,9 @@ export function Terminal({
         </LessonPre>
       ) : (
         <>
-          {/* figcaption names each form for screen readers too. */}
-          <figure className="m-0">
-            <figcaption className={subLabel}>macOS, Linux</figcaption>
+          {/* biome-ignore lint/a11y/useSemanticElements: fieldset is for form controls; this groups a label with its commands. */}
+          <div role="group" aria-label="macOS and Linux">
+            <p className={subLabel}>macOS, Linux</p>
             <LessonPre
               label="Commands for macOS and Linux"
               copyLabel="Copy macOS/Linux commands"
@@ -115,9 +115,14 @@ export function Terminal({
             >
               <Prompted text={commands} />
             </LessonPre>
-          </figure>
-          <figure className="m-0 border-t border-site-border dark:border-white/8">
-            <figcaption className={subLabel}>Windows (PowerShell)</figcaption>
+          </div>
+          {/* biome-ignore lint/a11y/useSemanticElements: as above. */}
+          <div
+            role="group"
+            aria-label="Windows PowerShell"
+            className="border-t border-site-border dark:border-white/8"
+          >
+            <p className={subLabel}>Windows (PowerShell)</p>
             <LessonPre
               label="Commands for Windows PowerShell"
               copyLabel="Copy PowerShell commands"
@@ -126,7 +131,7 @@ export function Terminal({
             >
               <Prompted text={powershell} windows />
             </LessonPre>
-          </figure>
+          </div>
         </>
       )}
       {output !== undefined && (
