@@ -41,6 +41,8 @@ export type OutlineStage = Stage & {
   lessons: OutlineLesson[];
   /** Nothing to open yet: shown, never linked, never counted. */
   planned: boolean;
+  /** Planned, and marked as being written in `courses.ts`. */
+  writing: boolean;
   /**
    * Finished as a stage: marked written and every required lesson
    * published. Only then can it be "done" or earn its milestone.
@@ -131,6 +133,7 @@ export function buildOutline(
       ...stage,
       lessons,
       planned: lessons.length === 0,
+      writing: lessons.length === 0 && stage.status === "writing",
       complete:
         stage.status === "written" &&
         lessons.length > 0 &&
@@ -171,6 +174,32 @@ export function locate(stages: OutlineStage[], slug: string) {
     upcoming:
       stages.find((s) => s.n > stage.n && s.planned && !s.optional) ?? null,
   };
+}
+
+/** How a stage with nothing out yet is described, everywhere it shows. */
+export const notOutYet = (stage: Pick<OutlineStage, "writing">) =>
+  stage.writing ? "being written" : "planned";
+
+/**
+ * The stages not out yet, said once: "Stage 5 is being written; stages 6–7
+ * are planned".
+ */
+export function notOutYetSummary(stages: OutlineStage[]): string | null {
+  const ahead = stages.filter((s) => s.planned && !s.optional);
+  if (ahead.length === 0) return null;
+  const phrase = (list: OutlineStage[], word: string) =>
+    list.length === 1
+      ? `stage ${list[0].n} is ${word}`
+      : `stages ${list[0].n}–${list.at(-1)?.n} are ${word}`;
+  const writing = ahead.filter((s) => s.writing);
+  const planned = ahead.filter((s) => !s.writing);
+  const text = [
+    writing.length > 0 && phrase(writing, "being written"),
+    planned.length > 0 && phrase(planned, "planned"),
+  ]
+    .filter(Boolean)
+    .join("; ");
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 /** What the written stages teach, one idea each; planned stages don't count. */

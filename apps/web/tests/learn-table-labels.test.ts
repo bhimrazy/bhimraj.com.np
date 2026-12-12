@@ -30,7 +30,7 @@ const run = (tree: N) => {
   return tree;
 };
 
-type Cell = { properties: { dataLabel?: string } };
+type Cell = { properties: { dataLabel?: string; dataAside?: string } };
 const bodyCells = (t: N) =>
   (t.children as N[])[1].children
     ? ((t.children as N[])[1].children as N[]).flatMap(
@@ -47,6 +47,16 @@ describe("rehypeTableLabels", () => {
       "Code",
       "Output",
       "Note",
+    ]);
+  });
+
+  it("marks a last Lesson column to sit beside the first label", () => {
+    const t = table(["Rust", "Python", "Lesson"], [["a", "b", "2.1"]]);
+    run(t);
+    expect(bodyCells(t).map((c) => c.properties.dataAside)).toEqual([
+      undefined,
+      undefined,
+      "",
     ]);
   });
 

@@ -62,11 +62,11 @@ export function LessonTools({
           className={button}
         >
           {copied === "markdown" ? (
-            <CheckIcon aria-hidden />
+            <CheckIcon aria-hidden className="text-site-accent" />
           ) : (
             <CopyIcon aria-hidden />
           )}
-          Copy as Markdown
+          {copied === "markdown" ? "Copied as Markdown" : "Copy as Markdown"}
         </button>
         <button
           type="button"
@@ -75,11 +75,11 @@ export function LessonTools({
           title="A prompt that asks an AI assistant for hints and explanations, not answers"
         >
           {copied === "prompt" ? (
-            <CheckIcon aria-hidden />
+            <CheckIcon aria-hidden className="text-site-accent" />
           ) : (
             <CopyIcon aria-hidden />
           )}
-          Copy tutor prompt
+          {copied === "prompt" ? "Copied tutor prompt" : "Copy tutor prompt"}
         </button>
       </div>
       {/* The failure is shown too: a button that silently does nothing looks broken. */}
