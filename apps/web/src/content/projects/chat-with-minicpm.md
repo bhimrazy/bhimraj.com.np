@@ -4,7 +4,6 @@ description: "Deploy MiniCPM-V 2.6 — a multimodal LLM designed for edge device
 publishedAt: "2024-08-16"
 tags: [LitServe, Multimodal, LLM, MiniCPM]
 category: "Multimodal LLMs"
-image: "https://opengraph.githubassets.com/1/bhimrazy/chat-with-minicpm"
 githubLink: "https://github.com/bhimrazy/chat-with-minicpm"
 ---
 

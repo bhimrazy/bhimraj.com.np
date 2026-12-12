@@ -29,14 +29,14 @@ export default async function BlogSection() {
 
       {rest.length > 0 && (
         <section aria-labelledby="archive" className="mt-20">
-          <div className="flex items-baseline justify-between gap-4 border-site-border border-b pb-4">
+          <div className="flex items-baseline justify-between gap-4 border-b border-site-border pb-4">
             <h2
               id="archive"
-              className="font-medium font-mono text-[13px] text-site-accent-text uppercase tracking-[1.5px]"
+              className="font-mono text-[13px] font-medium tracking-[1.5px] text-site-accent-text uppercase"
             >
               More writing
             </h2>
-            <span className="font-mono text-site-text-tertiary text-xs">
+            <span className="font-mono text-xs text-site-text-tertiary">
               {rest.length} {rest.length === 1 ? "article" : "articles"}
             </span>
           </div>
@@ -44,9 +44,9 @@ export default async function BlogSection() {
           {years.map(([year, posts]) => (
             <div
               key={year}
-              className="grid gap-x-10 gap-y-2 border-site-border border-b py-8 md:grid-cols-[7rem_minmax(0,1fr)] md:py-10"
+              className="grid gap-x-10 gap-y-2 border-b border-site-border py-8 md:grid-cols-[7rem_minmax(0,1fr)] md:py-10"
             >
-              <h3 className="self-start font-bold font-display text-2xl text-site-text-tertiary tabular-nums md:sticky md:top-28">
+              <h3 className="self-start font-display text-2xl font-bold text-site-text-tertiary tabular-nums md:sticky md:top-28">
                 {year}
               </h3>
               <ul className="flex flex-col divide-y divide-site-border">
@@ -76,7 +76,7 @@ function FeaturedPost({
 }) {
   return (
     <article className="group relative grid overflow-hidden rounded-2xl border border-site-border bg-site-card transition-colors duration-200 hover:border-site-border-hover md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] dark:border-white/6 dark:bg-linear-to-br dark:from-site-card dark:to-site-bg-secondary dark:hover:border-white/12">
-      <div className="relative aspect-video overflow-hidden border-site-border border-b bg-site-bg-secondary md:aspect-auto md:min-h-88 md:border-r md:border-b-0 dark:border-white/6">
+      <div className="relative aspect-video overflow-hidden border-b border-site-border bg-site-bg-secondary md:aspect-auto md:min-h-88 md:border-r md:border-b-0 dark:border-white/6">
         <Image
           src={post.image}
           alt=""
@@ -88,9 +88,9 @@ function FeaturedPost({
       </div>
 
       <div className="flex flex-col p-6 sm:p-8 lg:p-10">
-        <div className="mb-5 flex flex-wrap items-center gap-x-3 gap-y-2 font-mono text-site-text-tertiary text-xs">
+        <div className="mb-5 flex flex-wrap items-center gap-x-3 gap-y-2 font-mono text-xs text-site-text-tertiary">
           {label && (
-            <span className="rounded-full bg-site-accent-subtle px-2.5 py-0.5 font-medium text-[10px] text-site-accent-text uppercase tracking-[1.5px]">
+            <span className="rounded-full bg-site-accent-subtle px-2.5 py-0.5 text-3xs font-medium tracking-[1.5px] text-site-accent-text uppercase">
               {label}
             </span>
           )}
@@ -103,11 +103,11 @@ function FeaturedPost({
           </span>
         </div>
 
-        <h2 className="text-balance font-bold font-display text-2xl text-site-text leading-tight tracking-tight sm:text-3xl">
+        <h2 className="font-display text-2xl leading-tight font-bold tracking-tight text-balance text-site-text sm:text-3xl">
           <Link
             href={postHref(post)}
             className={cn(
-              "rounded-sm transition-colors after:absolute after:inset-0 after:z-10 group-hover:text-site-accent-text",
+              "rounded-sm transition-colors group-hover:text-site-accent-text after:absolute after:inset-0 after:z-10",
               focusRing,
             )}
           >
@@ -115,13 +115,13 @@ function FeaturedPost({
           </Link>
         </h2>
 
-        <p className="mt-4 line-clamp-3 text-site-text-secondary leading-relaxed">
+        <p className="mt-4 line-clamp-3 leading-relaxed text-site-text-secondary">
           {post.description}
         </p>
 
         <div className="mt-auto flex flex-wrap items-end justify-between gap-4 pt-8">
           <TagList tags={post.tags} />
-          <span className="inline-flex items-center gap-1.5 font-medium text-site-accent-text text-sm">
+          <span className="inline-flex items-center gap-1.5 text-sm font-medium text-site-accent-text">
             Read article
             <ArrowRightIcon className="size-4 transition-transform group-hover:translate-x-1 motion-reduce:transition-none" />
           </span>
@@ -135,25 +135,25 @@ function ArchiveRow({ post }: { post: BlogPost }) {
   return (
     <article className="group relative grid items-start gap-6 sm:grid-cols-[minmax(0,1fr)_11rem]">
       <div className="min-w-0">
-        <p className="mb-2 font-mono text-site-text-tertiary text-xs">
+        <p className="mb-2 font-mono text-xs text-site-text-tertiary">
           <time dateTime={post.publishedAt}>
             {formatMonthDay(post.publishedAt)}
           </time>
           <span aria-hidden> · </span>
           {post.readingTime}
         </p>
-        <h4 className="text-pretty font-display font-semibold text-site-text text-xl leading-snug">
+        <h4 className="font-display text-xl leading-snug font-semibold text-pretty text-site-text">
           <Link
             href={postHref(post)}
             className={cn(
-              "rounded-sm transition-colors after:absolute after:inset-0 after:z-10 group-hover:text-site-accent-text",
+              "rounded-sm transition-colors group-hover:text-site-accent-text after:absolute after:inset-0 after:z-10",
               focusRing,
             )}
           >
             {post.title}
           </Link>
         </h4>
-        <p className="mt-2 line-clamp-2 text-site-text-secondary text-sm leading-relaxed">
+        <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-site-text-secondary">
           {post.description}
         </p>
         <TagList tags={post.tags} className="mt-4" />
@@ -178,7 +178,7 @@ function TagList({ tags, className }: { tags: string[]; className?: string }) {
       {tags.slice(0, 3).map((tag) => (
         <li
           key={tag}
-          className="rounded-md bg-site-accent-subtle px-2 py-0.5 font-mono text-[10px] text-site-accent-text"
+          className="rounded-md bg-site-accent-subtle px-2 py-0.5 font-mono text-3xs text-site-accent-text"
         >
           {tagLabel(tag)}
         </li>

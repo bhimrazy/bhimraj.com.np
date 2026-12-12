@@ -256,7 +256,7 @@ export function FloatingPills({ items }: { items: readonly string[] }) {
                 SLOTS[i % SLOTS.length],
               )}
             >
-              <span className="inline-flex items-center gap-2 whitespace-nowrap rounded-full border border-site-border bg-site-card/90 py-1.5 pr-3.5 pl-3 text-site-text text-sm shadow-lg/5 dark:border-white/8 dark:bg-site-card/80">
+              <span className="inline-flex items-center gap-2 rounded-full border border-site-border bg-site-card/90 py-1.5 pr-3.5 pl-3 text-sm whitespace-nowrap text-site-text shadow-lg/5 dark:border-white/8 dark:bg-site-card/80">
                 {Icon && <Icon className="size-3.5 text-site-accent" />}
                 {label}
               </span>
@@ -269,7 +269,7 @@ export function FloatingPills({ items }: { items: readonly string[] }) {
         <button
           type="button"
           onClick={() => setPaused((p) => !p)}
-          className="absolute right-5 bottom-5 z-10 inline-flex items-center gap-1.5 rounded-full border border-site-border bg-site-card/90 px-2.5 py-1 font-mono text-[11px] text-site-text-tertiary transition-colors hover:text-site-text focus-visible:outline-2 focus-visible:outline-site-accent focus-visible:outline-offset-2 sm:right-6 sm:bottom-6 dark:border-white/8"
+          className="absolute right-5 bottom-5 z-10 inline-flex items-center gap-1.5 rounded-full border border-site-border bg-site-card/90 px-2.5 py-1 font-mono text-2xs text-site-text-tertiary transition-colors hover:text-site-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-site-accent sm:right-6 sm:bottom-6 dark:border-white/8"
         >
           {paused ? (
             <PlayIcon aria-hidden className="size-3" />

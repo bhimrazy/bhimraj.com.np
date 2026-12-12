@@ -6,7 +6,6 @@ description: "An efficient open-source OCR engine for receipt image processing. 
 publishedAt: "2023-12-01"
 tags: [Python, OCR, LLM, FastAPI]
 category: "Developer Tools"
-image: "https://opengraph.githubassets.com/1/bhimrazy/receipt-ocr"
 githubLink: "https://github.com/bhimrazy/receipt-ocr"
 liveLink: "https://receipt-ocr.bhimraj.com.np"
 featured: true

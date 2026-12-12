@@ -241,7 +241,7 @@ export function YouTubePlayer({
 
   if (failed) {
     return (
-      <div className="flex aspect-video items-center justify-center rounded-2xl border border-site-border bg-site-card p-6 text-center text-site-text-secondary text-sm">
+      <div className="flex aspect-video items-center justify-center rounded-2xl border border-site-border bg-site-card p-6 text-center text-sm text-site-text-secondary">
         <p>
           The YouTube player didn&apos;t load.{" "}
           <a
@@ -285,7 +285,7 @@ export function YouTubePlayer({
             className="size-full object-cover opacity-80 transition-opacity group-hover:opacity-100"
           />
           <span className="absolute inset-0 flex items-center justify-center">
-            <span className="flex items-center gap-2 rounded-full bg-site-accent px-5 py-2.5 font-semibold text-site-on-accent text-sm shadow-lg">
+            <span className="flex items-center gap-2 rounded-full bg-site-accent px-5 py-2.5 text-sm font-semibold text-site-on-accent shadow-lg">
               <PlayIcon aria-hidden className="size-4" />
               {startSec > 0 ? "Resume" : "Play"}
               <span className="sr-only">: {title}</span>

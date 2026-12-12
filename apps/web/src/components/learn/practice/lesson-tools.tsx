@@ -50,7 +50,7 @@ export function LessonTools({
   };
 
   const button = cn(
-    "inline-flex h-11 items-center gap-1.5 rounded-md px-1.5 text-site-text-secondary text-xs transition-colors hover:bg-site-bg-secondary hover:text-site-text motion-reduce:transition-none md:pointer-fine:h-8 [&_svg]:size-3.5",
+    "inline-flex h-11 items-center gap-1.5 rounded-md px-1.5 text-xs text-site-text-secondary transition-colors hover:bg-site-bg-secondary hover:text-site-text motion-reduce:transition-none md:pointer-fine:h-8 [&_svg]:size-3.5",
     focusRing,
   );
   return (
@@ -86,7 +86,7 @@ export function LessonTools({
       <p
         aria-live="polite"
         className={cn(
-          "max-w-72 text-pretty text-site-text-secondary text-xs leading-relaxed",
+          "max-w-72 text-xs leading-relaxed text-pretty text-site-text-secondary",
           failed || copied === "prompt" ? "mt-1 mb-2" : "sr-only",
         )}
       >

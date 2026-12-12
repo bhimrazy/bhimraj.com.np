@@ -90,7 +90,7 @@ export function LessonBar({
     <>
       <div
         className={cn(
-          "sticky top-[calc(4rem+env(safe-area-inset-top))] z-40 border-site-border/60 border-b bg-site-bg/90 backdrop-blur-xl transition-[translate,opacity] duration-200 motion-reduce:transition-none xl:hidden dark:border-white/5",
+          "sticky top-[calc(4rem+env(safe-area-inset-top))] z-40 border-b border-site-border/60 bg-site-bg/90 backdrop-blur-xl transition-[translate,opacity] duration-200 motion-reduce:transition-none xl:hidden dark:border-white/5",
           hidden &&
             "-translate-y-full opacity-0 focus-within:translate-y-0 focus-within:opacity-100",
         )}
@@ -103,7 +103,7 @@ export function LessonBar({
             aria-haspopup="dialog"
             aria-controls={dialogId}
             className={cn(
-              "-ml-2 inline-flex h-11 shrink-0 items-center gap-2 rounded-md px-2 font-medium text-site-text text-sm transition-colors hover:text-site-accent-text",
+              "-ml-2 inline-flex h-11 shrink-0 items-center gap-2 rounded-md px-2 text-sm font-medium text-site-text transition-colors hover:text-site-accent-text",
               focusRing,
             )}
           >
@@ -111,13 +111,13 @@ export function LessonBar({
             Outline
           </button>
           <span aria-hidden className="h-4 w-px bg-site-border" />
-          <p className="min-w-0 flex-1 truncate text-site-text-secondary text-sm">
-            <span className="font-mono text-site-text-tertiary text-xs">
+          <p className="min-w-0 flex-1 truncate text-sm text-site-text-secondary">
+            <span className="font-mono text-xs text-site-text-tertiary">
               {number}
             </span>{" "}
             {title}
           </p>
-          <p className="shrink-0 font-mono text-site-text-tertiary text-xs">
+          <p className="shrink-0 font-mono text-xs text-site-text-tertiary">
             {index === 0 ? (
               "Optional"
             ) : (
@@ -155,7 +155,7 @@ export function LessonBar({
             close();
           }
         }}
-        className="open:slide-in-from-left fixed inset-y-0 left-0 m-0 h-dvh max-h-none w-[min(22rem,calc(100vw-3rem))] max-w-none overflow-y-auto border-site-border border-r bg-site-bg p-0 text-site-text backdrop:bg-black/50 open:animate-in open:duration-200 motion-reduce:open:animate-none dark:border-white/8"
+        className="fixed inset-y-0 left-0 m-0 h-dvh max-h-none w-[min(22rem,calc(100vw-3rem))] max-w-none overflow-y-auto border-r border-site-border bg-site-bg p-0 text-site-text backdrop:bg-black/50 open:duration-200 open:animate-in open:slide-in-from-left motion-reduce:open:animate-none dark:border-white/8"
       >
         <div className="min-h-full px-5 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
           <div className="mb-4 flex justify-end">
