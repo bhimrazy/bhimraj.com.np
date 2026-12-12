@@ -58,24 +58,24 @@ export default function ExperienceSection() {
                 <div className="flex h-8 items-center">
                   <Mark role={thread} />
                 </div>
-                <p className="mt-6 font-bold font-display text-[26px] text-site-text tracking-tight sm:text-[28px]">
+                <p className="font-display text-site-text mt-6 text-[26px] font-bold tracking-tight sm:text-[28px]">
                   Since {thread.since}
                 </p>
                 <div className="mt-4">
-                  <h3 className="font-display font-semibold text-site-text text-xl leading-snug tracking-tight">
+                  <h3 className="font-display text-site-text text-xl leading-snug font-semibold tracking-tight">
                     {thread.verb}
                   </h3>
-                  <p className="mt-1 text-pretty text-site-text-secondary text-sm">
+                  <p className="text-site-text-secondary mt-1 text-sm text-pretty">
                     {thread.role} at {thread.org}
                   </p>
                 </div>
 
                 <div className="mt-4 flex flex-1 flex-col">
-                  <p className="flex-1 text-pretty text-site-text-secondary text-sm leading-relaxed">
+                  <p className="text-site-text-secondary flex-1 text-sm leading-relaxed text-pretty">
                     {thread.line}
                   </p>
                   {"highlight" in thread && (
-                    <p className="mt-4 flex items-start gap-2 rounded-lg bg-site-accent-subtle px-3 py-2 text-site-text text-xs leading-snug">
+                    <p className="bg-site-accent-subtle text-site-text mt-4 flex items-start gap-2 rounded-lg px-3 py-2 text-xs leading-snug">
                       <span aria-hidden className="text-site-accent">
                         ✦
                       </span>

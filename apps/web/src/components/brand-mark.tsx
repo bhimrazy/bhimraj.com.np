@@ -45,7 +45,7 @@ export function Wordmark({ className }: { className?: string }) {
       bhimraj
       <span
         aria-hidden
-        className="ml-[0.07em] inline-block size-[0.26em] rounded-full bg-site-accent"
+        className="bg-site-accent ml-[0.07em] inline-block size-[0.26em] rounded-full"
       />
     </span>
   );

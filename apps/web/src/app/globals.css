@@ -361,9 +361,11 @@
   content: "#";
 }
 .article-prose :is(h2, h3):hover .heading-anchor,
+/* biome-ignore lint/style/noDescendingSpecificity: the states set different properties, so order does not matter */
 .article-prose .heading-anchor:focus-visible {
   opacity: 1;
 }
+/* biome-ignore lint/style/noDescendingSpecificity: sets only colour, no overlap with the rule above */
 .article-prose .heading-anchor:hover {
   color: var(--site-accent);
 }
@@ -398,6 +400,7 @@
   color: var(--site-accent);
   text-decoration-color: var(--site-accent);
 }
+/* biome-ignore lint/style/noDescendingSpecificity: sets only the outline, no overlap with the hover rule */
 .article-prose a:focus-visible {
   border-radius: 0.125rem;
   outline: 2px solid var(--site-accent);

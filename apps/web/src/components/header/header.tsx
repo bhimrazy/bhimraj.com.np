@@ -24,7 +24,7 @@ export default function Header() {
         <Link
           href="/"
           aria-label="Bhimraj Yadav, home"
-          className="group flex h-11 items-center gap-2.5 rounded-md font-display font-semibold text-base text-site-text focus-visible:outline-2 focus-visible:outline-site-accent focus-visible:outline-offset-4"
+          className="group font-display text-site-text focus-visible:outline-site-accent flex h-11 items-center gap-2.5 rounded-md text-base font-semibold focus-visible:outline-2 focus-visible:outline-offset-4"
         >
           <BrandMark
             size={28}

@@ -57,10 +57,10 @@ export default function Toc({ items }: { items: TocItem[] }) {
 
   return (
     <nav aria-label="Table of contents">
-      <p className="mb-4 font-medium font-mono text-2xs text-site-text-tertiary uppercase tracking-[1.5px]">
+      <p className="text-2xs text-site-text-tertiary mb-4 font-mono font-medium tracking-[1.5px] uppercase">
         On this page
       </p>
-      <ul className="flex flex-col border-site-border border-l">
+      <ul className="border-site-border flex flex-col border-l">
         {items.map((item) => {
           const isActive = activeId === item.id;
           return (
@@ -84,7 +84,7 @@ export default function Toc({ items }: { items: TocItem[] }) {
       </ul>
       <a
         href="#top"
-        className="mt-6 inline-flex items-center gap-1.5 rounded-sm font-mono text-2xs text-site-text-secondary uppercase tracking-[1.5px] transition-colors hover:text-site-accent-text focus-visible:outline-2 focus-visible:outline-site-accent focus-visible:outline-offset-2"
+        className="text-2xs text-site-text-secondary hover:text-site-accent-text focus-visible:outline-site-accent mt-6 inline-flex items-center gap-1.5 rounded-sm font-mono tracking-[1.5px] uppercase transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
       >
         <ArrowUpIcon className="size-3" />
         Back to top

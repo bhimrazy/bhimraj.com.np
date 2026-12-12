@@ -15,6 +15,14 @@ updates:
     commit-message:
       prefix: "deps"
     groups:
+      # One PR per dependency across all directories, so a major bump lands
+      # in every workspace at once (keeps one version per dependency).
+      major:
+        group-by: dependency-name
+        patterns:
+          - "*"
+        update-types:
+          - "major"
       # Group minor/patch updates together to reduce PR noise
       minor-and-patch:
         patterns:
