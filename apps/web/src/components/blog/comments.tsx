@@ -23,9 +23,9 @@ function themeUrl(dark: boolean) {
  * so the theme is known, and the iframe loads lazily near the viewport.
  */
 export default function Comments({
-  className = "mx-auto mt-16 max-w-measure",
+  className = "mt-16 max-w-measure",
 }: {
-  /** Placement; defaults to the blog's centred reading column. */
+  /** Placement; defaults to the blog's reading column. */
   className?: string;
 }) {
   const { resolvedTheme } = useTheme();
@@ -50,7 +50,7 @@ export default function Comments({
     <section aria-labelledby="comments-heading" className={className}>
       <h2
         id="comments-heading"
-        className="mb-6 font-display font-semibold text-site-text text-xl"
+        className="mb-6 font-display text-xl font-semibold text-site-text"
       >
         Comments
       </h2>

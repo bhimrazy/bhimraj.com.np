@@ -137,7 +137,7 @@ export function Quiz({
 
   const explanation = (
     <>
-      <p className="mb-2 font-medium text-site-text text-sm">Why</p>
+      <p className="mb-2 text-sm font-medium text-site-text">Why</p>
       <div className={frameProse}>{children}</div>
     </>
   );
@@ -149,7 +149,7 @@ export function Quiz({
       <fieldset ref={fieldset} className="m-0 min-w-0 border-0 p-0">
         <legend
           id={legendId}
-          className="float-left mb-4 w-full text-pretty font-medium text-site-text leading-snug [&_code]:text-[0.85em]"
+          className="float-left mb-4 w-full leading-snug font-medium text-pretty text-site-text [&_code]:text-[0.85em]"
         >
           {inlineCode(question)}
         </legend>
@@ -183,7 +183,7 @@ export function Quiz({
 
       <Verdict
         live={local !== null || nudge !== null}
-        className="mt-3 text-pretty text-site-text text-sm"
+        className="mt-3 text-sm text-pretty text-site-text"
       >
         {verdict}
       </Verdict>
@@ -227,7 +227,7 @@ export function Quiz({
             ref={why}
             tabIndex={-1}
             className={cn(
-              "mt-5 border-site-border border-t pt-4 outline-none dark:border-white/8",
+              "mt-5 border-t border-site-border pt-4 outline-none dark:border-white/8",
               reveal,
             )}
           >
@@ -249,7 +249,7 @@ export function Quiz({
 
   if (inWarmup) {
     return (
-      <div className="border-site-border border-t first:border-t-0 dark:border-white/8">
+      <div className="border-t border-site-border first:border-t-0 dark:border-white/8">
         {body}
       </div>
     );
@@ -308,12 +308,12 @@ function Choice({
   return (
     <Row
       className={cn(
-        "flex min-h-11 items-start gap-3 rounded-lg border px-3 py-2.5 text-[0.9375rem] text-site-text leading-snug transition-colors motion-reduce:transition-none",
-        "has-focus-visible:outline-2 has-focus-visible:outline-site-accent has-focus-visible:outline-offset-2",
+        "flex min-h-11 items-start gap-3 rounded-lg border px-3 py-2.5 text-[0.9375rem] leading-snug text-site-text transition-colors motion-reduce:transition-none",
+        "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-site-accent",
         mark === "right" || mark === "answer"
           ? "border-site-success/70"
           : mark === "missed"
-            ? "border-site-border-hover border-dashed"
+            ? "border-dashed border-site-border-hover"
             : checked
               ? "border-site-accent bg-site-accent-subtle"
               : "border-site-border dark:border-white/10",
@@ -343,7 +343,7 @@ function Choice({
         {children}
       </span>
       {m && (
-        <span className="inline-flex shrink-0 items-center gap-1 text-site-text-secondary text-xs">
+        <span className="inline-flex shrink-0 items-center gap-1 text-xs text-site-text-secondary">
           {m.icon}
           {m.text}
         </span>

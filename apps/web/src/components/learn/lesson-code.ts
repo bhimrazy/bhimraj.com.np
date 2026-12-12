@@ -82,10 +82,7 @@ type SimpleItem = {
 };
 
 export type LessonItem =
-  | PlaygroundItem
-  | ExerciseItem
-  | PredictItem
-  | SimpleItem;
+  PlaygroundItem | ExerciseItem | PredictItem | SimpleItem;
 
 export type LessonCode = { prose: ProseBlock[]; items: LessonItem[] };
 

@@ -59,7 +59,7 @@ function InlineField({
     <div className="flex h-8 items-center gap-2 rounded-lg border border-site-border/70 bg-site-bg px-2.5 transition-colors focus-within:border-site-accent/50 dark:border-white/8 dark:bg-site-bg-secondary">
       <label
         htmlFor={id}
-        className="w-11 shrink-0 font-mono text-[11px] text-site-text-tertiary uppercase tracking-[0.6px]"
+        className="w-11 shrink-0 font-mono text-2xs tracking-[0.6px] text-site-text-tertiary uppercase"
       >
         {label}
       </label>
@@ -266,13 +266,13 @@ export default function FeedbackWidget() {
   };
 
   return (
-    <div className="fixed right-[max(1rem,env(safe-area-inset-right))] bottom-[max(1rem,env(safe-area-inset-bottom))] installed:bottom-[calc(var(--tab-bar-space)+0.75rem)] z-50 sm:right-[max(1.5rem,env(safe-area-inset-right))] sm:bottom-[max(1.5rem,env(safe-area-inset-bottom))]">
+    <div className="fixed right-[max(1rem,env(safe-area-inset-right))] bottom-[max(1rem,env(safe-area-inset-bottom))] z-50 sm:right-[max(1.5rem,env(safe-area-inset-right))] sm:bottom-[max(1.5rem,env(safe-area-inset-bottom))] installed:bottom-[calc(var(--tab-bar-space)+0.75rem)]">
       {open ? (
         <div
           ref={dialogRef}
           role="dialog"
           aria-label="Message Bhimraj"
-          className="fade-in zoom-in-95 slide-in-from-bottom-2 relative isolate w-[min(calc(100vw-2rem),23rem)] origin-bottom-right animate-in overflow-hidden rounded-2xl border border-site-border/60 bg-site-card shadow-2xl shadow-black/10 duration-200 dark:border-white/8 dark:shadow-black/40"
+          className="relative isolate w-[min(calc(100vw-2rem),23rem)] origin-bottom-right overflow-hidden rounded-2xl border border-site-border/60 bg-site-card shadow-2xl shadow-black/10 duration-200 animate-in fade-in slide-in-from-bottom-2 zoom-in-95 dark:border-white/8 dark:shadow-black/40"
         >
           <span
             aria-hidden
@@ -287,10 +287,10 @@ export default function FeedbackWidget() {
               className="relative size-10 shrink-0 rounded-full border border-site-border/60 object-cover dark:border-white/10"
             />
             <div className="min-w-0 flex-1">
-              <p className="font-display font-semibold text-site-text text-sm">
+              <p className="font-display text-sm font-semibold text-site-text">
                 Bhimraj Yadav
               </p>
-              <p className="text-site-text-tertiary text-xs">
+              <p className="text-xs text-site-text-tertiary">
                 I read every message
               </p>
             </div>
@@ -315,7 +315,7 @@ export default function FeedbackWidget() {
                       type="button"
                       onClick={() => setReason("")}
                       aria-label={`Topic: ${reason}. Change topic`}
-                      className="group rounded-2xl rounded-tr-sm bg-site-accent px-3.5 py-2 font-medium text-site-on-accent text-sm focus-visible:outline-2 focus-visible:outline-site-accent focus-visible:outline-offset-2"
+                      className="group rounded-2xl rounded-tr-sm bg-site-accent px-3.5 py-2 text-sm font-medium text-site-on-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-site-accent"
                     >
                       {reason}
                       <span
@@ -336,7 +336,7 @@ export default function FeedbackWidget() {
                       key={r}
                       type="button"
                       onClick={() => setReason(r)}
-                      className="rounded-full border border-site-accent/30 px-3 py-1.5 font-medium text-site-accent-text text-xs transition-colors hover:bg-site-accent-subtle focus-visible:outline-2 focus-visible:outline-site-accent"
+                      className="rounded-full border border-site-accent/30 px-3 py-1.5 text-xs font-medium text-site-accent-text transition-colors hover:bg-site-accent-subtle focus-visible:outline-2 focus-visible:outline-site-accent"
                     >
                       {r}
                     </button>
@@ -345,7 +345,7 @@ export default function FeedbackWidget() {
               )}
             </div>
 
-            <div className="space-y-2 border-site-border/60 border-t bg-site-bg-secondary/40 p-3 dark:border-white/6 dark:bg-white/2">
+            <div className="space-y-2 border-t border-site-border/60 bg-site-bg-secondary/40 p-3 dark:border-white/6 dark:bg-white/2">
               <InlineField
                 id={`${fieldId}-name`}
                 label="Name"
@@ -398,7 +398,7 @@ export default function FeedbackWidget() {
                   type="submit"
                   disabled={loading || !message.trim()}
                   aria-label={loading ? "Sending" : "Send"}
-                  className="absolute right-2 bottom-2 flex size-8 cursor-pointer items-center justify-center rounded-lg bg-site-accent text-site-on-accent transition-colors hover:bg-site-accent/85 focus-visible:outline-2 focus-visible:outline-site-accent focus-visible:outline-offset-2 disabled:cursor-default disabled:bg-site-border/60 disabled:text-site-text-tertiary dark:disabled:bg-white/6"
+                  className="absolute right-2 bottom-2 flex size-8 cursor-pointer items-center justify-center rounded-lg bg-site-accent text-site-on-accent transition-colors hover:bg-site-accent/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-site-accent disabled:cursor-default disabled:bg-site-border/60 disabled:text-site-text-tertiary dark:disabled:bg-white/6"
                 >
                   <PaperPlaneIcon
                     aria-hidden
@@ -409,7 +409,7 @@ export default function FeedbackWidget() {
 
               <p
                 id={`${fieldId}-hint`}
-                className="px-1 text-[11px] text-site-text-tertiary"
+                className="px-1 text-2xs text-site-text-tertiary"
               >
                 Your email is only used to reply.
               </p>
@@ -434,7 +434,7 @@ export default function FeedbackWidget() {
           type="button"
           onClick={() => openManually()}
           aria-label="Message Bhimraj"
-          className="flex size-12 cursor-pointer items-center justify-center rounded-full bg-site-accent text-site-on-accent shadow-lg shadow-site-accent/25 transition-transform hover:scale-105 hover:bg-site-accent/90 focus-visible:outline-2 focus-visible:outline-site-accent focus-visible:outline-offset-2 motion-reduce:hover:scale-100 max-sm:[body:has([data-no-chat-launcher])_&]:hidden"
+          className="flex size-12 cursor-pointer items-center justify-center rounded-full bg-site-accent text-site-on-accent shadow-lg shadow-site-accent/25 transition-transform hover:scale-105 hover:bg-site-accent/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-site-accent motion-reduce:hover:scale-100 max-sm:[body:has([data-no-chat-launcher])_&]:hidden"
         >
           <ChatBubbleIcon className="size-5" />
         </button>

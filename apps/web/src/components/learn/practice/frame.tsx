@@ -41,12 +41,12 @@ export function PracticeFrame({
         className,
       )}
     >
-      <div className="flex flex-wrap items-baseline gap-x-2 border-site-border border-b px-4 py-3 sm:px-5 dark:border-white/8">
+      <div className="flex flex-wrap items-baseline gap-x-2 border-b border-site-border px-4 py-3 sm:px-5 dark:border-white/8">
         <h3 className={cn(kicker, "text-site-text-secondary")}>
           {label}
           {title && <span className="sr-only">: {title}</span>}
         </h3>
-        {note && <p className="text-site-text-tertiary text-xs">{note}</p>}
+        {note && <p className="text-xs text-site-text-tertiary">{note}</p>}
       </div>
       {children}
     </section>

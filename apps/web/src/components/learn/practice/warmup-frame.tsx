@@ -35,14 +35,14 @@ export function WarmupFrame({
     <section
       data-practice
       aria-labelledby={headingId}
-      className="not-prose my-10 rounded-xl border border-site-border border-dashed bg-site-bg-secondary/40 dark:border-white/10 dark:bg-site-card/50"
+      className="not-prose my-10 rounded-xl border border-dashed border-site-border bg-site-bg-secondary/40 dark:border-white/10 dark:bg-site-card/50"
     >
       <div className="flex items-center justify-between gap-x-4 px-4 py-1 sm:px-5">
         <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 py-2.5">
           <h3 id={headingId} className={cn(kicker, "text-site-text-secondary")}>
             Warm-up
           </h3>
-          <p className="text-site-text-tertiary text-xs">
+          <p className="text-xs text-site-text-tertiary">
             {open
               ? `${count} ${count === 1 ? "question" : "questions"} from earlier lessons`
               : "skipped"}
@@ -63,7 +63,7 @@ export function WarmupFrame({
       <div
         id={bodyId}
         hidden={!open}
-        className="border-site-border border-t dark:border-white/8"
+        className="border-t border-site-border dark:border-white/8"
       >
         <InWarmup.Provider value>{children}</InWarmup.Provider>
       </div>

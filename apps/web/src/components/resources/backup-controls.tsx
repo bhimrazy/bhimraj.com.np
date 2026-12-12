@@ -61,7 +61,7 @@ export function BackupControls({
   );
 
   const button = cn(
-    "inline-flex h-11 items-center rounded-lg border border-site-border px-4 font-medium text-site-text text-sm transition-colors hover:border-site-border-hover hover:bg-site-bg-secondary disabled:opacity-50 md:pointer-fine:h-9 dark:border-white/10",
+    "inline-flex h-11 items-center rounded-lg border border-site-border px-4 text-sm font-medium text-site-text transition-colors hover:border-site-border-hover hover:bg-site-bg-secondary disabled:opacity-50 dark:border-white/10 md:pointer-fine:h-9",
     focusRing,
   );
 
@@ -115,7 +115,7 @@ export function BackupControls({
   return (
     <div
       className={cn(
-        "mt-6 border-site-border/60 border-t pt-4 text-site-text-tertiary text-xs dark:border-white/5",
+        "mt-6 border-t border-site-border/60 pt-4 text-xs text-site-text-tertiary dark:border-white/5",
         className,
       )}
     >

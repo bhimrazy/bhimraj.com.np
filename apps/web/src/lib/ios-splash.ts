@@ -42,13 +42,19 @@ const ipads: [number, number][] = [
 ];
 
 export const splashDevices: readonly SplashDevice[] = [
-  ...iphones.map(
-    ([w, h, dpr]): SplashDevice => ({ w, h, dpr, orientation: "portrait" }),
-  ),
+  ...iphones.map(([w, h, dpr]): SplashDevice => ({
+    w,
+    h,
+    dpr,
+    orientation: "portrait",
+  })),
   ...ipads.flatMap(([w, h]) =>
-    (["portrait", "landscape"] as const).map(
-      (orientation): SplashDevice => ({ w, h, dpr: 2, orientation }),
-    ),
+    (["portrait", "landscape"] as const).map((orientation): SplashDevice => ({
+      w,
+      h,
+      dpr: 2,
+      orientation,
+    })),
   ),
 ];
 

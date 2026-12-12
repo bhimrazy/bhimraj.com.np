@@ -40,7 +40,7 @@ function Pieces({ view, live }: { view: TokenView; live: boolean }) {
             key={i}
             className="flex min-w-7 flex-col items-center rounded-md border border-site-border bg-site-bg-secondary px-1.5 pt-1 pb-0.5"
           >
-            <span className="whitespace-pre font-mono text-site-text text-xs">
+            <span className="font-mono text-xs whitespace-pre text-site-text">
               <Piece text={p.text} />
             </span>
             <span className="font-mono text-3xs text-site-text-tertiary tabular-nums">
@@ -50,7 +50,7 @@ function Pieces({ view, live }: { view: TokenView; live: boolean }) {
           </li>
         ))}
       </ol>
-      <p className="mt-3 font-mono text-site-text-secondary text-xs leading-relaxed">
+      <p className="mt-3 font-mono text-xs leading-relaxed text-site-text-secondary">
         <span className="text-site-text-tertiary">ids </span>[
         {view.pieces.map((p) => p.id).join(", ")}]
       </p>
@@ -72,7 +72,7 @@ export function TokenizeDemoView({
 
   return (
     <div className="[font-variant-ligatures:none]">
-      <p className="font-mono text-site-text text-sm">&quot;{text}&quot;</p>
+      <p className="font-mono text-sm text-site-text">&quot;{text}&quot;</p>
       {/* Controls above the views, so switching never moves them. */}
       <ControlBar className="mt-3">
         <Segmented

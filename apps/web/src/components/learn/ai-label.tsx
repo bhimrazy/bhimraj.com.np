@@ -61,8 +61,8 @@ export function AiModes() {
               <Icon className="size-4" />
             </span>
             <div className="min-w-0">
-              <dt className="font-medium text-site-text text-sm">{label}</dt>
-              <dd className="mt-0.5 text-pretty text-site-text-secondary text-sm leading-relaxed">
+              <dt className="text-sm font-medium text-site-text">{label}</dt>
+              <dd className="mt-0.5 text-sm leading-relaxed text-pretty text-site-text-secondary">
                 {reason}
               </dd>
             </div>
@@ -98,7 +98,7 @@ export function AiChip({
       onClick={onToggle}
       className={cn(
         // The button is the hit area (44px tall on touch); the pill inside is what shows.
-        "relative inline-flex pointer-coarse:min-h-11 items-center rounded-full font-body text-2xs text-site-text-secondary normal-case tracking-normal transition-colors after:absolute after:-inset-x-1 after:-inset-y-1.5 hover:text-site-text aria-expanded:text-site-text",
+        "relative inline-flex items-center rounded-full font-body text-2xs tracking-normal text-site-text-secondary normal-case transition-colors after:absolute after:-inset-x-1 after:-inset-y-1.5 hover:text-site-text aria-expanded:text-site-text pointer-coarse:min-h-11",
         focusRing,
       )}
     >

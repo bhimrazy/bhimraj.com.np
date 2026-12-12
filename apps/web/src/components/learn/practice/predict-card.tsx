@@ -157,7 +157,7 @@ export function PredictCard({
     >
       <div
         data-practice-code
-        className="border-site-border border-b dark:border-white/8"
+        className="border-b border-site-border dark:border-white/8"
       >
         {prediction === null ? (
           <div className="lesson-code">
@@ -189,7 +189,7 @@ export function PredictCard({
       <div className="px-4 pt-4 pb-5 sm:px-5">
         <p
           id={questionId}
-          className="text-pretty font-medium text-site-text leading-snug [&_code]:text-[0.85em]"
+          className="leading-snug font-medium text-pretty text-site-text [&_code]:text-[0.85em]"
         >
           {inlineCode(question)}
         </p>
@@ -227,7 +227,7 @@ export function PredictCard({
         {/* Rendered (empty) before the prediction, so screen readers announce it. */}
         <Verdict
           live={tapped}
-          className="mt-3 text-pretty text-site-text-secondary text-sm leading-relaxed [&_code]:text-[0.85em]"
+          className="mt-3 text-sm leading-relaxed text-pretty text-site-text-secondary [&_code]:text-[0.85em]"
         >
           {prediction === null ? null : prediction === "unsure" ? (
             <>
@@ -275,7 +275,7 @@ export function PredictCard({
             state={runner}
             idle={
               runner.running ? (
-                <p className="text-site-text-secondary text-sm">{phase}</p>
+                <p className="text-sm text-site-text-secondary">{phase}</p>
               ) : (
                 <Button
                   type="button"
@@ -317,7 +317,7 @@ export function PredictCard({
                       Back to the original
                     </Button>
                   ) : (
-                    <p className="text-site-text-tertiary text-sm">
+                    <p className="text-sm text-site-text-tertiary">
                       You can edit the code above and run it. Your guess stays
                       as it was.
                     </p>
@@ -329,7 +329,7 @@ export function PredictCard({
           <div
             className={cn(
               frameProse,
-              "border-site-border border-t px-4 py-4 sm:px-5 dark:border-white/8",
+              "border-t border-site-border px-4 py-4 sm:px-5 dark:border-white/8",
             )}
           >
             {children}

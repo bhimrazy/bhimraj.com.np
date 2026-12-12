@@ -43,8 +43,8 @@ export function PlayButton({
 }
 
 /**
- * One-of-n toggle; clicking the active option keeps it selected. The
- * options are radios, so moving focus with the arrow keys selects too.
+ * One-of-n toggle; clicking the active option keeps it selected. Moving
+ * focus with the arrow keys selects too, as in a radio group.
  */
 export function Segmented<T extends string>({
   value,
@@ -61,10 +61,9 @@ export function Segmented<T extends string>({
 }) {
   return (
     <ToggleGroup
-      type="single"
       aria-label={label}
-      value={value}
-      onValueChange={(v) => v && onChange(v as T)}
+      value={[value]}
+      onValueChange={([v]) => v && onChange(v)}
       className={className}
     >
       {options.map((o) => (

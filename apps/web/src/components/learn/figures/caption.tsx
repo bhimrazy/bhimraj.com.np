@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
  */
 export function Caption({ children }: { children: ReactNode }) {
   return (
-    <span className="mt-3.5 block text-[0.8125rem] text-site-text-secondary leading-relaxed [.article-prose_&]:mt-0 [.article-prose_&]:inline">
+    <span className="mt-3.5 block text-[0.8125rem] leading-relaxed text-site-text-secondary [.article-prose_&]:mt-0 [.article-prose_&]:inline">
       {children}
     </span>
   );
