@@ -38,7 +38,7 @@ const LOOP = [
   ["Run", "Run real Rust from the page. Stages 1 to 4 need nothing installed."],
   [
     "Read",
-    "Read what the compiler says. Each lesson is built around one of its errors.",
+    "Read what the compiler says. Most lessons are built around one compiler error.",
   ],
   ["Build", "Write the next piece of your tokenizer and check it."],
   ["Explain", "Put why it works in your own words. Only you see it."],
