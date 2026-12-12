@@ -47,8 +47,7 @@ function attr(node: JsxElement, name: string): unknown {
     if (a.value === null || a.value === undefined) return true;
     if (typeof a.value === "string") return a.value;
     const program = a.value.data?.estree as
-      | { body: { expression?: Estree }[] }
-      | undefined;
+      { body: { expression?: Estree }[] } | undefined;
     return evaluate(program?.body[0]?.expression);
   }
   return undefined;
