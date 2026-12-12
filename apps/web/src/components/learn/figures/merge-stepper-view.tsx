@@ -166,6 +166,7 @@ export function MergeStepperView({ steps }: { steps: MergeStep[] }) {
         <Button
           variant="figure"
           size="sm"
+          className="pointer-coarse:h-10"
           onClick={() => go(at - 1)}
           aria-disabled={at === 0}
           aria-label="Previous merge"
@@ -175,6 +176,7 @@ export function MergeStepperView({ steps }: { steps: MergeStep[] }) {
         <Button
           variant="figure"
           size="sm"
+          className="pointer-coarse:h-10"
           onClick={() => go(at + 1)}
           aria-disabled={at === steps.length - 1}
           aria-label="Next merge"

@@ -2,7 +2,7 @@
 title: Read through a reference with *
 stage: 3
 order: 3
-summary: Use `*` to read the number behind a reference, let `decode` borrow its ids, and write `merge`, the step that joins a pair into one token.
+summary: Use * to read the number behind a reference, let the decode method borrow its ids, and write merge, the function that joins a pair into one token.
 minutes: 16
 status: published
 ai: no-ai
@@ -70,19 +70,20 @@ Python has no `*` of this kind, because every name is a reference and reading it
 In lesson 3.1, rustc suggested that `decode` borrow its ids instead of owning them. Here is that change:
 
 ```rust ignore
-    fn decode(&self, ids: &[u32]) -> Result<String, DecodeError> {
-        let mut bytes = Vec::new();
-        for id in ids {
-            match self.tokens.get(*id as usize) {
-                Some(token) => bytes.extend(token),
-                None => return Err(DecodeError::UnknownId(*id)),
-            }
-        }
-        match String::from_utf8(bytes) {
-            Ok(text) => Ok(text),
-            Err(_) => Err(DecodeError::NotUtf8),
+fn decode(&self, ids: &[u32])
+    -> Result<String, DecodeError> {
+    let mut bytes = Vec::new();
+    for id in ids {
+        match self.tokens.get(*id as usize) {
+            Some(token) => bytes.extend(token),
+            None => return Err(DecodeError::UnknownId(*id)),
         }
     }
+    match String::from_utf8(bytes) {
+        Ok(text) => Ok(text),
+        Err(_) => Err(DecodeError::NotUtf8),
+    }
+}
 ```
 
 Three lines changed. The parameter is `&[u32]`, so each `id` is a `&u32`, and both uses need the number: `*id as usize` and `UnknownId(*id)`. Without the first `*`, the error is E0606, `casting &u32 as usize is invalid`, and its help line adds the `*`. Callers now lend their ids, `vocab.decode(&ids)`, and keep them. No `.clone()`.
@@ -90,11 +91,11 @@ Three lines changed. The parameter is `&[u32]`, so each `id` is a `&u32`, and bo
 `add_merge` loses a clone for the same reason. `extend` can read bytes from a borrowed token, so the right half no longer needs a copy:
 
 ```rust ignore
-    fn add_merge(&mut self, pair: (u32, u32)) -> u32 {
-        let mut token = self.tokens[pair.0 as usize].clone();
-        token.extend(&self.tokens[pair.1 as usize]);
-        self.push(token)
-    }
+fn add_merge(&mut self, pair: (u32, u32)) -> u32 {
+    let mut token = self.tokens[pair.0 as usize].clone();
+    token.extend(&self.tokens[pair.1 as usize]);
+    self.push(token)
+}
 ```
 
 The first `.clone()` stays. The new token must own its bytes, because it goes into the vocabulary.

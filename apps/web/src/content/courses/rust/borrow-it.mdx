@@ -2,7 +2,7 @@
 title: Lend a value with &
 stage: 3
 order: 2
-summary: Build the table of words that training works on, lend it to functions with `&`, and count every pair of neighbouring ids.
+summary: Build the table of words that training works on, lend it to functions with &, and count every pair of neighbouring ids.
 minutes: 15
 status: published
 ai: no-ai
@@ -126,7 +126,20 @@ fn main() {
 
 </Playground>
 
-The error is E0507, `cannot move out of word.ids which is behind a shared reference`.
+The error is E0507:
+
+```text
+error[E0507]: cannot move out of `word.ids` which is behind a shared reference
+  --> src/main.rs:40:19
+   |
+40 |         let ids = word.ids;
+   |                   ^^^^^^^^ move occurs because `word.ids` has type `Vec<u32>`, which does not implement the `Copy` trait
+   |
+help: consider borrowing here
+   |
+40 |         let ids = &word.ids;
+   |                   +
+```
 
 - `for word in &words` lends the table to the loop. `&words` is a *reference* to `words`: a way to reach the value without owning it. Each `word` is a `&Word`, a reference to one row. `words` still owns the table.
 - `let ids = word.ids;` tries to move the `Vec` out of a row you only borrowed. The owner still needs it, so Rust refuses.
@@ -141,7 +154,8 @@ This is also the fix for stage 1's loop. `for (w, n) in counts` took the map. `f
 A function that only reads the table should borrow it too:
 
 ```rust ignore
-fn count_pairs(words: &[Word]) -> HashMap<(u32, u32), i32>
+fn count_pairs(words: &[Word])
+    -> HashMap<(u32, u32), i32>
 ```
 
 Read `&[Word]` as "a borrowed list of `Word`s". The caller writes `count_pairs(&words)` and still owns `words` afterwards. Rust calls it a slice: a whole `Vec` or a part of one. Where a function asks for a `&[Word]`, `&words` works.
@@ -154,7 +168,14 @@ You have used this since stage 1. `count_words(text: &str)` borrows its text: `&
 
 Write the body of `count_pairs`. For each word, look at each id and the id before it, and add the word's count to that pair. A word that appears 3 times adds 3. Pairs never cross a space, because each word is its own row.
 
-You have seen the loop before: the last program of stage 1 counted letter pairs with `for i in 1..letters.len()` and `(letters[i - 1], letters[i])`.
+You have seen the loop before. The last program of stage 1 counted letter pairs like this:
+
+```rust ignore
+for i in 1..letters.len() {
+    let pair = (letters[i - 1], letters[i]);
+    // count the pair
+}
+```
 
 The starter compiles with warnings and passes two checks. `words_keep_text_order` tests the given `word_table`, and with no pairs counted, `no_pair_across_a_space` already holds. Until `count_pairs` works, **Run** prints the table and `0 different pairs`, then stops with a panic, `no entry found for key`: `main` reads a pair the map does not have yet.
 
