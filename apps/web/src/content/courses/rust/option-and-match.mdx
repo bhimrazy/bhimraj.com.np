@@ -1,0 +1,264 @@
+---
+title: Look up an id that may not exist
+stage: 2
+order: 3
+summary: Look up a token id with get, which gives back an Option, and handle both cases with match.
+minutes: 15
+status: published
+ai: ask
+goals:
+  - Say what an `Option` is and why `get` gives back one
+  - Handle `Some` and `None` with `match`, and read E0004 when a case is missing
+  - Leave a function early with `return None`
+---
+
+<Warmup>
+
+<Quiz id="w-option-and-match-mut-self" question="Why does `push` take `&mut self` while `len` takes `&self`?" choices={["`push` changes the vocab's tokens; `len` only reads them", "`push` gives back a number", "`push` takes a second parameter"]} answer={0}>
+
+`&self` lets a method read the value. `&mut self` lets it change the value. `push` adds a token, so it needs `&mut self`, and the variable you call it on needs `let mut`.
+
+</Quiz>
+
+</Warmup>
+
+## The problem
+
+Decoding turns ids back into bytes: look up each id in the vocab, then join the bytes. But an id can be wrong. It may come from a typo in a test, from another tokenizer, or from a number past the end. In Python, `tokens[999]` raises `IndexError`. In Rust, `tokens[999]` stops the program with a panic, as `counts["fish"]` did in stage 1.
+
+Rust has a lookup that does not panic: `get`. Run this. A list of two tokens stands in for the vocab.
+
+<Playground id="option-and-match-get">
+
+```rust
+fn main() {
+    let tokens: Vec<Vec<u8>> = vec![vec![104], vec![105]];
+    println!("{:?}", tokens.get(1));
+    println!("{:?}", tokens.get(7));
+}
+```
+
+</Playground>
+
+It prints `Some([105])`, then `None`. Now change `tokens.get(7)` to `tokens[7]` and run it: a panic, `index out of bounds: the len is 2 but the index is 7`.
+
+## Option
+
+`get` gives back an `Option`. It is `Some(value)` when there is a value, and `None` when there is not. The closest Python twin is `dict.get`, which gives back the value or `None`.
+
+The difference: in Rust the value sits inside the `Some`. You cannot use it until you have checked which of the two you have, so you cannot forget the `None`.
+
+## One arm per case
+
+To get the token out, `match` on the `Option`. Each arm is a pattern, then `=>`, then what to do. This `match` has an arm for `Some` only. Make a guess.
+
+<Predict id="option-and-match-predict-none" question="What happens when this runs?" choices={["It prints `1: [105]`, then nothing for 7", "It prints `1: [105]`, then stops with a panic", "It does not compile"]} answer={2} expect="E0004">
+
+```rust
+fn main() {
+    let tokens: Vec<Vec<u8>> = vec![vec![104], vec![105]];
+    for id in vec![1, 7] {
+        match tokens.get(id) {
+            Some(token) => println!("{id}: {token:?}"),
+        }
+    }
+}
+```
+
+It does not compile. The error is E0004, `None` not covered. A `match` needs an arm for every case the value can be, and `get` can give back `None`.
+
+</Predict>
+
+## Read the error
+
+`non-exhaustive patterns: None not covered`. The note gives the type of the value: `Option<&Vec<u8>>`, an `Option` that may hold a token. The `&` means `get` lends you the token instead of copying it; stage 3 explains. The help line offers `None => todo!()`, a placeholder that panics if it ever runs.
+
+In Python you would write `if token is None:`, but nothing makes you write it. A missing check shows up later, when the program runs. Rust checks every `match` before the program runs.
+
+Fix it in the Predict block. Add this arm below the `Some` arm and press **Run your change**:
+
+```rust ignore
+            None => println!("{id}: unknown"),
+```
+
+It prints `1: [105]`, then `7: unknown`. In the `Some(token)` arm, `token` is a new name for the value inside, ready to use.
+
+## Exercise: decode to bytes
+
+Now the real lookup, in the vocab. Write `decode_bytes`. For each id, add its token's bytes to `bytes`. If any id is not in the vocab, give back `None`, with no bytes at all.
+
+Three pieces are new:
+
+- The return type is `Option<Vec<u8>>`, so the function gives back `Some(bytes)` or `None`. The starter's last line, `Some(bytes)`, is the good case.
+- `bytes.extend(token)` adds every byte of `token` to the end of `bytes`, like Python's `list.extend`.
+- `get` takes a position, which is a `usize`. Our ids are `u32`, so look up `id as usize`.
+
+The starter compiles with two warnings and passes one of the four checks.
+
+<Exercise id="option-and-match-decode-bytes" ai="ask" check="tests">
+
+```rust starter
+fn to_ids(word: &str) -> Vec<u32> {
+    let mut ids = Vec::new();
+    for b in word.bytes() {
+        ids.push(b as u32);
+    }
+    ids
+}
+
+struct Vocab {
+    tokens: Vec<Vec<u8>>,
+}
+
+impl Vocab {
+    fn new() -> Vocab {
+        let mut tokens = Vec::new();
+        for b in 0..256 {
+            tokens.push(vec![b as u8]);
+        }
+        Vocab { tokens }
+    }
+
+    fn len(&self) -> usize {
+        self.tokens.len()
+    }
+
+    fn push(&mut self, token: Vec<u8>) -> u32 {
+        let id = self.tokens.len() as u32;
+        self.tokens.push(token);
+        id
+    }
+
+    fn decode_bytes(&self, ids: Vec<u32>) -> Option<Vec<u8>> {
+        let mut bytes = Vec::new();
+        for id in ids {
+            // add the bytes of token `id`, or give back None
+        }
+        Some(bytes)
+    }
+}
+
+fn main() {
+    let mut vocab = Vocab::new();
+    let at = vocab.push(vec![97, 116]);
+    println!("{} tokens", vocab.len());
+    println!("{:?}", vocab.decode_bytes(to_ids("hi")));
+    println!("{:?}", vocab.decode_bytes(vec![99, at]));
+    println!("{:?}", vocab.decode_bytes(vec![104, 999]));
+}
+```
+
+```rust tests
+#[test]
+fn decodes_byte_ids() {
+    assert_eq!(Vocab::new().decode_bytes(vec![104, 105]), Some(vec![104, 105]));
+}
+
+#[test]
+fn decodes_a_pushed_token() {
+    let mut vocab = Vocab::new();
+    let at = vocab.push(vec![97, 116]);
+    assert_eq!(vocab.decode_bytes(vec![99, at]), Some(vec![99, 97, 116]));
+}
+
+#[test]
+fn unknown_id_gives_none() {
+    assert_eq!(Vocab::new().decode_bytes(vec![104, 256]), None);
+}
+
+#[test]
+fn no_ids_give_no_bytes() {
+    assert_eq!(Vocab::new().decode_bytes(Vec::new()), Some(Vec::new()));
+}
+```
+
+```rust solution
+fn to_ids(word: &str) -> Vec<u32> {
+    let mut ids = Vec::new();
+    for b in word.bytes() {
+        ids.push(b as u32);
+    }
+    ids
+}
+
+struct Vocab {
+    tokens: Vec<Vec<u8>>,
+}
+
+impl Vocab {
+    fn new() -> Vocab {
+        let mut tokens = Vec::new();
+        for b in 0..256 {
+            tokens.push(vec![b as u8]);
+        }
+        Vocab { tokens }
+    }
+
+    fn len(&self) -> usize {
+        self.tokens.len()
+    }
+
+    fn push(&mut self, token: Vec<u8>) -> u32 {
+        let id = self.tokens.len() as u32;
+        self.tokens.push(token);
+        id
+    }
+
+    fn decode_bytes(&self, ids: Vec<u32>) -> Option<Vec<u8>> {
+        let mut bytes = Vec::new();
+        for id in ids {
+            match self.tokens.get(id as usize) {
+                Some(token) => bytes.extend(token),
+                None => return None,
+            }
+        }
+        Some(bytes)
+    }
+}
+
+fn main() {
+    let mut vocab = Vocab::new();
+    let at = vocab.push(vec![97, 116]);
+    println!("{} tokens", vocab.len());
+    println!("{:?}", vocab.decode_bytes(to_ids("hi")));
+    println!("{:?}", vocab.decode_bytes(vec![99, at]));
+    println!("{:?}", vocab.decode_bytes(vec![104, 999]));
+}
+```
+
+<Hint title="Where to look">
+Inside the `for` loop: one `match` on the lookup, like the fixed Predict, with `self.tokens` in place of `tokens`.
+</Hint>
+
+<Hint title="What to use">
+`get` with `id as usize`, `extend`, and `return None`. If the compiler says expected `Vec<u8>`, found `Vec<&Vec<u8>>`, you passed the `Option` itself to `extend`. Match on it first.
+</Hint>
+
+<Hint title="Nearly the code">
+
+```rust ignore
+        for id in ids {
+            match self.tokens.get(id as usize) {
+                Some(token) => bytes.extend(token),
+                None => /* leave the function with None */,
+            }
+        }
+```
+
+</Hint>
+</Exercise>
+
+When all four checks pass, press **Run**. The last line is `None`. Before you look at the code again:
+
+<Quiz id="option-and-match-unknown-id" question="Your `decode_bytes` gets `vec![104, 999]`. What does it give back?" choices={["`Some([104])`", "`None`", "It stops with a panic"]} answer={1}>
+
+`None`. `return None` leaves the function as soon as it meets 999, and the 104 already in `bytes` is thrown away. One unknown id makes the whole answer `None`, so nobody gets half a word by mistake. `get` never panics.
+
+</Quiz>
+
+`None` says that something went wrong, but not what. The next lesson decodes all the way to text, where two different things can go wrong, and says which one did.
+
+**Read more in the Rust Book:**
+
+- [ch. 6.1 Defining an Enum: the `Option` enum](https://doc.rust-lang.org/book/ch06-01-defining-an-enum.html#the-option-enum)
+- [ch. 6.2 The `match` Control Flow Construct](https://doc.rust-lang.org/book/ch06-02-match.html)

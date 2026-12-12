@@ -1,0 +1,279 @@
+---
+title: Stage 2 wrap-up
+stage: 2
+order: 5
+summary: Everything stage 2 taught, the errors you can now read, and one last task to try on your own.
+minutes: 15
+status: published
+ai: no-ai
+goals:
+  - Find each stage 2 construct and its Python twin on one page
+  - Say what each stage 2 error asks you to change
+  - Write `Vocab::id_of` on your own, with `for`, `if` and `Option`
+---
+
+Your tokenizer turns text into byte ids and back, and says why when it can't. Its vocabulary starts with the 256 bytes and can add more tokens, which is what stage 3's merges will do.
+
+## What you can read and write now
+
+| Rust | Python | Lesson |
+| --- | --- | --- |
+| `for b in word.bytes() { … }` | `for b in word.encode("utf-8"):` | 2.1 |
+| `"नमस्ते".len()` is 18, in bytes | `len("नमस्ते")` is 6, in characters | 2.1 |
+| `u8`, `u32`, `usize` | `int` | 2.1 |
+| `b as u32` | nothing: Python has one `int` | 2.1 |
+| `if a && !b { … } else { … }` | `if a and not b: … else: …` | 2.1 |
+| `pair.0`, `pair.1` | `pair[0]`, `pair[1]` | 2.1 |
+| `for _ in 0..3 { … }`, `break;` | `for _ in range(3):`, `break` | 2.1 |
+| `struct Vocab { tokens: Vec<Vec<u8>> }` | the attributes `__init__` sets | 2.2 |
+| `impl Vocab { fn new() -> Vocab { … } }` | `class Vocab:` with `__init__` | 2.2 |
+| `fn len(&self)`, `fn push(&mut self, …)` | `def len(self)`, `def push(self, …)` | 2.2 |
+| `Vocab { tokens }`, short for `Vocab { tokens: tokens }` | `Vocab(tokens=tokens)` | 2.2 |
+| `tokens.get(i)`: `Some(token)` or `None` | `d.get(k)`: the value or `None` | 2.3 |
+| `match x { Some(t) => …, None => … }` | `if x is None: … else: …` | 2.3 |
+| `return None;` | `return None` | 2.3 |
+| `enum DecodeError { UnknownId(u32), NotUtf8 }` | two exception classes | 2.4 |
+| `Result<String, DecodeError>`: `Ok(text)` or `Err(e)` | return a value, or raise | 2.4 |
+| `#[derive(Debug, PartialEq)]` | `__repr__` and `__eq__` | 2.4 |
+| `.expect("…")`, `.unwrap()` | let the exception go uncaught | 2.4 |
+
+## Errors you can now read
+
+| Error | What it says | The usual fix |
+| --- | --- | --- |
+| [E0308](https://doc.rust-lang.org/error_codes/E0308.html) | expected `u32`, found `u8` | Convert the number with `as u32`. |
+| [E0596](https://doc.rust-lang.org/error_codes/E0596.html) | cannot borrow `self.tokens` as mutable, as it is behind a `&` reference | The method changes the value: take `&mut self`. |
+| [E0004](https://doc.rust-lang.org/error_codes/E0004.html) | non-exhaustive patterns: `None` not covered | Add an arm for the missing case. |
+| [E0308](https://doc.rust-lang.org/error_codes/E0308.html) | expected `String`, found `Result<…>` | Handle `Ok` and `Err` with `match`, or use `expect` in a test. |
+| [E0277](https://doc.rust-lang.org/error_codes/E0277.html) | `DecodeError` doesn't implement `Debug` | Add `#[derive(Debug)]`. |
+
+## One last task: try it first
+
+Try this one on your own before you ask an AI, and give it about ten minutes. Everything you need is on this page.
+
+Write `id_of`. It is the reverse of a lookup: give it a token's bytes, and it gives back that token's id, or `None` if the vocab does not have it. Python's `tokens.index(token)` raises `ValueError` when the token is missing. Ours gives back `None`.
+
+Loop over the positions with a range, `0..self.tokens.len()`, as `new` loops over `0..256`. Looping over the tokens themselves needs stage 3.
+
+The starter is your whole stage 2 program. It runs, and `id_of` always gives back `None`.
+
+<Exercise id="stage-2-wrap-up-id-of" ai="no-ai" check="tests">
+
+```rust starter
+fn to_ids(word: &str) -> Vec<u32> {
+    let mut ids = Vec::new();
+    for b in word.bytes() {
+        ids.push(b as u32);
+    }
+    ids
+}
+
+#[derive(Debug, PartialEq)]
+enum DecodeError {
+    UnknownId(u32),
+    NotUtf8,
+}
+
+struct Vocab {
+    tokens: Vec<Vec<u8>>,
+}
+
+impl Vocab {
+    fn new() -> Vocab {
+        let mut tokens = Vec::new();
+        for b in 0..256 {
+            tokens.push(vec![b as u8]);
+        }
+        Vocab { tokens }
+    }
+
+    fn len(&self) -> usize {
+        self.tokens.len()
+    }
+
+    fn push(&mut self, token: Vec<u8>) -> u32 {
+        let id = self.tokens.len() as u32;
+        self.tokens.push(token);
+        id
+    }
+
+    fn decode(&self, ids: Vec<u32>) -> Result<String, DecodeError> {
+        let mut bytes = Vec::new();
+        for id in ids {
+            match self.tokens.get(id as usize) {
+                Some(token) => bytes.extend(token),
+                None => return Err(DecodeError::UnknownId(id)),
+            }
+        }
+        match String::from_utf8(bytes) {
+            Ok(text) => Ok(text),
+            Err(_) => Err(DecodeError::NotUtf8),
+        }
+    }
+
+    fn id_of(&self, token: Vec<u8>) -> Option<u32> {
+        // check each id in turn: give back Some(id) when its token matches
+        None
+    }
+}
+
+fn main() {
+    let mut vocab = Vocab::new();
+    let at = vocab.push(vec![97, 116]);
+    println!("at is {at}, {} tokens", vocab.len());
+    let ids = to_ids("the cat");
+    println!("{ids:?}");
+    match vocab.decode(ids) {
+        Ok(text) => println!("text: {text}"),
+        Err(e) => println!("error: {e:?}"),
+    }
+    println!("{:?}", vocab.id_of(vec![97, 116]));
+    println!("{:?}", vocab.id_of(vec![1, 2, 3]));
+}
+```
+
+```rust tests
+#[test]
+fn finds_a_byte() {
+    assert_eq!(Vocab::new().id_of(vec![104]), Some(104));
+}
+
+#[test]
+fn finds_a_pushed_token() {
+    let mut vocab = Vocab::new();
+    vocab.push(vec![97, 116]);
+    assert_eq!(vocab.id_of(vec![97, 116]), Some(256));
+}
+
+#[test]
+fn unknown_token_gives_none() {
+    assert_eq!(Vocab::new().id_of(vec![1, 2, 3]), None);
+}
+```
+
+```rust solution
+fn to_ids(word: &str) -> Vec<u32> {
+    let mut ids = Vec::new();
+    for b in word.bytes() {
+        ids.push(b as u32);
+    }
+    ids
+}
+
+#[derive(Debug, PartialEq)]
+enum DecodeError {
+    UnknownId(u32),
+    NotUtf8,
+}
+
+struct Vocab {
+    tokens: Vec<Vec<u8>>,
+}
+
+impl Vocab {
+    fn new() -> Vocab {
+        let mut tokens = Vec::new();
+        for b in 0..256 {
+            tokens.push(vec![b as u8]);
+        }
+        Vocab { tokens }
+    }
+
+    fn len(&self) -> usize {
+        self.tokens.len()
+    }
+
+    fn push(&mut self, token: Vec<u8>) -> u32 {
+        let id = self.tokens.len() as u32;
+        self.tokens.push(token);
+        id
+    }
+
+    fn decode(&self, ids: Vec<u32>) -> Result<String, DecodeError> {
+        let mut bytes = Vec::new();
+        for id in ids {
+            match self.tokens.get(id as usize) {
+                Some(token) => bytes.extend(token),
+                None => return Err(DecodeError::UnknownId(id)),
+            }
+        }
+        match String::from_utf8(bytes) {
+            Ok(text) => Ok(text),
+            Err(_) => Err(DecodeError::NotUtf8),
+        }
+    }
+
+    fn id_of(&self, token: Vec<u8>) -> Option<u32> {
+        for id in 0..self.tokens.len() {
+            if self.tokens[id] == token {
+                return Some(id as u32);
+            }
+        }
+        None
+    }
+}
+
+fn main() {
+    let mut vocab = Vocab::new();
+    let at = vocab.push(vec![97, 116]);
+    println!("at is {at}, {} tokens", vocab.len());
+    let ids = to_ids("the cat");
+    println!("{ids:?}");
+    match vocab.decode(ids) {
+        Ok(text) => println!("text: {text}"),
+        Err(e) => println!("error: {e:?}"),
+    }
+    println!("{:?}", vocab.id_of(vec![97, 116]));
+    println!("{:?}", vocab.id_of(vec![1, 2, 3]));
+}
+```
+
+<Hint title="Where to look">
+The body of `id_of`. Walk through every position in `self.tokens` and compare the token there with `token`. Keep the `None` at the end: it is the answer when nothing matched.
+</Hint>
+
+<Hint title="What to use">
+`self.tokens[id]` for the token at a position; a range gives `usize` positions, so it needs no `as`. Two `Vec<u8>` compare with `==`, as Python lists do. If the compiler says expected `u32`, found `usize`, the id needs `as u32` (not the `try_into` the help offers). If it says expected `&Vec<u8>`, compare with `self.tokens[id]`, not with `get`.
+</Hint>
+
+<Hint title="Nearly the code">
+
+```rust ignore
+        for id in 0..self.tokens.len() {
+            if /* the token at id is the same as token */ {
+                return Some(id as u32);
+            }
+        }
+        None
+```
+
+</Hint>
+</Exercise>
+
+When all three checks pass, press **Run**:
+
+```text
+at is 256, 257 tokens
+[116, 104, 101, 32, 99, 97, 116]
+text: the cat
+Some(256)
+None
+```
+
+The space between the words is byte 32, an id like any other.
+
+## Where this goes
+
+Stage 2 used three things before explaining them. Stage 3 explains all three:
+
+- the `&` in `&self` and `&mut self`,
+- the `&` in `Option<&Vec<u8>>`, where `get` lends you a token,
+- what happens to `ids` once you pass it to `vocab.decode(ids)`. Add `println!("{ids:?}");` after the `match` in `main` and press **Run**: stage 3 starts from that error.
+
+Stage 3 trains the tokenizer. It counts pairs of neighbouring ids, gives the most common pair a new id with `push`, and repeats. Stage 3 is being written.
+
+**Read more in the Rust Book:**
+
+- [ch. 5 Using Structs to Structure Related Data](https://doc.rust-lang.org/book/ch05-00-structs.html)
+- [ch. 6 Enums and Pattern Matching](https://doc.rust-lang.org/book/ch06-00-enums.html)
+- [ch. 9.2 Recoverable Errors with `Result`](https://doc.rust-lang.org/book/ch09-02-recoverable-errors-with-result.html)

@@ -1,0 +1,334 @@
+---
+title: Decode to text, or say why not
+stage: 2
+order: 4
+summary: Turn bytes into text with String::from_utf8, which gives back a Result, and return your own error enum that says what went wrong.
+minutes: 17
+status: published
+ai: ask
+goals:
+  - Read a `Result`, and handle `Ok` and `Err` with `match`
+  - Define an enum whose variants carry data, with `#[derive(Debug, PartialEq)]`
+  - Say when `expect` is fine and when a function should give the error back
+---
+
+<Warmup>
+
+<Quiz id="w-result-and-errors-get" question="The vocab has 257 tokens. What does `vocab.tokens.get(999)` give back?" choices={["`None`", "It stops with a panic", "`Some([])`"]} answer={0}>
+
+`get` gives back `None` for a position past the end. It never panics. Indexing, `vocab.tokens[999]`, would.
+
+</Quiz>
+
+<Quiz id="w-result-and-errors-e0004" question="The compiler says: non-exhaustive patterns: `None` not covered. What is the fix?" choices={["Add a `None =>` arm to the `match`", "Use `tokens[id]` instead of `get`", "Add `mut` to the variable"]} answer={0}>
+
+A `match` needs an arm for every case. The `Option` can be `None`, so add an arm for it. Indexing would compile, but it panics on a bad id.
+
+</Quiz>
+
+</Warmup>
+
+## The problem
+
+`decode_bytes` gives back bytes, but people want text. Two different things can go wrong on the way:
+
+1. An id is not in the vocab.
+2. The bytes are not valid UTF-8. A token can hold part of a character: `[224, 164]` is the first two of the three bytes of `न`. In Python, `bytes([224, 164]).decode("utf-8")` raises `UnicodeDecodeError`.
+
+`None` can't say which one happened. This lesson gives back an error that can.
+
+Rust turns bytes into text with `String::from_utf8`. Here it is in a small function. Make a guess.
+
+<Predict id="result-and-errors-predict-text" question="What happens when this runs?" choices={["It prints `hi`", "It prints `[104, 105]`", "It does not compile"]} answer={2} expect="E0308">
+
+```rust
+fn to_text(bytes: Vec<u8>) -> String {
+    String::from_utf8(bytes)
+}
+
+fn main() {
+    println!("{}", to_text(vec![104, 105]));
+}
+```
+
+It does not compile. The error is E0308, `mismatched types`.
+
+</Predict>
+
+## Read the error
+
+Expected `String`, found `Result<String, FromUtf8Error>`: `from_utf8` does not give back the text. It gives back a `Result`, the text or an error that says why there is none.
+
+A `Result` is like an `Option` whose bad case carries a reason:
+
+- `Ok(value)`: it worked, and here is the value.
+- `Err(error)`: it failed, and here is why.
+
+Python's `decode` gives back a `str` or raises an exception. Rust gives back the error as a value, and the return type says it can happen. So the compiler stops you from using the text before you have checked.
+
+`String` is text your program owns, such as text built from bytes. The `&str` in your signatures is text borrowed from somewhere else. Stage 3 explains the difference.
+
+The help line suggests `.expect("REASON")`. Try it: in the Predict block, change line 2 to the line below, and press **Run your change**. It prints `hi`.
+
+```rust ignore
+    String::from_utf8(bytes).expect("not UTF-8")
+```
+
+Now change `vec![104, 105]` to `vec![224, 164]` and run it again. The program stops with a panic. The panic shows your message, then the error:
+
+```text
+not UTF-8: FromUtf8Error { bytes: [224, 164], error: Utf8Error { valid_up_to: 0, error_len: None } }
+```
+
+## `expect` and `unwrap`
+
+`expect("…")` gives back the value inside `Ok`, or stops the program with a panic that shows your message. `unwrap()` does the same without a message. Both work on an `Option` too. They are Rust's way to let an exception go uncaught.
+
+Use them in tests, in quick scripts, and where the `Err` cannot happen. A tokenizer is called by other code, so it should not stop the whole program over one bad id. It should give the error back and let the caller decide.
+
+## Your own error type
+
+To say which of the two things went wrong, make an `enum`: a type that is one of a fixed list of variants. A variant can carry data, as `UnknownId` carries the id. Run it.
+
+<Playground id="result-and-errors-enum">
+
+```rust
+#[derive(Debug, PartialEq)]
+enum DecodeError {
+    UnknownId(u32),
+    NotUtf8,
+}
+
+fn main() {
+    println!("{:?}", DecodeError::UnknownId(999));
+    println!("{}", DecodeError::NotUtf8 == DecodeError::NotUtf8);
+}
+```
+
+</Playground>
+
+It prints `UnknownId(999)`, then `true`. In Python you might write two exception classes, one with an `id` attribute. `Option` and `Result` are enums too: `Some(value)` carries a value, `None` carries nothing.
+
+`#[derive(…)]` writes code for you. `Debug` gives the `{:?}` form, like a Python `__repr__`. `PartialEq` gives `==`, like `__eq__`, and checks need it for `assert_eq!`.
+
+**Break it.** Delete `Debug, ` from the first line and run. Read which line the error points at and what the last help line asks for. Then reset.
+
+## Exercise: decode
+
+Write `decode`. It gives back `Result<String, DecodeError>`:
+
+- `Err(DecodeError::UnknownId(id))` for the first id that is not in the vocab,
+- `Err(DecodeError::NotUtf8)` if the bytes are not UTF-8,
+- otherwise `Ok` with the text.
+
+The starter is your `decode_bytes` with the new name and the new return type, so it does not compile yet. Press **Check** and read the first error: expected `Result<String, DecodeError>`, found `Option<_>`. It points at the `None` arm, which still gives back an `Option`. The last line, `Some(bytes)`, has the same problem.
+
+To turn the bytes into text, `match` on `String::from_utf8(bytes)`. A `match` gives back a value, so with no semicolon after it, it can be the function's last line, the result. In a pattern, `_` stands for a value you don't use, so the error arm can be `Err(_)`.
+
+<Exercise id="result-and-errors-decode" ai="ask" check="tests">
+
+```rust starter compile_fail=E0308
+fn to_ids(word: &str) -> Vec<u32> {
+    let mut ids = Vec::new();
+    for b in word.bytes() {
+        ids.push(b as u32);
+    }
+    ids
+}
+
+#[derive(Debug, PartialEq)]
+enum DecodeError {
+    UnknownId(u32),
+    NotUtf8,
+}
+
+struct Vocab {
+    tokens: Vec<Vec<u8>>,
+}
+
+impl Vocab {
+    fn new() -> Vocab {
+        let mut tokens = Vec::new();
+        for b in 0..256 {
+            tokens.push(vec![b as u8]);
+        }
+        Vocab { tokens }
+    }
+
+    fn len(&self) -> usize {
+        self.tokens.len()
+    }
+
+    fn push(&mut self, token: Vec<u8>) -> u32 {
+        let id = self.tokens.len() as u32;
+        self.tokens.push(token);
+        id
+    }
+
+    fn decode(&self, ids: Vec<u32>) -> Result<String, DecodeError> {
+        let mut bytes = Vec::new();
+        for id in ids {
+            match self.tokens.get(id as usize) {
+                Some(token) => bytes.extend(token),
+                None => return None,
+            }
+        }
+        // turn the bytes into text here
+        Some(bytes)
+    }
+}
+
+fn main() {
+    let mut vocab = Vocab::new();
+    let at = vocab.push(vec![97, 116]);
+    println!("{} tokens", vocab.len());
+    println!("{:?}", vocab.decode(vec![99, at]));
+    println!("{:?}", vocab.decode(vec![104, 999]));
+    println!("{:?}", vocab.decode(vec![224, 164]));
+    match vocab.decode(to_ids("नमस्ते")) {
+        Ok(text) => println!("text: {text}"),
+        Err(e) => println!("error: {e:?}"),
+    }
+}
+```
+
+```rust tests
+#[test]
+fn decodes_text() {
+    let vocab = Vocab::new();
+    assert_eq!(vocab.decode(to_ids("नमस्ते")), Ok(String::from("नमस्ते")));
+}
+
+#[test]
+fn reports_an_unknown_id() {
+    let vocab = Vocab::new();
+    assert_eq!(vocab.decode(vec![104, 999]), Err(DecodeError::UnknownId(999)));
+}
+
+#[test]
+fn reports_half_a_character() {
+    let vocab = Vocab::new();
+    assert_eq!(vocab.decode(vec![224, 164]), Err(DecodeError::NotUtf8));
+}
+```
+
+```rust solution
+fn to_ids(word: &str) -> Vec<u32> {
+    let mut ids = Vec::new();
+    for b in word.bytes() {
+        ids.push(b as u32);
+    }
+    ids
+}
+
+#[derive(Debug, PartialEq)]
+enum DecodeError {
+    UnknownId(u32),
+    NotUtf8,
+}
+
+struct Vocab {
+    tokens: Vec<Vec<u8>>,
+}
+
+impl Vocab {
+    fn new() -> Vocab {
+        let mut tokens = Vec::new();
+        for b in 0..256 {
+            tokens.push(vec![b as u8]);
+        }
+        Vocab { tokens }
+    }
+
+    fn len(&self) -> usize {
+        self.tokens.len()
+    }
+
+    fn push(&mut self, token: Vec<u8>) -> u32 {
+        let id = self.tokens.len() as u32;
+        self.tokens.push(token);
+        id
+    }
+
+    fn decode(&self, ids: Vec<u32>) -> Result<String, DecodeError> {
+        let mut bytes = Vec::new();
+        for id in ids {
+            match self.tokens.get(id as usize) {
+                Some(token) => bytes.extend(token),
+                None => return Err(DecodeError::UnknownId(id)),
+            }
+        }
+        match String::from_utf8(bytes) {
+            Ok(text) => Ok(text),
+            Err(_) => Err(DecodeError::NotUtf8),
+        }
+    }
+}
+
+fn main() {
+    let mut vocab = Vocab::new();
+    let at = vocab.push(vec![97, 116]);
+    println!("{} tokens", vocab.len());
+    println!("{:?}", vocab.decode(vec![99, at]));
+    println!("{:?}", vocab.decode(vec![104, 999]));
+    println!("{:?}", vocab.decode(vec![224, 164]));
+    match vocab.decode(to_ids("नमस्ते")) {
+        Ok(text) => println!("text: {text}"),
+        Err(e) => println!("error: {e:?}"),
+    }
+}
+```
+
+<Hint title="Where to look">
+Three places in `decode`: the `None` arm, the comment, and the last line. Each place that gives back `None` or `Some(…)` must give back `Err(…)` or `Ok(…)` instead.
+</Hint>
+
+<Hint title="What to use">
+`return` with `Err(…)` in the `None` arm. At the end, one `match` on `String::from_utf8(bytes)` in place of the comment and `Some(bytes)`, with an `Ok(text)` arm and an `Err(_)` arm. Each arm wraps its answer in our `Ok` or `Err`.
+</Hint>
+
+<Hint title="Nearly the code">
+
+```rust ignore
+                None => return Err(DecodeError::UnknownId(id)),
+            }
+        }
+        match String::from_utf8(bytes) {
+            Ok(text) => Ok(text),
+            Err(_) => /* our error for bytes that are not UTF-8 */,
+        }
+```
+
+</Hint>
+</Exercise>
+
+When all three checks pass, press **Run**:
+
+```text
+257 tokens
+Ok("cat")
+Err(UnknownId(999))
+Err(NotUtf8)
+text: नमस्ते
+```
+
+The last line comes from the `match` in `main`, because text for people prints with `{}`: `{:?}` shows some characters as escape codes.
+
+<Quiz id="result-and-errors-order" question="What does `vocab.decode(vec![224, 164, 999])` give back?" choices={["`Err(NotUtf8)`", "`Err(UnknownId(999))`", '`Ok("")`']} answer={1}>
+
+`Err(UnknownId(999))`. The loop looks up every id before any bytes become text. It meets 999 and returns at once, so `from_utf8` never runs and never sees the half character.
+
+</Quiz>
+
+<Explain id="result-and-errors-explain-option-result" prompt="`decode_bytes` gave back an `Option`. `decode` gives back a `Result`. When would you choose each?" points={["An `Option` only says whether there is a value", "A `Result` carries a reason in `Err`", "Choose `Result` when the caller needs to know what went wrong, such as an unknown id versus bytes that are not UTF-8"]}>
+
+An `Option` answers "is there a value?": `Some(value)` or `None`. That is enough when there is only one way to have nothing, as with `get` and a position past the end. A `Result` answers "did it work, and if not, why?": `Ok(value)` or `Err(reason)`. `decode` can fail in two ways, and a caller may handle them differently, so it gives back a `Result` with a `DecodeError` that names which one.
+
+</Explain>
+
+Your tokenizer turns text into ids and ids back into text, and says why when it can't. The wrap-up puts stage 2 on one page.
+
+**Read more in the Rust Book:**
+
+- [ch. 9.2 Recoverable Errors with `Result`](https://doc.rust-lang.org/book/ch09-02-recoverable-errors-with-result.html), including `unwrap` and `expect`
+- [ch. 6.1 Defining an Enum](https://doc.rust-lang.org/book/ch06-01-defining-an-enum.html), for variants that carry data

@@ -1,0 +1,385 @@
+---
+title: Turn text into byte ids
+stage: 2
+order: 1
+summary: Turn a word into its UTF-8 bytes, keep them as u32 token ids, and meet the Python twins of if, and, break and range.
+minutes: 17
+status: published
+ai: ask
+goals:
+  - Turn a word into its bytes with `bytes()`, and say why `नमस्ते` has 18
+  - Say why token ids are `u32`, and convert a byte with `as`
+  - Read `if`/`else`, `&&`, `.0`, `for _ in 0..3` and `break` from their Python twins
+---
+
+<Warmup>
+
+<Quiz id="w-text-to-bytes-signature" question="What does `fn top_words(text: &str, k: usize) -> Vec<(i32, &str)>` give back?" choices={["A list of `(count, word)` tuples", "A map from each word to its count", "Nothing: it prints the top words"]} answer={0}>
+
+The part after `->` is what comes back. `Vec<(i32, &str)>` is a list of tuples, count first and word second. In Python type hints it is `list[tuple[int, str]]`.
+
+</Quiz>
+
+<Quiz id="w-text-to-bytes-debug" question="`ids` is a `Vec` of numbers. Which line prints it as `[99, 97, 116]`?" choices={['`println!("{ids}");`', '`println!("{ids:?}");`', '`println!(ids);`']} answer={1}>
+
+`{ids:?}` prints the debug form from lesson 1.3, which a `Vec` of numbers has. `{ids}` does not compile for a `Vec`, and `println!` always takes a string in quotes first.
+
+</Quiz>
+
+</Warmup>
+
+## The problem
+
+Stage 1 ended with words and their counts. A model reads neither. It reads a list of numbers, the token ids. Byte-level BPE starts every word as its bytes, so token ids 0 to 255 are the byte values themselves. [BPE in five minutes](/learn/rust/bpe-in-five-minutes) has the whole idea.
+
+In Python you get the bytes with `list("cat".encode("utf-8"))`, which gives `[99, 97, 116]`. In Rust, `word.bytes()` gives them one at a time, ready for a `for` loop. Rust text is always UTF-8, so there is no encoding to name.
+
+## Bytes are not characters
+
+Python's `len` counts characters. Make a guess for Rust.
+
+<Predict id="text-to-bytes-predict-len" question="What does this print?" choices={["6", "18", "It does not compile"]} answer={1}>
+
+```rust
+fn main() {
+    let word = "नमस्ते";
+    println!("{}", word.len());
+}
+```
+
+It prints 18. `len` on Rust text counts bytes, not characters. Python's `len("नमस्ते")` counts 6 characters, and in UTF-8 each of them takes 3 bytes: `न` alone is 224, 164, 168.
+
+</Predict>
+
+A tokenizer counts in bytes too. Until merges join them, our tokenizer sees `नमस्ते` as 18 ids.
+
+## Why ids are `u32`
+
+A byte is a `u8`, a whole number from 0 to 255. The `u` means unsigned: never below zero. Token ids start with the bytes, but the first merge gets id 256, which a `u8` cannot hold. So ids are `u32`, which goes past 4 billion. Python has one `int` for all of these. Rust has a type for each size.
+
+This program fills a list of ids from the bytes of `cat`. `ids: Vec<u32>` names the list's type, the way a signature does. Make a guess.
+
+<Predict id="text-to-bytes-predict-push" question="What happens when this runs?" choices={["It prints `[99, 97, 116]`", "It does not compile", "It prints `['c', 'a', 't']`"]} answer={1} expect="E0308">
+
+```rust
+fn main() {
+    let mut ids: Vec<u32> = Vec::new();
+    for b in "cat".bytes() {
+        ids.push(b);
+    }
+    println!("{ids:?}");
+}
+```
+
+It does not compile. The error is E0308, `mismatched types`, which you met in stage 1. Every byte fits in a `u32`, but Rust still will not put a `u8` where a `u32` goes.
+
+</Predict>
+
+## Read the error
+
+The `^` under `b` says: expected `u32`, found `u8`. Rust never changes a number's type on its own, even when the value fits. You convert it yourself.
+
+The help line suggests `b.into()`, and that works. This course uses `as` instead, because the next lessons need it for conversions `into` can't do:
+
+```rust ignore
+        ids.push(b as u32);
+```
+
+Make that change on line 4 of the Predict block above, and press **Run your change**. It prints `[99, 97, 116]`.
+
+<details>
+<summary>More detail: `as` or `into`</summary>
+
+`into()` compiles only when no value can be lost, as from `u8` to `u32`. `as` always compiles. To a bigger type it keeps the value. To a smaller type it cuts it: a `u32` that holds 300 becomes 44 as a `u8` (300 − 256).
+
+</details>
+
+## Exercise: bytes to ids
+
+Write `to_ids`. It takes a word and gives back the word's bytes as `u32` ids, in order. The starter compiles with two warnings and fails two of the three checks.
+
+<Exercise id="text-to-bytes-to-ids" ai="ask" check="tests">
+
+```rust starter
+fn to_ids(word: &str) -> Vec<u32> {
+    let mut ids = Vec::new();
+    // push each byte of word, as a u32
+    ids
+}
+
+fn main() {
+    println!("{:?}", to_ids("cat"));
+    println!("{:?}", to_ids("नमस्ते"));
+}
+```
+
+```rust tests
+#[test]
+fn cat_is_three_bytes() {
+    assert_eq!(to_ids("cat"), vec![99, 97, 116]);
+}
+
+#[test]
+fn empty_word_has_no_ids() {
+    assert_eq!(to_ids("").len(), 0);
+}
+
+#[test]
+fn namaste_is_eighteen_bytes() {
+    assert_eq!(to_ids("नमस्ते").len(), 18);
+}
+```
+
+```rust solution
+fn to_ids(word: &str) -> Vec<u32> {
+    let mut ids = Vec::new();
+    for b in word.bytes() {
+        ids.push(b as u32);
+    }
+    ids
+}
+
+fn main() {
+    println!("{:?}", to_ids("cat"));
+    println!("{:?}", to_ids("नमस्ते"));
+}
+```
+
+<Hint title="Where to look">
+The new lines go between `let mut ids = Vec::new();` and `ids`. You need a loop over the bytes of `word`.
+</Hint>
+
+<Hint title="What to use">
+A `for` loop over `word.bytes()`, and `as u32` on each byte before you push it. If the compiler says expected `Vec<u32>`, found `Vec<u8>`, the `as u32` is missing: Rust worked out the list's type from what you pushed, and it doesn't match the signature.
+</Hint>
+
+<Hint title="Nearly the code">
+
+```rust ignore
+    let mut ids = Vec::new();
+    for b in word.bytes() {
+        // push b here, as a u32
+    }
+    ids
+```
+
+</Hint>
+</Exercise>
+
+When all three checks pass, press **Run**. The second line is the 18 ids of `नमस्ते`.
+
+## Python twins
+
+Stage 3 needs a few more pieces of syntax. Each one has a Python twin:
+
+| Rust | Python | Note |
+| --- | --- | --- |
+| `if n > 1 && word != "the" { … } else { … }` | `if n > 1 and word != "the": … else: …` | No brackets round the condition. Braces round each block. |
+| `!done` | `not done` | `&&` is `and`, `!` is `not`. |
+| `true`, `false` | `True`, `False` | Lower case. Their type is `bool`. |
+| `top[0].0`, `top[0].1` | `top[0][0]`, `top[0][1]` | `.0` is a tuple's first item, `.1` its second. |
+| `for _ in 0..3 { … }` | `for _ in range(3):` | `0..3` counts 0, 1, 2. `_` means the value is not used. |
+| `break;` | `break` | Leaves the loop. |
+| `return false;` | `return False` | Leaves the function early. |
+
+Run this, then delete the `break;` line and run it again.
+
+<Playground id="text-to-bytes-twins">
+
+```rust
+fn main() {
+    let top = vec![(3, "the"), (2, "sat"), (1, "too")];
+    println!("most common: {} ({} times)", top[0].1, top[0].0);
+
+    for (n, word) in top {
+        if n > 1 && word != "the" {
+            println!("{word}: more than once");
+        } else {
+            println!("{word}: skip");
+        }
+    }
+
+    let mut tries = 0;
+    for _ in 0..10 {
+        tries += 1;
+        if tries == 3 {
+            break;
+        }
+    }
+    println!("stopped after {tries} tries");
+}
+```
+
+</Playground>
+
+## Exercise: ASCII only
+
+ASCII is the first 128 byte values: English letters, digits, the space and common punctuation. Every byte of a character outside ASCII is 128 or more.
+
+Write `ascii_only`. It gives back `false` as soon as it finds a byte of 128 or more, and `true` if it finds none. An empty word gives `true`.
+
+The starter is your stage 1 program with `to_ids` added. Its `main` prints the top words with their ids, then uses `ascii_only` in an `if`.
+
+<Exercise id="text-to-bytes-ascii-only" ai="ask" check="tests">
+
+```rust starter
+use std::collections::HashMap;
+
+fn count_words(text: &str) -> HashMap<&str, i32> {
+    let mut counts = HashMap::new();
+    for word in text.split_whitespace() {
+        *counts.entry(word).or_insert(0) += 1;
+    }
+    counts
+}
+
+fn top_words(text: &str, k: usize) -> Vec<(i32, &str)> {
+    let mut top = Vec::new();
+    for (word, n) in count_words(text) {
+        top.push((n, word));
+    }
+    top.sort();
+    top.reverse();
+    top.truncate(k);
+    top
+}
+
+fn to_ids(word: &str) -> Vec<u32> {
+    let mut ids = Vec::new();
+    for b in word.bytes() {
+        ids.push(b as u32);
+    }
+    ids
+}
+
+fn ascii_only(word: &str) -> bool {
+    // give back false at the first byte of 128 or more
+    true
+}
+
+fn main() {
+    let text = "the cat sat on the mat and the dog sat too";
+    let top = top_words(text, 3);
+    println!("most common: {} ({} times)", top[0].1, top[0].0);
+    for (n, word) in top {
+        println!("{n} {word} {:?}", to_ids(word));
+    }
+    for word in "cat नमस्ते".split_whitespace() {
+        if ascii_only(word) {
+            println!("{word}: {} bytes, all ASCII", to_ids(word).len());
+        } else {
+            println!("{word}: {} bytes, not ASCII", to_ids(word).len());
+        }
+    }
+}
+```
+
+```rust tests
+#[test]
+fn plain_letters_are_ascii() {
+    assert!(ascii_only("cat"));
+    assert!(ascii_only(""));
+}
+
+#[test]
+fn devanagari_is_not_ascii() {
+    assert!(!ascii_only("नमस्ते"));
+}
+```
+
+```rust solution
+use std::collections::HashMap;
+
+fn count_words(text: &str) -> HashMap<&str, i32> {
+    let mut counts = HashMap::new();
+    for word in text.split_whitespace() {
+        *counts.entry(word).or_insert(0) += 1;
+    }
+    counts
+}
+
+fn top_words(text: &str, k: usize) -> Vec<(i32, &str)> {
+    let mut top = Vec::new();
+    for (word, n) in count_words(text) {
+        top.push((n, word));
+    }
+    top.sort();
+    top.reverse();
+    top.truncate(k);
+    top
+}
+
+fn to_ids(word: &str) -> Vec<u32> {
+    let mut ids = Vec::new();
+    for b in word.bytes() {
+        ids.push(b as u32);
+    }
+    ids
+}
+
+fn ascii_only(word: &str) -> bool {
+    for b in word.bytes() {
+        if b >= 128 {
+            return false;
+        }
+    }
+    true
+}
+
+fn main() {
+    let text = "the cat sat on the mat and the dog sat too";
+    let top = top_words(text, 3);
+    println!("most common: {} ({} times)", top[0].1, top[0].0);
+    for (n, word) in top {
+        println!("{n} {word} {:?}", to_ids(word));
+    }
+    for word in "cat नमस्ते".split_whitespace() {
+        if ascii_only(word) {
+            println!("{word}: {} bytes, all ASCII", to_ids(word).len());
+        } else {
+            println!("{word}: {} bytes, not ASCII", to_ids(word).len());
+        }
+    }
+}
+```
+
+<Hint title="Where to look">
+The body of `ascii_only`. Loop over `word.bytes()`, as `to_ids` does. Keep the `true` at the end: it is the answer when no byte was too big.
+</Hint>
+
+<Hint title="What to use">
+An `if` inside the loop, and `return false;`. `return` leaves the function at once, so the loop stops at the first big byte. The `u8` and the `128` need no `as`: Rust gives the `128` the type of `b`.
+</Hint>
+
+<Hint title="Nearly the code">
+
+```rust ignore
+    for b in word.bytes() {
+        if /* b is 128 or more */ {
+            return false;
+        }
+    }
+    true
+```
+
+</Hint>
+</Exercise>
+
+When both checks pass, press **Run**:
+
+```text
+most common: the (3 times)
+3 the [116, 104, 101]
+2 sat [115, 97, 116]
+1 too [116, 111, 111]
+cat: 3 bytes, all ASCII
+नमस्ते: 18 bytes, not ASCII
+```
+
+Words are ids now. Nothing turns ids back into text yet, and nothing gives a new token such as `at` an id of its own. The next lesson keeps every token in one place, a struct.
+
+**Read more in the Rust Book:**
+
+- [ch. 3.2 Data Types: integer types](https://doc.rust-lang.org/book/ch03-02-data-types.html#integer-types)
+- [ch. 8.2 Strings: bytes, scalar values and grapheme clusters](https://doc.rust-lang.org/book/ch08-02-strings.html#bytes-and-scalar-values-and-grapheme-clusters-oh-my)
+- [ch. 3.5 Control Flow: `if` expressions](https://doc.rust-lang.org/book/ch03-05-control-flow.html#if-expressions)

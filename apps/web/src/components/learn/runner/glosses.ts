@@ -5,6 +5,8 @@
  * before editing.
  */
 const GLOSSES: Record<string, string> = {
+  E0004:
+    "A `match` is missing a case. Add an arm for the case the error names.",
   E0106:
     "A reference in a type or signature needs a lifetime, and Rust can't work out which one, so you have to name it (like 'a).",
   E0277:
@@ -30,7 +32,7 @@ const GLOSSES: Record<string, string> = {
   E0594:
     "The code changes a value that can't change. Usually it needs `let mut`, but `map[key]` on a `HashMap` only reads: change it with `insert` or `entry`.",
   E0596:
-    "The code needs to change this value, but the variable can't change: declare it with `let mut`.",
+    "The code changes a value through something that only lets it read. Either the variable needs `let mut`, or a `&` (such as `&self`) needs to be `&mut`.",
   E0599:
     "This type has no method with that name: check the spelling, or whether the method belongs to a different type.",
   E0765:
