@@ -82,7 +82,12 @@ const Project = defineCollection({
     publishedAt: z.string(),
     updatedAt: z.string().optional(),
     tags: z.array(z.string()),
-    image: z.string(),
+    /**
+     * `/projects/<slug>/cover.webp`, 1600×900: the page hero. The share card
+     * reads a 1200×675 `cover.jpg` beside it. Without one, both keep the
+     * generated art.
+     */
+    image: z.string().optional(),
     githubLink: z.string().optional(),
     liveLink: z.string().optional(),
     /** CTA text for `liveLink`; see `liveLabel()` for the default. */
