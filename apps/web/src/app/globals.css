@@ -489,6 +489,14 @@
 .dark .lesson-prose > :is(pre.shiki, .code-block) {
   border-color: color-mix(in srgb, var(--color-white) 8%, transparent);
 }
+/*
+ * The copy button sits over the end of the first line. Room for it there
+ * means a line that reaches the button scrolls (or wraps) into view
+ * instead of ending under it.
+ */
+.lesson-prose pre.shiki > code > .line:first-child {
+  padding-inline-end: 3rem;
+}
 
 /*
  * "More detail" disclosures, authored <details> only (the run panel has its
