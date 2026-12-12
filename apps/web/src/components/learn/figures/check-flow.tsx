@@ -80,7 +80,10 @@ export function CheckFlow({
             #[test] fn {test}()
           </span>
           assert_eq!(<span className="text-site-text">{call}</span>,{" "}
-          <span className="text-site-text">vec!{expected}</span>);
+          <span className="whitespace-nowrap text-site-text">
+            vec!{expected}
+          </span>
+          );
         </p>
         <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
           <Box title="input" className="shrink-0 whitespace-nowrap">
