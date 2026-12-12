@@ -49,7 +49,7 @@ export function Compare({
             <p
               className={cn(
                 kicker,
-                "border-site-border border-b px-4 py-2.5 text-site-text-secondary sm:px-5 dark:border-white/8",
+                "border-b border-site-border px-4 py-2.5 text-site-text-secondary sm:px-5 dark:border-white/8",
               )}
             >
               {LANGUAGES[i]}

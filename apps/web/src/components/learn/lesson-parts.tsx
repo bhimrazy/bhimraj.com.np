@@ -92,8 +92,8 @@ function Goals({
 }) {
   return (
     <div className={className}>
-      <h2 className="font-medium text-site-text-secondary text-sm">{title}</h2>
-      <ul className="mt-2.5 space-y-1.5 [&_code]:rounded-md [&_code]:border [&_code]:border-site-border [&_code]:bg-site-bg-secondary [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-medium [&_code]:font-mono [&_code]:text-[0.85em]">
+      <h2 className="text-sm font-medium text-site-text-secondary">{title}</h2>
+      <ul className="mt-2.5 space-y-1.5 [&_code]:rounded-md [&_code]:border [&_code]:border-site-border [&_code]:bg-site-bg-secondary [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[0.85em] [&_code]:font-medium">
         {goals.map((goal) => (
           <li
             key={goal}

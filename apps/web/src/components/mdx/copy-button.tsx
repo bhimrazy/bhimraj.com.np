@@ -35,7 +35,7 @@ export function CopyButton() {
       size="icon"
       aria-label={copied ? "Copied" : "Copy code"}
       onClick={(e) => copy(e.currentTarget)}
-      className="absolute pointer-coarse:top-1 top-2.5 pointer-coarse:right-1 right-2.5 pointer-coarse:size-10 size-7 bg-site-bg-secondary text-site-text-tertiary opacity-0 pointer-coarse:opacity-100 transition-opacity focus-visible:opacity-100 group-hover:opacity-100 data-[copied=true]:text-site-accent [&_svg]:size-3.5"
+      className="absolute top-2.5 right-2.5 size-7 bg-site-bg-secondary text-site-text-tertiary opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 data-[copied=true]:text-site-accent pointer-coarse:top-1 pointer-coarse:right-1 pointer-coarse:size-10 pointer-coarse:opacity-100 [&_svg]:size-3.5"
       data-copied={copied}
     >
       {copied ? <CheckIcon /> : <CopyIcon />}

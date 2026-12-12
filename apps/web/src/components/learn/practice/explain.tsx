@@ -192,7 +192,7 @@ export function Explain({
       <div className="px-4 pt-4 pb-5 sm:px-5">
         <label
           htmlFor={fieldId}
-          className="block text-pretty font-medium text-site-text leading-snug [&_code]:text-[0.85em]"
+          className="block leading-snug font-medium text-pretty text-site-text [&_code]:text-[0.85em]"
         >
           {inlineCode(prompt)}
         </label>
@@ -208,11 +208,11 @@ export function Explain({
           rows={3}
           aria-describedby={noteId}
           className={cn(
-            "mt-3 block min-h-24 w-full resize-y rounded-lg border border-site-border bg-site-bg px-3 py-2.5 text-base text-site-text leading-relaxed [field-sizing:content] placeholder:text-site-text-tertiary dark:border-white/10 dark:bg-site-bg-secondary/40",
+            "mt-3 block [field-sizing:content] min-h-24 w-full resize-y rounded-lg border border-site-border bg-site-bg px-3 py-2.5 text-base leading-relaxed text-site-text placeholder:text-site-text-tertiary dark:border-white/10 dark:bg-site-bg-secondary/40",
             focusRing,
           )}
         />
-        <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-site-text-tertiary text-xs">
+        <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-xs text-site-text-tertiary">
           <p id={noteId}>Stays in this browser. Never sent anywhere.</p>
           <p>{note}</p>
           <p aria-live="polite" className="sr-only">
@@ -220,7 +220,7 @@ export function Explain({
           </p>
         </div>
         {!shown && !ready && value.text.trim().length > 0 && (
-          <p className="mt-2 text-site-text-tertiary text-xs">
+          <p className="mt-2 text-xs text-site-text-tertiary">
             Write a sentence first, or skip.
           </p>
         )}
@@ -258,26 +258,26 @@ export function Explain({
             ref={model}
             tabIndex={-1}
             className={cn(
-              "mt-5 space-y-5 border-site-border border-t pt-4 outline-none dark:border-white/8",
+              "mt-5 space-y-5 border-t border-site-border pt-4 outline-none dark:border-white/8",
               reveal,
             )}
           >
             <div>
-              <p className="mb-2 font-medium text-site-text text-sm">
+              <p className="mb-2 text-sm font-medium text-site-text">
                 One good answer
               </p>
               <div className={frameProse}>{children}</div>
             </div>
             {points.length > 0 && (
               <fieldset className="m-0 min-w-0 border-0 p-0">
-                <legend className="float-left mb-1 w-full font-medium text-site-text text-sm">
+                <legend className="float-left mb-1 w-full text-sm font-medium text-site-text">
                   Did yours mention…
                 </legend>
                 <ul className="clear-both">
                   {points.map((point, i) => (
                     // biome-ignore lint/suspicious/noArrayIndexKey: points are fixed authored strings
                     <li key={i}>
-                      <label className="flex min-h-11 cursor-pointer items-start gap-3 py-2 text-[0.9375rem] text-site-text leading-snug [&_code]:text-[0.85em]">
+                      <label className="flex min-h-11 cursor-pointer items-start gap-3 py-2 text-[0.9375rem] leading-snug text-site-text [&_code]:text-[0.85em]">
                         <input
                           type="checkbox"
                           checked={value.checked.includes(i)}

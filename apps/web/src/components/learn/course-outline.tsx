@@ -174,15 +174,15 @@ export function CourseOutline({
       </ol>
 
       {tools && (
-        <div className="mt-8 border-site-border border-t pt-3 dark:border-white/8">
-          <p className="mb-1 text-site-text-tertiary text-xs">This lesson</p>
+        <div className="mt-8 border-t border-site-border pt-3 dark:border-white/8">
+          <p className="mb-1 text-xs text-site-text-tertiary">This lesson</p>
           <LessonTools {...tools} />
         </div>
       )}
 
       <p
         className={cn(
-          "border-site-border border-t pt-4 text-site-text-tertiary text-xs leading-relaxed dark:border-white/8",
+          "border-t border-site-border pt-4 text-xs leading-relaxed text-site-text-tertiary dark:border-white/8",
           tools ? "mt-4" : "mt-8",
         )}
       >
