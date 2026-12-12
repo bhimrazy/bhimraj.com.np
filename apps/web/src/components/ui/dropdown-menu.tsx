@@ -46,11 +46,15 @@ function DropdownMenuContent({
   );
 }
 
+/**
+ * Use `onClick` to act on an item. `onSelect` is left out of the props: on
+ * Base UI it is the DOM text-selection event, so it would never fire.
+ */
 function DropdownMenuItem({
   className,
   inset,
   ...props
-}: WithClassName<MenuPrimitive.Item.Props> & {
+}: Omit<WithClassName<MenuPrimitive.Item.Props>, "onSelect"> & {
   inset?: boolean;
 }) {
   return (
