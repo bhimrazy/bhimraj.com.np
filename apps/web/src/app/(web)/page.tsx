@@ -33,7 +33,9 @@ export default function Home() {
       <SelectedWork />
       <SectionSeparator />
       <WritingSection />
+      <SectionSeparator />
       <ResourcesSection index="04" />
+      <SectionSeparator />
       <BeyondSection />
       <ContactSection index="06" />
     </main>

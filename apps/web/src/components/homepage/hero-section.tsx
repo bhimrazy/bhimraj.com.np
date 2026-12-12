@@ -145,7 +145,7 @@ export default function HeroSection() {
                 className="absolute inset-x-0 bottom-0 h-2/5 bg-linear-to-b from-transparent to-site-bg opacity-50"
               />
             </div>
-            <div className="absolute -right-4 -bottom-4 rounded-xl border border-site-border bg-site-card/90 px-4 py-3 backdrop-blur-md">
+            <div className="absolute -bottom-4 -left-4 rounded-xl border border-site-border bg-site-card/90 px-4 py-3 backdrop-blur-md">
               <p className="font-display text-[15px] leading-tight font-semibold text-site-text">
                 {PERSON.name}
               </p>

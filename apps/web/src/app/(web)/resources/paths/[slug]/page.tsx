@@ -72,48 +72,52 @@ export default async function PathPage({ params }: Props) {
         ]}
       />
 
+      {/* One centred column, like project pages, so the page isn't a
+          narrow strip on the left of a wide screen. */}
       <Container className="px-4 pt-28 pb-10 sm:px-8 sm:pt-32">
-        <Link
-          href="/resources#paths"
-          className={cn(
-            "-my-3.5 inline-flex items-center gap-1 rounded-sm py-3.5 font-mono text-xs text-site-text-tertiary transition-colors hover:text-site-text",
-            focusRing,
-          )}
-        >
-          <ChevronLeftIcon aria-hidden className="size-3.5" />
-          Resources
-        </Link>
+        <div className="mx-auto max-w-3xl">
+          <Link
+            href="/resources#paths"
+            className={cn(
+              "-my-3.5 inline-flex items-center gap-1 rounded-sm py-3.5 font-mono text-xs text-site-text-tertiary transition-colors hover:text-site-text",
+              focusRing,
+            )}
+          >
+            <ChevronLeftIcon aria-hidden className="size-3.5" />
+            Resources
+          </Link>
 
-        <header className="mt-6 max-w-3xl">
-          <p className="font-mono text-xs tracking-[1.5px] text-site-accent-text uppercase">
-            {facts.join(" · ")}
-          </p>
-          <h1 className="mt-3 font-display text-3xl leading-[1.1] font-bold tracking-tight text-balance text-site-text sm:text-5xl">
-            {path.title}
-          </h1>
-          <p className="mt-5 max-w-2xl text-base leading-relaxed text-pretty text-site-text-secondary sm:text-[17px]">
-            {path.promise}
-          </p>
-          <dl className="mt-6 max-w-2xl border-l-2 border-site-accent/40 pl-4 text-sm">
-            <dt className="font-mono text-xs tracking-wider text-site-text-tertiary uppercase">
-              Good for
-            </dt>
-            <dd className="mt-1 leading-relaxed text-pretty text-site-text-secondary">
-              {path.forWho}
-            </dd>
-          </dl>
-          {path.intro && (
-            <div
-              className="prose mt-6 max-w-none dark:prose-invert prose-p:leading-relaxed prose-p:text-site-text-secondary dark:prose-p:text-site-text-secondary prose-a:text-site-accent-text"
-              // biome-ignore lint/security/noDangerouslySetInnerHtml: compiled from my own markdown at build time
-              dangerouslySetInnerHTML={{ __html: path.intro }}
-            />
-          )}
-        </header>
+          <header className="mt-6">
+            <p className="font-mono text-xs tracking-[1.5px] text-site-accent-text uppercase">
+              {facts.join(" · ")}
+            </p>
+            <h1 className="mt-3 font-display text-3xl leading-[1.1] font-bold tracking-tight text-balance text-site-text sm:text-5xl">
+              {path.title}
+            </h1>
+            <p className="mt-5 max-w-2xl text-base leading-relaxed text-pretty text-site-text-secondary sm:text-[17px]">
+              {path.promise}
+            </p>
+            <dl className="mt-6 max-w-2xl border-l-2 border-site-accent/40 pl-4 text-sm">
+              <dt className="font-mono text-xs tracking-wider text-site-text-tertiary uppercase">
+                Good for
+              </dt>
+              <dd className="mt-1 leading-relaxed text-pretty text-site-text-secondary">
+                {path.forWho}
+              </dd>
+            </dl>
+            {path.intro && (
+              <div
+                className="prose mt-6 max-w-none dark:prose-invert prose-p:leading-relaxed prose-p:text-site-text-secondary dark:prose-p:text-site-text-secondary prose-a:text-site-accent-text"
+                // biome-ignore lint/security/noDangerouslySetInnerHtml: compiled from my own markdown at build time
+                dangerouslySetInnerHTML={{ __html: path.intro }}
+              />
+            )}
+          </header>
+        </div>
       </Container>
 
       <Container className="px-4 pb-16 sm:px-8">
-        <section aria-labelledby="route-heading" className="max-w-3xl">
+        <section aria-labelledby="route-heading" className="mx-auto max-w-3xl">
           <h2 id="route-heading" className="sr-only">
             The route, in order
           </h2>
@@ -137,24 +141,26 @@ export default async function PathPage({ params }: Props) {
       </Container>
 
       <Container className="px-4 pb-20 sm:px-8">
-        <EndMark className="mb-12" />
-        {others.length > 0 && (
-          <section aria-labelledby="more-paths" className="max-w-3xl">
-            <h2
-              id="more-paths"
-              className="font-display text-2xl font-semibold tracking-tight text-site-text"
-            >
-              {others.length === 1 ? "Another path" : "More paths"}
-            </h2>
-            <ul className="mt-5 grid gap-4">
-              {others.map((p) => (
-                <li key={p.slug}>
-                  <PathCard path={p} />
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
+        <div className="mx-auto max-w-3xl">
+          <EndMark className="mb-12" />
+          {others.length > 0 && (
+            <section aria-labelledby="more-paths">
+              <h2
+                id="more-paths"
+                className="font-display text-2xl font-semibold tracking-tight text-site-text"
+              >
+                {others.length === 1 ? "Another path" : "More paths"}
+              </h2>
+              <ul className="mt-5 grid gap-4">
+                {others.map((p) => (
+                  <li key={p.slug}>
+                    <PathCard path={p} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </div>
       </Container>
     </main>
   );

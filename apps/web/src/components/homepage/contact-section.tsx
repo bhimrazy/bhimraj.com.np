@@ -77,7 +77,7 @@ export default function ContactSection({ index }: { index?: string }) {
             </div>
           </div>
 
-          <div className="relative border-t border-site-border/70 p-7 sm:p-10 lg:border-t-0 lg:border-l lg:p-12 dark:border-white/5">
+          <div className="relative border-t border-site-border/70 p-7 sm:p-10 lg:flex lg:flex-col lg:justify-center lg:border-t-0 lg:border-l lg:p-12 dark:border-white/5">
             <h3 className="font-display text-lg font-semibold text-site-text">
               Not ready to talk? Stay in the loop.
             </h3>

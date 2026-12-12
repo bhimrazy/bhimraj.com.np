@@ -20,7 +20,7 @@ export function Timeline() {
   const oldest = earlier.at(-1)?.date ?? recent.at(-1)?.date ?? "";
 
   return (
-    <div>
+    <div className="max-w-2xl">
       <div className="flex flex-col gap-10">
         {recentGroups.map(([year, items]) => (
           <YearGroup key={year} year={year} items={items} />
@@ -114,12 +114,12 @@ function YearGroup({
             >
               {item.title}
             </h3>
-            <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-site-text-secondary">
+            <p className="mt-1.5 text-sm leading-relaxed text-site-text-secondary">
               {item.body}
             </p>
 
             {item.quotes && item.quotes.length > 0 && (
-              <div className="mt-3 flex max-w-2xl flex-col gap-2.5">
+              <div className="mt-3 flex flex-col gap-2.5">
                 {item.quotes.map((q) => (
                   <blockquote
                     key={q.author}
