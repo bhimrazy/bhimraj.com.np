@@ -50,13 +50,13 @@ export function HintLadder({
               tabIndex={-1}
               className="rounded-lg border border-site-border px-4 py-3 outline-none dark:border-white/8"
             >
-              <p className="font-medium text-site-text text-sm">
-                <span className="mr-2 font-mono text-site-text-tertiary text-xs">
+              <p className="text-sm font-medium text-site-text">
+                <span className="mr-2 font-mono text-xs text-site-text-tertiary">
                   {i + 1}
                 </span>
                 {hint.title}
               </p>
-              <div className="lesson-hint mt-1.5 text-pretty text-site-text-secondary text-sm leading-relaxed">
+              <div className="lesson-hint mt-1.5 text-sm leading-relaxed text-pretty text-site-text-secondary">
                 {hint.content}
               </div>
             </li>
@@ -107,7 +107,7 @@ export function SolutionConfirm({
       aria-label="Show the solution?"
       className="space-y-3 rounded-lg border border-site-border px-4 py-3 dark:border-white/8"
     >
-      <p className="text-pretty text-site-text text-sm">
+      <p className="text-sm text-pretty text-site-text">
         {checks === 0
           ? "You haven't checked your code yet."
           : `You have checked ${checks === 1 ? "once" : `${checks} times`}.`}{" "}
@@ -159,7 +159,7 @@ export function SolutionPanel({
   }, []);
   return (
     // A flush section of the exercise card, like Output: no box in a box.
-    <div id={id} className="border-site-border border-t dark:border-white/8">
+    <div id={id} className="border-t border-site-border dark:border-white/8">
       <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 sm:px-5">
         <p
           ref={title}
@@ -221,7 +221,7 @@ export function TestsPanel({ id, tests }: { id: string; tests: string }) {
       id={id}
       className="overflow-hidden rounded-lg border border-site-border dark:border-white/8"
     >
-      <p className="text-pretty border-site-border border-b px-4 py-2.5 text-site-text-secondary text-sm dark:border-white/8">
+      <p className="border-b border-site-border px-4 py-2.5 text-sm text-pretty text-site-text-secondary dark:border-white/8">
         Check adds these tests after your code and runs them.
       </p>
       <ReadOnlyCode code={tests} label="The tests Check runs" />
@@ -247,7 +247,7 @@ export function StuckMenu({ actions }: { actions: StuckAction[] }) {
       <DropdownMenuTrigger
         className={cn(
           textButton,
-          "no-underline data-[state=open]:text-site-text",
+          "no-underline data-popup-open:text-site-text",
         )}
       >
         Stuck?
@@ -256,19 +256,19 @@ export function StuckMenu({ actions }: { actions: StuckAction[] }) {
       <DropdownMenuContent
         align="start"
         className={menuContent}
-        onCloseAutoFocus={(e) => {
+        finalFocus={() => {
           const run = afterClose.current;
-          if (!run) return;
+          if (!run) return true;
           afterClose.current = null;
-          e.preventDefault();
           run();
+          return false;
         }}
       >
         {actions.map((a) => (
           <DropdownMenuItem
             key={a.label}
             className={menuItem}
-            onSelect={() => {
+            onClick={() => {
               if (a.movesFocus) afterClose.current = a.onSelect;
               else a.onSelect();
             }}
