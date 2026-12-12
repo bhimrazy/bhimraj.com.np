@@ -43,7 +43,7 @@ const buttonVariants = cva(
           action,
           "justify-start rounded-md font-medium text-site-text-secondary underline decoration-site-border underline-offset-4 hover:text-site-text hover:decoration-site-text-tertiary",
         ],
-        /** A menu trigger that reads as text; stays dark while the menu is open. */
+        /** A menu trigger that reads as text; keeps its hover colour while the menu is open. */
         muted: [
           action,
           "justify-start rounded-md font-medium text-site-text-secondary hover:text-site-text aria-expanded:text-site-text",
