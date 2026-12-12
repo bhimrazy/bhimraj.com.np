@@ -187,7 +187,7 @@ export default function RustCoursePage() {
               <section
                 id="progress"
                 aria-labelledby="progress-heading"
-                className="scroll-mt-28"
+                className="scroll-mt-10"
               >
                 <h2 id="progress-heading" className={heading}>
                   Your progress

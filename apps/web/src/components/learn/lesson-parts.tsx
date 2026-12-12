@@ -264,7 +264,7 @@ export function WhatsNext({
       id={id}
       aria-labelledby="whats-next-heading"
       className={cn(
-        "scroll-mt-28 rounded-xl border border-site-border bg-site-bg-secondary/50 p-5 sm:p-6 dark:border-white/8 dark:bg-site-card",
+        "scroll-mt-10 rounded-xl border border-site-border bg-site-bg-secondary/50 p-5 sm:p-6 dark:border-white/8 dark:bg-site-card",
         className,
       )}
     >

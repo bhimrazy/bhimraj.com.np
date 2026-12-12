@@ -99,9 +99,9 @@ function ProjectCard({
       {project.cover}
 
       <div className={cn("flex flex-1 flex-col p-6", lead && "sm:p-7")}>
-        <p className="flex items-center justify-between gap-3 font-mono text-2xs">
-          <Chip>{project.category}</Chip>
-          <span className="text-site-text-tertiary">
+        <p className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 font-mono text-2xs">
+          <Chip className="whitespace-nowrap">{project.category}</Chip>
+          <span className="whitespace-nowrap text-site-text-tertiary">
             {project.featured
               ? "Featured"
               : formatShortDate(project.publishedAt)}
@@ -157,7 +157,7 @@ function ProjectCard({
             </>
           )}
           {/* z-10 lifts these above the title's stretched link. */}
-          <span className="relative z-10 ml-auto flex items-center gap-2">
+          <span className="relative z-10 ml-auto flex flex-wrap items-center justify-end gap-2">
             {project.githubLink && (
               <a
                 href={project.githubLink}
@@ -178,7 +178,7 @@ function ProjectCard({
                 target="_blank"
                 rel="noopener noreferrer"
                 className={cn(
-                  "inline-flex h-9 items-center gap-1.5 rounded-lg text-sm font-semibold transition-colors",
+                  "inline-flex h-9 items-center gap-1.5 rounded-lg text-sm font-semibold whitespace-nowrap transition-colors",
                   focusRing,
                   lead
                     ? "bg-site-accent px-3.5 text-site-on-accent hover:bg-site-accent/85"

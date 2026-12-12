@@ -34,7 +34,7 @@ function Mark({ role }: { role: Role }) {
 
 export default function ExperienceSection() {
   return (
-    <section id="experience" className="scroll-mt-20 py-20 sm:py-24">
+    <section id="experience" className="scroll-mt-2 py-20 sm:py-24">
       <Container className="px-4 sm:px-8">
         <SectionHeading
           index="01"

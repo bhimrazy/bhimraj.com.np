@@ -28,9 +28,10 @@ function ToggleGroupItem<Value extends string>({
   ...props
 }: Omit<TogglePrimitive.Props<Value>, "className"> & { className?: string }) {
   return (
+    // The pseudo-element stretches the tap area to about 40px tall.
     <TogglePrimitive
       className={cn(
-        "h-full rounded-sm px-2.5 font-mono text-2xs text-site-text-secondary transition-colors hover:text-site-text focus-visible:ring-2 focus-visible:ring-site-accent focus-visible:outline-none data-pressed:bg-site-bg-tertiary data-pressed:text-site-text",
+        "relative h-full rounded-sm px-2.5 font-mono text-2xs text-site-text-secondary transition-colors after:absolute after:inset-x-0 after:-inset-y-2 hover:text-site-text focus-visible:ring-2 focus-visible:ring-site-accent focus-visible:outline-none data-pressed:bg-site-bg-tertiary data-pressed:text-site-text",
         className,
       )}
       {...props}
