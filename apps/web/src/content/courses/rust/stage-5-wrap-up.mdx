@@ -50,7 +50,7 @@ Your tokenizer is a cargo project that saves its merges to a file, loads them ba
 
 ## One last task: try it first
 
-Do this one on your own, with no AI, and give it about eight minutes. Everything you need is on this page and in `tests/properties.rs`.
+Try this one on your own before you ask an AI, and give it about eight minutes. Everything you need is on this page and in `tests/properties.rs`.
 
 Training cuts the text at whitespace, so no merge contains a space. That makes a promise: the text after a space encodes on its own. Encoding `"the cat"` gives the same ids as encoding `"the "` and `"cat"` one at a time and joining the two lists. Stage 6 builds on this: it remembers the ids of each word it has encoded and reuses them, which is only right if a word's ids don't depend on what came before the space.
 
