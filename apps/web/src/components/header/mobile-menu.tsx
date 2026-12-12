@@ -31,15 +31,18 @@ export function MobileMenu({
   return (
     <DropdownMenu>
       {/* The tab bar replaces it in the installed app. */}
-      <DropdownMenuTrigger asChild className="installed:hidden md:hidden">
-        <Button
-          variant="ghost"
-          size="icon"
-          className="size-11"
-          aria-label="Open menu"
-        >
-          <HamburgerMenuIcon className="h-5 w-5" />
-        </Button>
+      <DropdownMenuTrigger
+        className="installed:hidden md:hidden"
+        render={
+          <Button
+            variant="ghost"
+            size="icon"
+            className="size-11"
+            aria-label="Open menu"
+          />
+        }
+      >
+        <HamburgerMenuIcon className="h-5 w-5" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" sideOffset={8} className={MENU_CONTENT}>
         <MenuLinks links={MENU_LINKS} activeHref={activeHref} />
@@ -63,20 +66,20 @@ export function MenuLinks({
   return links.map((link) => (
     <DropdownMenuItem
       key={link.href}
-      asChild
       className="rounded-lg px-3 py-3 text-sm focus:bg-site-bg-secondary focus:text-site-text dark:focus:bg-site-bg-secondary dark:focus:text-site-text"
+      render={
+        <Link
+          href={link.href}
+          aria-current={link.href === activeHref ? "page" : undefined}
+          className={cn(
+            "cursor-pointer font-medium text-site-text-secondary hover:bg-site-bg-secondary hover:text-site-text focus-visible:outline-2 focus-visible:outline-site-accent focus-visible:-outline-offset-2",
+            link.href === activeHref &&
+              "text-site-accent-text hover:text-site-accent-text focus:text-site-accent-text dark:focus:text-site-accent-text",
+          )}
+        />
+      }
     >
-      <Link
-        href={link.href}
-        aria-current={link.href === activeHref ? "page" : undefined}
-        className={cn(
-          "cursor-pointer font-medium text-site-text-secondary hover:bg-site-bg-secondary hover:text-site-text focus-visible:outline-2 focus-visible:outline-site-accent focus-visible:-outline-offset-2",
-          link.href === activeHref &&
-            "text-site-accent-text hover:text-site-accent-text focus:text-site-accent-text dark:focus:text-site-accent-text",
-        )}
-      >
-        {link.label}
-      </Link>
+      {link.label}
     </DropdownMenuItem>
   ));
 }
