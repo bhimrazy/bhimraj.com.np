@@ -18,7 +18,7 @@ materials:
   - { kind: page, lecture: 5, url: https://web.stanford.edu/class/archive/cs/cs193t/cs193t.1272/lectures/05-agents/ }
   - { kind: page, lecture: 6, url: https://web.stanford.edu/class/archive/cs/cs193t/cs193t.1272/lectures/06-control-ai/ }
   - { kind: page, lecture: 7, url: https://web.stanford.edu/class/archive/cs/cs193t/cs193t.1272/lectures/07-budget/ }
-  - { kind: page, label: "Syllabus", url: https://web.stanford.edu/class/archive/cs/cs193t/cs193t.1272/course/syllabus }
+  - { kind: page, label: "Syllabus", url: https://web.stanford.edu/class/archive/cs/cs193t/cs193t.1272/course/syllabus/ }
   - { kind: page, label: "About the assignments", url: https://web.stanford.edu/class/archive/cs/cs193t/cs193t.1272/course/about_assignments/ }
-  - { kind: reading, label: "Optional extra readings", url: https://web.stanford.edu/class/archive/cs/cs193t/cs193t.1272/resources/optional_extra_readings }
+  - { kind: reading, label: "Optional extra readings", url: https://web.stanford.edu/class/archive/cs/cs193t/cs193t.1272/resources/optional_extra_readings/ }
 ---
