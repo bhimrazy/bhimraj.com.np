@@ -29,9 +29,9 @@ const focusRing =
 export function EndMark({ className }: { className?: string }) {
   return (
     <div aria-hidden className={cn("flex items-center gap-3", className)}>
-      <span className="h-px flex-1 bg-site-border" />
-      <span className="size-1.5 rotate-45 bg-site-accent" />
-      <span className="h-px flex-1 bg-site-border" />
+      <span className="bg-site-border h-px flex-1" />
+      <span className="bg-site-accent size-1.5 rotate-45" />
+      <span className="bg-site-border h-px flex-1" />
     </div>
   );
 }
@@ -59,7 +59,7 @@ export default function PostEnd({
                 {post.tags.map((tag) => (
                   <li
                     key={tag}
-                    className="rounded-md border border-site-border px-2 py-0.5 font-mono text-2xs text-site-text-secondary"
+                    className="border-site-border text-2xs text-site-text-secondary rounded-md border px-2 py-0.5 font-mono"
                   >
                     {tagLabel(tag)}
                   </li>
@@ -81,7 +81,7 @@ export default function PostEnd({
       {/* Author + subscribe */}
       <section
         aria-labelledby="about-author"
-        className="mt-12 max-w-measure overflow-hidden rounded-2xl border border-site-border bg-site-card dark:border-white/6 dark:bg-linear-to-br dark:from-site-card dark:to-site-bg-secondary"
+        className="max-w-measure border-site-border bg-site-card dark:from-site-card dark:to-site-bg-secondary mt-12 overflow-hidden rounded-2xl border dark:border-white/6 dark:bg-linear-to-br"
       >
         <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 p-6 sm:items-start sm:gap-x-5 sm:p-7">
           <Image
@@ -89,13 +89,13 @@ export default function PostEnd({
             alt=""
             width={56}
             height={56}
-            className="size-12 shrink-0 rounded-full object-cover ring-1 ring-site-border sm:row-span-2 sm:size-14"
+            className="ring-site-border size-12 shrink-0 rounded-full object-cover ring-1 sm:row-span-2 sm:size-14"
           />
           <div>
             <p className={cn(kicker, "mb-1")}>Written by</p>
             <h2
               id="about-author"
-              className="font-display font-semibold text-lg text-site-text"
+              className="font-display text-site-text text-lg font-semibold"
             >
               {siteConfig.author.name}
             </h2>
@@ -141,11 +141,11 @@ export default function PostEnd({
           </div>
         </div>
 
-        <div className="border-site-border border-t bg-site-bg-secondary/50 p-6 sm:p-7 dark:border-white/6 dark:bg-site-bg/40">
-          <h2 className="font-display font-semibold text-base text-site-text">
+        <div className="border-site-border bg-site-bg-secondary/50 dark:bg-site-bg/40 border-t p-6 sm:p-7 dark:border-white/6">
+          <h2 className="font-display text-site-text text-base font-semibold">
             Get the next post in your inbox
           </h2>
-          <p className="mt-1 mb-4 text-site-text-secondary text-sm leading-relaxed">
+          <p className="text-site-text-secondary mt-1 mb-4 text-sm leading-relaxed">
             Notes on software engineering, OSS, and AI research — sent only when
             I ship or learn something worth sharing.
           </p>
@@ -162,11 +162,11 @@ function KeepReading({ related }: { related: RelatedPost[] }) {
   const single = related.length === 1;
 
   return (
-    <section aria-labelledby="keep-reading" className="mt-16 max-w-wide">
+    <section aria-labelledby="keep-reading" className="max-w-wide mt-16">
       <div className="mb-5 flex items-baseline justify-between gap-4">
         <h2
           id="keep-reading"
-          className="font-bold font-display text-site-text text-xl"
+          className="font-display text-site-text text-xl font-bold"
         >
           Keep reading
         </h2>
@@ -211,10 +211,10 @@ function KeepReading({ related }: { related: RelatedPost[] }) {
                 <p className={cn(kicker, "mb-2 text-site-accent-text")}>
                   {reason}
                 </p>
-                <h3 className="text-pretty font-display font-semibold text-base text-site-text leading-snug transition-colors group-hover:text-site-accent-text">
+                <h3 className="font-display text-site-text group-hover:text-site-accent-text text-base leading-snug font-semibold text-pretty transition-colors">
                   {post.title}
                 </h3>
-                <p className="mt-auto pt-4 font-mono text-site-text-tertiary text-xs">
+                <p className="text-site-text-tertiary mt-auto pt-4 font-mono text-xs">
                   {formatDate(post.publishedAt)} · {post.readingTime}
                 </p>
               </div>

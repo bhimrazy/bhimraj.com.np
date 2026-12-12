@@ -20,13 +20,13 @@ function Slider({
       )}
       {...props}
     >
-      <SliderPrimitive.Track className="relative h-0.5 grow rounded-full bg-site-border-hover">
-        <SliderPrimitive.Range className="absolute h-full rounded-full bg-site-accent/60" />
+      <SliderPrimitive.Track className="bg-site-border-hover relative h-0.5 grow rounded-full">
+        <SliderPrimitive.Range className="bg-site-accent/60 absolute h-full rounded-full" />
       </SliderPrimitive.Track>
       <SliderPrimitive.Thumb
         aria-label={ariaLabel}
         aria-valuetext={ariaValueText}
-        className="block size-3.5 cursor-grab rounded-full border-2 border-site-card bg-site-accent transition-transform hover:scale-110 focus-visible:outline-2 focus-visible:outline-site-accent focus-visible:outline-offset-2 active:cursor-grabbing motion-reduce:transition-none"
+        className="border-site-card bg-site-accent focus-visible:outline-site-accent block size-3.5 cursor-grab rounded-full border-2 transition-transform hover:scale-110 focus-visible:outline-2 focus-visible:outline-offset-2 active:cursor-grabbing motion-reduce:transition-none"
       />
     </SliderPrimitive.Root>
   );

@@ -206,7 +206,7 @@ export function CourseClassroom({
                   const next = lectures[lectureIndex + 1];
                   return (
                     <div className="max-w-sm text-center">
-                      <p className="font-mono text-site-accent-text text-xs">
+                      <p className="text-site-accent-text font-mono text-xs">
                         Lecture finished
                       </p>
                       {next ? (
@@ -222,7 +222,7 @@ export function CourseClassroom({
                           {next.title}
                         </button>
                       ) : (
-                        <p className="mt-2 text-site-text text-sm">
+                        <p className="text-site-text mt-2 text-sm">
                           That was the last lecture.
                         </p>
                       )}
@@ -267,15 +267,15 @@ export function CourseClassroom({
             )}
             <div className="mt-4 flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
               <div className="min-w-0">
-                <p className="font-mono text-site-text-tertiary text-xs">
+                <p className="text-site-text-tertiary font-mono text-xs">
                   {String(lectureIndex + 1).padStart(2, "0")} of{" "}
                   {lectures.length} · {formatDuration(lecture.durationSec)}
                 </p>
-                <h2 className="mt-1 text-pretty font-display font-semibold text-site-text text-xl leading-snug tracking-tight">
+                <h2 className="font-display text-site-text mt-1 text-xl leading-snug font-semibold tracking-tight text-pretty">
                   {lecture.title}
                 </h2>
                 {lecture.speakers && (
-                  <p className="mt-1 text-site-text-secondary text-sm">
+                  <p className="text-site-text-secondary mt-1 text-sm">
                     {lecture.speakers}
                   </p>
                 )}
@@ -338,7 +338,7 @@ export function CourseClassroom({
             </div>
           </>
         ) : (
-          <div className="aspect-video animate-pulse rounded-2xl border border-site-border bg-site-card dark:border-white/8" />
+          <div className="border-site-border bg-site-card aspect-video animate-pulse rounded-2xl border dark:border-white/8" />
         )}
       </div>
 
@@ -358,10 +358,10 @@ export function CourseClassroom({
             aria-valuemin={0}
             aria-valuemax={lectures.length}
             aria-valuenow={watched.length}
-            className="mt-2 h-1.5 overflow-hidden rounded-full bg-site-bg-tertiary"
+            className="bg-site-bg-tertiary mt-2 h-1.5 overflow-hidden rounded-full"
           >
             <div
-              className="h-full rounded-full bg-site-accent transition-[width] duration-500"
+              className="bg-site-accent h-full rounded-full transition-[width] duration-500"
               style={{ width: `${(watched.length / lectures.length) * 100}%` }}
             />
           </div>
@@ -467,10 +467,10 @@ export function CourseClassroom({
                   {partial > 0 && (
                     <span
                       aria-hidden
-                      className="mt-1.5 ml-7 block h-0.5 overflow-hidden rounded-full bg-site-bg-tertiary"
+                      className="bg-site-bg-tertiary mt-1.5 ml-7 block h-0.5 overflow-hidden rounded-full"
                     >
                       <span
-                        className="block h-full bg-site-accent/70"
+                        className="bg-site-accent/70 block h-full"
                         style={{ width: `${partial * 100}%` }}
                       />
                     </span>
@@ -502,7 +502,7 @@ export function CourseClassroom({
           disabled={storageOff}
           onMessage={setMessage}
         />
-        <p aria-live="polite" className="mt-2 text-site-text-secondary text-xs">
+        <p aria-live="polite" className="text-site-text-secondary mt-2 text-xs">
           {storageOff
             ? "This browser isn't letting the page save progress (private browsing can do this), so checkmarks are off."
             : message}
@@ -576,7 +576,7 @@ function BackupControls({
   };
 
   return (
-    <div className="mt-6 border-site-border/60 border-t pt-4 text-site-text-tertiary text-xs dark:border-white/5">
+    <div className="border-site-border/60 text-site-text-tertiary mt-6 border-t pt-4 text-xs dark:border-white/5">
       <p>
         Your progress is saved in this browser only. Back it up to keep it or
         move it to another device.
@@ -677,7 +677,7 @@ function ExternalLecture({
           className="size-full object-cover opacity-70 transition-opacity group-hover:opacity-90"
         />
         <span className="absolute inset-0 flex items-center justify-center">
-          <span className="flex items-center gap-2 rounded-full bg-site-accent px-5 py-2.5 font-semibold text-site-on-accent text-sm shadow-lg">
+          <span className="bg-site-accent text-site-on-accent flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold shadow-lg">
             Watch on YouTube
             <ExternalLinkIcon aria-hidden className="size-4" />
             <span className="sr-only">
@@ -686,7 +686,7 @@ function ExternalLecture({
           </span>
         </span>
       </a>
-      <p className="mt-2 text-site-text-tertiary text-xs">
+      <p className="text-site-text-tertiary mt-2 text-xs">
         The channel only allows this lecture to play on YouTube, so it opens
         there. Tick it off here when you&apos;ve watched it.
       </p>

@@ -19,7 +19,7 @@ export default function SponsorCard({ ad }: { ad: AdConfig }) {
         href={href}
         target="_blank"
         rel="noopener noreferrer"
-        className="group block overflow-hidden rounded-lg border border-site-border transition-colors duration-200 hover:border-site-border-hover"
+        className="group border-site-border hover:border-site-border-hover block overflow-hidden rounded-lg border transition-colors duration-200"
       >
         <div className="relative aspect-4/5 w-full overflow-hidden">
           <Image
@@ -32,10 +32,10 @@ export default function SponsorCard({ ad }: { ad: AdConfig }) {
           />
         </div>
         <div className="bg-site-card px-2.5 py-2">
-          <p className="font-display font-semibold text-2xs text-site-text leading-tight">
+          <p className="font-display text-2xs text-site-text leading-tight font-semibold">
             {ad.name}
           </p>
-          <p className="mt-0.5 font-mono text-[9px] text-site-text-tertiary leading-snug">
+          <p className="text-site-text-tertiary mt-0.5 font-mono text-[9px] leading-snug">
             {ad.tagline}
           </p>
         </div>

@@ -49,7 +49,7 @@ const tileClass = cn(
 
 function VerifyHint({ label }: { label?: string }) {
   return (
-    <span className="mt-auto whitespace-nowrap pt-3 font-mono text-2xs text-site-text-tertiary transition-colors group-hover:text-site-accent-text">
+    <span className="text-2xs text-site-text-tertiary group-hover:text-site-accent-text mt-auto pt-3 font-mono whitespace-nowrap transition-colors">
       {label ?? (
         <>
           Verify<span className="hidden sm:inline"> on GitHub</span>
@@ -79,13 +79,13 @@ function ReviewedVsMerged({
     >
       {rows.map((row) => (
         <div key={row.label} className="grid grid-cols-[1fr_auto] gap-x-3">
-          <dt className="font-mono text-2xs text-site-text-tertiary uppercase tracking-[1px]">
+          <dt className="text-2xs text-site-text-tertiary font-mono tracking-[1px] uppercase">
             {row.label}
           </dt>
-          <dd className="font-mono text-2xs text-site-text-secondary tabular-nums">
+          <dd className="text-2xs text-site-text-secondary font-mono tabular-nums">
             {atLeast(row.value)}
           </dd>
-          <dd className="col-span-2 h-1.5 overflow-hidden rounded-full bg-site-bg-tertiary">
+          <dd className="bg-site-bg-tertiary col-span-2 h-1.5 overflow-hidden rounded-full">
             <span
               className={cn("block h-full rounded-full", row.bar)}
               style={{ width: `${(row.value / reviewed) * 100}%` }}
@@ -116,21 +116,21 @@ export function ActivityBreakdown() {
         rel="nofollow noopener noreferrer"
         className={cn(tileClass, "col-span-2 sm:p-7 lg:row-span-2")}
       >
-        <span className="pointer-events-none absolute -top-16 -right-12 size-48 rounded-full bg-site-accent-subtle blur-3xl" />
-        <span className="relative font-mono text-2xs text-site-accent-text uppercase tracking-[1.5px]">
+        <span className="bg-site-accent-subtle pointer-events-none absolute -top-16 -right-12 size-48 rounded-full blur-3xl" />
+        <span className="text-2xs text-site-accent-text relative font-mono tracking-[1.5px] uppercase">
           Code review
         </span>
-        <span className="relative mt-4 font-bold font-display text-5xl text-site-text tracking-tight sm:text-6xl">
+        <span className="font-display text-site-text relative mt-4 text-5xl font-bold tracking-tight sm:text-6xl">
           {atLeast(activity.prsReviewed)}
         </span>
-        <span className="relative mt-1 font-display font-semibold text-lg text-site-text">
+        <span className="font-display text-site-text relative mt-1 text-lg font-semibold">
           PRs reviewed for other contributors
         </span>
         {reviewRatio > 1 && (
           <>
-            <p className="relative mt-3 max-w-sm text-site-text-secondary text-sm leading-relaxed">
+            <p className="text-site-text-secondary relative mt-3 max-w-sm text-sm leading-relaxed">
               That&apos;s{" "}
-              <strong className="font-semibold text-site-accent-text">
+              <strong className="text-site-accent-text font-semibold">
                 {reviewRatio.toFixed(1)}×
               </strong>{" "}
               the {atLeast(totalPrs)} pull requests of my own that have merged.
@@ -154,7 +154,7 @@ export function ActivityBreakdown() {
           rel="nofollow noopener noreferrer"
           className={tileClass}
         >
-          <span className="flex items-center gap-2 font-bold font-display text-[26px] text-site-text tabular-nums tracking-tight sm:text-[28px]">
+          <span className="font-display text-site-text flex items-center gap-2 text-[26px] font-bold tracking-tight tabular-nums sm:text-[28px]">
             {/* Open PRs go up and down, so no floor. */}
             {tile.metric === "prsOpen"
               ? activity[tile.metric]
@@ -163,14 +163,14 @@ export function ActivityBreakdown() {
               <span
                 role="img"
                 aria-label="Open"
-                className="size-2 rounded-full bg-site-success"
+                className="bg-site-success size-2 rounded-full"
               />
             )}
           </span>
-          <span className="mt-1 font-medium text-site-text text-sm">
+          <span className="text-site-text mt-1 text-sm font-medium">
             {tile.label}
           </span>
-          <span className="mt-0.5 text-site-text-tertiary text-xs leading-snug">
+          <span className="text-site-text-tertiary mt-0.5 text-xs leading-snug">
             {tile.hint}
           </span>
           <VerifyHint label={tile.linkLabel} />

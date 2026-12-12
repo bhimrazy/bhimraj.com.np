@@ -1,5 +1,5 @@
 {
-  "$schema": "https://biomejs.dev/schemas/2.4.16/schema.json",
+  "$schema": "https://biomejs.dev/schemas/2.6.10/schema.json",
   "vcs": {
     "enabled": true,
     "clientKind": "git",
@@ -31,13 +31,10 @@
   "linter": {
     "enabled": true,
     "rules": {
-      "recommended": true,
+      "preset": "recommended",
       "nursery": {
-        "useSortedClasses": {
-          "level": "error",
-          "options": {
-            "functions": ["clsx"]
-          }
+        "useTailwindSortedClasses": {
+          "level": "error"
         }
       },
       "correctness": {
@@ -86,10 +83,19 @@
       "linter": {
         "rules": {
           "nursery": {
-            "useSortedClasses": "off"
+            "useTailwindSortedClasses": "off"
           }
         }
       }
     }
-  ]
+  ],
+  "tailwind": { "mergeFunctions": ["clsx"] },
+  "markdown": {
+    "linter": { "enabled": false },
+    "formatter": { "enabled": false }
+  },
+  "yaml": {
+    "linter": { "enabled": false },
+    "formatter": { "enabled": false }
+  }
 }

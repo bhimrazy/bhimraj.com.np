@@ -128,7 +128,7 @@ export function ProjectCover({
               x2={t.x}
               y2={t.y}
               strokeWidth={1}
-              className="stroke-site-accent/50 transition-colors duration-300 group-hover:stroke-site-accent/90 motion-reduce:transition-none"
+              className="stroke-site-accent/50 group-hover:stroke-site-accent/90 transition-colors duration-300 motion-reduce:transition-none"
             />
           );
         })}

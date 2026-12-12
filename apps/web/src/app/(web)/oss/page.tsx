@@ -132,16 +132,16 @@ export default async function OSSPage() {
                   i === 2 && "sm:border-l",
                 )}
               >
-                <dt className="mt-1.5 text-site-text-secondary text-sm">
+                <dt className="text-site-text-secondary mt-1.5 text-sm">
                   {stat.label}
                 </dt>
-                <dd className="whitespace-nowrap font-bold font-display text-[28px] text-site-text tabular-nums tracking-tight sm:text-[34px]">
+                <dd className="font-display text-site-text text-[28px] font-bold tracking-tight whitespace-nowrap tabular-nums sm:text-[34px]">
                   {stat.value}
                 </dd>
               </div>
             ))}
           </dl>
-          <p className="mt-3 text-right font-mono text-2xs text-site-text-tertiary">
+          <p className="text-2xs text-site-text-tertiary mt-3 text-right font-mono">
             Synced from GitHub {formatShortDate(generatedAt)}
           </p>
         </Container>
@@ -192,24 +192,24 @@ export default async function OSSPage() {
               href={repoUrl(c.fullName, c.org)}
               target="_blank"
               rel="nofollow noopener noreferrer"
-              className="group relative isolate flex flex-col gap-1.5 overflow-hidden px-4 py-3 focus-visible:outline-2 focus-visible:outline-site-accent focus-visible:-outline-offset-2 sm:flex-row sm:items-center sm:gap-4 sm:px-5"
+              className="group focus-visible:outline-site-accent relative isolate flex flex-col gap-1.5 overflow-hidden px-4 py-3 focus-visible:outline-2 focus-visible:-outline-offset-2 sm:flex-row sm:items-center sm:gap-4 sm:px-5"
               title={c.fullName}
             >
               {/* Bar width ranks repos by commit volume at a glance. */}
               <span
                 aria-hidden
-                className="absolute inset-y-0 left-0 -z-10 bg-site-accent-subtle transition-all duration-300 group-hover:bg-site-accent/15"
+                className="bg-site-accent-subtle group-hover:bg-site-accent/15 absolute inset-y-0 left-0 -z-10 transition-all duration-300"
                 style={{
                   width: `${Math.max((c.commits / maxRepoCommits) * 100, 5)}%`,
                 }}
               />
 
               <div className="flex min-w-0 items-center gap-2 sm:w-72 sm:shrink-0 lg:w-80">
-                <GitHubLogoIcon className="h-3.5 w-3.5 shrink-0 text-site-text-tertiary transition-colors group-hover:text-site-accent" />
-                <h3 className="min-w-0 truncate font-display font-semibold text-[15px] text-site-text">
+                <GitHubLogoIcon className="text-site-text-tertiary group-hover:text-site-accent h-3.5 w-3.5 shrink-0 transition-colors" />
+                <h3 className="font-display text-site-text min-w-0 truncate text-[15px] font-semibold">
                   {c.name}
                 </h3>
-                <Chip className="ml-auto shrink-0 font-mono text-3xs sm:ml-0">
+                <Chip className="text-3xs ml-auto shrink-0 font-mono sm:ml-0">
                   {c.org}
                 </Chip>
               </div>
@@ -217,13 +217,13 @@ export default async function OSSPage() {
               {c.description && (
                 <p
                   title={c.description}
-                  className="hidden min-w-0 shrink truncate text-[13px] text-site-text-secondary md:block md:max-w-xs lg:max-w-md"
+                  className="text-site-text-secondary hidden min-w-0 shrink truncate text-[13px] md:block md:max-w-xs lg:max-w-md"
                 >
                   {c.description}
                 </p>
               )}
 
-              <div className="grid shrink-0 grid-cols-2 gap-x-3 gap-y-0.5 font-mono text-2xs text-site-text-tertiary sm:ml-auto sm:flex sm:items-center">
+              <div className="text-2xs text-site-text-tertiary grid shrink-0 grid-cols-2 gap-x-3 gap-y-0.5 font-mono sm:ml-auto sm:flex sm:items-center">
                 <span className="text-site-accent-text">
                   {atLeast(c.commits, 5)} commits
                 </span>

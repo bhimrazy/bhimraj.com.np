@@ -12,7 +12,7 @@ export default function Layout({ children }: Props) {
     <>
       <a
         href="#main"
-        className="sr-only z-100 rounded-md bg-site-accent px-4 py-2 font-medium text-site-on-accent text-sm focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus-visible:outline-2 focus-visible:outline-site-text focus-visible:outline-offset-2"
+        className="bg-site-accent text-site-on-accent focus-visible:outline-site-text sr-only z-100 rounded-md px-4 py-2 text-sm font-medium focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus-visible:outline-2 focus-visible:outline-offset-2"
       >
         Skip to content
       </a>

@@ -22,19 +22,19 @@ export default function MobileToc({
         className,
       )}
     >
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-3.5 focus-visible:outline-2 focus-visible:outline-site-accent focus-visible:outline-offset-2 [&::-webkit-details-marker]:hidden">
+      <summary className="focus-visible:outline-site-accent flex cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-3.5 focus-visible:outline-2 focus-visible:outline-offset-2 [&::-webkit-details-marker]:hidden">
         <span className="flex items-baseline gap-2.5">
-          <span className="font-medium font-mono text-2xs text-site-text uppercase tracking-[1.5px]">
+          <span className="text-2xs text-site-text font-mono font-medium tracking-[1.5px] uppercase">
             On this page
           </span>
-          <span className="font-mono text-2xs text-site-text-tertiary">
+          <span className="text-2xs text-site-text-tertiary font-mono">
             {items.length} {items.length === 1 ? "section" : "sections"}
           </span>
         </span>
-        <ChevronDownIcon className="size-4 text-site-text-tertiary transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none" />
+        <ChevronDownIcon className="text-site-text-tertiary size-4 transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none" />
       </summary>
       <nav aria-label="Table of contents" className="px-4 pb-2">
-        <ol className="flex flex-col border-site-border border-t pt-2">
+        <ol className="border-site-border flex flex-col border-t pt-2">
           {items.map((item) => (
             <li key={item.id}>
               <a

@@ -34,19 +34,19 @@ export default function Blog() {
         {/* Page header */}
         <header className="mb-12 flex flex-col gap-6 md:mb-14 md:flex-row md:items-end md:justify-between">
           <div>
-            <span className="mb-3 inline-block font-medium font-mono text-[13px] text-site-accent-text uppercase tracking-[1.5px]">
+            <span className="text-site-accent-text mb-3 inline-block font-mono text-[13px] font-medium tracking-[1.5px] uppercase">
               Blog
             </span>
-            <h1 className="mb-3 font-bold font-display text-4xl text-site-text leading-tight tracking-tight sm:text-5xl">
+            <h1 className="font-display text-site-text mb-3 text-4xl leading-tight font-bold tracking-tight sm:text-5xl">
               Writing &amp; thinking
             </h1>
-            <p className="max-w-lg text-base text-site-text-secondary">
+            <p className="text-site-text-secondary max-w-lg text-base">
               Technical deep-dives on architecture, ML, open source, and
               building in the open.
             </p>
           </div>
           {sortedPosts.length > 0 && (
-            <p className="font-mono text-site-text-tertiary text-xs md:text-right">
+            <p className="text-site-text-tertiary font-mono text-xs md:text-right">
               {sortedPosts.length}{" "}
               {sortedPosts.length === 1 ? "article" : "articles"}
               {span && <> · {span}</>}

@@ -77,8 +77,8 @@ function Arrow({ href }: { href: string }) {
 
 function KindRow({ work }: { work: Work }) {
   return (
-    <p className="flex items-center justify-between gap-3 font-mono text-2xs">
-      <span className="rounded-md bg-site-accent-subtle px-2 py-0.5 text-site-accent-text">
+    <p className="text-2xs flex items-center justify-between gap-3 font-mono">
+      <span className="bg-site-accent-subtle text-site-accent-text rounded-md px-2 py-0.5">
         {work.kind}
       </span>
       <span className="text-site-text-tertiary">
@@ -105,22 +105,22 @@ function FeaturedCard({ work }: { work: Featured }) {
     >
       <span
         aria-hidden
-        className="pointer-events-none absolute -top-24 -right-20 -z-10 size-72 rounded-full bg-site-accent-subtle opacity-60 blur-3xl transition-opacity duration-300 group-hover:opacity-100"
+        className="bg-site-accent-subtle pointer-events-none absolute -top-24 -right-20 -z-10 size-72 rounded-full opacity-60 blur-3xl transition-opacity duration-300 group-hover:opacity-100"
       />
       <KindRow work={work} />
 
       <div className="mt-5 flex items-start justify-between gap-4">
-        <h3 className="font-display font-semibold text-2xl text-site-text tracking-tight sm:text-[28px]">
+        <h3 className="font-display text-site-text text-2xl font-semibold tracking-tight sm:text-[28px]">
           <Link
             href={work.href}
-            className="rounded-sm after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-site-accent focus-visible:after:outline-offset-2"
+            className="focus-visible:after:outline-site-accent rounded-sm after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2"
           >
             {work.title}
           </Link>
         </h3>
         <Arrow href={work.href} />
       </div>
-      <p className="mt-2 max-w-lg text-pretty text-site-text-secondary leading-relaxed">
+      <p className="text-site-text-secondary mt-2 max-w-lg leading-relaxed text-pretty">
         {work.line}
       </p>
 
@@ -164,17 +164,17 @@ function FeaturedCard({ work }: { work: Featured }) {
               vectorEffect="non-scaling-stroke"
             />
           </svg>
-          <p className="mt-2 flex justify-between font-mono text-3xs text-site-text-tertiary uppercase tracking-[0.5px]">
+          <p className="text-3xs text-site-text-tertiary mt-2 flex justify-between font-mono tracking-[0.5px] uppercase">
             <span>{since ?? ""}</span>
             <span>GitHub stars · now</span>
           </p>
         </div>
       )}
 
-      <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3 border-site-border/60 border-t pt-4 text-site-text-tertiary text-xs dark:border-white/5">
+      <div className="border-site-border/60 text-site-text-tertiary mt-6 flex flex-wrap items-center gap-x-5 gap-y-3 border-t pt-4 text-xs dark:border-white/5">
         {repo && (
           <>
-            <span className="flex items-center gap-1.5 font-semibold text-site-accent-text">
+            <span className="text-site-accent-text flex items-center gap-1.5 font-semibold">
               <StarFilledIcon className="size-3.5" aria-hidden />
               {formatCompact(repo.stars)} stars
             </span>
@@ -189,7 +189,7 @@ function FeaturedCard({ work }: { work: Featured }) {
               href={`https://github.com/${repo.fullName}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg px-3 font-mono text-site-text-secondary transition-colors hover:text-site-text focus-visible:outline-2 focus-visible:outline-site-accent"
+              className="text-site-text-secondary hover:text-site-text focus-visible:outline-site-accent inline-flex h-9 items-center gap-1.5 rounded-lg px-3 font-mono transition-colors focus-visible:outline-2"
             >
               <GitHubLogoIcon className="size-3.5" aria-hidden />
               <span className="hidden sm:inline">{repo.fullName}</span>
@@ -200,7 +200,7 @@ function FeaturedCard({ work }: { work: Featured }) {
             href={work.app}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-site-accent px-3.5 font-semibold text-site-on-accent text-sm transition-colors hover:bg-site-accent/85 focus-visible:outline-2 focus-visible:outline-site-accent focus-visible:outline-offset-2"
+            className="bg-site-accent text-site-on-accent hover:bg-site-accent/85 focus-visible:outline-site-accent inline-flex h-9 items-center gap-1.5 rounded-lg px-3.5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
           >
             Try the app <span aria-hidden>↗</span>
           </a>
@@ -215,19 +215,19 @@ function WorkCard({ work }: { work: Work }) {
     <CardLink href={work.href} className="p-6">
       <KindRow work={work} />
       <div className="mt-4 flex items-start justify-between gap-4">
-        <h3 className="text-pretty font-display font-semibold text-lg text-site-text leading-snug">
+        <h3 className="font-display text-site-text text-lg leading-snug font-semibold text-pretty">
           {work.title}
         </h3>
         <Arrow href={work.href} />
       </div>
-      <p className="mt-2 text-pretty text-site-text-secondary text-sm leading-relaxed">
+      <p className="text-site-text-secondary mt-2 text-sm leading-relaxed text-pretty">
         {work.line}
       </p>
       {"terminal" in work && (
         <div className="mt-5 flex flex-1 flex-col justify-center">
-          <pre className="overflow-x-auto rounded-lg border border-site-border/60 bg-site-bg/60 p-4 font-mono text-2xs leading-relaxed dark:border-white/5">
+          <pre className="border-site-border/60 bg-site-bg/60 text-2xs overflow-x-auto rounded-lg border p-4 font-mono leading-relaxed dark:border-white/5">
             {work.terminal.map(({ cmd, out }) => (
-              <span key={cmd} className="not-first:mt-2 block">
+              <span key={cmd} className="block not-first:mt-2">
                 <span className="text-site-accent-text">$</span>{" "}
                 <span className="text-site-text">{cmd}</span>
                 {"\n"}
@@ -238,7 +238,7 @@ function WorkCard({ work }: { work: Work }) {
         </div>
       )}
       {"stack" in work && (
-        <p className="mt-5 flex items-center justify-between gap-3 border-site-border/60 border-t pt-4 text-site-text-tertiary text-xs dark:border-white/5">
+        <p className="border-site-border/60 text-site-text-tertiary mt-5 flex items-center justify-between gap-3 border-t pt-4 text-xs dark:border-white/5">
           <span>{work.stack}</span>
           <span className="font-mono">{new URL(work.href).host}</span>
         </p>

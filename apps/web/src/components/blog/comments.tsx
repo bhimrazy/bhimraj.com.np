@@ -50,7 +50,7 @@ export default function Comments({
     <section aria-labelledby="comments-heading" className={className}>
       <h2
         id="comments-heading"
-        className="mb-6 font-display font-semibold text-site-text text-xl"
+        className="font-display text-site-text mb-6 text-xl font-semibold"
       >
         Comments
       </h2>
@@ -97,7 +97,7 @@ function CommentsSkeleton() {
         <div className={cn(block, "size-8 rounded-full")} />
       </div>
       <div className={cn(block, "mt-10 h-5 w-32")} />
-      <div className="mt-6 min-h-0 flex-1 rounded-lg border border-site-border p-3 dark:border-white/8">
+      <div className="border-site-border mt-6 min-h-0 flex-1 rounded-lg border p-3 dark:border-white/8">
         <div className={cn(block, "h-8 w-40")} />
         <div className={cn(block, "mt-3 h-28 w-full")} />
         <div className={cn(block, "mt-3 ml-auto h-9 w-44")} />
