@@ -306,10 +306,11 @@
   overflow-wrap: break-word;
 }
 
-/* Text sits at the reading measure; code, figures and tables break out. */
+/* One left edge: text sits at the reading measure; code, figures and
+   tables take the wide column, so they break out to the right only. */
 .article-prose > * {
   max-width: var(--container-measure);
-  margin-inline: auto;
+  margin-inline: 0;
 }
 .article-prose > :is(pre, figure, .table-wrap, .code-block) {
   max-width: none;

@@ -9,7 +9,7 @@ export default function TitleSection({ blog }: { blog: BlogPost }) {
   const updated = wasUpdated(blog) ? blog.updatedAt : null;
 
   return (
-    <header className="mx-auto mb-10 max-w-measure sm:mb-12">
+    <header className="mb-10 max-w-measure sm:mb-12">
       <Link
         href="/blog"
         className="group -mt-3.5 mb-6.5 inline-flex items-center gap-2 rounded-sm py-3.5 font-mono text-site-text-secondary text-xs uppercase tracking-[1.5px] transition-colors hover:text-site-accent-text focus-visible:outline-2 focus-visible:outline-site-accent focus-visible:outline-offset-4"

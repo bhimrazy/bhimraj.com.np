@@ -18,7 +18,7 @@ export default function MobileToc({
   return (
     <details
       className={cn(
-        "group mx-auto mb-10 max-w-measure rounded-xl border border-site-border bg-site-card open:pb-2 dark:border-white/6",
+        "group mb-10 max-w-measure rounded-xl border border-site-border bg-site-card open:pb-2 dark:border-white/6",
         className,
       )}
     >

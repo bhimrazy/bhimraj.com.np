@@ -115,7 +115,9 @@ export default async function BlogPostPage({
 
       <Container className="px-5 sm:px-8">
         {/* Wide screens: TOC rail | article | share rail. The side rails are
-            equal so the reading column sits on the page's optical centre. */}
+            equal so the article column sits on the page's centre. Header,
+            text and blocks share its left edge; text keeps the measure and
+            blocks run on to the right (globals.css). */}
         <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_minmax(0,var(--container-wide))_minmax(0,1fr)] xl:gap-12">
           <aside className="hidden xl:block">
             <div className="sticky top-28 ml-auto max-w-52">
