@@ -3,6 +3,7 @@
 import { type ReactNode, useCallback, useId, useRef, useState } from "react";
 import { saveItem } from "@/components/resources/learning-db";
 import { focusRing } from "@/components/surface";
+import { Button } from "@/components/ui/button";
 import { capture } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
 import { CodeEditor } from "../editor/code-editor";
@@ -12,14 +13,7 @@ import { RunResultPanel } from "../run-result";
 import { learnerLineCount } from "../runner/harness";
 import { playgroundUrl, type RecordedOutput } from "../runner/playground";
 import { useRunner, useRunPhase } from "../use-runner";
-import {
-  frameProse,
-  PracticeFrame,
-  reveal,
-  secondaryButton,
-  textButton,
-  Verdict,
-} from "./frame";
+import { frameProse, PracticeFrame, reveal, Verdict } from "./frame";
 import { inlineCode } from "./inline-code";
 
 /** A choice's index, or "unsure" for "Not sure, show me". */
@@ -206,26 +200,27 @@ export function PredictCard({
             className="m-0 mt-4 flex min-w-0 flex-col gap-2 border-0 p-0 sm:flex-row sm:flex-wrap sm:items-center"
           >
             {choices.map((choice, i) => (
-              <button
+              <Button
                 // biome-ignore lint/suspicious/noArrayIndexKey: choices are fixed authored strings
                 key={i}
                 type="button"
                 onClick={() => predict(i)}
-                className={cn(
-                  secondaryButton,
-                  "h-auto min-h-11 justify-start whitespace-normal py-2 text-left font-normal [&_code]:text-[0.85em]",
-                )}
+                variant="bordered"
+                size="touch"
+                className="h-auto min-h-11 justify-start py-2 text-left font-normal [&_code]:text-[0.85em]"
               >
                 {inlineCode(choice)}
-              </button>
+              </Button>
             ))}
-            <button
+            <Button
               type="button"
               onClick={() => predict("unsure")}
-              className={cn(textButton, "sm:ml-2")}
+              variant="quiet"
+              size="bare"
+              className="sm:ml-2"
             >
               Not sure, show me
-            </button>
+            </Button>
           </fieldset>
         ) : null}
 
@@ -282,9 +277,14 @@ export function PredictCard({
               runner.running ? (
                 <p className="text-site-text-secondary text-sm">{phase}</p>
               ) : (
-                <button type="button" onClick={run} className={secondaryButton}>
+                <Button
+                  type="button"
+                  onClick={run}
+                  variant="bordered"
+                  size="touch"
+                >
                   Run it
-                </button>
+                </Button>
               )
             }
             onGoToLine={(line, column) => editor.current?.goTo(line, column)}
@@ -299,21 +299,23 @@ export function PredictCard({
               runner.last &&
               !runner.running && (
                 <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
-                  <button
+                  <Button
                     type="button"
                     onClick={run}
-                    className={edited ? secondaryButton : textButton}
+                    variant={edited ? "bordered" : "quiet"}
+                    size={edited ? "touch" : "bare"}
                   >
                     {edited ? "Run your change" : "Run it again"}
-                  </button>
+                  </Button>
                   {edited ? (
-                    <button
+                    <Button
                       type="button"
-                      className={textButton}
+                      variant="quiet"
+                      size="bare"
                       onClick={() => editor.current?.replace(code)}
                     >
                       Back to the original
-                    </button>
+                    </Button>
                   ) : (
                     <p className="text-site-text-tertiary text-sm">
                       You can edit the code above and run it. Your guess stays

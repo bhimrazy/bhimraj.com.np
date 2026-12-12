@@ -8,6 +8,7 @@ import {
   storageProblem,
 } from "@/components/resources/learning-db";
 import { focusRing } from "@/components/surface";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useCourseProgress, useLesson } from "../lesson-provider";
 import {
@@ -15,13 +16,7 @@ import {
   type ExplainAnswer,
   encodeExplain,
 } from "./explain-answer";
-import {
-  frameProse,
-  PracticeFrame,
-  reveal,
-  secondaryButton,
-  textButton,
-} from "./frame";
+import { frameProse, PracticeFrame, reveal } from "./frame";
 import { inlineCode } from "./inline-code";
 
 /** About a sentence; enough that comparing means something. */
@@ -227,17 +222,18 @@ export function Explain({
 
         {!shown && (
           <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
-            <button
+            <Button
               type="button"
               onClick={show}
               disabled={!ready}
-              className={secondaryButton}
+              variant="bordered"
+              size="touch"
             >
               Compare with one good answer
-            </button>
-            <button type="button" onClick={show} className={textButton}>
+            </Button>
+            <Button type="button" onClick={show} variant="quiet" size="bare">
               Skip and show it
-            </button>
+            </Button>
           </div>
         )}
 

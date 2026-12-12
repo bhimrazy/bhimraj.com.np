@@ -6,7 +6,7 @@ import {
   problemMessage,
   storageProblem,
 } from "@/components/resources/learning-db";
-import { focusRing } from "@/components/surface";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { kicker } from "./chrome";
 import { useCourseProgress, useLesson } from "./lesson-provider";
@@ -77,16 +77,16 @@ export function MarkDone({ stage }: { stage: StageInfo }) {
           {announce}
         </p>
       </div>
-      <button
+      <Button
         type="button"
         onClick={toggle}
         disabled={problem !== null}
+        variant={done ? "bordered" : "accent"}
+        size="touch"
         className={cn(
-          "inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-lg px-4 font-semibold text-sm transition-colors disabled:opacity-50 max-sm:w-full",
-          done
-            ? "border border-site-border text-site-text-secondary hover:text-site-text dark:border-white/10"
-            : "bg-site-accent text-site-on-accent hover:bg-site-accent/85",
-          focusRing,
+          "font-semibold disabled:pointer-events-none max-sm:w-full [&_svg]:size-4",
+          done &&
+            "text-site-text-secondary hover:border-site-border hover:bg-transparent hover:text-site-text dark:hover:border-white/10",
         )}
       >
         {done ? (
@@ -97,7 +97,7 @@ export function MarkDone({ stage }: { stage: StageInfo }) {
             Mark as done
           </>
         )}
-      </button>
+      </Button>
     </div>
   );
 }

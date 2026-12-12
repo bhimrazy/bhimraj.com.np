@@ -11,6 +11,7 @@ import {
 } from "@radix-ui/react-icons";
 import { type ReactNode, useId, useState } from "react";
 import { focusRing } from "@/components/surface";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { kicker } from "./chrome";
 import {
@@ -20,12 +21,6 @@ import {
   type TestRow,
 } from "./run-view";
 import type { RunnerState } from "./use-runner";
-
-/** Quiet text buttons inside the panel. */
-export const textButton = cn(
-  "inline-flex min-h-11 items-center gap-1.5 rounded-md font-medium text-site-text-secondary text-sm underline decoration-site-border underline-offset-4 hover:text-site-text hover:decoration-site-text-tertiary md:pointer-fine:min-h-8",
-  focusRing,
-);
 
 const label = cn(kicker, "text-site-text-tertiary");
 
@@ -199,25 +194,23 @@ function ErrorCard({
       )}
       <div className="flex flex-wrap items-center gap-x-5">
         {error.line !== null && onGoToLine && (
-          <button
+          <Button
             type="button"
-            className={textButton}
+            variant="text"
+            size="bare"
             onClick={() => onGoToLine(error.line as number, error.column)}
           >
             Go to line {error.line}
-          </button>
+          </Button>
         )}
         {error.docUrl && (
-          <a
-            href={error.docUrl}
-            target="_blank"
-            rel="noreferrer"
-            className={textButton}
-          >
-            {error.code} in the Rust error index
-            <ExternalLinkIcon aria-hidden className="size-3.5" />
-            <span className="sr-only">(opens in a new tab)</span>
-          </a>
+          <Button asChild variant="text" size="bare">
+            <a href={error.docUrl} target="_blank" rel="noreferrer">
+              {error.code} in the Rust error index
+              <ExternalLinkIcon aria-hidden className="size-3.5" />
+              <span className="sr-only">(opens in a new tab)</span>
+            </a>
+          </Button>
         )}
       </div>
     </div>
@@ -251,9 +244,10 @@ function CompileErrors({
       )}
       {rest.length > 0 && (
         <div className="flex flex-col items-start gap-4">
-          <button
+          <Button
             type="button"
-            className={textButton}
+            variant="text"
+            size="bare"
             aria-expanded={all}
             aria-controls={id}
             onClick={() => setAll(!all)}
@@ -261,7 +255,7 @@ function CompileErrors({
             {all
               ? "Show only the first error"
               : `Show all ${view.errors.length} errors (later ones are often caused by the first)`}
-          </button>
+          </Button>
           <div id={id} hidden={!all} className="space-y-4 self-stretch">
             {rest.map((e, i) => (
               <ErrorCard
@@ -507,37 +501,40 @@ function Unreachable({
       </p>
       <div className="flex flex-wrap gap-2">
         {view.reason !== "disabled" && (
-          <button
+          <Button
             type="button"
             onClick={actions.onRetry}
-            className={cn(outlineButton, "h-11 md:pointer-fine:h-9")}
+            variant="bordered"
+            size="touch-sm"
           >
             Try again
-          </button>
+          </Button>
         )}
-        <a
-          href={actions.playgroundUrl()}
-          // The code may change after this renders; every way of opening
-          // the link (click, middle-click, context menu, keyboard) sees it.
-          onPointerDown={refreshHref}
-          onFocus={refreshHref}
-          onContextMenu={refreshHref}
-          onClick={refreshHref}
-          target="_blank"
-          rel="noreferrer"
-          className={cn(outlineButton, "h-11 md:pointer-fine:h-9")}
-        >
-          Open in Rust Playground
-          <ExternalLinkIcon aria-hidden className="size-3.5" />
-          <span className="sr-only">(opens in a new tab)</span>
-        </a>
-        <button
+        <Button asChild variant="bordered" size="touch-sm">
+          <a
+            href={actions.playgroundUrl()}
+            // The code may change after this renders; every way of opening
+            // the link (click, middle-click, context menu, keyboard) sees it.
+            onPointerDown={refreshHref}
+            onFocus={refreshHref}
+            onContextMenu={refreshHref}
+            onClick={refreshHref}
+            target="_blank"
+            rel="noreferrer"
+          >
+            Open in Rust Playground
+            <ExternalLinkIcon aria-hidden className="size-3.5" />
+            <span className="sr-only">(opens in a new tab)</span>
+          </a>
+        </Button>
+        <Button
           type="button"
           onClick={actions.onCopy}
-          className={cn(outlineButton, "h-11 md:pointer-fine:h-9")}
+          variant="bordered"
+          size="touch-sm"
         >
           Copy code
-        </button>
+        </Button>
       </div>
       {view.detail && (
         <Disclosure summary="What the playground said">
@@ -547,11 +544,6 @@ function Unreachable({
     </div>
   );
 }
-
-export const outlineButton = cn(
-  "inline-flex items-center justify-center gap-1.5 rounded-lg border border-site-border px-3.5 font-medium text-site-text text-sm transition-colors hover:border-site-border-hover hover:bg-site-bg-secondary dark:border-white/10",
-  focusRing,
-);
 
 function ViewBody({
   view,
@@ -619,13 +611,14 @@ function ViewBody({
             </div>
           )}
           {view.line !== null && onGoToLine && (
-            <button
+            <Button
               type="button"
-              className={textButton}
+              variant="text"
+              size="bare"
               onClick={() => onGoToLine(view.line as number, null)}
             >
               Go to line {view.line}
-            </button>
+            </Button>
           )}
         </div>
       );

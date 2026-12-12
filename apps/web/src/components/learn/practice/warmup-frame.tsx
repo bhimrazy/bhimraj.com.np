@@ -7,9 +7,9 @@ import {
   useId,
   useState,
 } from "react";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { kicker } from "../chrome";
-import { textButton } from "./frame";
 
 const InWarmup = createContext(false);
 
@@ -48,15 +48,17 @@ export function WarmupFrame({
               : "skipped"}
           </p>
         </div>
-        <button
+        <Button
           type="button"
           aria-expanded={open}
           aria-controls={bodyId}
           onClick={() => setOpen(!open)}
-          className={cn(textButton, "shrink-0")}
+          variant="quiet"
+          size="bare"
+          className="shrink-0"
         >
           {open ? "Skip warm-up" : "Show warm-up"}
-        </button>
+        </Button>
       </div>
       <div
         id={bodyId}

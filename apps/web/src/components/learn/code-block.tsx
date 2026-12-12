@@ -22,6 +22,7 @@ import {
   saveItem,
 } from "@/components/resources/learning-db";
 import { focusRing } from "@/components/surface";
+import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -47,12 +48,7 @@ import {
 } from "./exercise-help";
 import { useCourseProgress, useLesson } from "./lesson-provider";
 import { lessonState } from "./progress";
-import {
-  Checklist,
-  outlineButton,
-  RunResultPanel,
-  textButton,
-} from "./run-result";
+import { Checklist, RunResultPanel } from "./run-result";
 import { meansStop } from "./run-session";
 import { errorTutorPrompt, type RunOutcome } from "./run-view";
 import { assembleTestProgram, learnerLineCount } from "./runner/harness";
@@ -108,16 +104,6 @@ const SYMBOLS = [
 const iconButton = cn(
   "inline-flex size-11 items-center justify-center rounded-md text-site-text-tertiary transition-colors hover:bg-site-bg-secondary hover:text-site-text md:pointer-fine:size-8 [&_svg]:size-3.5",
   focusRing,
-);
-
-const primaryButton = cn(
-  "inline-flex h-11 items-center justify-center gap-1.5 rounded-lg bg-site-accent px-4 font-semibold text-site-on-accent text-sm transition-colors hover:bg-site-accent/85 max-sm:w-full md:pointer-fine:h-9",
-  focusRing,
-);
-
-const secondaryButton = cn(
-  outlineButton,
-  "h-11 max-sm:w-full md:pointer-fine:h-9",
 );
 
 const humanName = (name: string) => name.replace(/_+/g, " ").trim();
@@ -750,9 +736,11 @@ export function CodeBlock(props: CodeBlockProps) {
             wins.
           </p>
           <div className="flex gap-2">
-            <button
+            <Button
               type="button"
-              className={cn(outlineButton, "h-11 md:pointer-fine:h-8")}
+              variant="bordered"
+              size="touch-sm"
+              className="md:pointer-fine:h-8"
               onClick={async () => {
                 const theirs = await draft.readElsewhere();
                 if (theirs !== null && theirs !== code.current) {
@@ -765,14 +753,16 @@ export function CodeBlock(props: CodeBlockProps) {
               }}
             >
               Use the other tab's code
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
-              className={cn(outlineButton, "h-11 md:pointer-fine:h-8")}
+              variant="bordered"
+              size="touch-sm"
+              className="md:pointer-fine:h-8"
               onClick={draft.keepMine}
             >
               Keep this code
-            </button>
+            </Button>
           </div>
         </div>
       )}
@@ -784,23 +774,27 @@ export function CodeBlock(props: CodeBlockProps) {
             reset to the new starter?
           </p>
           <div className="flex gap-2">
-            <button
+            <Button
               type="button"
-              className={cn(outlineButton, "h-11 md:pointer-fine:h-8")}
+              variant="bordered"
+              size="touch-sm"
+              className="md:pointer-fine:h-8"
               onClick={() => draft.accept(code.current)}
             >
               Keep my code
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
-              className={cn(outlineButton, "h-11 md:pointer-fine:h-8")}
+              variant="bordered"
+              size="touch-sm"
+              className="md:pointer-fine:h-8"
               onClick={() => {
                 draft.dismiss();
                 reset();
               }}
             >
               Reset
-            </button>
+            </Button>
           </div>
         </div>
       )}
@@ -853,9 +847,14 @@ export function CodeBlock(props: CodeBlockProps) {
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-site-border border-t px-4 py-3 sm:px-5 dark:border-white/8">
         {PLAYGROUND_RUN_ENABLED ? (
           <>
-            <button
+            <Button
               type="button"
-              className={running || passedNow ? secondaryButton : primaryButton}
+              variant={running || passedNow ? "bordered" : "accent"}
+              size={running || passedNow ? "touch-sm" : "touch"}
+              className={cn(
+                "max-sm:w-full",
+                !(running || passedNow) && "md:pointer-fine:h-9",
+              )}
               onClick={(e) => {
                 if (!runner.running) {
                   primary();
@@ -866,37 +865,45 @@ export function CodeBlock(props: CodeBlockProps) {
               }}
             >
               {running ? "Stop" : isExercise ? "Check" : "Run"}
-            </button>
+            </Button>
             {isExercise && (
-              <button
+              <Button
                 type="button"
+                variant="bordered"
+                size="touch-sm"
                 className={cn(
-                  secondaryButton,
+                  "max-sm:w-full",
                   "aria-disabled:cursor-default aria-disabled:opacity-50 aria-disabled:hover:bg-transparent",
                 )}
                 aria-disabled={running}
                 onClick={running ? undefined : run}
               >
                 Run
-              </button>
+              </Button>
             )}
           </>
         ) : (
-          <a
-            href={playgroundUrl(programFor(starter))}
-            target="_blank"
-            rel="noreferrer"
-            className={primaryButton}
-            onPointerDown={(e) => {
-              e.currentTarget.href = playgroundUrl(programFor(code.current));
-            }}
-            onFocus={(e) => {
-              e.currentTarget.href = playgroundUrl(programFor(code.current));
-            }}
+          <Button
+            asChild
+            variant="accent"
+            size="touch"
+            className="max-sm:w-full md:pointer-fine:h-9"
           >
-            Open in Rust Playground
-            <ExternalLinkIcon aria-hidden className="size-3.5" />
-          </a>
+            <a
+              href={playgroundUrl(programFor(starter))}
+              target="_blank"
+              rel="noreferrer"
+              onPointerDown={(e) => {
+                e.currentTarget.href = playgroundUrl(programFor(code.current));
+              }}
+              onFocus={(e) => {
+                e.currentTarget.href = playgroundUrl(programFor(code.current));
+              }}
+            >
+              Open in Rust Playground
+              <ExternalLinkIcon aria-hidden className="size-3.5" />
+            </a>
+          </Button>
         )}
         <p className="min-w-0 flex-1 basis-48 text-pretty text-site-text-secondary text-sm">
           {passedNow ? (
@@ -930,16 +937,18 @@ export function CodeBlock(props: CodeBlockProps) {
           {notice?.undo && (
             <>
               {" "}
-              <button
+              <Button
                 type="button"
-                className={cn(textButton, "min-h-0 pointer-coarse:min-h-11")}
+                variant="text"
+                size="bare"
+                className="min-h-0 pointer-coarse:min-h-11"
                 onClick={() => {
                   editor.current?.undo();
                   setNotice(null);
                 }}
               >
                 Undo
-              </button>
+              </Button>
             </>
           )}
         </p>
@@ -1002,20 +1011,23 @@ export function CodeBlock(props: CodeBlockProps) {
                   )}
                 />
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                  <button
+                  <Button
                     type="submit"
-                    className={secondaryButton}
+                    variant="bordered"
+                    size="touch-sm"
+                    className="max-sm:w-full"
                     disabled={!explanation.trim()}
                   >
                     Save
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     type="button"
-                    className={textButton}
+                    variant="text"
+                    size="bare"
                     onClick={() => setExplainState("skipped")}
                   >
                     Skip
-                  </button>
+                  </Button>
                   <span className="text-site-text-tertiary text-xs">
                     Kept in this browser only.
                   </span>
@@ -1081,10 +1093,11 @@ export function CodeBlock(props: CodeBlockProps) {
           )}
           <div className="flex flex-wrap items-center gap-x-5">
             {solution && !solutionOpen && (
-              <button
+              <Button
                 ref={showSolutionButton}
                 type="button"
-                className={textButton}
+                variant="text"
+                size="bare"
                 aria-expanded={solutionState === "confirm"}
                 aria-controls={
                   solutionState === "confirm" ? solutionId : undefined
@@ -1096,18 +1109,19 @@ export function CodeBlock(props: CodeBlockProps) {
                 }
               >
                 Show solution
-              </button>
+              </Button>
             )}
             {check === "tests" && tests !== undefined && (
-              <button
+              <Button
                 type="button"
-                className={textButton}
+                variant="text"
+                size="bare"
                 aria-expanded={testsOpen}
                 aria-controls={testsOpen ? testsId : undefined}
                 onClick={() => setTestsOpen((o) => !o)}
               >
                 {testsOpen ? "Hide the tests" : "View the tests"}
-              </button>
+              </Button>
             )}
             <StuckMenu actions={stuck} />
           </div>
