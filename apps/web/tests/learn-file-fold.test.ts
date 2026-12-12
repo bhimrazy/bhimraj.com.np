@@ -38,6 +38,9 @@ async function highlight(code: string, meta?: string) {
     .run(tree as never);
 }
 
+// Shiki loads its grammar and themes on first use, which takes seconds on a busy CI runner.
+const SHIKI_MS = 30_000;
+
 const numbered = (n: number) =>
   Array.from({ length: n }, (_, i) => `let x${i + 1} = ${i + 1};`).join("\n");
 
@@ -61,28 +64,38 @@ describe("folding long files in <Files>", () => {
     expect(metas).toEqual(['title="src/a.rs" fold', 'title="src/b.rs" {2}']);
   });
 
-  it("hides all but the head and the changed lines with two around each", async () => {
-    const hast = await highlight(numbered(60), "{40} fold");
-    const marks: (string | undefined)[] = [];
-    const walk = (node: {
-      type: string;
-      properties?: Record<string, unknown>;
-      children?: unknown[];
-    }) => {
-      if (node.type === "element" && "data-line" in (node.properties ?? {})) {
-        marks.push(node.properties?.["data-fold"] as string | undefined);
-      }
-      for (const child of node.children ?? []) walk(child as typeof node);
-    };
-    walk(hast as never);
-    expect(marks).toHaveLength(60);
-    const shown = marks.flatMap((m, i) => (m === "hide" ? [] : [i + 1]));
-    expect(shown).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 38, 39, 40, 41, 42]);
-    expect(marks[37]).toBe("gap");
-  });
+  it(
+    "hides all but the head and the changed lines with two around each",
+    async () => {
+      const hast = await highlight(numbered(60), "{40} fold");
+      const marks: (string | undefined)[] = [];
+      const walk = (node: {
+        type: string;
+        properties?: Record<string, unknown>;
+        children?: unknown[];
+      }) => {
+        if (node.type === "element" && "data-line" in (node.properties ?? {})) {
+          marks.push(node.properties?.["data-fold"] as string | undefined);
+        }
+        for (const child of node.children ?? []) walk(child as typeof node);
+      };
+      walk(hast as never);
+      expect(marks).toHaveLength(60);
+      const shown = marks.flatMap((m, i) => (m === "hide" ? [] : [i + 1]));
+      expect(shown).toEqual([
+        1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 38, 39, 40, 41, 42,
+      ]);
+      expect(marks[37]).toBe("gap");
+    },
+    SHIKI_MS,
+  );
 
-  it("leaves code without fold alone", async () => {
-    const hast = await highlight(numbered(60));
-    expect(JSON.stringify(hast)).not.toContain("data-fold");
-  });
+  it(
+    "leaves code without fold alone",
+    async () => {
+      const hast = await highlight(numbered(60));
+      expect(JSON.stringify(hast)).not.toContain("data-fold");
+    },
+    SHIKI_MS,
+  );
 });
