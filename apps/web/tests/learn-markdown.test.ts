@@ -1,4 +1,7 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { FIGURES } from "@/components/learn/figures/captions";
 import { lessonMarkdown } from "@/components/learn/lesson-markdown";
 
 const lesson = `import { Something } from "./x";
@@ -146,5 +149,71 @@ describe("lessonMarkdown", () => {
 
   it("never leaves three blank lines in a row", () => {
     expect(md).not.toMatch(/\n{3,}/);
+  });
+});
+
+describe("lessonMarkdown figures", () => {
+  const figures = lessonMarkdown(
+    `Here they are on the error you just saw:
+
+<ErrorAnatomy />
+
+One stage at a time:
+
+<TokenizerJourney />
+
+<TokenizeDemo />
+
+<SortSteps text="a b a" keep={1} caption="Your own caption." />
+
+<CheckFlow label="Checks" />
+`,
+    { title: "Figures", summary: "Text forms." },
+  );
+
+  it("gives each figure its label and caption", () => {
+    expect(figures).toContain(
+      "**Figure: Anatomy of a compiler error.** The first three parts",
+    );
+    expect(figures).toContain(
+      "**Figure: Sort, reverse, truncate.** Your own caption.",
+    );
+    expect(figures).toContain("**Figure: Checks.** A test calls your function");
+  });
+
+  it("shows the error as text and the journey as one line", () => {
+    expect(figures).toContain(
+      "Here they are on the error you just saw:\n\n**Figure: Anatomy",
+    );
+    expect(figures).toMatch(
+      /```text\nerror\[E0384\]: cannot assign twice[\s\S]+let mut total = 0;\n {2}\| {9}\+\+\+\n```/,
+    );
+    expect(figures).toContain(
+      "text → words → counts → top 5 → token ids → merged pairs → Tokenizer → Python package",
+    );
+  });
+
+  it("gives the tokenize demo its ids", () => {
+    expect(figures).toMatch(
+      /"the cat sat on the mat" becomes the ids \[[\d, ]+\]\. Starts from single characters/,
+    );
+  });
+
+  it("leaves no figure out of the real lessons", () => {
+    const dir = join(__dirname, "../src/content/courses/rust");
+    for (const file of readdirSync(dir).filter((f) => f.endsWith(".mdx"))) {
+      const source = readFileSync(join(dir, file), "utf8");
+      const body = source.replace(/^---[\s\S]*?---\n/, "");
+      const md = lessonMarkdown(body, { title: file, summary: "" });
+      const used = source.match(/^<[A-Z][A-Za-z]+(?= |\/|>)/gm) ?? [];
+      for (const tag of used) {
+        const name = tag.slice(1);
+        if (name in FIGURES) {
+          expect(md, `${file}: ${name}`).toContain(
+            `**Figure: ${FIGURES[name as keyof typeof FIGURES].label}.**`,
+          );
+        }
+      }
+    }
   });
 });

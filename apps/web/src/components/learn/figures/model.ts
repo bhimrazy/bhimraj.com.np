@@ -5,6 +5,8 @@
 
 /** The sentence every stage 1 lesson uses. */
 export const SENTENCE = "the cat sat on the mat and the dog sat too";
+/** The tokenize figure's sentence. */
+export const DEMO_SENTENCE = "the cat sat on the mat";
 /** Lesson 2's votes. */
 export const VOTES = "yes no yes yes no maybe";
 

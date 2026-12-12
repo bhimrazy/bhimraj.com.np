@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Figure } from "@/components/mdx/figure";
 import { cn } from "@/lib/utils";
 import { Caption } from "./caption";
+import { FIGURES } from "./captions";
 import { type Pair, SENTENCE, sortColumns } from "./model";
 
 type Row = { key: string; text: ReactNode; removed?: boolean };
@@ -53,8 +54,8 @@ const key = ([n, w]: Pair) => `${n}-${w}`;
 export function SortSteps({
   text = SENTENCE,
   keep = 5,
-  label = "Sort, reverse, truncate",
-  caption = "With the count first, sort() orders the tuples by count, then by word. reverse() puts the biggest count first, and truncate keeps the top.",
+  label = FIGURES.SortSteps.label,
+  caption = FIGURES.SortSteps.caption,
 }: {
   /** Space-separated words, as in the lesson. */
   text?: string;

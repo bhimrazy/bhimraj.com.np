@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Figure } from "@/components/mdx/figure";
 import { cn } from "@/lib/utils";
 import { Caption } from "./caption";
+import { FIGURES } from "./captions";
 import {
   E0384_OUTPUT,
   errorHeadline,
@@ -68,8 +69,8 @@ function Note({ n, name }: { n: 1 | 2 | 3 | 4; name: string }) {
 
 /** Lesson 1's real E0384 output with its parts numbered and named. */
 export function ErrorAnatomy({
-  label = "Anatomy of a compiler error",
-  caption = "The first three parts are in every error; the suggestion appears when the compiler has one. Read it from the top.",
+  label = FIGURES.ErrorAnatomy.label,
+  caption = FIGURES.ErrorAnatomy.caption,
 }: {
   label?: string;
   caption?: ReactNode;

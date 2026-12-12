@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Figure } from "@/components/mdx/figure";
 import { cn } from "@/lib/utils";
 import { Caption } from "./caption";
+import { FIGURES } from "./captions";
 import { CHECK_EXAMPLE, rustVec, topWords } from "./model";
 
 const { test, text, k, starter } = CHECK_EXAMPLE;
@@ -65,8 +66,8 @@ function Outcome({ pass, yours }: { pass: boolean; yours: string }) {
 
 /** How Check tests a function, with lesson 4's `keeps_only_k_words`. */
 export function CheckFlow({
-  label = "How a check tests your function",
-  caption = "A test calls your function with a small input and compares your result with the expected value.",
+  label = FIGURES.CheckFlow.label,
+  caption = FIGURES.CheckFlow.caption,
 }: {
   label?: string;
   caption?: ReactNode;

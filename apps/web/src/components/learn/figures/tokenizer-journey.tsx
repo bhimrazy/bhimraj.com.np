@@ -3,6 +3,7 @@ import { Figure } from "@/components/mdx/figure";
 import { rustCourse } from "../courses";
 import { getOutline } from "../lessons";
 import { Caption } from "./caption";
+import { FIGURES } from "./captions";
 import { journeySegments } from "./journey";
 import { JourneyStrip } from "./journey-strip";
 
@@ -12,8 +13,8 @@ import { JourneyStrip } from "./journey-strip";
  * take colour from progress after hydration.
  */
 export function TokenizerJourney({
-  label = "Where your tokenizer is going",
-  caption = "The stages that change what your tokenizer makes; stages 5 and 6 (saving, speed) are left out. Finished steps fill in as you go.",
+  label = FIGURES.TokenizerJourney.label,
+  caption = FIGURES.TokenizerJourney.caption,
 }: {
   label?: string;
   caption?: ReactNode;
