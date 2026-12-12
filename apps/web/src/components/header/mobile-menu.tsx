@@ -31,7 +31,7 @@ export function MobileMenu({
         <Button
           variant="ghost"
           size="icon"
-          className="installed:hidden size-11 md:hidden"
+          className="size-11 md:hidden installed:hidden"
           aria-label="Open menu"
         />
       }

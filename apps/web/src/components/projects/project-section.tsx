@@ -20,7 +20,7 @@ export default function ProjectSection() {
     cover: (
       <ProjectCover
         slug={project._meta.path}
-        className="border-site-border border-b dark:border-white/5"
+        className="border-b border-site-border dark:border-white/5"
       />
     ),
   }));

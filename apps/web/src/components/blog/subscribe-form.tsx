@@ -49,7 +49,7 @@ export default function SubscribeForm() {
         required
         aria-label="Email address"
         autoComplete="email"
-        className="border-site-border bg-site-bg text-site-text placeholder:text-site-text-tertiary focus-visible:border-site-accent/40 focus-visible:ring-site-accent/15 h-10 flex-1 rounded-lg border text-sm dark:border-white/6"
+        className="h-10 flex-1 rounded-lg border border-site-border bg-site-bg text-sm text-site-text placeholder:text-site-text-tertiary focus-visible:border-site-accent/40 focus-visible:ring-site-accent/15 dark:border-white/6"
         // readOnly rather than disabled, so the field keeps focus while submitting.
         readOnly={loading}
       />
@@ -68,7 +68,7 @@ export default function SubscribeForm() {
       <Button
         type="submit"
         disabled={loading}
-        className="bg-site-accent text-site-on-accent hover:bg-site-accent/85 focus-visible:ring-site-accent/40 h-10 cursor-pointer rounded-lg border-0 px-5 font-semibold"
+        className="h-10 cursor-pointer rounded-lg border-0 bg-site-accent px-5 font-semibold text-site-on-accent hover:bg-site-accent/85 focus-visible:ring-site-accent/40"
       >
         {loading ? "Subscribing…" : "Subscribe"}
       </Button>

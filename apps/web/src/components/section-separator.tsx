@@ -7,7 +7,7 @@ export function SectionSeparator() {
     <Container>
       <Separator
         aria-hidden
-        className="via-site-border bg-transparent bg-linear-to-r from-transparent to-transparent dark:bg-transparent dark:via-white/8"
+        className="bg-transparent bg-linear-to-r from-transparent via-site-border to-transparent dark:bg-transparent dark:via-white/8"
       />
     </Container>
   );

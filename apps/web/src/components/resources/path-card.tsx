@@ -16,19 +16,19 @@ export function PathCard({ path }: { path: ResolvedPath }) {
         focusRing,
       )}
     >
-      <p className="text-2xs text-site-text-tertiary font-mono tracking-wider uppercase">
+      <p className="font-mono text-2xs tracking-wider text-site-text-tertiary uppercase">
         {path.steps.length} steps
         {path.totalSec > 0 && ` · ${formatHours(path.totalSec)} of lectures`}
       </p>
-      <h3 className="font-display text-site-text group-hover:text-site-accent-text mt-2 text-lg leading-snug font-semibold tracking-tight text-pretty transition-colors">
+      <h3 className="mt-2 font-display text-lg leading-snug font-semibold tracking-tight text-pretty text-site-text transition-colors group-hover:text-site-accent-text">
         {path.title}
       </h3>
-      <p className="text-site-text-secondary mt-2 text-sm leading-relaxed text-pretty">
+      <p className="mt-2 text-sm leading-relaxed text-pretty text-site-text-secondary">
         {path.promise}
       </p>
       <ol
         aria-label="Steps"
-        className="text-2xs text-site-text-secondary mt-4 flex flex-wrap items-center gap-x-1.5 gap-y-1 font-mono"
+        className="mt-4 flex flex-wrap items-center gap-x-1.5 gap-y-1 font-mono text-2xs text-site-text-secondary"
       >
         {path.steps.map((step, index) => (
           <li key={step.resource.slug} className="flex items-center gap-1.5">
@@ -37,13 +37,13 @@ export function PathCard({ path }: { path: ResolvedPath }) {
                 →
               </span>
             )}
-            <span className="bg-site-bg-tertiary rounded-md px-2 py-0.5">
+            <span className="rounded-md bg-site-bg-tertiary px-2 py-0.5">
               {shortTitle(step.resource.title)}
             </span>
           </li>
         ))}
       </ol>
-      <span className="text-site-accent-text mt-auto inline-flex items-center gap-1.5 pt-5 text-sm font-medium">
+      <span className="mt-auto inline-flex items-center gap-1.5 pt-5 text-sm font-medium text-site-accent-text">
         View path
         <span
           aria-hidden

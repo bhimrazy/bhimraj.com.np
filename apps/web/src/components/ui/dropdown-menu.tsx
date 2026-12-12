@@ -35,8 +35,8 @@ function DropdownMenuContent({
         {/* The popup takes focus when the pointer leaves an item; hide that ring. */}
         <MenuPrimitive.Popup
           className={cn(
-            "max-h-(--available-height) min-w-[8rem] overflow-y-auto overflow-x-hidden rounded-md border border-site-border bg-site-card p-1 text-site-text shadow-md outline-none",
-            "data-closed:fade-out-0 data-open:fade-in-0 data-closed:zoom-out-95 data-open:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 origin-(--transform-origin) data-closed:animate-out data-open:animate-in",
+            "max-h-(--available-height) min-w-[8rem] overflow-x-hidden overflow-y-auto rounded-md border border-site-border bg-site-card p-1 text-site-text shadow-md outline-none",
+            "origin-(--transform-origin) data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
             className,
           )}
           {...props}
@@ -60,7 +60,7 @@ function DropdownMenuItem({
   return (
     <MenuPrimitive.Item
       className={cn(
-        "relative flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none transition-colors focus:bg-site-bg-secondary focus:text-site-text data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&>svg]:size-4 [&>svg]:shrink-0",
+        "relative flex cursor-default items-center gap-2 rounded-sm px-2 py-1.5 text-sm transition-colors outline-none select-none focus:bg-site-bg-secondary focus:text-site-text data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&>svg]:size-4 [&>svg]:shrink-0",
         inset && "pl-8",
         className,
       )}

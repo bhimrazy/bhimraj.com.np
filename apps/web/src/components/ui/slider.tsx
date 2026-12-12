@@ -22,14 +22,14 @@ function Slider<Value extends number | readonly number[]>({
       {...props}
     >
       <SliderPrimitive.Control className="relative flex h-8 w-full touch-none items-center select-none">
-        <SliderPrimitive.Track className="bg-site-border-hover relative h-0.5 grow rounded-full">
-          <SliderPrimitive.Indicator className="bg-site-accent/60 absolute h-full rounded-full" />
+        <SliderPrimitive.Track className="relative h-0.5 grow rounded-full bg-site-border-hover">
+          <SliderPrimitive.Indicator className="absolute h-full rounded-full bg-site-accent/60" />
         </SliderPrimitive.Track>
         {/* Focus lands on the thumb's hidden range input, hence has-focus-visible. */}
         <SliderPrimitive.Thumb
           aria-label={ariaLabel}
           aria-valuetext={ariaValueText}
-          className="border-site-card bg-site-accent has-focus-visible:outline-site-accent block size-3.5 cursor-grab rounded-full border-2 transition-transform hover:scale-110 active:cursor-grabbing has-focus-visible:outline-2 has-focus-visible:outline-offset-2 motion-reduce:transition-none"
+          className="block size-3.5 cursor-grab rounded-full border-2 border-site-card bg-site-accent transition-transform hover:scale-110 active:cursor-grabbing has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-site-accent motion-reduce:transition-none"
         />
       </SliderPrimitive.Control>
     </SliderPrimitive.Root>

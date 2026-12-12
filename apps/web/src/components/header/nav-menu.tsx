@@ -57,7 +57,7 @@ export function NavMenu({
                 href={link.href}
                 aria-current={link.href === activeHref ? "page" : undefined}
                 className={cn(
-                  "cursor-pointer font-medium text-site-text-secondary hover:bg-site-bg-secondary hover:text-site-text focus-visible:outline-2 focus-visible:outline-site-accent focus-visible:-outline-offset-2",
+                  "cursor-pointer font-medium text-site-text-secondary hover:bg-site-bg-secondary hover:text-site-text focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-site-accent",
                   link.href === activeHref &&
                     "text-site-accent-text hover:text-site-accent-text focus:text-site-accent-text",
                 )}

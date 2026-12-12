@@ -75,7 +75,7 @@ function LaneSvg({ lane, t }: { lane: Lane; t: number }) {
               x={x(a)}
               y={30}
               textAnchor="middle"
-              className="fill-site-text-secondary text-3xs font-mono"
+              className="fill-site-text-secondary font-mono text-3xs"
             >
               {ROLE[a]}
             </text>
@@ -108,7 +108,7 @@ function LaneSvg({ lane, t }: { lane: Lane; t: number }) {
         <text
           x={cx + 8}
           y={y(lane.wait.end) + 14}
-          className="fill-site-accent text-3xs font-mono"
+          className="fill-site-accent font-mono text-3xs"
         >
           waited {lane.wait.hops} hops
         </text>
@@ -183,7 +183,7 @@ export function RequestVsEvent() {
       <div className="grid gap-6 sm:grid-cols-2 sm:gap-8">
         {[REQUEST_DRIVEN, EVENT_DRIVEN].map((lane) => (
           <div key={lane.title}>
-            <p className="text-2xs text-site-text-secondary mb-2 font-mono">
+            <p className="mb-2 font-mono text-2xs text-site-text-secondary">
               {lane.title}
             </p>
             <LaneSvg lane={lane} t={t} />

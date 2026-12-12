@@ -12,14 +12,14 @@ export default function TitleSection({ blog }: { blog: BlogPost }) {
     <header className="mb-10 sm:mb-12">
       <Link
         href="/blog"
-        className="group text-site-text-secondary hover:text-site-accent-text focus-visible:outline-site-accent -mt-3.5 mb-6.5 inline-flex items-center gap-2 rounded-sm py-3.5 font-mono text-xs tracking-[1.5px] uppercase transition-colors focus-visible:outline-2 focus-visible:outline-offset-4"
+        className="group -mt-3.5 mb-6.5 inline-flex items-center gap-2 rounded-sm py-3.5 font-mono text-xs tracking-[1.5px] text-site-text-secondary uppercase transition-colors hover:text-site-accent-text focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-site-accent"
       >
         <ArrowLeftIcon className="size-3.5 transition-transform group-hover:-translate-x-0.5 motion-reduce:transition-none" />
         All writing
       </Link>
 
       {blog.tags.length > 0 && (
-        <p className="text-2xs text-site-accent-text mb-5 flex flex-wrap items-center gap-x-2 gap-y-1 font-mono font-medium tracking-[1.5px] uppercase">
+        <p className="mb-5 flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-2xs font-medium tracking-[1.5px] text-site-accent-text uppercase">
           {blog.tags.slice(0, 3).map((tag, i) => (
             <span
               key={tag}
@@ -41,35 +41,35 @@ export default function TitleSection({ blog }: { blog: BlogPost }) {
       )}
 
       {/* The title runs to the column edge, like the cover; the dek keeps the reading measure. */}
-      <h1 className="font-display text-site-text text-[2rem] leading-[1.1] font-bold tracking-tight text-balance sm:text-5xl sm:leading-[1.05]">
+      <h1 className="font-display text-[2rem] leading-[1.1] font-bold tracking-tight text-balance text-site-text sm:text-5xl sm:leading-[1.05]">
         {blog.title}
       </h1>
 
       {blog.dek && (
-        <p className="font-display text-site-text-secondary max-w-measure mt-5 text-xl leading-snug tracking-tight text-pretty sm:text-2xl">
+        <p className="mt-5 max-w-measure font-display text-xl leading-snug tracking-tight text-pretty text-site-text-secondary sm:text-2xl">
           {blog.dek}
         </p>
       )}
 
-      <div className="border-site-border mt-8 flex items-center gap-3 border-y py-4">
+      <div className="mt-8 flex items-center gap-3 border-y border-site-border py-4">
         <Image
           src={siteConfig.author.avatar}
           alt=""
           width={40}
           height={40}
-          className="ring-site-border size-10 shrink-0 rounded-full object-cover ring-1"
+          className="size-10 shrink-0 rounded-full object-cover ring-1 ring-site-border"
         />
         <div className="flex min-w-0 flex-1 flex-col gap-0.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
           <a
             href={siteConfig.links.linkedin}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-site-text hover:text-site-accent-text focus-visible:outline-site-accent w-fit rounded-sm text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
+            className="w-fit rounded-sm text-sm font-medium text-site-text transition-colors hover:text-site-accent-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-site-accent"
           >
             {siteConfig.author.name}
           </a>
           {/* Stacks on phones so a wrapped line never ends on a separator. */}
-          <p className="text-site-text-secondary flex flex-col font-mono text-xs sm:flex-row sm:items-center sm:gap-2">
+          <p className="flex flex-col font-mono text-xs text-site-text-secondary sm:flex-row sm:items-center sm:gap-2">
             <span>
               Published{" "}
               <time dateTime={blog.publishedAt}>

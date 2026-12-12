@@ -206,7 +206,7 @@ export function CourseClassroom({
                   const next = lectures[lectureIndex + 1];
                   return (
                     <div className="max-w-sm text-center">
-                      <p className="text-site-accent-text font-mono text-xs">
+                      <p className="font-mono text-xs text-site-accent-text">
                         Lecture finished
                       </p>
                       {next ? (
@@ -214,7 +214,7 @@ export function CourseClassroom({
                           type="button"
                           onClick={() => select(next.id, false)}
                           className={cn(
-                            "mt-3 rounded-lg bg-site-accent px-4 py-2 font-semibold text-site-on-accent text-sm transition-colors hover:bg-site-accent/85",
+                            "mt-3 rounded-lg bg-site-accent px-4 py-2 text-sm font-semibold text-site-on-accent transition-colors hover:bg-site-accent/85",
                             focusRing,
                           )}
                         >
@@ -222,7 +222,7 @@ export function CourseClassroom({
                           {next.title}
                         </button>
                       ) : (
-                        <p className="text-site-text mt-2 text-sm">
+                        <p className="mt-2 text-sm text-site-text">
                           That was the last lecture.
                         </p>
                       )}
@@ -230,7 +230,7 @@ export function CourseClassroom({
                         type="button"
                         onClick={replay}
                         className={cn(
-                          "mt-3 block w-full rounded-sm text-site-text-secondary text-xs underline-offset-4 hover:text-site-text hover:underline",
+                          "mt-3 block w-full rounded-sm text-xs text-site-text-secondary underline-offset-4 hover:text-site-text hover:underline",
                           focusRing,
                         )}
                       >
@@ -267,15 +267,15 @@ export function CourseClassroom({
             )}
             <div className="mt-4 flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
               <div className="min-w-0">
-                <p className="text-site-text-tertiary font-mono text-xs">
+                <p className="font-mono text-xs text-site-text-tertiary">
                   {String(lectureIndex + 1).padStart(2, "0")} of{" "}
                   {lectures.length} · {formatDuration(lecture.durationSec)}
                 </p>
-                <h2 className="font-display text-site-text mt-1 text-xl leading-snug font-semibold tracking-tight text-pretty">
+                <h2 className="mt-1 font-display text-xl leading-snug font-semibold tracking-tight text-pretty text-site-text">
                   {lecture.title}
                 </h2>
                 {lecture.speakers && (
-                  <p className="text-site-text-secondary mt-1 text-sm">
+                  <p className="mt-1 text-sm text-site-text-secondary">
                     {lecture.speakers}
                   </p>
                 )}
@@ -310,7 +310,7 @@ export function CourseClassroom({
                   aria-pressed={Boolean(progress.lectures[lecture.id]?.done)}
                   onClick={() => toggleDone(lecture)}
                   className={cn(
-                    "inline-flex h-9 items-center gap-1.5 rounded-lg border border-site-border px-3 font-medium text-sm transition-colors disabled:opacity-50 dark:border-white/8",
+                    "inline-flex h-9 items-center gap-1.5 rounded-lg border border-site-border px-3 text-sm font-medium transition-colors disabled:opacity-50 dark:border-white/8",
                     focusRing,
                     progress.lectures[lecture.id]?.done
                       ? "bg-site-accent-subtle text-site-accent-text"
@@ -327,7 +327,7 @@ export function CourseClassroom({
                   target="_blank"
                   rel="noopener noreferrer"
                   className={cn(
-                    "inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-site-text-secondary text-sm transition-colors hover:text-site-text",
+                    "inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-sm text-site-text-secondary transition-colors hover:text-site-text",
                     focusRing,
                   )}
                 >
@@ -338,7 +338,7 @@ export function CourseClassroom({
             </div>
           </>
         ) : (
-          <div className="border-site-border bg-site-card aspect-video animate-pulse rounded-2xl border dark:border-white/8" />
+          <div className="aspect-video animate-pulse rounded-2xl border border-site-border bg-site-card dark:border-white/8" />
         )}
       </div>
 
@@ -358,10 +358,10 @@ export function CourseClassroom({
             aria-valuemin={0}
             aria-valuemax={lectures.length}
             aria-valuenow={watched.length}
-            className="bg-site-bg-tertiary mt-2 h-1.5 overflow-hidden rounded-full"
+            className="mt-2 h-1.5 overflow-hidden rounded-full bg-site-bg-tertiary"
           >
             <div
-              className="bg-site-accent h-full rounded-full transition-[width] duration-500"
+              className="h-full rounded-full bg-site-accent transition-[width] duration-500"
               style={{ width: `${(watched.length / lectures.length) * 100}%` }}
             />
           </div>
@@ -370,7 +370,7 @@ export function CourseClassroom({
               type="button"
               onClick={() => select(lastLecture.id, true)}
               className={cn(
-                "mt-3 w-full rounded-lg border border-site-accent/30 bg-site-accent-subtle px-3 py-2 text-left text-site-accent-text text-sm transition-colors hover:border-site-accent/60",
+                "mt-3 w-full rounded-lg border border-site-accent/30 bg-site-accent-subtle px-3 py-2 text-left text-sm text-site-accent-text transition-colors hover:border-site-accent/60",
                 focusRing,
               )}
             >
@@ -441,7 +441,7 @@ export function CourseClassroom({
                     </span>
                     <span
                       className={cn(
-                        "text-pretty text-sm leading-snug",
+                        "text-sm leading-snug text-pretty",
                         isCurrent
                           ? "font-medium text-site-text"
                           : saved?.done
@@ -467,10 +467,10 @@ export function CourseClassroom({
                   {partial > 0 && (
                     <span
                       aria-hidden
-                      className="bg-site-bg-tertiary mt-1.5 ml-7 block h-0.5 overflow-hidden rounded-full"
+                      className="mt-1.5 ml-7 block h-0.5 overflow-hidden rounded-full bg-site-bg-tertiary"
                     >
                       <span
-                        className="bg-site-accent/70 block h-full"
+                        className="block h-full bg-site-accent/70"
                         style={{ width: `${partial * 100}%` }}
                       />
                     </span>
@@ -502,7 +502,7 @@ export function CourseClassroom({
           disabled={storageOff}
           onMessage={setMessage}
         />
-        <p aria-live="polite" className="text-site-text-secondary mt-2 text-xs">
+        <p aria-live="polite" className="mt-2 text-xs text-site-text-secondary">
           {storageOff
             ? "This browser isn't letting the page save progress (private browsing can do this), so checkmarks are off."
             : message}
@@ -576,7 +576,7 @@ function BackupControls({
   };
 
   return (
-    <div className="border-site-border/60 text-site-text-tertiary mt-6 border-t pt-4 text-xs dark:border-white/5">
+    <div className="mt-6 border-t border-site-border/60 pt-4 text-xs text-site-text-tertiary dark:border-white/5">
       <p>
         Your progress is saved in this browser only. Back it up to keep it or
         move it to another device.
@@ -677,7 +677,7 @@ function ExternalLecture({
           className="size-full object-cover opacity-70 transition-opacity group-hover:opacity-90"
         />
         <span className="absolute inset-0 flex items-center justify-center">
-          <span className="bg-site-accent text-site-on-accent flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold shadow-lg">
+          <span className="flex items-center gap-2 rounded-full bg-site-accent px-5 py-2.5 text-sm font-semibold text-site-on-accent shadow-lg">
             Watch on YouTube
             <ExternalLinkIcon aria-hidden className="size-4" />
             <span className="sr-only">
@@ -686,7 +686,7 @@ function ExternalLecture({
           </span>
         </span>
       </a>
-      <p className="text-site-text-tertiary mt-2 text-xs">
+      <p className="mt-2 text-xs text-site-text-tertiary">
         The channel only allows this lecture to play on YouTube, so it opens
         there. Tick it off here when you&apos;ve watched it.
       </p>
