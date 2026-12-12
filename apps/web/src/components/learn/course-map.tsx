@@ -194,7 +194,7 @@ export function RouteMap({ stages }: { stages: OutlineStage[] }) {
   );
 }
 
-/** "Stages 5–7 are planned", said once instead of on every stop. */
+/** What is not out yet, said once instead of on every stop. */
 function PlannedNote({
   stages,
   className,
