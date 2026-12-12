@@ -2,7 +2,7 @@
   "name": "bhimraj.com.np",
   "version": "1.1.0",
   "private": true,
-  "packageManager": "bun@1.4.4",
+  "packageManager": "bun@1.4.5",
   "workspaces": [
     "apps/*",
     "packages/*"
@@ -18,9 +18,9 @@
     "sync:youtube": "turbo run sync --filter=@bhimrazy/youtube",
     "lint": "biome lint .",
     "lint:fix": "biome lint --write .",
-    "format:write": "biome format --write .",
-    "format:check": "biome format .",
-    "check": "biome check && turbo run build",
+    "format": "bun fmt",
+    "format:check": "bun fmt --check",
+    "check": "biome check && bun fmt --check && turbo run build",
     "knip": "turbo run knip",
     "lint:versions": "syncpack lint",
     "fix:versions": "syncpack fix-mismatches",

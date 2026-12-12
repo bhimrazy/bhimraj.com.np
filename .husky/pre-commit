@@ -4,4 +4,7 @@ set -e
 echo "🧹 Running lint-staged on staged files..."
 bunx lint-staged
 
+# After Biome, so its import sorting and fixes get formatted too.
+bun fmt --staged
+
 echo "✅ Pre-commit checks passed!"

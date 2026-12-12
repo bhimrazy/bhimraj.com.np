@@ -6,7 +6,7 @@
     "dev": "bun --bun next dev",
     "build": "bun --bun next build",
     "start": "bun --bun next start",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "bun check",
     "knip": "knip",
     "email:preview": "bun run src/emails/preview.ts",
     "test": "vitest run",
