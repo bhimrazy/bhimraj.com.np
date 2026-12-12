@@ -8,29 +8,29 @@ export default function PostNotFound() {
   return (
     <main className="pt-32 pb-24">
       <Container>
-        <div className="mx-auto max-w-measure">
-          <p className="mb-3 font-medium font-mono text-[13px] text-site-accent-text uppercase tracking-[1.5px]">
+        <div className="max-w-measure mx-auto">
+          <p className="text-site-accent-text mb-3 font-mono text-[13px] font-medium tracking-[1.5px] uppercase">
             404
           </p>
-          <h1 className="text-balance font-bold font-display text-4xl text-site-text leading-tight tracking-tight">
+          <h1 className="font-display text-site-text text-4xl leading-tight font-bold tracking-tight text-balance">
             This post doesn&apos;t exist
           </h1>
-          <p className="mt-4 text-site-text-secondary">
+          <p className="text-site-text-secondary mt-4">
             It may have moved, or the link has a typo. Here&apos;s what&apos;s
             on the blog instead.
           </p>
 
-          <ul className="mt-10 divide-y divide-site-border border-site-border border-y">
+          <ul className="divide-site-border border-site-border mt-10 divide-y border-y">
             {sortedPosts.slice(0, 5).map((post) => (
               <li key={post._meta.path}>
                 <Link
                   href={postHref(post)}
-                  className="group block rounded-sm py-4 focus-visible:outline-2 focus-visible:outline-site-accent focus-visible:outline-offset-2"
+                  className="group focus-visible:outline-site-accent block rounded-sm py-4 focus-visible:outline-2 focus-visible:outline-offset-2"
                 >
-                  <span className="block font-display font-semibold text-site-text transition-colors group-hover:text-site-accent-text">
+                  <span className="font-display text-site-text group-hover:text-site-accent-text block font-semibold transition-colors">
                     {post.title}
                   </span>
-                  <span className="mt-1 block font-mono text-site-text-tertiary text-xs">
+                  <span className="text-site-text-tertiary mt-1 block font-mono text-xs">
                     {formatDate(post.publishedAt)}
                   </span>
                 </Link>
@@ -40,7 +40,7 @@ export default function PostNotFound() {
 
           <Link
             href="/blog"
-            className="group mt-8 inline-flex items-center gap-2 rounded-sm font-mono text-site-text-secondary text-xs uppercase tracking-[1.5px] transition-colors hover:text-site-accent-text focus-visible:outline-2 focus-visible:outline-site-accent focus-visible:outline-offset-4"
+            className="group text-site-text-secondary hover:text-site-accent-text focus-visible:outline-site-accent mt-8 inline-flex items-center gap-2 rounded-sm font-mono text-xs tracking-[1.5px] uppercase transition-colors focus-visible:outline-2 focus-visible:outline-offset-4"
           >
             <ArrowLeftIcon className="size-3.5 transition-transform group-hover:-translate-x-0.5 motion-reduce:transition-none" />
             All writing

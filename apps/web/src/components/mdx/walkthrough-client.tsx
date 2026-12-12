@@ -74,8 +74,8 @@ export function WalkthroughClient({
       ) : null}
       {/* biome-ignore lint/a11y/noStaticElementInteractions: arrow-key shortcuts for the step buttons inside */}
       <div onKeyDown={onKeyDown}>
-        <div className="flex items-center gap-3 border-site-border border-b px-4 py-3 sm:px-5">
-          <p className="min-w-0 flex-1 truncate font-mono text-2xs text-site-text-tertiary">
+        <div className="border-site-border flex items-center gap-3 border-b px-4 py-3 sm:px-5">
+          <p className="text-2xs text-site-text-tertiary min-w-0 flex-1 truncate font-mono">
             <span className="text-site-accent-text tabular-nums">
               {index + 1}/{steps.length}
             </span>{" "}
@@ -91,7 +91,7 @@ export function WalkthroughClient({
                 onClick={() => go(i)}
                 aria-label={`Step ${i + 1}: ${s.title}`}
                 aria-current={i === index ? "step" : undefined}
-                className="group hidden size-6 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-site-accent focus-visible:outline-offset-2 sm:flex"
+                className="group focus-visible:outline-site-accent hidden size-6 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 sm:flex"
               >
                 <span
                   className={cn(
@@ -129,7 +129,7 @@ export function WalkthroughClient({
         <p aria-live="polite" className="sr-only">
           Step {index + 1} of {steps.length}: {step.title}
         </p>
-        <div className="grid px-4 py-4 text-site-text-secondary text-sm leading-relaxed sm:px-5 [&_code]:rounded [&_code]:bg-site-bg-tertiary [&_code]:px-1 [&_code]:py-px [&_code]:font-mono [&_code]:text-site-text [&_code]:text-xs [&_p+p]:mt-2">
+        <div className="text-site-text-secondary [&_code]:bg-site-bg-tertiary [&_code]:text-site-text grid px-4 py-4 text-sm leading-relaxed sm:px-5 [&_code]:rounded [&_code]:px-1 [&_code]:py-px [&_code]:font-mono [&_code]:text-xs [&_p+p]:mt-2">
           {/* Steps share one grid cell, so the panel is as tall as the
               tallest step and the code below never jumps. */}
           {steps.map((s, i) => (
@@ -154,7 +154,7 @@ export function WalkthroughClient({
           ref={codeRef}
           data-walkthrough={scopeId}
           // The code sits flush in the figure (see [data-walkthrough] in globals.css).
-          className="relative max-h-88 overflow-auto border-site-border border-t [&_.code-block-title]:hidden [&_.line]:opacity-40"
+          className="border-site-border relative max-h-88 overflow-auto border-t [&_.code-block-title]:hidden [&_.line]:opacity-40"
         >
           {children}
         </div>

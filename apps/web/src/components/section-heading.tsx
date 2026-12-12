@@ -77,20 +77,20 @@ export function SectionHeading({
       )}
     >
       <div className="max-w-2xl">
-        <p className="flex items-center gap-3 font-medium font-mono text-[12px] text-site-accent-text uppercase tracking-[1.5px]">
+        <p className="text-site-accent-text flex items-center gap-3 font-mono text-[12px] font-medium tracking-[1.5px] uppercase">
           {index && (
             <>
               <span className="text-site-text-tertiary">{index}</span>
-              <span aria-hidden className="h-px w-6 bg-site-border-hover" />
+              <span aria-hidden className="bg-site-border-hover h-px w-6" />
             </>
           )}
           {eyebrow}
         </p>
-        <h2 className="mt-3 text-balance font-bold font-display text-3xl text-site-text leading-tight tracking-tight sm:text-4xl">
+        <h2 className="font-display text-site-text mt-3 text-3xl leading-tight font-bold tracking-tight text-balance sm:text-4xl">
           {title}
         </h2>
         {description && (
-          <p className="mt-3 max-w-xl text-pretty text-base text-site-text-secondary leading-relaxed">
+          <p className="text-site-text-secondary mt-3 max-w-xl text-base leading-relaxed text-pretty">
             {description}
           </p>
         )}
@@ -122,14 +122,14 @@ export function PageHeader({
 }) {
   return (
     <header className="max-w-3xl">
-      <p className="font-medium font-mono text-[12px] text-site-accent-text uppercase tracking-[1.5px]">
+      <p className="text-site-accent-text font-mono text-[12px] font-medium tracking-[1.5px] uppercase">
         {eyebrow}
       </p>
-      <h1 className="mt-4 text-balance font-bold font-display text-4xl text-site-text leading-[1.08] tracking-tight sm:text-5xl">
+      <h1 className="font-display text-site-text mt-4 text-4xl leading-[1.08] font-bold tracking-tight text-balance sm:text-5xl">
         {title}
       </h1>
       {description && (
-        <p className="mt-5 max-w-2xl text-pretty text-base text-site-text-secondary leading-relaxed sm:text-[17px]">
+        <p className="text-site-text-secondary mt-5 max-w-2xl text-base leading-relaxed text-pretty sm:text-[17px]">
           {description}
         </p>
       )}

@@ -134,13 +134,13 @@ export default async function ProjectDetail({
             title={project.title}
             description={project.description}
           >
-            <p className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 font-mono text-site-text-tertiary text-xs">
+            <p className="text-site-text-tertiary mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 font-mono text-xs">
               <time dateTime={project.publishedAt}>
                 {formatShortDate(project.publishedAt)}
               </time>
               {stats && (
                 <>
-                  <span className="flex items-center gap-1.5 font-semibold text-site-accent-text">
+                  <span className="text-site-accent-text flex items-center gap-1.5 font-semibold">
                     <StarFilledIcon className="size-3.5" aria-hidden />
                     {formatCompact(stats.stars)} stars
                   </span>
@@ -185,11 +185,11 @@ export default async function ProjectDetail({
 
           <ProjectCover
             slug={project._meta.path}
-            className="mt-10 mb-10 rounded-xl border border-site-border dark:border-white/5"
+            className="border-site-border mt-10 mb-10 rounded-xl border dark:border-white/5"
           />
 
           <div
-            className="prose dark:prose-invert wrap-break-word max-w-none prose-headings:scroll-mt-24 overflow-hidden whitespace-normal prose-code:rounded prose-img:rounded-xl prose-pre:rounded-xl prose-img:border prose-pre:border prose-blockquote:border-l-site-accent prose-code:px-1.5 prose-code:py-0.5 prose-code:font-mono prose-headings:font-bold prose-headings:font-display prose-a:text-site-accent-text prose-code:text-[13px] prose-h2:text-2xl prose-h3:text-xl prose-li:text-site-text-secondary prose-p:text-site-text-secondary prose-pre:text-[13px] prose-blockquote:not-italic prose-p:leading-relaxed prose-headings:tracking-tight prose-a:no-underline prose-code:before:content-none prose-code:after:content-none hover:prose-a:underline dark:prose-img:border-site-border dark:prose-pre:border-site-border dark:prose-code:text-site-text dark:prose-headings:text-site-text dark:prose-li:text-site-text-secondary dark:prose-p:text-site-text-secondary dark:prose-strong:text-site-text"
+            className="prose dark:prose-invert prose-headings:scroll-mt-24 prose-code:rounded prose-img:rounded-xl prose-pre:rounded-xl prose-img:border prose-pre:border prose-blockquote:border-l-site-accent prose-code:px-1.5 prose-code:py-0.5 prose-code:font-mono prose-headings:font-bold prose-headings:font-display prose-a:text-site-accent-text prose-code:text-[13px] prose-h2:text-2xl prose-h3:text-xl prose-li:text-site-text-secondary prose-p:text-site-text-secondary prose-pre:text-[13px] prose-blockquote:not-italic prose-p:leading-relaxed prose-headings:tracking-tight prose-a:no-underline prose-code:before:content-none prose-code:after:content-none hover:prose-a:underline dark:prose-img:border-site-border dark:prose-pre:border-site-border dark:prose-code:text-site-text dark:prose-headings:text-site-text dark:prose-li:text-site-text-secondary dark:prose-p:text-site-text-secondary dark:prose-strong:text-site-text max-w-none overflow-hidden wrap-break-word whitespace-normal"
             // biome-ignore lint/security/noDangerouslySetInnerHtml: MDX content is trusted
             dangerouslySetInnerHTML={{ __html: project.html }}
           />
@@ -197,7 +197,7 @@ export default async function ProjectDetail({
           {(prev || next) && (
             <nav
               aria-label="More projects"
-              className="mt-14 grid grid-cols-1 gap-3 border-site-border border-t pt-8 sm:grid-cols-2"
+              className="border-site-border mt-14 grid grid-cols-1 gap-3 border-t pt-8 sm:grid-cols-2"
             >
               {prev && (
                 <Link
@@ -208,11 +208,11 @@ export default async function ProjectDetail({
                     focusRing,
                   )}
                 >
-                  <span className="mb-1 inline-flex items-center gap-1 font-mono text-2xs text-site-text-tertiary uppercase tracking-[0.5px]">
+                  <span className="text-2xs text-site-text-tertiary mb-1 inline-flex items-center gap-1 font-mono tracking-[0.5px] uppercase">
                     <ChevronLeftIcon className="size-3" aria-hidden />
                     Previous
                   </span>
-                  <span className="font-display font-semibold text-site-text text-sm transition-colors group-hover:text-site-accent-text">
+                  <span className="font-display text-site-text group-hover:text-site-accent-text text-sm font-semibold transition-colors">
                     {prev.title}
                   </span>
                 </Link>
@@ -226,11 +226,11 @@ export default async function ProjectDetail({
                     focusRing,
                   )}
                 >
-                  <span className="mb-1 inline-flex items-center gap-1 font-mono text-2xs text-site-text-tertiary uppercase tracking-[0.5px]">
+                  <span className="text-2xs text-site-text-tertiary mb-1 inline-flex items-center gap-1 font-mono tracking-[0.5px] uppercase">
                     Next
                     <ChevronRightIcon className="size-3" aria-hidden />
                   </span>
-                  <span className="font-display font-semibold text-site-text text-sm transition-colors group-hover:text-site-accent-text">
+                  <span className="font-display text-site-text group-hover:text-site-accent-text text-sm font-semibold transition-colors">
                     {next.title}
                   </span>
                 </Link>
