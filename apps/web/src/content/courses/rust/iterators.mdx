@@ -1,0 +1,468 @@
+---
+title: Iterators and closures
+stage: 4
+order: 1
+summary: Replace build-a-list loops with map, filter, collect and sum, and write closures that use the variables around them.
+minutes: 17
+status: published
+ai: ask
+goals:
+  - Turn a loop that builds a list into `map` and `collect`
+  - Write a closure, Rust's lambda, including one that uses a variable from outside it
+  - Add up values with `sum`, and say when a plain loop is clearer
+---
+
+<Warmup>
+
+<Quiz id="w-iterators-lend" question="`words` is a `Vec<Word>`. What does `for word in &words { … }` do?" choices={["It lends each word to the loop, and `words` can still be used after it", "It moves each word into the loop, so `words` is gone after it", "It copies every word first"]} answer={0}>
+
+The `&` lends. The loop reads each word through a reference and `words` keeps them. Without the `&`, the loop would use up the `Vec`, as the loop over `counts` did in stage 1.
+
+</Quiz>
+
+<Quiz id="w-iterators-star" question="`id` is a `&u32`. Which condition compares the number with 97?" choices={["`*id == 97`", "`id == 97`", "`&id == 97`"]} answer={0}>
+
+`*id` reads the number behind the reference. `id == 97` compares a reference with a number, and the compiler stops with E0277.
+
+</Quiz>
+
+</Warmup>
+
+## The problem
+
+Stages 2 and 3 built every list the same way: make an empty `Vec`, loop, `push`. In Python you would often write a list comprehension instead. Rust's version is a chain of iterator methods. The tokenizer code gets shorter, and you will read chains like these in every Rust project.
+
+## Map and collect
+
+The same job in both languages: the length of each word.
+
+<Compare wide>
+
+```python
+text = "the cat sat on the mat"
+lengths = [len(w) for w in text.split()]
+print(lengths)
+```
+
+```rust
+fn main() {
+    let text = "the cat sat on the mat";
+    let lengths: Vec<usize> = text.split_whitespace().map(|w| w.len()).collect();
+    println!("{lengths:?}");
+}
+```
+
+</Compare>
+
+Both print `[3, 3, 3, 2, 3, 3]`. Read the Rust chain from left to right:
+
+| Rust | Python | What it does |
+| --- | --- | --- |
+| `text.split_whitespace()` | `text.split()` | gives the words one at a time |
+| `.map(\|w\| w.len())` | `len(w) for w in …` | turns each word into its length |
+| `.collect()` | `list(…)` | gathers the results |
+| `\|w\| w.len()` | `lambda w: len(w)` | a closure: a small function with no name |
+
+`split_whitespace()` gives an iterator: something that hands out items one at a time, like a Python generator. `map` and `collect` are methods on it. A closure lists its parameters between bars and has no `return`: the expression after the bars is its result.
+
+## When collect does not know what to build
+
+The chain above has a type on `lengths`. Remove it, and ask for the length of the result. Make a guess.
+
+<Predict id="iterators-predict-collect" question="What happens when this runs?" choices={["It prints 6 words", "It does not compile", "It prints 0 words"]} answer={1} expect="E0282">
+
+```rust
+fn main() {
+    let text = "the cat sat on the mat";
+    let lengths = text.split_whitespace().map(|w| w.len()).collect();
+    println!("{} words", lengths.len());
+}
+```
+
+It does not compile. The error is E0282, `type annotations needed`, the same code as stage 1's empty map: the compiler cannot work out a type. `collect` can build a `Vec`, a `HashMap`, a `String` and more. Nothing here says which one you want, so the compiler cannot know what `lengths.len()` means.
+
+</Predict>
+
+In Python you choose the container by the function you call: `list(…)` or `set(…)`. In Rust you choose it by the type you ask for. The help line suggests `let lengths: Vec<_>`. The `_` means "work out the item type yourself". Add it in the Predict block above and press **Run your change**. It prints `6 words`.
+
+Inside a function, the return type often does this job. A function that returns `Vec<u32>` and ends with `….collect()` needs no other type.
+
+## Exercise: to_ids as one chain
+
+Stage 2's `to_ids` loops over the bytes and pushes each one. Write it again as one chain, with no loop. The starter compiles, with a warning that `word` is unused, and fails both checks.
+
+<Exercise id="iterators-to-ids" ai="ask" check="tests">
+
+```rust starter
+fn to_ids(word: &str) -> Vec<u32> {
+    // the bytes of word, each turned into a u32, collected
+    Vec::new()
+}
+
+fn main() {
+    println!("{:?}", to_ids("cat"));
+}
+```
+
+```rust tests
+#[test]
+fn cat_is_three_bytes() {
+    assert_eq!(to_ids("cat"), vec![99, 97, 116]);
+}
+
+#[test]
+fn namaste_is_eighteen_bytes() {
+    assert_eq!(to_ids("नमस्ते").len(), 18);
+}
+```
+
+```rust solution
+fn to_ids(word: &str) -> Vec<u32> {
+    word.bytes().map(|b| b as u32).collect()
+}
+
+fn main() {
+    println!("{:?}", to_ids("cat"));
+}
+```
+
+<Hint title="Where to look">
+Replace `Vec::new()` with a chain. It starts from `word.bytes()`, which gives each byte as a `u8`, as in stage 2.
+</Hint>
+
+<Hint title="What to use">
+`map` with a closure that converts one byte: `|b| b as u32`. Then `collect()`. Keep the chain as the last line with no semicolon, so the return type tells `collect` to build a `Vec<u32>`. If the compiler says the `Vec<u32>` "cannot be built from an iterator over elements of type `u8`", the `as u32` is missing.
+</Hint>
+
+<Hint title="Nearly the code">
+
+```rust ignore
+fn to_ids(word: &str) -> Vec<u32> {
+    word.bytes().map(/* one byte to a u32 */).collect()
+}
+```
+
+</Hint>
+</Exercise>
+
+## Nothing happens until you ask
+
+This program maps each byte of `cat` to a `println!`. Make a guess.
+
+<Predict id="iterators-predict-lazy" question="What does this print?" choices={["99, 97 and 116 on their own lines, then done", "Only done", "It does not compile"]} answer={1}>
+
+```rust
+fn main() {
+    let word = "cat";
+    word.bytes().map(|b| println!("{b}"));
+    println!("done");
+}
+```
+
+It prints only `done`, with a warning: "iterators are lazy and do nothing unless consumed". `map` describes the work. Nothing runs until something asks for the items, such as `collect`, `sum` or a `for` loop.
+
+</Predict>
+
+Python's `map` is lazy too: `map(print, b"cat")` prints nothing until you loop over it. When each step should *do* something, like printing, use a `for` loop.
+
+## A closure can use variables around it
+
+A closure can read variables from the code around it, like a Python lambda. Here `filter` keeps the words that appear at least `min_count` times, and the `for` loop asks for them one by one.
+
+The code above `main` is from earlier stages. Press **Run**, then change `min_count` to 1 and run it again.
+
+<Playground id="iterators-closures">
+
+```rust
+use std::collections::HashMap;
+
+fn to_ids(word: &str) -> Vec<u32> {
+    word.bytes().map(|b| b as u32).collect()
+}
+
+fn count_words(text: &str) -> HashMap<&str, i32> {
+    let mut counts = HashMap::new();
+    for word in text.split_whitespace() {
+        *counts.entry(word).or_insert(0) += 1;
+    }
+    counts
+}
+
+struct Word {
+    ids: Vec<u32>,
+    count: i32,
+}
+
+fn word_table(text: &str) -> Vec<Word> {
+    let mut counts = count_words(text);
+    let mut words = Vec::new();
+    for w in text.split_whitespace() {
+        // remove takes the count out, so meeting the word again finds None
+        match counts.remove(w) {
+            Some(count) => words.push(Word { ids: to_ids(w), count }),
+            None => {}
+        }
+    }
+    words
+}
+
+fn main() {
+    let words = word_table("the cat sat on the mat and the dog sat too");
+    let min_count = 2;
+    // the closure uses min_count from outside it
+    for w in words.iter().filter(|w| w.count >= min_count) {
+        println!("{:?} appears {} times", w.ids, w.count);
+    }
+}
+```
+
+</Playground>
+
+It prints the ids of `the` (3 times) and `sat` (2 times).
+
+- `words.iter()` walks the `Vec` and lends each item, as `for w in &words` does. `words` is still there afterwards.
+- `filter` keeps an item when the closure returns `true`. The closure reads `min_count`, which lives outside it.
+
+## Exercise: count the tokens
+
+`sum` adds up what an iterator hands out, like Python's `sum`. Like `collect`, it needs to know its type. This line adds up the counts of all the words, 11 for our sentence:
+
+```rust ignore
+let total: i32 = words.iter().map(|w| w.count).sum();
+```
+
+`token_count` gives the number of tokens in the whole text: each word's number of ids, times how often the word appears. `the` is 3 ids and appears 3 times, so it adds 9. Write it as one chain with `map` and `sum`.
+
+To keep the page short, stage 4's programs start from the four merges your `train` found in stage 3. `train` comes back, unchanged, in the wrap-up.
+
+The starter compiles with warnings and fails the first check. When both checks pass, press **Run**: `main` applies the four merges and prints how the text shrinks.
+
+<Exercise id="iterators-token-count" ai="ask" check="tests">
+
+```rust starter
+use std::collections::HashMap;
+
+fn to_ids(word: &str) -> Vec<u32> {
+    word.bytes().map(|b| b as u32).collect()
+}
+
+fn count_words(text: &str) -> HashMap<&str, i32> {
+    let mut counts = HashMap::new();
+    for word in text.split_whitespace() {
+        *counts.entry(word).or_insert(0) += 1;
+    }
+    counts
+}
+
+struct Word {
+    ids: Vec<u32>,
+    count: i32,
+}
+
+fn word_table(text: &str) -> Vec<Word> {
+    let mut counts = count_words(text);
+    let mut words = Vec::new();
+    for w in text.split_whitespace() {
+        // remove takes the count out, so meeting the word again finds None
+        match counts.remove(w) {
+            Some(count) => words.push(Word { ids: to_ids(w), count }),
+            None => {}
+        }
+    }
+    words
+}
+
+fn merge(ids: &[u32], pair: (u32, u32), new_id: u32) -> Vec<u32> {
+    let mut out = Vec::new();
+    for id in ids {
+        let n = out.len();
+        if n > 0 && out[n - 1] == pair.0 && *id == pair.1 {
+            out[n - 1] = new_id;
+        } else {
+            out.push(*id);
+        }
+    }
+    out
+}
+
+fn merge_all(words: &mut [Word], pair: (u32, u32), new_id: u32) {
+    for word in words {
+        word.ids = merge(&word.ids, pair, new_id);
+    }
+}
+
+fn token_count(words: &[Word]) -> i32 {
+    // each word's number of ids times its count, added up
+    0
+}
+
+fn main() {
+    let mut words = word_table("the cat sat on the mat and the dog sat too");
+    println!("{} tokens", token_count(&words));
+    // the four merges train learned in stage 3
+    let merges = vec![(97, 116), (116, 104), (257, 101), (115, 256)];
+    let mut new_id = 256;
+    for pair in merges {
+        merge_all(&mut words, pair, new_id);
+        println!("{pair:?} -> {new_id}: {} tokens", token_count(&words));
+        new_id += 1;
+    }
+}
+```
+
+```rust tests
+#[test]
+fn counts_every_token_of_every_word() {
+    let words = word_table("the cat sat on the mat and the dog sat too");
+    assert_eq!(token_count(&words), 32);
+}
+
+#[test]
+fn no_words_no_tokens() {
+    assert_eq!(token_count(&word_table("")), 0);
+}
+```
+
+```rust solution
+use std::collections::HashMap;
+
+fn to_ids(word: &str) -> Vec<u32> {
+    word.bytes().map(|b| b as u32).collect()
+}
+
+fn count_words(text: &str) -> HashMap<&str, i32> {
+    let mut counts = HashMap::new();
+    for word in text.split_whitespace() {
+        *counts.entry(word).or_insert(0) += 1;
+    }
+    counts
+}
+
+struct Word {
+    ids: Vec<u32>,
+    count: i32,
+}
+
+fn word_table(text: &str) -> Vec<Word> {
+    let mut counts = count_words(text);
+    let mut words = Vec::new();
+    for w in text.split_whitespace() {
+        // remove takes the count out, so meeting the word again finds None
+        match counts.remove(w) {
+            Some(count) => words.push(Word { ids: to_ids(w), count }),
+            None => {}
+        }
+    }
+    words
+}
+
+fn merge(ids: &[u32], pair: (u32, u32), new_id: u32) -> Vec<u32> {
+    let mut out = Vec::new();
+    for id in ids {
+        let n = out.len();
+        if n > 0 && out[n - 1] == pair.0 && *id == pair.1 {
+            out[n - 1] = new_id;
+        } else {
+            out.push(*id);
+        }
+    }
+    out
+}
+
+fn merge_all(words: &mut [Word], pair: (u32, u32), new_id: u32) {
+    for word in words {
+        word.ids = merge(&word.ids, pair, new_id);
+    }
+}
+
+fn token_count(words: &[Word]) -> i32 {
+    words.iter().map(|w| w.ids.len() as i32 * w.count).sum()
+}
+
+fn main() {
+    let mut words = word_table("the cat sat on the mat and the dog sat too");
+    println!("{} tokens", token_count(&words));
+    // the four merges train learned in stage 3
+    let merges = vec![(97, 116), (116, 104), (257, 101), (115, 256)];
+    let mut new_id = 256;
+    for pair in merges {
+        merge_all(&mut words, pair, new_id);
+        println!("{pair:?} -> {new_id}: {} tokens", token_count(&words));
+        new_id += 1;
+    }
+}
+```
+
+<Hint title="Where to look">
+Only the body of `token_count` changes. The `total` line above the exercise has the same shape: `iter`, `map`, `sum`.
+</Hint>
+
+<Hint title="What to use">
+`words.iter().map(|w| …).sum()`, where the closure gives one word's share: `w.ids.len()` times `w.count`. `len()` gives a `usize` and `count` is an `i32`, so convert with `as i32`, as stage 2 did for byte ids. If the compiler says it cannot multiply `usize` by `i32`, that `as i32` is missing. If it says `&[Word]` is not an iterator, the `.iter()` is missing. Its help line says `.into_iter()`: on borrowed items the two do the same.
+</Hint>
+
+<Hint title="Nearly the code">
+
+```rust ignore
+fn token_count(words: &[Word]) -> i32 {
+    words.iter().map(|w| w.ids.len() as i32 * /* how often */).sum()
+}
+```
+
+</Hint>
+</Exercise>
+
+The run prints:
+
+```text
+32 tokens
+(97, 116) -> 256: 28 tokens
+(116, 104) -> 257: 25 tokens
+(257, 101) -> 258: 22 tokens
+(115, 256) -> 259: 20 tokens
+```
+
+The numbers from [BPE in five minutes](/learn/rust/bpe-in-five-minutes): 32 tokens before training, 20 after four merges.
+
+## Loop or chain?
+
+A chain fits when each item becomes a value or is kept or dropped, and you collect or add up the results. Keep a `for` loop when the body changes something else, such as a map of counts, or needs to stop early.
+
+`count_pairs` is that second kind, so it keeps its loop. It can still use one iterator method. `windows(2)` hands out each pair of neighbours as a two-item slice, like `zip(ids, ids[1:])` in Python:
+
+```rust ignore
+fn count_pairs(words: &[Word]) -> HashMap<(u32, u32), i32> {
+    let mut pairs = HashMap::new();
+    for word in words {
+        // w is [ids[i], ids[i + 1]] for each i
+        for w in word.ids.windows(2) {
+            *pairs.entry((w[0], w[1])).or_insert(0) += word.count;
+        }
+    }
+    pairs
+}
+```
+
+`best_pair` keeps its loop too, for a reason worth knowing.
+
+<details>
+<summary>More detail: why not `max_by_key` for the best pair?</summary>
+
+Rust has `max_by_key`, like Python's `max(…, key=…)`. But when several items tie, Python's `max` returns the first and Rust's `max_by_key` returns the last:
+
+```rust
+fn main() {
+    let pairs = vec![((116, 104), 3), ((104, 101), 3)];
+    let best = pairs.iter().max_by_key(|(_, n)| *n);
+    println!("{best:?}");
+}
+```
+
+It prints `Some(((104, 101), 3))`: `h e`, not `t h`. Our trainer breaks a tie by taking the pair seen first, so `best_pair` keeps its loop and its `>`.
+
+</details>
+
+**Read more in the Rust Book:**
+
+- [ch. 13.1 Closures](https://doc.rust-lang.org/book/ch13-01-closures.html)
+- [ch. 13.2 Processing a Series of Items with Iterators](https://doc.rust-lang.org/book/ch13-02-iterators.html)

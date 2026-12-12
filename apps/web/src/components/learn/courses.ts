@@ -77,10 +77,10 @@ export const rustCourse: Course = {
     {
       n: 4,
       title: "Make it a real tokenizer",
-      ideas: "Closures, iterators, traits, generics",
-      can: "Your tokenizer learns a vocabulary from text and encodes new text with it.",
+      ideas: "Closures, iterators, traits, generics, lifetimes",
+      can: "Your tokenizer encodes new text with the merges it learned, behind one Tokenizer interface.",
       where: "browser",
-      status: "planned",
+      status: "written",
     },
     {
       n: 5,

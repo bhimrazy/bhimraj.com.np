@@ -1,0 +1,412 @@
+---
+title: Encode new text
+stage: 4
+order: 2
+summary: Keep the learned merges in a struct that owns them, and encode any text by applying the merges in the order they were learned.
+minutes: 15
+status: published
+ai: ask
+goals:
+  - Build a struct that owns its merges and its vocab
+  - Walk a `Vec` with its positions using `iter()` and `enumerate()`
+  - Encode new text by applying the merges in the order they were learned
+---
+
+<Warmup>
+
+<Quiz id="w-encode-collect" question="`let words = text.split_whitespace().collect();` stops with E0282, type annotations needed. What is missing?" choices={["What to build, such as `Vec<&str>`", "A `mut` after `let`", "A `for` loop to run the iterator"]} answer={0}>
+
+`collect` can build many kinds of collection, so it needs to be told which. `let words: Vec<&str> = …` or `let words: Vec<_> = …` fixes it.
+
+</Quiz>
+
+<Quiz id="w-encode-lazy" question="What does the line `ids.iter().map(|id| id + 1);` do on its own?" choices={["Nothing: the compiler warns that iterators are lazy", "It adds 1 to every id in `ids`", "It does not compile"]} answer={0}>
+
+`map` only describes the work. With no `collect`, `sum` or loop to ask for the items, nothing runs, and the compiler warns about it. `map` also never changes `ids` itself: it makes new values.
+
+</Quiz>
+
+</Warmup>
+
+## The problem
+
+Training learns the merges once. After that, the tokenizer has to encode text it has never seen. [BPE in five minutes](/learn/rust/bpe-in-five-minutes) gave the rule: split the text into bytes, then apply the merges in the order they were learned.
+
+<Quiz id="encode-quiz-that" question="The merges are `a t` → 256, `t h` → 257, `th e` → 258 and `s at` → 259. What does `that` encode to?" choices={["`[257, 256]`", "`[116, 104, 256]`", "`[258, 116]`"]} answer={0}>
+
+`that` starts as the bytes `t h a t`. The first merge makes `t h at`. The second makes `th at`, which is `[257, 256]`. The third and fourth merges find nothing to join. `that` was never in the training text, and it still encodes.
+
+</Quiz>
+
+## Walk the merges with their ids
+
+Merge number `i` makes the token `256 + i`. So encoding needs each merge and its position. In Python that is `for i, pair in enumerate(merges)`. Here is a first try in Rust. For now `Bpe` holds only its merges. Make a guess.
+
+<Predict id="encode-predict-enumerate" question="What happens when this runs?" choices={["It prints each merge with its id, 256 to 259", "It does not compile", "It prints the ids 256 to 259 but not the merges"]} answer={1} expect="E0599">
+
+```rust
+struct Bpe {
+    merges: Vec<(u32, u32)>,
+}
+
+impl Bpe {
+    fn print_merges(&self) {
+        for (i, pair) in self.merges.enumerate() {
+            println!("{pair:?} -> {}", 256 + i);
+        }
+    }
+}
+
+fn main() {
+    let bpe = Bpe { merges: vec![(97, 116), (116, 104), (257, 101), (115, 256)] };
+    bpe.print_merges();
+}
+```
+
+It does not compile. The error is E0599, `no method named enumerate`, and its label says why: `Vec<(u32, u32)>` is not an iterator.
+
+</Predict>
+
+In Python, `enumerate` is a function that takes any list. In Rust, `enumerate` is a method of iterators, and a `Vec` is not one. `.iter()` makes an iterator over the `Vec` that lends each item, as `for pair in &self.merges` does.
+
+The help line says the same: call `.iter()` first. Add it in the Predict block above and press **Run your change**. It prints `(97, 116) -> 256` and three more lines.
+
+On a `Vec` you own, the help line says `.into_iter()` instead, which uses the `Vec` up, as `for x in v` does. `.iter()` always lends, so this course writes `.iter()`.
+
+Each `pair` is now a `&(u32, u32)`: a borrowed tuple, because `iter()` lends. Where a function wants the tuple itself, write `*pair`, as `*id` did in stage 3. A pair of numbers is copied like a number (3.1).
+
+## A struct that owns its parts
+
+To decode, the tokenizer also needs the vocab: the bytes of every token. So `Bpe` holds both. `Bpe::new` takes the merges and builds the vocab from them:
+
+```rust ignore
+struct Bpe {
+    merges: Vec<(u32, u32)>,
+    vocab: Vocab,
+}
+
+impl Bpe {
+    fn new(merges: Vec<(u32, u32)>) -> Bpe {
+        let mut vocab = Vocab::new();
+        for pair in &merges {
+            vocab.add_merge(*pair);
+        }
+        Bpe { merges, vocab }
+    }
+}
+```
+
+`new` takes `merges` by value, so the `Vec` moves into the `Bpe`, and the caller cannot use it afterwards. The loop only borrows it with `&merges`, so it can still move into the struct on the last line. In Python, `self.merges = merges` would share the list, and the caller could still change it. Here nobody else can change the tokenizer's merges.
+
+## Exercise: encode
+
+Write `Bpe::encode`. In Python, with the merges in a list, it is:
+
+```python
+def encode(self, text):
+    ids = list(text.encode("utf-8"))
+    for i, pair in enumerate(self.merges):
+        ids = merge(ids, pair, 256 + i)
+    return ids
+```
+
+The rest of the program is done. `primer_merges` gives the four merges `train` learned in stage 3. `merge` is your function from stage 3.
+
+The starter returns the plain byte ids. Two checks pass already, and two fail.
+
+<Exercise id="encode-bpe-encode" ai="ask" check="tests">
+
+```rust starter
+fn to_ids(word: &str) -> Vec<u32> {
+    word.bytes().map(|b| b as u32).collect()
+}
+
+#[derive(Debug, PartialEq)]
+enum DecodeError {
+    UnknownId(u32),
+    NotUtf8,
+}
+
+struct Vocab {
+    tokens: Vec<Vec<u8>>,
+}
+
+impl Vocab {
+    fn new() -> Vocab {
+        let mut tokens = Vec::new();
+        for b in 0..256 {
+            tokens.push(vec![b as u8]);
+        }
+        Vocab { tokens }
+    }
+
+    fn len(&self) -> usize {
+        self.tokens.len()
+    }
+
+    fn push(&mut self, token: Vec<u8>) -> u32 {
+        let id = self.tokens.len() as u32;
+        self.tokens.push(token);
+        id
+    }
+
+    fn decode(&self, ids: &[u32]) -> Result<String, DecodeError> {
+        let mut bytes = Vec::new();
+        for id in ids {
+            match self.tokens.get(*id as usize) {
+                Some(token) => bytes.extend(token),
+                None => return Err(DecodeError::UnknownId(*id)),
+            }
+        }
+        match String::from_utf8(bytes) {
+            Ok(text) => Ok(text),
+            Err(_) => Err(DecodeError::NotUtf8),
+        }
+    }
+
+    fn add_merge(&mut self, pair: (u32, u32)) -> u32 {
+        let mut token = self.tokens[pair.0 as usize].clone();
+        token.extend(&self.tokens[pair.1 as usize]);
+        self.push(token)
+    }
+}
+
+fn merge(ids: &[u32], pair: (u32, u32), new_id: u32) -> Vec<u32> {
+    let mut out = Vec::new();
+    for id in ids {
+        let n = out.len();
+        if n > 0 && out[n - 1] == pair.0 && *id == pair.1 {
+            out[n - 1] = new_id;
+        } else {
+            out.push(*id);
+        }
+    }
+    out
+}
+
+// the four merges train learned from the primer sentence in stage 3
+fn primer_merges() -> Vec<(u32, u32)> {
+    vec![(97, 116), (116, 104), (257, 101), (115, 256)]
+}
+
+struct Bpe {
+    merges: Vec<(u32, u32)>,
+    vocab: Vocab,
+}
+
+impl Bpe {
+    fn new(merges: Vec<(u32, u32)>) -> Bpe {
+        let mut vocab = Vocab::new();
+        for pair in &merges {
+            vocab.add_merge(*pair);
+        }
+        Bpe { merges, vocab }
+    }
+
+    fn encode(&self, text: &str) -> Vec<u32> {
+        let ids = to_ids(text);
+        // apply each merge to ids, in the order learned
+        ids
+    }
+
+    fn decode(&self, ids: &[u32]) -> Result<String, DecodeError> {
+        self.vocab.decode(ids)
+    }
+}
+
+fn main() {
+    let text = "the cat sat on the mat and the dog sat too";
+    let bpe = Bpe::new(primer_merges());
+    println!("{} tokens in the vocab", bpe.vocab.len());
+    for word in vec!["the", "sat", "that", "नमस्ते"] {
+        let ids = bpe.encode(word);
+        println!("{word} {ids:?} {}", bpe.decode(&ids).unwrap());
+    }
+    let ids = bpe.encode(text);
+    println!("{} tokens for {} bytes", ids.len(), text.len());
+}
+```
+
+```rust tests
+#[test]
+fn encodes_with_the_merges() {
+    let bpe = Bpe::new(primer_merges());
+    assert_eq!(bpe.encode("the cat"), vec![258, 32, 99, 256]);
+}
+
+#[test]
+fn applies_merges_in_the_order_learned() {
+    let bpe = Bpe::new(primer_merges());
+    assert_eq!(bpe.encode("that"), vec![257, 256]);
+}
+
+#[test]
+fn falls_back_to_bytes() {
+    let bpe = Bpe::new(primer_merges());
+    assert_eq!(bpe.encode("नमस्ते").len(), 18);
+    assert_eq!(bpe.encode("").len(), 0);
+}
+
+#[test]
+fn decodes_what_it_encodes() {
+    let bpe = Bpe::new(primer_merges());
+    let text = "the hat, नमस्ते!";
+    assert_eq!(bpe.decode(&bpe.encode(text)), Ok(String::from(text)));
+}
+```
+
+```rust solution
+fn to_ids(word: &str) -> Vec<u32> {
+    word.bytes().map(|b| b as u32).collect()
+}
+
+#[derive(Debug, PartialEq)]
+enum DecodeError {
+    UnknownId(u32),
+    NotUtf8,
+}
+
+struct Vocab {
+    tokens: Vec<Vec<u8>>,
+}
+
+impl Vocab {
+    fn new() -> Vocab {
+        let mut tokens = Vec::new();
+        for b in 0..256 {
+            tokens.push(vec![b as u8]);
+        }
+        Vocab { tokens }
+    }
+
+    fn len(&self) -> usize {
+        self.tokens.len()
+    }
+
+    fn push(&mut self, token: Vec<u8>) -> u32 {
+        let id = self.tokens.len() as u32;
+        self.tokens.push(token);
+        id
+    }
+
+    fn decode(&self, ids: &[u32]) -> Result<String, DecodeError> {
+        let mut bytes = Vec::new();
+        for id in ids {
+            match self.tokens.get(*id as usize) {
+                Some(token) => bytes.extend(token),
+                None => return Err(DecodeError::UnknownId(*id)),
+            }
+        }
+        match String::from_utf8(bytes) {
+            Ok(text) => Ok(text),
+            Err(_) => Err(DecodeError::NotUtf8),
+        }
+    }
+
+    fn add_merge(&mut self, pair: (u32, u32)) -> u32 {
+        let mut token = self.tokens[pair.0 as usize].clone();
+        token.extend(&self.tokens[pair.1 as usize]);
+        self.push(token)
+    }
+}
+
+fn merge(ids: &[u32], pair: (u32, u32), new_id: u32) -> Vec<u32> {
+    let mut out = Vec::new();
+    for id in ids {
+        let n = out.len();
+        if n > 0 && out[n - 1] == pair.0 && *id == pair.1 {
+            out[n - 1] = new_id;
+        } else {
+            out.push(*id);
+        }
+    }
+    out
+}
+
+// the four merges train learned from the primer sentence in stage 3
+fn primer_merges() -> Vec<(u32, u32)> {
+    vec![(97, 116), (116, 104), (257, 101), (115, 256)]
+}
+
+struct Bpe {
+    merges: Vec<(u32, u32)>,
+    vocab: Vocab,
+}
+
+impl Bpe {
+    fn new(merges: Vec<(u32, u32)>) -> Bpe {
+        let mut vocab = Vocab::new();
+        for pair in &merges {
+            vocab.add_merge(*pair);
+        }
+        Bpe { merges, vocab }
+    }
+
+    fn encode(&self, text: &str) -> Vec<u32> {
+        let mut ids = to_ids(text);
+        for (i, pair) in self.merges.iter().enumerate() {
+            ids = merge(&ids, *pair, 256 + i as u32);
+        }
+        ids
+    }
+
+    fn decode(&self, ids: &[u32]) -> Result<String, DecodeError> {
+        self.vocab.decode(ids)
+    }
+}
+
+fn main() {
+    let text = "the cat sat on the mat and the dog sat too";
+    let bpe = Bpe::new(primer_merges());
+    println!("{} tokens in the vocab", bpe.vocab.len());
+    for word in vec!["the", "sat", "that", "नमस्ते"] {
+        let ids = bpe.encode(word);
+        println!("{word} {ids:?} {}", bpe.decode(&ids).unwrap());
+    }
+    let ids = bpe.encode(text);
+    println!("{} tokens for {} bytes", ids.len(), text.len());
+}
+```
+
+<Hint title="Where to look">
+Only `encode` changes. Between `let ids = to_ids(text);` and the last line, loop over `self.merges` with each position, and replace `ids` with the merged ids each time. `ids` changes, so it needs `mut`.
+</Hint>
+
+<Hint title="What to use">
+`for (i, pair) in self.merges.iter().enumerate()`, and inside it `ids = merge(&ids, *pair, …);`. `i` is a `usize`, the type of positions, and `merge` wants a `u32`. Writing `256 + i` gives E0308, "expected `u32`, found `usize`". Convert it: `256 + i as u32`.
+</Hint>
+
+<Hint title="Nearly the code">
+
+```rust ignore
+    fn encode(&self, text: &str) -> Vec<u32> {
+        let mut ids = to_ids(text);
+        for (i, pair) in self.merges.iter().enumerate() {
+            ids = merge(/* the ids, the pair, the new id */);
+        }
+        ids
+    }
+```
+
+</Hint>
+</Exercise>
+
+When all four checks pass, press **Run**. It prints:
+
+```text
+260 tokens in the vocab
+the [258] the
+sat [259] sat
+that [257, 256] that
+नमस्ते [224, 164, 168, 224, 164, 174, 224, 164, 184, 224, 165, 141, 224, 164, 164, 224, 165, 135] नमस्ते
+30 tokens for 42 bytes
+```
+
+`the` and `sat` are one token each. `that` was not in the training text and still gets two tokens. No merge matches `नमस्ते`, so it stays as its 18 bytes, and it still decodes. A byte-level tokenizer never meets text it cannot encode.
+
+The whole sentence is 30 tokens: the 20 tokens of its words from the last lesson, plus 10 spaces. Training never puts a space inside a merge, so each space stays token 32.
+
+**Read more in the Rust Book:**
+
+- [ch. 5.1 Defining and Instantiating Structs](https://doc.rust-lang.org/book/ch05-01-defining-structs.html)
+- [ch. 13.2 Processing a Series of Items with Iterators](https://doc.rust-lang.org/book/ch13-02-iterators.html)

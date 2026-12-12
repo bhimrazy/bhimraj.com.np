@@ -1,0 +1,432 @@
+---
+title: One interface for two tokenizers
+stage: 4
+order: 3
+summary: Define a Tokenizer trait, implement it for the byte tokenizer and for BPE, and see what derive has been doing since stage 2.
+minutes: 16
+status: published
+ai: ask
+goals:
+  - Define a trait and implement it for a type
+  - Read E0046 and add the method a trait asks for
+  - Say what `#[derive(Debug, PartialEq)]` writes for you
+---
+
+<Warmup>
+
+<Quiz id="w-traits-iter" question="`self.merges.enumerate()` stops with E0599: `Vec<(u32, u32)>` is not an iterator. What fixes it?" choices={["`self.merges.iter().enumerate()`", "`enumerate(self.merges)`", "`self.merges.len().enumerate()`"]} answer={0}>
+
+`enumerate` is a method of iterators. `.iter()` makes an iterator that lends each item of the `Vec`. Rust has no `enumerate` function to call the Python way.
+
+</Quiz>
+
+<Quiz id="w-traits-usize" question="Inside `for (i, pair) in self.merges.iter().enumerate()`, why does `merge(&ids, *pair, 256 + i)` fail?" choices={["`i` is a `usize`, and `merge` wants a `u32`", "`i` starts at 1, not 0", "`*pair` cannot be used inside a loop"]} answer={0}>
+
+Positions are `usize` in Rust, and the compiler does not convert number types for you. `256 + i as u32` makes it a `u32`.
+
+</Quiz>
+
+</Warmup>
+
+## The problem
+
+We now have two tokenizers. Stage 2's `to_ids` with a fresh `Vocab` is already one: every byte is its own id, and it knows no merges. This lesson names it `ByteTokenizer`. `Bpe` applies the merges it learned. Both turn text into ids and ids back into text.
+
+The next lesson writes code that works with either one, such as a report of how many tokens each makes. For that, Rust needs a name for "a thing that can encode and decode". That name is a trait.
+
+## Define a trait
+
+A trait lists the methods a type must have. In Python, the closest thing is a `Protocol` or an abstract base class.
+
+<Compare wide>
+
+```python
+from typing import Protocol
+
+class Tokenizer(Protocol):
+    def encode(self, text: str) -> list[int]: ...
+    def decode(self, ids: list[int]) -> str: ...
+```
+
+```rust ignore
+trait Tokenizer {
+    fn encode(&self, text: &str) -> Vec<u32>;
+    fn decode(&self, ids: &[u32]) -> Result<String, DecodeError>;
+}
+```
+
+</Compare>
+
+Each line is a signature with no body. The `;` takes the place of Python's `...`.
+
+There is one big difference. In Python, any class with these two methods counts as a `Tokenizer`. In Rust, a type counts only when you say so, with an `impl` block for the trait:
+
+```rust ignore
+impl Bpe {
+    fn new(merges: Vec<(u32, u32)>) -> Bpe {
+        // as before
+    }
+}
+
+impl Tokenizer for Bpe {
+    fn encode(&self, text: &str) -> Vec<u32> {
+        // your encode from the last lesson
+    }
+
+    fn decode(&self, ids: &[u32]) -> Result<String, DecodeError> {
+        self.vocab.decode(ids)
+    }
+}
+```
+
+`encode` and `decode` move from `impl Bpe` into `impl Tokenizer for Bpe`. `new` stays where it was: it is not part of the interface. Calls do not change. `bpe.encode(text)` works as before.
+
+## Exercise: the byte tokenizer
+
+`ByteTokenizer` holds a `Vocab` of the 256 bytes. Its `impl Tokenizer` block is half written. Press **Check** first and read the error before you change anything.
+
+<Exercise id="traits-byte-tokenizer" ai="ask" check="tests">
+
+```rust starter compile_fail=E0046
+fn to_ids(word: &str) -> Vec<u32> {
+    word.bytes().map(|b| b as u32).collect()
+}
+
+#[derive(Debug, PartialEq)]
+enum DecodeError {
+    UnknownId(u32),
+    NotUtf8,
+}
+
+struct Vocab {
+    tokens: Vec<Vec<u8>>,
+}
+
+impl Vocab {
+    fn new() -> Vocab {
+        let mut tokens = Vec::new();
+        for b in 0..256 {
+            tokens.push(vec![b as u8]);
+        }
+        Vocab { tokens }
+    }
+
+    fn len(&self) -> usize {
+        self.tokens.len()
+    }
+
+    fn push(&mut self, token: Vec<u8>) -> u32 {
+        let id = self.tokens.len() as u32;
+        self.tokens.push(token);
+        id
+    }
+
+    fn decode(&self, ids: &[u32]) -> Result<String, DecodeError> {
+        let mut bytes = Vec::new();
+        for id in ids {
+            match self.tokens.get(*id as usize) {
+                Some(token) => bytes.extend(token),
+                None => return Err(DecodeError::UnknownId(*id)),
+            }
+        }
+        match String::from_utf8(bytes) {
+            Ok(text) => Ok(text),
+            Err(_) => Err(DecodeError::NotUtf8),
+        }
+    }
+
+    fn add_merge(&mut self, pair: (u32, u32)) -> u32 {
+        let mut token = self.tokens[pair.0 as usize].clone();
+        token.extend(&self.tokens[pair.1 as usize]);
+        self.push(token)
+    }
+}
+
+fn merge(ids: &[u32], pair: (u32, u32), new_id: u32) -> Vec<u32> {
+    let mut out = Vec::new();
+    for id in ids {
+        let n = out.len();
+        if n > 0 && out[n - 1] == pair.0 && *id == pair.1 {
+            out[n - 1] = new_id;
+        } else {
+            out.push(*id);
+        }
+    }
+    out
+}
+
+// the four merges train learned from the primer sentence in stage 3
+fn primer_merges() -> Vec<(u32, u32)> {
+    vec![(97, 116), (116, 104), (257, 101), (115, 256)]
+}
+
+trait Tokenizer {
+    fn encode(&self, text: &str) -> Vec<u32>;
+    fn decode(&self, ids: &[u32]) -> Result<String, DecodeError>;
+}
+
+struct ByteTokenizer {
+    vocab: Vocab,
+}
+
+impl Tokenizer for ByteTokenizer {
+    fn encode(&self, text: &str) -> Vec<u32> {
+        to_ids(text)
+    }
+}
+
+struct Bpe {
+    merges: Vec<(u32, u32)>,
+    vocab: Vocab,
+}
+
+impl Bpe {
+    fn new(merges: Vec<(u32, u32)>) -> Bpe {
+        let mut vocab = Vocab::new();
+        for pair in &merges {
+            vocab.add_merge(*pair);
+        }
+        Bpe { merges, vocab }
+    }
+}
+
+impl Tokenizer for Bpe {
+    fn encode(&self, text: &str) -> Vec<u32> {
+        let mut ids = to_ids(text);
+        for (i, pair) in self.merges.iter().enumerate() {
+            ids = merge(&ids, *pair, 256 + i as u32);
+        }
+        ids
+    }
+
+    fn decode(&self, ids: &[u32]) -> Result<String, DecodeError> {
+        self.vocab.decode(ids)
+    }
+}
+
+fn main() {
+    let text = "the cat sat on the mat and the dog sat too";
+    let bpe = Bpe::new(primer_merges());
+    println!("{} tokens in the vocab", bpe.vocab.len());
+    let bytes = ByteTokenizer { vocab: Vocab::new() };
+    println!("bytes: {} tokens", bytes.encode(text).len());
+    println!("bpe: {} tokens", bpe.encode(text).len());
+    println!("{:?}", bytes.decode(&bpe.encode("the cat")));
+    println!("{:?}", bpe.decode(&bpe.encode("the cat")));
+}
+```
+
+```rust tests
+#[test]
+fn byte_tokenizer_gives_bytes() {
+    let bytes = ByteTokenizer { vocab: Vocab::new() };
+    assert_eq!(bytes.encode("hi"), vec![104, 105]);
+    assert_eq!(bytes.decode(&[104, 105]), Ok(String::from("hi")));
+}
+
+#[test]
+fn byte_tokenizer_does_not_know_merges() {
+    let bytes = ByteTokenizer { vocab: Vocab::new() };
+    assert_eq!(bytes.decode(&[256]), Err(DecodeError::UnknownId(256)));
+}
+```
+
+```rust solution
+fn to_ids(word: &str) -> Vec<u32> {
+    word.bytes().map(|b| b as u32).collect()
+}
+
+#[derive(Debug, PartialEq)]
+enum DecodeError {
+    UnknownId(u32),
+    NotUtf8,
+}
+
+struct Vocab {
+    tokens: Vec<Vec<u8>>,
+}
+
+impl Vocab {
+    fn new() -> Vocab {
+        let mut tokens = Vec::new();
+        for b in 0..256 {
+            tokens.push(vec![b as u8]);
+        }
+        Vocab { tokens }
+    }
+
+    fn len(&self) -> usize {
+        self.tokens.len()
+    }
+
+    fn push(&mut self, token: Vec<u8>) -> u32 {
+        let id = self.tokens.len() as u32;
+        self.tokens.push(token);
+        id
+    }
+
+    fn decode(&self, ids: &[u32]) -> Result<String, DecodeError> {
+        let mut bytes = Vec::new();
+        for id in ids {
+            match self.tokens.get(*id as usize) {
+                Some(token) => bytes.extend(token),
+                None => return Err(DecodeError::UnknownId(*id)),
+            }
+        }
+        match String::from_utf8(bytes) {
+            Ok(text) => Ok(text),
+            Err(_) => Err(DecodeError::NotUtf8),
+        }
+    }
+
+    fn add_merge(&mut self, pair: (u32, u32)) -> u32 {
+        let mut token = self.tokens[pair.0 as usize].clone();
+        token.extend(&self.tokens[pair.1 as usize]);
+        self.push(token)
+    }
+}
+
+fn merge(ids: &[u32], pair: (u32, u32), new_id: u32) -> Vec<u32> {
+    let mut out = Vec::new();
+    for id in ids {
+        let n = out.len();
+        if n > 0 && out[n - 1] == pair.0 && *id == pair.1 {
+            out[n - 1] = new_id;
+        } else {
+            out.push(*id);
+        }
+    }
+    out
+}
+
+// the four merges train learned from the primer sentence in stage 3
+fn primer_merges() -> Vec<(u32, u32)> {
+    vec![(97, 116), (116, 104), (257, 101), (115, 256)]
+}
+
+trait Tokenizer {
+    fn encode(&self, text: &str) -> Vec<u32>;
+    fn decode(&self, ids: &[u32]) -> Result<String, DecodeError>;
+}
+
+struct ByteTokenizer {
+    vocab: Vocab,
+}
+
+impl Tokenizer for ByteTokenizer {
+    fn encode(&self, text: &str) -> Vec<u32> {
+        to_ids(text)
+    }
+
+    fn decode(&self, ids: &[u32]) -> Result<String, DecodeError> {
+        self.vocab.decode(ids)
+    }
+}
+
+struct Bpe {
+    merges: Vec<(u32, u32)>,
+    vocab: Vocab,
+}
+
+impl Bpe {
+    fn new(merges: Vec<(u32, u32)>) -> Bpe {
+        let mut vocab = Vocab::new();
+        for pair in &merges {
+            vocab.add_merge(*pair);
+        }
+        Bpe { merges, vocab }
+    }
+}
+
+impl Tokenizer for Bpe {
+    fn encode(&self, text: &str) -> Vec<u32> {
+        let mut ids = to_ids(text);
+        for (i, pair) in self.merges.iter().enumerate() {
+            ids = merge(&ids, *pair, 256 + i as u32);
+        }
+        ids
+    }
+
+    fn decode(&self, ids: &[u32]) -> Result<String, DecodeError> {
+        self.vocab.decode(ids)
+    }
+}
+
+fn main() {
+    let text = "the cat sat on the mat and the dog sat too";
+    let bpe = Bpe::new(primer_merges());
+    println!("{} tokens in the vocab", bpe.vocab.len());
+    let bytes = ByteTokenizer { vocab: Vocab::new() };
+    println!("bytes: {} tokens", bytes.encode(text).len());
+    println!("bpe: {} tokens", bpe.encode(text).len());
+    println!("{:?}", bytes.decode(&bpe.encode("the cat")));
+    println!("{:?}", bpe.decode(&bpe.encode("the cat")));
+}
+```
+
+<Hint title="Where to look">
+The error is E0046, `not all trait items implemented, missing: decode`. One label points at `decode` in the trait. The other points at `impl Tokenizer for ByteTokenizer`, the block that lacks it.
+</Hint>
+
+<Hint title="What to use">
+Copy the `decode` signature from the trait into the `impl` block, swap the `;` for a body in braces, and let the vocab do the work, as `Bpe`'s `decode` does.
+</Hint>
+
+<Hint title="Nearly the code">
+
+```rust ignore
+    fn decode(&self, ids: &[u32]) -> Result<String, DecodeError> {
+        // the vocab already knows how
+    }
+```
+
+</Hint>
+</Exercise>
+
+A trait is a promise: every method, with these exact signatures. Rust checks it when it compiles. A Python ABC would raise a `TypeError` only when you create the object, and a `Protocol` is checked only by a type checker such as mypy.
+
+When both checks pass, press **Run**:
+
+```text
+260 tokens in the vocab
+bytes: 42 tokens
+bpe: 30 tokens
+Err(UnknownId(258))
+Ok("the cat")
+```
+
+The merges save 12 tokens on our sentence. The last two lines decode the same `Bpe` ids with each tokenizer. The byte tokenizer has only 256 tokens, so it cannot read token 258. Ids mean something only to the tokenizer that made them.
+
+## derive writes trait code for you
+
+You have used traits since stage 2. `{:?}` prints any type that implements the trait `Debug`. `==` and `assert_eq!` compare any type that implements `PartialEq`. `#[derive(Debug, PartialEq)]` writes both `impl` blocks for you, from the fields.
+
+Python's `@dataclass` does the same job: it writes `__repr__` and `__eq__`. `Debug` plays the part of `__repr__`, and `PartialEq` the part of `__eq__`.
+
+**Break it.** Delete `Debug` from the `derive` line, run it, and read the error.
+
+<Playground id="traits-derive">
+
+```rust
+#[derive(Debug, PartialEq)]
+enum DecodeError {
+    UnknownId(u32),
+    NotUtf8,
+}
+
+fn main() {
+    let err = DecodeError::UnknownId(258);
+    println!("{err:?}");
+    println!("{}", err == DecodeError::UnknownId(258));
+    println!("{}", err == DecodeError::NotUtf8);
+}
+```
+
+</Playground>
+
+It prints `UnknownId(258)`, `true`, then `false`. Without `Debug`, it is E0277 from stage 2, now with a reason you can read: `Debug` is a trait, and `DecodeError` does not implement it. The help line suggests the `derive` that writes it.
+
+**Read more in the Rust Book:**
+
+- [ch. 10.2 Defining Shared Behavior with Traits](https://doc.rust-lang.org/book/ch10-02-traits.html)
+- [Appendix C: Derivable Traits](https://doc.rust-lang.org/book/appendix-03-derivable-traits.html)
