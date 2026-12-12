@@ -7,8 +7,8 @@ import { capture } from "@/lib/analytics";
 
 /**
  * Copies the code of the `<pre>` it sits in, or sits next to (lessons).
- * Shown on hover/focus, always on touch, where it grows to 40px and moves
- * out so the icon stays put.
+ * Shown on hover/focus, always on touch. On touch it grows to 40px and shifts
+ * toward the corner, so the icon stays in the same spot.
  */
 export function CopyButton() {
   const [copied, setCopied] = useState(false);

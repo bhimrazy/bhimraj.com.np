@@ -122,7 +122,8 @@ export default function FeedbackWidget() {
       if (max > 0 && window.scrollY / max >= SCROLL_TRIGGER) tryAutoOpen();
     };
     function tryAutoOpen() {
-      // Not spent here: scrolling a later page can still open it.
+      // The launcher is hidden on this page. Skip without using up the one-time
+      // auto-open, so a page that shows the launcher can still open it.
       if (launcherHidden()) return;
       if (fired) return;
       fired = true;
