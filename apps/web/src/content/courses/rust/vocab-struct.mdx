@@ -1,0 +1,314 @@
+---
+title: Keep the tokens in a struct
+stage: 2
+order: 2
+summary: Keep the vocabulary in a struct with methods, like a small Python class, and see which methods may change it.
+minutes: 15
+status: published
+ai: ask
+goals:
+  - Define a struct and give it methods in an `impl` block
+  - Say when a method takes `&self` and when it takes `&mut self`
+  - Build the 256 byte tokens with `0..256` and `vec![…]`
+---
+
+<Warmup>
+
+<Quiz id="w-vocab-struct-len" question='What does `"नमस्ते".len()` give in Rust?' choices={["6", "18", "3"]} answer={1}>
+
+`len` on Rust text counts bytes. Each of the 6 characters takes 3 bytes in UTF-8, so it gives 18. Python's `len` counts the 6 characters.
+
+</Quiz>
+
+<Quiz id="w-vocab-struct-as" question="`ids` is a `Vec<u32>` and `b` is a `u8`. Which line compiles?" choices={["`ids.push(b);`", "`ids.push(b as u32);`", "`ids.push(u32);`"]} answer={1}>
+
+Rust never changes a number's type on its own, so `ids.push(b)` is E0308. `as u32` converts the byte. `u32` alone is a type, not a value.
+
+</Quiz>
+
+</Warmup>
+
+## The problem
+
+A tokenizer needs a vocabulary: for each id, the bytes of its token. Ids 0 to 255 are the single bytes. Each merge adds one token at the end. In [BPE in five minutes](/learn/rust/bpe-in-five-minutes), the primer, merge 1 made `at`, the bytes `[97, 116]`, with id 256. Decoding will look ids up here.
+
+In Python you would write a class. Rust splits a class in two: a `struct` holds the data, and an `impl` block holds the methods.
+
+<Compare wide>
+
+```python
+class Vocab:
+    def __init__(self):
+        self.tokens = []
+
+    def len(self):
+        return len(self.tokens)
+
+vocab = Vocab()
+print(vocab.len(), "tokens")
+```
+
+```rust
+struct Vocab {
+    // each token is a list of bytes
+    tokens: Vec<Vec<u8>>,
+}
+
+impl Vocab {
+    fn new() -> Vocab {
+        Vocab { tokens: Vec::new() }
+    }
+
+    fn len(&self) -> usize {
+        self.tokens.len()
+    }
+}
+
+fn main() {
+    let vocab = Vocab::new();
+    println!("{} tokens", vocab.len());
+}
+```
+
+</Compare>
+
+Both print `0 tokens`.
+
+| Rust | Python | Note |
+| --- | --- | --- |
+| `struct Vocab { tokens: Vec<Vec<u8>> }` | the attributes `__init__` sets | Every field and its type, in one place. `Vec<Vec<u8>>` is a list of byte lists. |
+| `impl Vocab { … }` | the `def`s inside `class Vocab:` | The methods. |
+| `fn new() -> Vocab` | `__init__` | No `self`, so you call it on the type: `Vocab::new()`. `new` is a habit, not a keyword. |
+| `Vocab { tokens: Vec::new() }` | `Vocab()` | Makes a `Vocab`. Every field needs a value. |
+| `fn len(&self) -> usize` | `def len(self):` | A method. `&self` lets it read the fields. |
+
+## Add a token
+
+A method that adds a token changes the vocab. Here is `push`, written as you would write it in Python. Make a guess.
+
+<Predict id="vocab-struct-predict-push" question="What happens when this runs?" choices={["It prints `tokens: 1`", "It prints `tokens: 0`", "It does not compile"]} answer={2} expect="E0596">
+
+```rust
+struct Vocab {
+    tokens: Vec<Vec<u8>>,
+}
+
+impl Vocab {
+    fn new() -> Vocab {
+        Vocab { tokens: Vec::new() }
+    }
+
+    fn len(&self) -> usize {
+        self.tokens.len()
+    }
+
+    fn push(&self, token: Vec<u8>) {
+        self.tokens.push(token);
+    }
+}
+
+fn main() {
+    let mut vocab = Vocab::new();
+    vocab.push(vec![97, 116]);
+    println!("tokens: {}", vocab.len());
+}
+```
+
+It does not compile. The error is E0596. `push` changes `self.tokens`, but it only got `&self`.
+
+</Predict>
+
+## Read the error
+
+Here is the error, with the help that follows it:
+
+```text
+error[E0596]: cannot borrow `self.tokens` as mutable, as it is behind a `&` reference
+  --> src/main.rs:15:9
+   |
+15 |         self.tokens.push(token);
+   |         ^^^^^^^^^^^ `self` is a `&` reference, so it cannot be borrowed as mutable
+   |
+help: consider changing this to be a mutable reference
+   |
+14 |     fn push(&mut self, token: Vec<u8>) {
+   |              +++
+```
+
+In plain words: `&self` lets a method read the value, not change it. Python's `self` does both. Rust makes you say which one a method needs:
+
+- `&self`: the method only reads. `len` is one.
+- `&mut self`: the method changes the value. `push` is one, and the variable you call it on needs `let mut`.
+
+You met E0596 in stage 1, when the counting map had no `mut`. Both times, Rust wants changes marked. Stage 3 explains what the `&` means.
+
+The help line shows the fix. Change `&self` to `&mut self` on line 14 and press **Run your change**. It prints `tokens: 1`. The warning that `vocab` does not need `mut` goes away too: once `push` takes `&mut self`, it does.
+
+## Start with the 256 bytes
+
+A new vocab should not be empty. It starts with one token per byte: id 0 is `[0]`, id 97 is `[97]` (the letter `a`), and id 255 is `[255]`. A loop over `0..256` counts from 0 to 255, like `range(256)`:
+
+```rust ignore
+for b in 0..256 {
+    // b is 0, then 1, and so on up to 255
+}
+```
+
+Inside it, `vec![b as u8]` is a list with one byte in it. `b` is an `i32` here, Rust's default for a whole number, so `as u8` converts it. After the loop, `Vocab { tokens }` is short for `Vocab { tokens: tokens }`. It works when a variable has the same name as the field.
+
+## Exercise: the vocabulary
+
+Make two changes:
+
+1. `new` starts with the 256 byte tokens, in order.
+2. `push` gives back the id of the token it added, as a `u32`.
+
+The stage 1 functions are not needed for the next few lessons, so the starter keeps only `to_ids`. It compiles and fails both checks.
+
+<Exercise id="vocab-struct-vocab" ai="ask" check="tests">
+
+```rust starter
+fn to_ids(word: &str) -> Vec<u32> {
+    let mut ids = Vec::new();
+    for b in word.bytes() {
+        ids.push(b as u32);
+    }
+    ids
+}
+
+struct Vocab {
+    tokens: Vec<Vec<u8>>,
+}
+
+impl Vocab {
+    fn new() -> Vocab {
+        // one token per byte: [0], [1], ... [255]
+        Vocab { tokens: Vec::new() }
+    }
+
+    fn len(&self) -> usize {
+        self.tokens.len()
+    }
+
+    fn push(&mut self, token: Vec<u8>) -> u32 {
+        self.tokens.push(token);
+        // give back the new token's id
+        0
+    }
+}
+
+fn main() {
+    let mut vocab = Vocab::new();
+    println!("{} tokens", vocab.len());
+    println!("at is {:?}", to_ids("at"));
+    let id = vocab.push(vec![97, 116]);
+    println!("new id {id}, {} tokens", vocab.len());
+}
+```
+
+```rust tests
+#[test]
+fn starts_with_256_tokens() {
+    assert_eq!(Vocab::new().len(), 256);
+}
+
+#[test]
+fn push_gives_the_next_id() {
+    let mut vocab = Vocab::new();
+    assert_eq!(vocab.push(vec![97, 116]), 256);
+    assert_eq!(vocab.push(vec![116, 104]), 257);
+    assert_eq!(vocab.len(), 258);
+}
+```
+
+```rust solution
+fn to_ids(word: &str) -> Vec<u32> {
+    let mut ids = Vec::new();
+    for b in word.bytes() {
+        ids.push(b as u32);
+    }
+    ids
+}
+
+struct Vocab {
+    tokens: Vec<Vec<u8>>,
+}
+
+impl Vocab {
+    fn new() -> Vocab {
+        let mut tokens = Vec::new();
+        for b in 0..256 {
+            tokens.push(vec![b as u8]);
+        }
+        Vocab { tokens }
+    }
+
+    fn len(&self) -> usize {
+        self.tokens.len()
+    }
+
+    fn push(&mut self, token: Vec<u8>) -> u32 {
+        let id = self.tokens.len() as u32;
+        self.tokens.push(token);
+        id
+    }
+}
+
+fn main() {
+    let mut vocab = Vocab::new();
+    println!("{} tokens", vocab.len());
+    println!("at is {:?}", to_ids("at"));
+    let id = vocab.push(vec![97, 116]);
+    println!("new id {id}, {} tokens", vocab.len());
+}
+```
+
+<Hint title="Where to look">
+Two places: the body of `new`, and `push`. In `push`, a new token's id is its position in the list.
+</Hint>
+
+<Hint title="What to use">
+In `new`: a loop over `0..256`, `vec![…]` with `as u8`, and the shorthand `Vocab { tokens }`. In `push`: `self.tokens.len()`, read before the push, with `as u32`.
+
+If the compiler says:
+
+- range endpoint is out of range for `u8`: the `as u8` is missing.
+- expected `u32`, found `usize`: the `as u32` is missing. Use it, not the `try_into` the help offers.
+- cannot borrow `vocab` as mutable, as it is not declared as mutable: a `let` has lost its `mut`. Calling a `&mut self` method needs a `let mut` variable.
+</Hint>
+
+<Hint title="Nearly the code">
+
+```rust ignore
+    fn new() -> Vocab {
+        let mut tokens = Vec::new();
+        for b in 0..256 {
+            // push a one-byte token here
+        }
+        Vocab { tokens }
+    }
+
+    fn push(&mut self, token: Vec<u8>) -> u32 {
+        let id = /* the length before the push, as a u32 */;
+        self.tokens.push(token);
+        id
+    }
+```
+
+</Hint>
+</Exercise>
+
+When both checks pass, press **Run**:
+
+```text
+256 tokens
+at is [97, 116]
+new id 256, 257 tokens
+```
+
+`at` got id 256, as it does in the primer's first merge. The vocab can hand out ids. Next it has to take them back: look up an id and find its bytes, even when the id is one it does not have.
+
+**Read more in the Rust Book:**
+
+- [ch. 5.1 Defining and Instantiating Structs](https://doc.rust-lang.org/book/ch05-01-defining-structs.html), including the field init shorthand
+- [ch. 5.3 Method Syntax](https://doc.rust-lang.org/book/ch05-03-method-syntax.html)

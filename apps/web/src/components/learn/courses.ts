@@ -63,9 +63,9 @@ export const rustCourse: Course = {
       n: 2,
       title: "Turn text into token ids",
       ideas: "Structs, enums, match, Option, Result",
-      can: "Your tokenizer gives every token an id and turns ids back into text.",
+      can: "Your tokenizer turns text into byte ids and back, and says why when it can't.",
       where: "browser",
-      status: "planned",
+      status: "written",
     },
     {
       n: 3,
