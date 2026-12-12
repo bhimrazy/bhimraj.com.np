@@ -76,7 +76,10 @@ export function ProjectGrid({ projects }: { projects: ProjectCardData[] }) {
         {visible.map((project, i) => {
           const lead = i === 0 && project.featured;
           return (
-            <li key={project.slug} className={cn(lead && "md:col-span-2")}>
+            <li
+              key={project.slug}
+              className={cardSpan(i, visible.length, visible[0]?.featured)}
+            >
               <ProjectCard project={project} lead={lead} />
             </li>
           );
@@ -84,6 +87,34 @@ export function ProjectGrid({ projects }: { projects: ProjectCardData[] }) {
       </ul>
     </div>
   );
+}
+
+/**
+ * Column spans that leave no ragged last row. The featured lead fills the md
+ * row, and 2 or 3 of the 3 lg columns, whichever ends the grid full. Any
+ * other gap goes to the last card, which stretches over the rest of its row.
+ */
+function cardSpan(i: number, count: number, hasLead = false) {
+  if (hasLead && i === 0) {
+    const lg =
+      (count + 1) % 3 === 0
+        ? "lg:col-span-2"
+        : (count + 2) % 3 === 0
+          ? "lg:col-span-3"
+          : "lg:col-span-1";
+    return cn("md:col-span-2", lg);
+  }
+  if (i !== count - 1) return undefined;
+  const md = (count + (hasLead ? 1 : 0)) % 2 === 1 && "md:col-span-2";
+  // With a lead the lg rows already end full; without one, stretch the last card.
+  const lgRest = hasLead ? 0 : count % 3;
+  const lg =
+    lgRest === 1
+      ? "lg:col-span-3"
+      : lgRest === 2
+        ? "lg:col-span-2"
+        : "lg:col-span-1";
+  return cn(md, lg);
 }
 
 /** The title is a stretched link, so the GitHub and live links can sit inside without nesting <a>. */
@@ -98,9 +129,9 @@ function ProjectCard({
     <article className={cn(surfaceInteractive, "group flex h-full flex-col")}>
       {project.cover}
 
-      <div className={cn("flex flex-1 flex-col p-6", lead && "sm:p-7")}>
-        <p className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 font-mono text-2xs">
-          <Chip className="whitespace-nowrap">{project.category}</Chip>
+      <div className="flex flex-1 flex-col p-6">
+        <p className="flex items-center justify-between gap-x-3 font-mono text-2xs">
+          <Chip className="block min-w-0 truncate">{project.category}</Chip>
           <span className="whitespace-nowrap text-site-text-tertiary">
             {project.featured
               ? "Featured"

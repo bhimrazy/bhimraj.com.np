@@ -190,34 +190,42 @@ export default function ResearchPage() {
 
           <ul className="flex flex-col gap-4">
             {PUBLICATIONS.map((pub) => (
-              <li key={pub.doi} className={cn(surface, "p-6 sm:p-7")}>
-                <div className="flex flex-wrap gap-2">
-                  <Chip>
-                    {pub.journal} · {pub.year}
-                  </Chip>
-                  <Chip tone="neutral">Journal article</Chip>
+              <li
+                key={pub.doi}
+                className={cn(
+                  surface,
+                  "p-6 sm:p-7 xl:flex xl:items-start xl:justify-between xl:gap-12",
+                )}
+              >
+                <div className="max-w-3xl min-w-0">
+                  <div className="flex flex-wrap gap-2">
+                    <Chip>
+                      {pub.journal} · {pub.year}
+                    </Chip>
+                    <Chip tone="neutral">Journal article</Chip>
+                  </div>
+
+                  <h3 className="mt-4 font-display text-xl leading-snug font-semibold tracking-tight text-balance text-site-text">
+                    {pub.title}
+                  </h3>
+                  <AuthorList authors={pub.authors} />
+                  <p className="mt-1 font-mono text-[12px] text-site-text-tertiary">
+                    {pub.journal}, vol. {pub.volume}, pp. {pub.pages.join("–")},{" "}
+                    {pub.year}
+                  </p>
+
+                  <p className="mt-4 text-sm leading-relaxed text-pretty text-site-text-secondary">
+                    {pub.abstract}
+                  </p>
+
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    {pub.tags.map((tag) => (
+                      <Chip key={tag}>{tag}</Chip>
+                    ))}
+                  </div>
                 </div>
 
-                <h3 className="mt-4 max-w-4xl font-display text-xl leading-snug font-semibold tracking-tight text-balance text-site-text">
-                  {pub.title}
-                </h3>
-                <AuthorList authors={pub.authors} />
-                <p className="mt-1 font-mono text-[12px] text-site-text-tertiary">
-                  {pub.journal}, vol. {pub.volume}, pp. {pub.pages.join("–")},{" "}
-                  {pub.year}
-                </p>
-
-                <p className="mt-4 max-w-3xl text-sm leading-relaxed text-pretty text-site-text-secondary">
-                  {pub.abstract}
-                </p>
-
-                <div className="mt-4 flex flex-wrap gap-2">
-                  {pub.tags.map((tag) => (
-                    <Chip key={tag}>{tag}</Chip>
-                  ))}
-                </div>
-
-                <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
+                <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3 xl:mt-0 xl:shrink-0 xl:flex-col xl:items-end xl:gap-y-4">
                   <CiteButton bibtex={buildBibtex(pub)} />
                   <ArrowLink href={pub.url} external>
                     View on IEEE
