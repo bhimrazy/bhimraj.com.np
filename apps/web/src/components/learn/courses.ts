@@ -103,9 +103,9 @@ export const rustCourse: Course = {
       n: 7,
       title: "Use it from Python",
       ideas: "PyO3, maturin",
-      can: "Your tokenizer installs with pip and runs from Python.",
+      can: "Your tokenizer installs into Python and gives the same ids as the pure-Python version, faster.",
       where: "local",
-      status: "writing",
+      status: "written",
     },
     {
       // Numbered for anchors only; shown as "+".

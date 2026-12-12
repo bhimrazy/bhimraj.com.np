@@ -15,8 +15,8 @@
  * --print-rust-version (for CI's toolchain install). With --local:
  * --only <lesson-slug> (one lesson, on the project the earlier ones built),
  * --print-output (print what each Terminal printed, to paste into the
- * lesson), --write (save the last lesson's Cargo.lock as the course's
- * project/Cargo.lock).
+ * lesson), --write (save the last lesson's Cargo.lock files under the
+ * course's project/, at their paths in bpe/).
  *
  * Checks: prose ```rust fences run, or fail with their compile_fail code as
  * the first error; Playground and Predict code likewise with `expect`. Each
@@ -40,7 +40,7 @@ import {
   writeFile,
 } from "node:fs/promises";
 import { availableParallelism, tmpdir } from "node:os";
-import { join, relative, resolve } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   LessonCodeError,
@@ -64,7 +64,8 @@ import { RUST_VERSION } from "../src/components/learn/rust-version";
 import {
   checkProjects,
   defaultTargetDir,
-  lockfilePath,
+  locksIn,
+  projectDir,
 } from "./check-projects";
 
 /** What a backend reports for one program. */
@@ -840,12 +841,20 @@ async function mainLocal(
     const bad =
       report.results.filter((r) => !r.ok).length + report.problems.length;
     failed += bad;
-    if (args.write && report.lock) {
+    if (args.write && Object.keys(report.locks).length > 0) {
       if (bad === 0 && !args.only) {
-        const path = lockfilePath(course.dir);
-        await mkdir(join(course.dir, "project"), { recursive: true });
-        await writeFile(path, report.lock);
-        console.log(`\nWrote ${shown(path)}`);
+        for (const [lock, text] of Object.entries(report.locks)) {
+          const path = join(projectDir(course.dir), lock);
+          await mkdir(dirname(path), { recursive: true });
+          await writeFile(path, text);
+          console.log(`\nWrote ${shown(path)}`);
+        }
+        // A crate the lessons no longer build keeps no lock.
+        for (const lock of await locksIn(projectDir(course.dir))) {
+          if (lock in report.locks) continue;
+          await rm(join(projectDir(course.dir), lock));
+          console.log(`\nRemoved ${shown(join(projectDir(course.dir), lock))}`);
+        }
       } else {
         console.log(
           "\nNot writing Cargo.lock while checks fail or with --only.",

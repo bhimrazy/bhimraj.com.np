@@ -22,6 +22,7 @@ export function LessonPre({
   copy = true,
   gutter = false,
   label = "Code",
+  copyLabel,
   ...props
 }: ComponentPropsWithoutRef<"pre"> & {
   /** Off for text to read, not paste (a Terminal's expected output). */
@@ -30,6 +31,8 @@ export function LessonPre({
   gutter?: boolean;
   /** Names the block for screen readers while it scrolls. */
   label?: string;
+  /** The copy button's name, where "Copy code" isn't clear enough. */
+  copyLabel?: string;
 }) {
   const ref = useRef<HTMLPreElement>(null);
   const [scrolls, setScrolls] = useState(false);
@@ -58,7 +61,7 @@ export function LessonPre({
       >
         {children}
       </pre>
-      {copy && <CopyButton />}
+      {copy && <CopyButton label={copyLabel} />}
     </div>
   );
 }

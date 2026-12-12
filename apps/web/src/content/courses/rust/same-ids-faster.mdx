@@ -1,0 +1,354 @@
+---
+title: Same ids, faster
+stage: 7
+order: 3
+summary: Check that your Rust gives the same ids as the Python from lesson 1.6, time both, and look back at what you built.
+minutes: 15
+status: published
+ai: ask
+goals:
+  - Check the Rust tokenizer against the Python one on real text
+  - Say what the timings compare, and what they don't
+---
+
+<Warmup>
+
+<Quiz id="w-same-ids-valueerror" question="Rust's `decode` returns `Err(DecodeError::UnknownId(999))`. What does Python see?" choices={["`None`", "`ValueError: unknown token id 999`", "A Rust panic message"]} answer={1}>
+
+`map_err` turned the error into a `PyValueError`, with the message from `#[error(…)]`. Python raises it like any other `ValueError`.
+
+</Quiz>
+
+<Quiz id="w-same-ids-orphan" question="Why did `impl From<bpe::DecodeError> for PyErr` fail in `bpe-py`?" choices={["`PyErr` can't hold a message", "`From` needs `#[from]`", "Neither the trait nor either type is defined in `bpe-py`"]} answer={2}>
+
+An impl needs a local part. `From` is the standard library's, `PyErr` is PyO3's and `DecodeError` is the `bpe` crate's, so the fix was `map_err`.
+
+</Quiz>
+
+</Warmup>
+
+One thing is left: check that your Rust tokenizer gives the same ids as the Python from lesson 1.6, and time both.
+
+## Check and time both
+
+`python_bpe.py` is the Python from lesson 1.6, "BPE in five minutes", without its prints. `compare.py` trains both on the first 300,000 characters of the `corpus.txt` from stage 6, in your `bpe` folder. Then it encodes every line with both, and stops with an `AssertionError` if a single merge or id differs.
+
+<Files>
+
+```python title="bpe-py/python_bpe.py"
+"""The Python BPE from lesson 1.6, "BPE in five minutes"."""
+
+from collections import Counter
+
+
+def merge(ids, pair, new_id):
+    out = []
+    for i in ids:
+        if out and (out[-1], i) == pair:
+            out[-1] = new_id
+        else:
+            out.append(i)
+    return out
+
+
+def train(text, num_merges):
+    # stage 1: count the words
+    counts = Counter(text.split())
+    # stage 2: bytes as ids 0-255
+    words = {w: list(w.encode("utf-8")) for w in counts}
+    merges = {}
+    # stage 3: count pairs, merge, repeat
+    for new_id in range(256, 256 + num_merges):
+        pairs = Counter()
+        for w, ids in words.items():
+            for pair in zip(ids, ids[1:]):
+                pairs[pair] += counts[w]
+        if not pairs:
+            break
+        best = max(pairs, key=pairs.get)  # ties: first seen wins
+        merges[best] = new_id
+        words = {w: merge(ids, best, new_id) for w, ids in words.items()}
+    return merges
+
+
+def encode(word, merges):
+    ids = list(word.encode("utf-8"))
+    for pair, new_id in merges.items():  # in the order learned
+        ids = merge(ids, pair, new_id)
+    return ids
+```
+
+```python title="bpe-py/compare.py"
+"""Check rust_bpe against the Python BPE, then time both."""
+
+import sys
+import time
+
+import python_bpe
+import rust_bpe
+
+NUM_MERGES = 100
+
+
+def timed(f, *args):
+    start = time.perf_counter()
+    result = f(*args)
+    return result, time.perf_counter() - start
+
+
+with open(sys.argv[1], encoding="utf-8") as f:
+    text = f.read(300_000)  # the first 300,000 characters
+text = text[: text.rfind("\n") + 1]  # end on a whole line
+lines = text.splitlines()
+
+py_merges, py_train = timed(python_bpe.train, text, NUM_MERGES)
+tok, rs_train = timed(rust_bpe.Bpe, text, NUM_MERGES)
+assert tok.merges() == list(py_merges), "the merges differ"
+
+py_ids, py_encode = timed(lambda: [python_bpe.encode(line, py_merges) for line in lines])
+rs_ids, rs_encode = timed(lambda: [tok.encode(line) for line in lines])
+assert rs_ids == py_ids, "the ids differ"
+
+print(f"{len(lines):,} lines: same merges, same ids")
+print(f"train   Python {py_train:.2f} s   Rust {rs_train:.2f} s")
+print(f"encode  Python {py_encode:.2f} s   Rust {rs_encode:.3f} s")
+```
+
+</Files>
+
+In a new terminal, activate the environment first (7.1). If you are still in `bpe-py`, skip the `cd`.
+
+<Terminal>
+
+```sh
+cd bpe-py
+python compare.py ../corpus.txt
+```
+
+```text output
+5,702 lines: same merges, same ids
+train   Python [..] s   Rust [..] s
+encode  Python [..] s   Rust [..] s
+```
+
+If the first line shows another count, your `corpus.txt` is not the course's: download it again as in stage 6.
+
+If you see `AssertionError: the merges differ`, your `bpe` library has drifted from the course's. Compare `src/training.rs` with the one in the project files at the top of this page.
+
+</Terminal>
+
+Same merges, same ids, on about 300 KB of real text. What I saw on my machine (a 10-core M4 Mac) over ten runs:
+
+| Step | Python | Rust | Rust is |
+| --- | --- | --- | --- |
+| train, 100 merges | 0.91–1.06 s | 0.11–0.18 s | about 8× |
+| encode 5,702 lines | 0.86–0.97 s | 0.010–0.012 s | about 80× |
+
+Read them with care:
+
+- **Train** is the same algorithm in both. Rust's uses rayon from stage 6, but at this size that adds little: with `RAYON_NUM_THREADS=1` Rust still took 0.13 s. Nearly all of the 8× is the same loops running as compiled code.
+- **Encode** is not a fair race. Rust has the cache from 6.3 and the skip from 6.5: each distinct word is encoded once, then looked up, and merges that are not in a word are skipped. The Python has neither and runs every merge over every line. At about 10 ms, run-to-run noise also matters.
+
+<details>
+<summary>More detail: a fairer encode</summary>
+
+I gave the Python encode the same cache: a dict from each space-separated word to its ids. Its time fell from about 0.9 s to about 0.25 s on my machine, and Rust was still about 20× faster. So the cache explains part of the 80×, and compiled code most of the rest. To try it, keep a dict next to `encode`, keyed by the piece, and encode a piece only when it is not in the dict.
+
+</details>
+
+## Optional: let other Python threads run (about 5 min)
+
+Skip this section if you like; nothing after it depends on it.
+
+A Python thread must hold the GIL, the global interpreter lock, to run Python code. PyO3 keeps holding it for as long as your Rust function runs. So while one thread trains, every other Python thread waits, even though your Rust never touches a Python object. (Python 3.13 and later also come as an optional build without a GIL. The default build still has one.)
+
+This script trains four tokenizers one after another, then in four threads at once:
+
+<Files>
+
+```python title="bpe-py/threads.py"
+"""Train four tokenizers one after another, then in four threads."""
+
+import sys
+import time
+from concurrent.futures import ThreadPoolExecutor
+
+import rust_bpe
+
+with open(sys.argv[1], encoding="utf-8") as f:
+    text = f.read(300_000)
+
+
+def train(_):
+    return rust_bpe.Bpe(text, 100)
+
+
+start = time.perf_counter()
+for i in range(4):
+    train(i)
+print(f"one after another: {time.perf_counter() - start:.2f} s")
+
+start = time.perf_counter()
+with ThreadPoolExecutor(max_workers=4) as pool:
+    list(pool.map(train, range(4)))
+print(f"in four threads:   {time.perf_counter() - start:.2f} s")
+```
+
+</Files>
+
+<Terminal>
+
+```sh
+python threads.py ../corpus.txt
+```
+
+```text output
+one after another: [..] s
+in four threads:   [..] s
+```
+
+</Terminal>
+
+On my machine both lines said about 0.46 s: the threads took turns. `py.detach` releases the GIL, runs a closure, and takes the GIL back. Wrap the training in it:
+
+<Files>
+
+```rust title="bpe-py/src/lib.rs" {15-18}
+use bpe::Tokenizer;
+use pyo3::exceptions::PyValueError;
+use pyo3::prelude::*;
+
+/// A byte-pair tokenizer written in Rust.
+#[pyclass]
+struct Bpe {
+    inner: bpe::Bpe,
+}
+
+#[pymethods]
+impl Bpe {
+    /// Learn `num_merges` merges from `text`.
+    #[new]
+    fn new(py: Python<'_>, text: &str, num_merges: usize) -> Bpe {
+        // other Python threads can run while Rust trains
+        let merges = py.detach(|| bpe::train(text, num_merges));
+        Bpe { inner: bpe::Bpe::new(merges) }
+    }
+
+    fn merges(&self) -> Vec<(u32, u32)> {
+        self.inner.merges().to_vec()
+    }
+
+    fn encode(&self, text: &str) -> Vec<u32> {
+        self.inner.encode(text)
+    }
+
+    fn decode(&self, ids: Vec<u32>) -> PyResult<String> {
+        self.inner.decode(&ids).map_err(|e| PyValueError::new_err(e.to_string()))
+    }
+}
+
+#[pymodule]
+mod rust_bpe {
+    #[pymodule_export]
+    use super::Bpe;
+}
+```
+
+</Files>
+
+- `py: Python<'_>` is PyO3's proof that this thread holds the GIL. PyO3 passes it in for you, so Python still calls `Bpe(text, 100)`. The `'_` is a lifetime the compiler works out (4.5).
+- The compiler checks that the closure holds nothing that needs the GIL, such as a borrowed Python object. This one uses `text`, a `&str`, and a number.
+
+<Terminal>
+
+```sh
+maturin develop --release
+python threads.py ../corpus.txt
+```
+
+```text output
+🛠 Installed rust-bpe-0.1.0
+one after another: [..] s
+in four threads:   [..] s
+```
+
+</Terminal>
+
+On my machine (a 10-core M4 Mac): about 0.47 s one after another, 0.24–0.32 s in four threads. The four trainings now overlap. It is not four times faster, because the four trainings share rayon's one pool of threads. tiktoken does the same around its encode calls ([src/py.rs](https://github.com/openai/tiktoken/blob/main/src/py.rs)).
+
+## Done when
+
+Run the check once more. If you did the optional section, this also shows that `py.detach` changed no ids.
+
+<Terminal id="same-ids-faster-done">
+
+```sh
+python compare.py ../corpus.txt
+```
+
+```text output
+5,702 lines: same merges, same ids
+```
+
+</Terminal>
+
+When the first line says the same, press **Mark as done**.
+
+## Errors you can now read
+
+| Error | What it says | The usual fix |
+| --- | --- | --- |
+| [E0277](https://doc.rust-lang.org/error_codes/E0277.html) | `Bpe` cannot be converted to a Python object | Return a `#[pyclass]` type, or plain values PyO3 converts. |
+| [E0117](https://doc.rust-lang.org/error_codes/E0117.html) | only traits defined in the current crate can be implemented for types defined outside of the crate | Convert with a function instead, such as `map_err`. |
+| [E0277](https://doc.rust-lang.org/error_codes/E0277.html) | `RefCell<…>` cannot be shared between threads safely, in a `#[pyclass]` | Use `Mutex`: Python can share one object between threads. |
+
+## What you built
+
+| Stage | Your tokenizer | Rust you used |
+| --- | --- | --- |
+| 1 | splits text into words and counts them | variables, loops, `HashMap`, `Vec`, functions, tests |
+| 2 | turns text into byte ids and back, and says why when it can't | structs, enums, `match`, `Option`, `Result` |
+| 3 | learns merges: finds the most common pair, merges it, repeats | ownership and borrowing |
+| 4 | encodes new text behind one `Tokenizer` trait | closures, iterators, traits, generics, lifetimes |
+| 5 | is a cargo project that saves its merges and has property tests | cargo, modules, serde, error types, proptest |
+| 6 | trains on every core and remembers what it encoded | `--release`, rayon, `RefCell`, `Mutex`, `Sync` |
+| 7 | installs into Python and gives the same ids as the Python, faster | PyO3, maturin, `#[pyclass]` |
+
+It has the same shape as the tokenizers you import: a Rust core and a thin PyO3 layer. Theirs add a Python package on top, a regex pre-tokenizer, special tokens and vocabularies of 50,000 tokens and more. The core is the one you wrote: merges learned from pair counts, applied in the order they were learned.
+
+## Where to go next
+
+- **Share it.** `maturin build --release` makes a wheel that `pip install` takes in any Python 3.10+ environment on your machine. For other systems and for PyPI, see [maturin's distribution guide](https://www.maturin.rs/distribution.html).
+- **Read a real one.** tiktoken's [`src/py.rs`](https://github.com/openai/tiktoken/blob/main/src/py.rs) and Hugging Face's [`bindings/python`](https://github.com/huggingface/tokenizers/tree/main/bindings/python) use the same tools as this stage.
+- **The Extras.** A command-line tool for your tokenizer, and matching GPT-2's tokenizer id for id. They are planned.
+
+<details>
+<summary>More detail: build a wheel and install it in a fresh environment</summary>
+
+From `bpe-py`, with the course environment active:
+
+<Terminal ignore>
+
+```sh
+maturin build --release
+deactivate
+python3 -m venv ../fresh
+source ../fresh/bin/activate
+pip install target/wheels/*.whl
+python -c "from rust_bpe import Bpe; print(Bpe('the cat sat on the mat and the dog sat too', 4).encode('the cat'))"
+```
+
+```text output
+[258, 32, 99, 256]
+```
+
+</Terminal>
+
+On Windows, create and activate the environment as in 7.1, and give `pip install` the wheel's full file name: PowerShell does not expand `*.whl` for pip. The wheel's name says where it runs. Mine was `rust_bpe-0.1.0-cp310-abi3-macosx_11_0_arm64.whl`: Python 3.10 or newer (`abi3`), macOS on Apple silicon.
+
+</details>
+
+**Read more:**
+
+- [PyO3 user guide: parallelism](https://pyo3.rs/v0.30.1/parallelism.html)
+- [The Rust Book](https://doc.rust-lang.org/book/), for every chapter this course only touched

@@ -137,6 +137,10 @@ function terminal(node: JsxElement, source: string): string {
     if (child.type !== "code") continue;
     if (child.lang === "sh")
       parts.push(`${run}\n\n${fence("sh", child.value)}`);
+    else if (child.lang === "powershell")
+      parts.push(
+        `On Windows (PowerShell):\n\n${fence("powershell", child.value)}`,
+      );
     else if (roleOf(child) === "output") {
       parts.push(
         `You should see:\n\n${fence("text", child.value.replaceAll("[..]", "…"))}`,

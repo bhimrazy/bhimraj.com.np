@@ -1,0 +1,373 @@
+---
+title: A Python class backed by Rust
+stage: 7
+order: 2
+summary: Wrap your tokenizer in a PyO3 class with encode and decode, and turn Rust's decode error into a Python ValueError.
+minutes: 21
+status: published
+ai: ask
+goals:
+  - Make a Python class from a Rust struct with `#[pyclass]` and `#[pymethods]`
+  - Read E0117 and say why you can't implement a trait from another crate for a type from another crate
+  - Turn a Rust error into a Python exception with `map_err`
+---
+
+<Warmup>
+
+<Quiz id="w-python-class-rebuild" question="You changed `bpe-py/src/lib.rs`. What makes Python see the change?" choices={["Nothing: the install is editable", "Run `cargo test`", "Run `maturin develop --release` again, then start Python again"]} answer={2}>
+
+Editable or not, Python loads the compiled library, and only a rebuild changes it. A Python session that already imported `rust_bpe` keeps the old one.
+
+</Quiz>
+
+<Quiz id="w-python-class-convert" question="A `#[pyfunction]` returns `Vec<(u32, u32)>`. What does Python get?" choices={["A list of tuples of ints", "A tuple of lists", "A `Vec` object"]} answer={0}>
+
+PyO3 converts on the way out: `Vec` becomes `list`, a tuple stays a tuple, and `u32` becomes `int`.
+
+</Quiz>
+
+</Warmup>
+
+`rust_bpe.train` returns the merges, but nothing in Python can encode with them yet. A real tokenizer is an object: train it once, then call `encode` and `decode` on it, as with tiktoken's `Encoding`. This lesson makes that class.
+
+## From a struct to a class
+
+`#[pyclass]` makes a Rust struct a Python class. It goes on the struct's definition, and `bpe::Bpe` is defined in your library, which knows nothing about Python. So `bpe-py` gets a small struct that holds your tokenizer:
+
+<Compare wide>
+
+```python
+class Bpe:
+    def __init__(self, text, num_merges):
+        self.inner = ...  # the trained tokenizer
+
+    def encode(self, text):
+        return self.inner.encode(text)
+```
+
+```rust ignore
+#[pyclass]
+struct Bpe {
+    inner: bpe::Bpe,
+}
+
+#[pymethods]
+impl Bpe {
+    #[new]
+    fn new(text: &str, num_merges: usize) -> Bpe {
+        Bpe { inner: bpe::Bpe::new(bpe::train(text, num_merges)) }
+    }
+
+    fn encode(&self, text: &str) -> Vec<u32> {
+        self.inner.encode(text)
+    }
+}
+```
+
+</Compare>
+
+- `#[pymethods]` puts the methods of this `impl` block on the Python class.
+- `#[new]` marks the constructor: Python's `Bpe(text, 4)` calls it, as it would call `__init__`.
+- Two names, two things: `Bpe` is the Python class, and `bpe::Bpe` is your tokenizer from the library. The path tells them apart.
+
+## Errors become exceptions
+
+`decode` can fail: in Rust it returns `Result<String, DecodeError>`. Python needs an exception instead. PyO3 has a type for that: a method that returns `PyResult<String>` (short for `Result<String, PyErr>`) raises the `PyErr` in Python when it returns `Err`.
+
+A Python exception carries a message, and `DecodeError` has none yet. Give each variant one with `#[error(…)]`, as your `Error` enum got in 5.4. thiserror then writes `Display`, so `e.to_string()` gives the text.
+
+<Files>
+
+```rust title="src/vocab.rs" {1,3,5}
+#[derive(Debug, PartialEq, thiserror::Error)]
+pub enum DecodeError {
+    #[error("unknown token id {0}")]
+    UnknownId(u32),
+    #[error("the tokens are not valid UTF-8 text")]
+    NotUtf8,
+}
+
+pub fn to_ids(text: &str) -> Vec<u32> {
+    text.bytes().map(|b| b as u32).collect()
+}
+
+pub struct Vocab {
+    tokens: Vec<Vec<u8>>,
+}
+
+impl Vocab {
+    pub fn new() -> Vocab {
+        let mut tokens = Vec::new();
+        for b in 0..256 {
+            tokens.push(vec![b as u8]);
+        }
+        Vocab { tokens }
+    }
+
+    fn push(&mut self, token: Vec<u8>) -> u32 {
+        let id = self.tokens.len() as u32;
+        self.tokens.push(token);
+        id
+    }
+
+    pub fn add_merge(&mut self, pair: (u32, u32)) -> u32 {
+        let mut token = self.tokens[pair.0 as usize].clone();
+        token.extend(&self.tokens[pair.1 as usize]);
+        self.push(token)
+    }
+
+    pub fn decode(&self, ids: &[u32]) -> Result<String, DecodeError> {
+        let mut bytes = Vec::new();
+        for id in ids {
+            match self.tokens.get(*id as usize) {
+                Some(token) => bytes.extend(token),
+                None => return Err(DecodeError::UnknownId(*id)),
+            }
+        }
+        match String::from_utf8(bytes) {
+            Ok(text) => Ok(text),
+            Err(_) => Err(DecodeError::NotUtf8),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn decodes_text() {
+        assert_eq!(Vocab::new().decode(&to_ids("नमस्ते")), Ok(String::from("नमस्ते")));
+    }
+
+    #[test]
+    fn reports_an_unknown_id() {
+        assert_eq!(Vocab::new().decode(&[104, 999]), Err(DecodeError::UnknownId(999)));
+    }
+}
+```
+
+</Files>
+
+Now `decode` needs to turn a `DecodeError` into a `PyErr`. In 5.4, `#[from]` let `?` convert errors by writing a `From` impl for you. Write one by hand here, and use `?`:
+
+<Files>
+
+```rust title="bpe-py/src/lib.rs"
+use bpe::Tokenizer;
+use pyo3::exceptions::PyValueError;
+use pyo3::prelude::*;
+
+/// A byte-pair tokenizer written in Rust.
+#[pyclass]
+struct Bpe {
+    inner: bpe::Bpe,
+}
+
+#[pymethods]
+impl Bpe {
+    /// Learn `num_merges` merges from `text`.
+    #[new]
+    fn new(text: &str, num_merges: usize) -> Bpe {
+        Bpe { inner: bpe::Bpe::new(bpe::train(text, num_merges)) }
+    }
+
+    fn merges(&self) -> Vec<(u32, u32)> {
+        self.inner.merges().to_vec()
+    }
+
+    fn encode(&self, text: &str) -> Vec<u32> {
+        self.inner.encode(text)
+    }
+
+    fn decode(&self, ids: Vec<u32>) -> PyResult<String> {
+        let text = self.inner.decode(&ids)?;
+        Ok(text)
+    }
+}
+
+// lets `?` turn a DecodeError into a Python ValueError
+impl From<bpe::DecodeError> for PyErr {
+    fn from(e: bpe::DecodeError) -> PyErr {
+        PyValueError::new_err(e.to_string())
+    }
+}
+
+#[pymodule]
+mod rust_bpe {
+    #[pymodule_export]
+    use super::Bpe;
+}
+```
+
+</Files>
+
+`use bpe::Tokenizer` is there because `encode` and `decode` are trait methods: as in your `main.rs`, you can call them only where the trait is imported. `merges` hands Python a copy of the list (`to_vec()`), so nothing Python does can change the tokenizer's own merges.
+
+Rebuild. In a new terminal, activate the environment first (7.1). If you are still in `bpe-py`, skip the `cd`.
+
+<Terminal expect="E0117">
+
+```sh
+cd bpe-py
+maturin develop --release
+```
+
+```text output
+error[E0117]: only traits defined in the current crate can be implemented for types defined outside of the crate
+  --> src/lib.rs:34:1
+   |
+34 | impl From<bpe::DecodeError> for PyErr {
+   | ^^^^^----------------------^^^^^-----
+   |      |                          |
+   |      |                          `pyo3::PyErr` is not defined in the current crate
+   |      this is not defined in the current crate because this is a foreign trait
+💥 maturin failed
+```
+
+</Terminal>
+
+## Read the error: the orphan rule
+
+An `impl` needs a local part: the trait, or one of the types it names, must be defined in the crate that writes it. Here nothing is local. `From` is from the standard library, `PyErr` is from PyO3, and `DecodeError` is from your `bpe` crate, which is a different crate from `bpe-py`.
+
+The rule stops two crates from writing the same impl in two different ways.
+
+In 5.4 it worked because your `Error` enum was defined in the same crate as its `From` impls. Here the simplest fix needs no trait at all: convert the error where it happens, with `map_err`. It takes a closure that turns one error into another (closures are from 4.1).
+
+## Exercise: convert the error with `map_err`
+
+Delete the `impl From` block, and make `decode` turn the `DecodeError` into a Python `ValueError` with `map_err`. Then rebuild.
+
+<Hints>
+
+<Hint title="Where to look">
+Only `decode` changes, once the `impl From` block is gone: without it, `?` has no way to turn the error into a `PyErr`.
+</Hint>
+
+<Hint title="What to use">
+`result.map_err(|e| …)` changes the error inside a `Result` and leaves an `Ok` as it is. `PyValueError::new_err(e.to_string())` makes the `ValueError`, with the message from `#[error(…)]`.
+</Hint>
+
+<Hint title="Nearly the code">
+
+```rust ignore
+    fn decode(&self, ids: Vec<u32>) -> PyResult<String> {
+        self.inner.decode(&ids).map_err(|e| /* a ValueError from e */)
+    }
+```
+
+</Hint>
+
+</Hints>
+
+<Files solution>
+
+```rust title="bpe-py/src/lib.rs" {28}
+use bpe::Tokenizer;
+use pyo3::exceptions::PyValueError;
+use pyo3::prelude::*;
+
+/// A byte-pair tokenizer written in Rust.
+#[pyclass]
+struct Bpe {
+    inner: bpe::Bpe,
+}
+
+#[pymethods]
+impl Bpe {
+    /// Learn `num_merges` merges from `text`.
+    #[new]
+    fn new(text: &str, num_merges: usize) -> Bpe {
+        Bpe { inner: bpe::Bpe::new(bpe::train(text, num_merges)) }
+    }
+
+    fn merges(&self) -> Vec<(u32, u32)> {
+        self.inner.merges().to_vec()
+    }
+
+    fn encode(&self, text: &str) -> Vec<u32> {
+        self.inner.encode(text)
+    }
+
+    fn decode(&self, ids: Vec<u32>) -> PyResult<String> {
+        self.inner.decode(&ids).map_err(|e| PyValueError::new_err(e.to_string()))
+    }
+}
+
+#[pymodule]
+mod rust_bpe {
+    #[pymodule_export]
+    use super::Bpe;
+}
+```
+
+</Files>
+
+`e.to_string()` gives the message you just added with `#[error(…)]`, and `PyValueError::new_err` makes a Python `ValueError` with it.
+
+<Terminal>
+
+```sh
+maturin develop --release
+```
+
+```text output
+🛠 Installed rust-bpe-0.1.0
+```
+
+</Terminal>
+
+## `#[pyclass]` needs the `Mutex`
+
+Python can hand one object to many threads, so PyO3 requires every `#[pyclass]` to be `Send` and `Sync`. If your cache were still 6.3's `RefCell`, this lesson's struct would not compile:
+
+```text
+error[E0277]: `RefCell<HashMap<String, Vec<u32>>>` cannot be shared between threads safely
+ --> src/lib.rs:7:8
+  |
+7 | struct Bpe {
+  |        ^^^ `RefCell<HashMap<String, Vec<u32>>>` cannot be shared between threads safely
+  |
+  = help: within `Bpe`, the trait `Sync` is not implemented for `RefCell<HashMap<String, Vec<u32>>>`
+```
+
+It is the error from 6.4. This time PyO3 asked for `Sync`. The `Mutex` from 6.4 is why `#[pyclass]` accepted your tokenizer.
+
+## Done when
+
+<Terminal id="python-class-done">
+
+```sh
+python -c "from rust_bpe import Bpe; tok = Bpe('the cat sat on the mat and the dog sat too', 4); ids = tok.encode('the cat'); print(ids, tok.decode(ids))"
+```
+
+```text output
+[258, 32, 99, 256] the cat
+```
+
+</Terminal>
+
+The same ids as in 4.2: `the`, a space, `c`, `at`. Now give it an id the tokenizer never made:
+
+<Terminal id="python-class-done-error" exit="1">
+
+```sh
+python -c "from rust_bpe import Bpe; Bpe('the cat sat on the mat and the dog sat too', 4).decode([999])"
+```
+
+```text output
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+ValueError: unknown token id 999
+```
+
+</Terminal>
+
+Your `DecodeError::UnknownId(999)` arrived as a normal `ValueError`. `except ValueError` catches it, like any other. When you see both results, press **Mark as done**.
+
+**Read more:**
+
+- [PyO3 user guide: Python classes](https://pyo3.rs/v0.30.1/class.html)
+- [PyO3 user guide: error handling](https://pyo3.rs/v0.30.1/function/error-handling.html)
+- [The Rust Reference: orphan rules](https://doc.rust-lang.org/reference/items/implementations.html#orphan-rules)

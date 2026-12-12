@@ -1,0 +1,278 @@
+---
+title: Call Rust from Python
+stage: 7
+order: 1
+summary: Install maturin in a virtual environment, wrap your Rust train function with PyO3, and import it from Python.
+minutes: 20
+status: published
+ai: use
+goals:
+  - Create a virtual environment and install maturin in it
+  - Build a Rust crate into a Python module with `maturin develop`
+  - Read the error PyO3 gives for a type Python can't receive
+---
+
+<Warmup>
+
+<Quiz id="w-call-rust-mutex" question="6.4 moved the encode cache from a `RefCell` to a `Mutex`. What did that buy?" choices={["Encoding one text got faster", "A `Bpe` can be shared between threads", "The cache can hold more entries"]} answer={1}>
+
+A `RefCell` checks its borrows for one thread only, so the compiler won't let threads share it: it is not `Sync`. A `Mutex` is. The next lesson needs that.
+
+</Quiz>
+
+</Warmup>
+
+You may already use Rust from Python without knowing it. tiktoken and Hugging Face's `tokenizers` are Python packages with a Rust core, and both are built with PyO3, a crate that turns Rust functions and structs into a Python module.
+
+This stage does the same with your tokenizer. By the end of this lesson, `import rust_bpe` works, and `rust_bpe.train` runs your Rust.
+
+## A Python environment for the project
+
+maturin is the build tool. It compiles a Rust crate into a Python package and installs it, the job setuptools or hatchling do for pure Python. Install it in a virtual environment inside your `bpe` folder, so it stays out of your other projects.
+
+The project needs Python 3.10 or newer: check with `python3 --version` (`py --version` on Windows). In the `bpe` folder, create the environment, then activate it:
+
+<Terminal>
+
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+```
+
+```powershell
+py -m venv .venv
+.venv\Scripts\Activate.ps1
+```
+
+If `python3 --version` shows 3.9 or older (the `python3` in Apple's command line tools is 3.9), install a newer Python from [python.org](https://www.python.org/downloads/) and open a new terminal. On Windows, if `py` is not found, try `python`.
+
+On Debian or Ubuntu, if this says `ensurepip is not available`, run `sudo apt install python3-venv` and try again.
+
+If PowerShell says running scripts is disabled, run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once, then activate again.
+
+</Terminal>
+
+Your prompt now starts with `(.venv)`. Inside it, `python` and `pip` are the environment's own, on every OS. In a new terminal, activate it again before you run `maturin` or `python`.
+
+<Terminal>
+
+```sh
+pip install maturin==1.16.0
+maturin --version
+```
+
+```text output
+Successfully installed maturin-1.16.0
+maturin 1.16.0
+```
+
+</Terminal>
+
+## A second crate for Python
+
+The Python side gets its own small crate, `bpe-py`, in a folder inside `bpe`. Your library stays plain Rust: its tests and `main.rs` don't change. `bpe-py` depends on it and adds only what Python needs.
+
+<Files>
+
+```toml title="bpe-py/Cargo.toml"
+[package]
+name = "bpe-py"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+# the module name Python imports
+name = "rust_bpe"
+crate-type = ["cdylib"]
+
+[dependencies]
+bpe = { path = ".." }
+pyo3 = { version = "=0.30.1", features = ["abi3-py310"] }
+```
+
+```toml title="bpe-py/pyproject.toml"
+[build-system]
+requires = ["maturin>=1.16,<2"]
+build-backend = "maturin"
+
+[project]
+name = "rust-bpe"
+version = "0.1.0"
+requires-python = ">=3.10"
+```
+
+</Files>
+
+What the new lines do:
+
+- `crate-type = ["cdylib"]` builds a shared library that Python can load (a `.so` file on macOS and Linux, `.pyd` on Windows), instead of a Rust library.
+- `bpe = { path = ".." }` is your tokenizer, one folder up.
+- `abi3-py310` makes one build that works on Python 3.10 and newer.
+- `pyproject.toml` is the file pip reads. It names maturin as the build backend, as a pure-Python project would name hatchling.
+
+## First try: return the tokenizer
+
+`train` in Python could return a tokenizer object. Try that in Rust:
+
+<Files>
+
+```rust title="bpe-py/src/lib.rs"
+use pyo3::prelude::*;
+
+/// Learn `num_merges` merges from `text`.
+#[pyfunction]
+fn train(text: &str, num_merges: usize) -> bpe::Bpe {
+    bpe::Bpe::new(bpe::train(text, num_merges))
+}
+
+#[pymodule]
+mod rust_bpe {
+    #[pymodule_export]
+    use super::train;
+}
+```
+
+</Files>
+
+- `use pyo3::prelude::*` brings in the names PyO3 code uses most, like `from pyo3 import *`.
+- `#[pyfunction]` works like a decorator: it makes a Rust function callable from Python.
+- The `#[pymodule]` block is the module itself. Its name must match `name = "rust_bpe"` in `Cargo.toml`. `use super::train` puts the function from the file around it into the module.
+
+`maturin develop` builds the crate and installs it into the active environment, like `pip install -e .`. The first build compiles PyO3 and takes a minute or so.
+
+<Terminal expect="E0277">
+
+```sh
+cd bpe-py
+maturin develop --release
+```
+
+```text output
+error[E0277]: `Bpe` cannot be converted to a Python object
+ --> src/lib.rs:5:44
+  |
+5 | fn train(text: &str, num_merges: usize) -> bpe::Bpe {
+  |                                            ^^^ the trait `IntoPyObject<'_>` is not implemented for `Bpe`
+  |
+  = note: `IntoPyObject` is automatically implemented by the `#[pyclass]` macro
+💥 maturin failed
+```
+
+</Terminal>
+
+## Read the error
+
+Every value a Rust function returns to Python must become a Python object. PyO3 knows how for the standard types:
+
+| Rust | Python |
+| --- | --- |
+| `u32`, `usize`, `i32` | `int` |
+| `&str`, `String` | `str` |
+| `Vec<T>` | `list` |
+| `(a, b)` | `tuple` |
+
+`bpe::Bpe` is your own struct, so PyO3 has no conversion for it. The note names the fix: `#[pyclass]`, which makes a Rust struct a Python class. That is the next lesson.
+
+## Exercise: return what Python can hold
+
+For now, change `train` so it returns something from the table instead of a `bpe::Bpe`. The merges are the natural choice: Python gets them as a list of tuples. Write it, then run the next command.
+
+<Hints>
+
+<Hint title="Where to look">
+Only the line with `-> bpe::Bpe` and the line under it change. `bpe::train(text, num_merges)` already gives the merges.
+</Hint>
+
+<Hint title="What to use">
+The merges are a `Vec<(u32, u32)>`: a `Vec` of tuples, and both are in the table. A `///` line above `#[pyfunction]` becomes the Python docstring.
+</Hint>
+
+<Hint title="Nearly the code">
+
+```rust ignore
+fn train(text: &str, num_merges: usize) -> Vec<(u32, u32)> {
+    // return the merges themselves
+}
+```
+
+</Hint>
+
+</Hints>
+
+<Files solution>
+
+```rust title="bpe-py/src/lib.rs" {3,5-6}
+use pyo3::prelude::*;
+
+/// Learn `num_merges` merges from `text`, as (left, right) id pairs.
+#[pyfunction]
+fn train(text: &str, num_merges: usize) -> Vec<(u32, u32)> {
+    bpe::train(text, num_merges)
+}
+
+#[pymodule]
+mod rust_bpe {
+    #[pymodule_export]
+    use super::train;
+}
+```
+
+</Files>
+
+<Terminal>
+
+```sh
+maturin develop --release
+```
+
+```text output
+🐍 Found CPython 3.[..] at [..]
+🔗 Found pyo3 bindings with abi3-py3.10 support
+Finished `release` profile [optimized] target(s) in [..]
+📦 Built wheel for abi3 Python ≥ 3.10 to [..]
+🛠 Installed rust-bpe-0.1.0
+```
+
+If the shell says `maturin` is not found, the environment is not active: activate it and run the command again.
+
+</Terminal>
+
+maturin built a wheel, the file pip installs, and installed it into `.venv`. The `///` comment became the function's docstring: `help(rust_bpe.train)` shows it.
+
+Unlike `pip install -e .` on Python code, a change to Rust needs a rebuild. After you edit `lib.rs` or the `bpe` library, run `maturin develop --release` again, then start Python again.
+
+<Quiz id="call-rust-negative" question="What does `rust_bpe.train('the cat', -1)` do?" choices={["It raises `OverflowError` before any of your Rust runs", "It returns an empty list", "The Rust program crashes"]} answer={0}>
+
+`num_merges` is a `usize`, which can't be negative, so PyO3 refuses the value while converting it. With Python 3.12 the traceback ends:
+
+```text
+OverflowError: can't convert negative int to unsigned
+while processing 'num_merges'
+```
+
+The Rust signature is a check at the door. `rust_bpe.train(42, 4)` gives a `TypeError` the same way, for `text`.
+
+</Quiz>
+
+## Done when
+
+<Terminal id="call-rust-from-python-done">
+
+```sh
+python -c "import rust_bpe; print(rust_bpe.train('the cat sat on the mat and the dog sat too', 4))"
+```
+
+```text output
+[(97, 116), (116, 104), (257, 101), (115, 256)]
+```
+
+If you see `ModuleNotFoundError: No module named 'rust_bpe'`, this `python` is not the environment's. Activate it and try again.
+
+</Terminal>
+
+The same four merges as the primer: `at`, `th`, `the`, `sat`. Python called your Rust `train`, which counted the pairs, merged and repeated, and PyO3 turned its `Vec` into a list. When you see the same, press **Mark as done**.
+
+**Read more:**
+
+- [PyO3 user guide: Python functions](https://pyo3.rs/v0.30.1/function.html)
+- [maturin user guide](https://www.maturin.rs/)
