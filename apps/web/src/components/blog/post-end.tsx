@@ -19,7 +19,7 @@ import ShareSidebar from "./share-sidebar";
 import SubscribeForm from "./subscribe-form";
 
 const kicker =
-  "font-medium font-mono text-[11px] uppercase tracking-[1.5px] text-site-text-tertiary";
+  "font-medium font-mono text-2xs uppercase tracking-[1.5px] text-site-text-tertiary";
 
 const focusRing =
   "focus-visible:outline-2 focus-visible:outline-site-accent focus-visible:outline-offset-2";
@@ -59,7 +59,7 @@ export default function PostEnd({
                 {post.tags.map((tag) => (
                   <li
                     key={tag}
-                    className="rounded-md border border-site-border px-2 py-0.5 font-mono text-[11px] text-site-text-secondary"
+                    className="rounded-md border border-site-border px-2 py-0.5 font-mono text-2xs text-site-text-secondary"
                   >
                     {tagLabel(tag)}
                   </li>

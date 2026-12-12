@@ -24,10 +24,10 @@ export default function MobileToc({
     >
       <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-3.5 focus-visible:outline-2 focus-visible:outline-site-accent focus-visible:outline-offset-2 [&::-webkit-details-marker]:hidden">
         <span className="flex items-baseline gap-2.5">
-          <span className="font-medium font-mono text-[11px] text-site-text uppercase tracking-[1.5px]">
+          <span className="font-medium font-mono text-2xs text-site-text uppercase tracking-[1.5px]">
             On this page
           </span>
-          <span className="font-mono text-[11px] text-site-text-tertiary">
+          <span className="font-mono text-2xs text-site-text-tertiary">
             {items.length} {items.length === 1 ? "section" : "sections"}
           </span>
         </span>

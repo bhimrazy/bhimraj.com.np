@@ -42,7 +42,7 @@ export default function BlogPreview() {
                 <p className="mt-1.5 line-clamp-2 text-site-text-secondary text-sm leading-relaxed">
                   {post.description}
                 </p>
-                <p className="mt-2.5 flex flex-wrap items-center gap-x-2 font-mono text-[11px] text-site-text-tertiary">
+                <p className="mt-2.5 flex flex-wrap items-center gap-x-2 font-mono text-2xs text-site-text-tertiary">
                   <time dateTime={post.publishedAt} className="sm:hidden">
                     {formatShortDate(post.publishedAt)}
                   </time>

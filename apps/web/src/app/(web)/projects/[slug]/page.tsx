@@ -208,7 +208,7 @@ export default async function ProjectDetail({
                     focusRing,
                   )}
                 >
-                  <span className="mb-1 inline-flex items-center gap-1 font-mono text-[11px] text-site-text-tertiary uppercase tracking-[0.5px]">
+                  <span className="mb-1 inline-flex items-center gap-1 font-mono text-2xs text-site-text-tertiary uppercase tracking-[0.5px]">
                     <ChevronLeftIcon className="size-3" aria-hidden />
                     Previous
                   </span>
@@ -226,7 +226,7 @@ export default async function ProjectDetail({
                     focusRing,
                   )}
                 >
-                  <span className="mb-1 inline-flex items-center gap-1 font-mono text-[11px] text-site-text-tertiary uppercase tracking-[0.5px]">
+                  <span className="mb-1 inline-flex items-center gap-1 font-mono text-2xs text-site-text-tertiary uppercase tracking-[0.5px]">
                     Next
                     <ChevronRightIcon className="size-3" aria-hidden />
                   </span>

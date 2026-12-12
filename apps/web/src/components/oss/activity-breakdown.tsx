@@ -49,7 +49,7 @@ const tileClass = cn(
 
 function VerifyHint({ label }: { label?: string }) {
   return (
-    <span className="mt-auto whitespace-nowrap pt-3 font-mono text-[11px] text-site-text-tertiary transition-colors group-hover:text-site-accent-text">
+    <span className="mt-auto whitespace-nowrap pt-3 font-mono text-2xs text-site-text-tertiary transition-colors group-hover:text-site-accent-text">
       {label ?? (
         <>
           Verify<span className="hidden sm:inline"> on GitHub</span>
@@ -79,10 +79,10 @@ function ReviewedVsMerged({
     >
       {rows.map((row) => (
         <div key={row.label} className="grid grid-cols-[1fr_auto] gap-x-3">
-          <dt className="font-mono text-[11px] text-site-text-tertiary uppercase tracking-[1px]">
+          <dt className="font-mono text-2xs text-site-text-tertiary uppercase tracking-[1px]">
             {row.label}
           </dt>
-          <dd className="font-mono text-[11px] text-site-text-secondary tabular-nums">
+          <dd className="font-mono text-2xs text-site-text-secondary tabular-nums">
             {atLeast(row.value)}
           </dd>
           <dd className="col-span-2 h-1.5 overflow-hidden rounded-full bg-site-bg-tertiary">
@@ -117,7 +117,7 @@ export function ActivityBreakdown() {
         className={cn(tileClass, "col-span-2 sm:p-7 lg:row-span-2")}
       >
         <span className="pointer-events-none absolute -top-16 -right-12 size-48 rounded-full bg-site-accent-subtle blur-3xl" />
-        <span className="relative font-mono text-[11px] text-site-accent-text uppercase tracking-[1.5px]">
+        <span className="relative font-mono text-2xs text-site-accent-text uppercase tracking-[1.5px]">
           Code review
         </span>
         <span className="relative mt-4 font-bold font-display text-5xl text-site-text tracking-tight sm:text-6xl">

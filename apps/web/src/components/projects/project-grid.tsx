@@ -99,7 +99,7 @@ function ProjectCard({
       {project.cover}
 
       <div className={cn("flex flex-1 flex-col p-6", lead && "sm:p-7")}>
-        <p className="flex items-center justify-between gap-3 font-mono text-[11px]">
+        <p className="flex items-center justify-between gap-3 font-mono text-2xs">
           <Chip>{project.category}</Chip>
           <span className="text-site-text-tertiary">
             {project.featured

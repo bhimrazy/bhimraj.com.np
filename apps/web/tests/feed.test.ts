@@ -34,6 +34,13 @@ describe("buildRssFeed", () => {
     expect(encoded).toBe('<h2 id="a">A</h2>');
   });
 
+  it("drops reference hover previews", () => {
+    const { encoded } = body(
+      '<p>x<sup><a href="#fn-a">1</a><span class="ref-preview" aria-hidden="true">Src</span></sup></p>',
+    );
+    expect(encoded).toBe('<p>x<sup><a href="#fn-a">1</a></sup></p>');
+  });
+
   it("escapes channel text and uses the newest publish or update date", () => {
     const { xml } = body("<p>x</p>", "2024-01-02");
     expect(xml).toContain("<title>Post &amp; title</title>");
