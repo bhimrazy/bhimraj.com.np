@@ -23,6 +23,12 @@
     "success": false,
     "rustVersion": "1.100.1"
   },
+  "2642aa56d76e43296c196c438e0e27b07ea5f56c2165a9f0e43a06cf1e9037bf": {
+    "stdout": "",
+    "stderr": "error[E0382]: borrow of moved value: `ids`\n --> src/main.rs:5:16\n  |\n2 |     let ids = vec![99, 97, 116];\n  |         --- move occurs because `ids` has type `Vec<i32>`, which does not implement the `Copy` trait\n3 |     let copy = ids;\n  |                --- value moved here\n4 |     println!(\"{copy:?}\");\n5 |     println!(\"{ids:?}\");\n  |                ^^^ value borrowed here after move\n  |\nhelp: consider cloning the value if the performance cost is acceptable\n  |\n3 |     let copy = ids.clone();\n  |                   ++++++++",
+    "success": false,
+    "rustVersion": "1.100.1"
+  },
   "27e18cb782a1ff5da1f2b1f01646c5ffc6359c967a2d7b6db049d6f320b51a83": {
     "stdout": "",
     "stderr": "error[E0596]: cannot borrow `self.tokens` as mutable, as it is behind a `&` reference\n  --> src/main.rs:15:9\n   |\n15 |         self.tokens.push(token);\n   |         ^^^^^^^^^^^ `self` is a `&` reference, so it cannot be borrowed as mutable\n   |\nhelp: consider changing this to be a mutable reference\n   |\n14 |     fn push(&mut self, token: Vec<u8>) {\n   |              +++\n\nwarning: variable does not need to be mutable\n  --> src/main.rs:20:9\n   |\n20 |     let mut vocab = Vocab::new();\n   |         ----^^^^^\n   |         |\n   |         help: remove this `mut`\n   |\n   = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default",
@@ -53,6 +59,12 @@
     "success": false,
     "rustVersion": "1.100.1"
   },
+  "4bc9f4e5c7887b1b1b25a72e96c9cc8fa871772834df762a681d4ddb0316f405": {
+    "stdout": "",
+    "stderr": "error[E0382]: borrow of moved value: `ids`\n  --> src/main.rs:47:16\n   |\n45 |     let ids = to_ids(\"cat\");\n   |         --- move occurs because `ids` has type `Vec<u32>`, which does not implement the `Copy` trait\n46 |     println!(\"{:?}\", vocab.decode(ids));\n   |                                   --- value moved here\n47 |     println!(\"{ids:?}\");\n   |                ^^^ value borrowed here after move\n   |\nnote: consider changing this parameter type in method `decode` to borrow instead if owning the value isn't necessary\n  --> src/main.rs:28:27\n   |\n28 |     fn decode(&self, ids: Vec<u32>) -> Result<String, DecodeError> {\n   |        ------             ^^^^^^^^ this parameter takes ownership of the value\n   |        |\n   |        in this method\nhelp: consider cloning the value if the performance cost is acceptable\n   |\n46 |     println!(\"{:?}\", vocab.decode(ids.clone()));\n   |                                      ++++++++",
+    "success": false,
+    "rustVersion": "1.100.1"
+  },
   "4e9b7e8e5e8bdb7c5a81ea900e0efb82b293b6513a0472f67e445a805b2dd9fb": {
     "stdout": "Some([105])\nNone\n",
     "stderr": "",
@@ -65,6 +77,12 @@
     "success": true,
     "rustVersion": "1.100.1"
   },
+  "4fd51c624d6f2c755eddf89da032e8840ef6f3b6083d2088c3c895120dc3f7fa": {
+    "stdout": "",
+    "stderr": "error[E0502]: cannot borrow `words` as mutable because it is also borrowed as immutable\n  --> src/main.rs:60:15\n   |\n59 |     let before = &words[1].ids;\n   |                   ----- immutable borrow occurs here\n60 |     merge_all(&mut words, (97, 116), 256);\n   |               ^^^^^^^^^^ mutable borrow occurs here\n61 |     println!(\"{before:?} -> {:?}, {} time\", words[1].ids, words[1].count);\n   |                ------ immutable borrow later used here",
+    "success": false,
+    "rustVersion": "1.100.1"
+  },
   "5f5e6c7b9233388ad7b3165f038b0c1ec2e8a61389d5ab8a0d8ee2c45b70338e": {
     "stdout": "\nrunning 4 tests\ntest __checks::finds_the_top_two ... FAILED\ntest __checks::keeps_only_k_words ... FAILED\ntest __checks::copes_with_fewer_words_than_k ... FAILED\ntest __checks::orders_ties_z_to_a ... FAILED\n\nfailures:\n\n---- __checks::finds_the_top_two stdout ----\n\nthread '__checks::finds_the_top_two' panicked at src/main.rs:31:5:\nassertion `left == right` failed\n  left: []\n right: [(3, \"the\"), (2, \"sat\")]\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- __checks::keeps_only_k_words stdout ----\n\nthread '__checks::keeps_only_k_words' panicked at src/main.rs:36:5:\nassertion `left == right` failed\n  left: []\n right: [(2, \"a\")]\n\n---- __checks::copes_with_fewer_words_than_k stdout ----\n\nthread '__checks::copes_with_fewer_words_than_k' panicked at src/main.rs:41:5:\nassertion `left == right` failed\n  left: []\n right: [(1, \"a\")]\n\n---- __checks::orders_ties_z_to_a stdout ----\n\nthread '__checks::orders_ties_z_to_a' panicked at src/main.rs:46:5:\nassertion `left == right` failed\n  left: []\n right: [(1, \"c\"), (1, \"b\"), (1, \"a\")]\n\n\nfailures:\n    __checks::copes_with_fewer_words_than_k\n    __checks::finds_the_top_two\n    __checks::keeps_only_k_words\n    __checks::orders_ties_z_to_a\n\ntest result: FAILED. 0 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out\n\n",
     "stderr": "warning: variable does not need to be mutable\n  --> src/main.rs:12:9\n   |\n12 |     let mut top = Vec::new();\n   |         ----^^^\n   |         |\n   |         help: remove this `mut`\n   |\n   = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default\n\nwarning: unused variable: `text`\n  --> src/main.rs:11:14\n   |\n11 | fn top_words(text: &str, k: usize) -> Vec<(i32, &str)> {\n   |              ^^^^ help: if this is intentional, prefix it with an underscore: `_text`\n   |\n   = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default\n\nwarning: unused variable: `k`\n  --> src/main.rs:11:26\n   |\n11 | fn top_words(text: &str, k: usize) -> Vec<(i32, &str)> {\n   |                          ^ help: if this is intentional, prefix it with an underscore: `_k`\n\nwarning: function `count_words` is never used\n --> src/main.rs:3:4\n  |\n3 | fn count_words(text: &str) -> HashMap<&str, i32> {\n  |    ^^^^^^^^^^^\n  |\n  = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default",
@@ -74,6 +92,12 @@
   "5f83924afeaeb6d304742666ebc2cf30f410fda6d5dffd0cd25ec5de08ac274e": {
     "stdout": "",
     "stderr": "error[E0004]: non-exhaustive patterns: `None` not covered\n   --> src/main.rs:4:15\n    |\n  4 |         match tokens.get(id) {\n    |               ^^^^^^^^^^^^^^ pattern `None` not covered\n    |\nnote: `Option<&Vec<u8>>` defined here\n   --> /playground/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/core/src/option.rs:598:1\n    |\n598 | pub enum Option<T> {\n    | ^^^^^^^^^^^^^^^^^^\n...\n602 |     None,\n    |     ---- not covered\n    = note: the matched value is of type `Option<&Vec<u8>>`\nhelp: ensure that all possible cases are being handled by adding a match arm with a wildcard pattern or an explicit pattern as shown\n    |\n  5 ~             Some(token) => println!(\"{id}: {token:?}\"),\n  6 ~             None => todo!(),\n    |",
+    "success": false,
+    "rustVersion": "1.100.1"
+  },
+  "63be2bfda142abbe361e19ad25c1e78d3e24046dd6f5374793aed3b2a137e084": {
+    "stdout": "\nrunning 4 tests\ntest __checks::words_keep_text_order ... ok\ntest __checks::a_word_that_repeats_counts_its_pairs_again ... FAILED\ntest __checks::no_pair_across_a_space ... ok\ntest __checks::counts_pairs_inside_words ... FAILED\n\nfailures:\n\n---- __checks::a_word_that_repeats_counts_its_pairs_again stdout ----\n\nthread '__checks::a_word_that_repeats_counts_its_pairs_again' panicked at src/main.rs:79:21:\nno entry found for key\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- __checks::counts_pairs_inside_words stdout ----\n\nthread '__checks::counts_pairs_inside_words' panicked at src/main.rs:71:5:\nassertion `left == right` failed\n  left: 0\n right: 2\n\n\nfailures:\n    __checks::a_word_that_repeats_counts_its_pairs_again\n    __checks::counts_pairs_inside_words\n\ntest result: FAILED. 2 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out\n\n",
+    "stderr": "warning: variable does not need to be mutable\n  --> src/main.rs:38:9\n   |\n38 |     let mut pairs = HashMap::new();\n   |         ----^^^^^\n   |         |\n   |         help: remove this `mut`\n   |\n   = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default\n\nwarning: unused variable: `words`\n  --> src/main.rs:37:16\n   |\n37 | fn count_pairs(words: &[Word]) -> HashMap<(u32, u32), i32> {\n   |                ^^^^^ help: if this is intentional, prefix it with an underscore: `_words`\n   |\n   = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default",
     "success": false,
     "rustVersion": "1.100.1"
   },
@@ -89,6 +113,18 @@
     "success": true,
     "rustVersion": "1.100.1"
   },
+  "761bc760824697249d052cd5d910678e8c006fa5a617cb800d02f4c865a5448e": {
+    "stdout": "97 97 (97, 116) (97, 116)\n",
+    "stderr": "",
+    "success": true,
+    "rustVersion": "1.100.1"
+  },
+  "7b0dc6a94100fe5d7e78fa44259826d5ff757a54e331a4c53945ac43851d2cef": {
+    "stdout": "\nrunning 3 tests\ntest __checks::a_merge_can_use_a_merge ... FAILED\ntest __checks::a_merge_decodes_to_both_parts ... FAILED\ntest __checks::a_merge_gets_the_next_id ... ok\n\nfailures:\n\n---- __checks::a_merge_can_use_a_merge stdout ----\n\nthread '__checks::a_merge_can_use_a_merge' panicked at src/main.rs:95:5:\nassertion `left == right` failed\n  left: Ok(\"\")\n right: Ok(\"the\")\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- __checks::a_merge_decodes_to_both_parts stdout ----\n\nthread '__checks::a_merge_decodes_to_both_parts' panicked at src/main.rs:87:5:\nassertion `left == right` failed\n  left: Ok(\"\")\n right: Ok(\"at\")\n\n\nfailures:\n    __checks::a_merge_can_use_a_merge\n    __checks::a_merge_decodes_to_both_parts\n\ntest result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out\n\n",
+    "stderr": "warning: variable does not need to be mutable\n  --> src/main.rs:54:13\n   |\n54 |         let mut token = Vec::new();\n   |             ----^^^^^\n   |             |\n   |             help: remove this `mut`\n   |\n   = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default\n\nwarning: unused variable: `pair`\n  --> src/main.rs:52:29\n   |\n52 |     fn add_merge(&mut self, pair: (u32, u32)) -> u32 {\n   |                             ^^^^ help: if this is intentional, prefix it with an underscore: `_pair`\n   |\n   = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default",
+    "success": false,
+    "rustVersion": "1.100.1"
+  },
   "8272c59f85900d81afd862420fe23614a6511df2088c4c33826b7f878cf48c68": {
     "stdout": "",
     "stderr": "error[E0308]: mismatched types\n --> src/main.rs:3:13\n  |\n2 |     let mut total = 0;\n  |                     - expected due to this value\n3 |     total = \"three\";\n  |             ^^^^^^^ expected integer, found `&str`",
@@ -98,6 +134,12 @@
   "8331e84f0fa916e89af7bc3fd50b1d94217f30347ea0498c3c5d4cd279c56d50": {
     "stdout": "",
     "stderr": "error[E0308]: mismatched types\n --> src/main.rs:3:31\n  |\n3 | fn count_words(text: &str) -> HashMap<&str, i32> {\n  |    -----------                ^^^^^^^^^^^^^^^^^^ expected `HashMap<&str, i32>`, found `()`\n  |    |\n  |    implicitly returns `()` as its body has no tail or `return` expression\n...\n8 |     counts;\n  |           - help: remove this semicolon to return this value\n  |\n  = note: expected struct `HashMap<&str, i32>`\n          found unit type `()`",
+    "success": false,
+    "rustVersion": "1.100.1"
+  },
+  "86b53450a8f71adc663383218752ca0db3c0f2b678120a05ced155837896b35a": {
+    "stdout": "\nrunning 4 tests\ntest __checks::leaves_other_pairs_alone ... FAILED\ntest __checks::merges_a_pair ... FAILED\ntest __checks::merges_every_place_it_appears ... FAILED\ntest __checks::reads_left_to_right ... FAILED\n\nfailures:\n\n---- __checks::leaves_other_pairs_alone stdout ----\n\nthread '__checks::leaves_other_pairs_alone' panicked at src/main.rs:143:5:\nassertion `left == right` failed\n  left: []\n right: [116, 97]\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- __checks::merges_a_pair stdout ----\n\nthread '__checks::merges_a_pair' panicked at src/main.rs:128:5:\nassertion `left == right` failed\n  left: []\n right: [99, 256]\n\n---- __checks::merges_every_place_it_appears stdout ----\n\nthread '__checks::merges_every_place_it_appears' panicked at src/main.rs:133:5:\nassertion `left == right` failed\n  left: []\n right: [256, 256]\n\n---- __checks::reads_left_to_right stdout ----\n\nthread '__checks::reads_left_to_right' panicked at src/main.rs:138:5:\nassertion `left == right` failed\n  left: []\n right: [256, 97]\n\n\nfailures:\n    __checks::leaves_other_pairs_alone\n    __checks::merges_a_pair\n    __checks::merges_every_place_it_appears\n    __checks::reads_left_to_right\n\ntest result: FAILED. 0 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out\n\n",
+    "stderr": "warning: variable does not need to be mutable\n   --> src/main.rs:100:9\n    |\n100 |     let mut out = Vec::new();\n    |         ----^^^\n    |         |\n    |         help: remove this `mut`\n    |\n    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default\n\nwarning: unused variable: `pair`\n  --> src/main.rs:99:23\n   |\n99 | fn merge(ids: &[u32], pair: (u32, u32), new_id: u32) -> Vec<u32> {\n   |                       ^^^^ help: if this is intentional, prefix it with an underscore: `_pair`\n   |\n   = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default\n\nwarning: unused variable: `new_id`\n  --> src/main.rs:99:41\n   |\n99 | fn merge(ids: &[u32], pair: (u32, u32), new_id: u32) -> Vec<u32> {\n   |                                         ^^^^^^ help: if this is intentional, prefix it with an underscore: `_new_id`\n\nwarning: unused variable: `id`\n   --> src/main.rs:101:9\n    |\n101 |     for id in ids {\n    |         ^^ help: if this is intentional, prefix it with an underscore: `_id`",
     "success": false,
     "rustVersion": "1.100.1"
   },
@@ -113,6 +155,12 @@
     "success": true,
     "rustVersion": "1.100.1"
   },
+  "9eb2ba881aa8fd64bf372aa68eafc718a7ea4e43d79902a662bbe69b148ffa93": {
+    "stdout": "",
+    "stderr": "error[E0507]: cannot move out of `word.ids` which is behind a shared reference\n  --> src/main.rs:40:19\n   |\n40 |         let ids = word.ids;\n   |                   ^^^^^^^^ move occurs because `word.ids` has type `Vec<u32>`, which does not implement the `Copy` trait\n   |\nhelp: consider borrowing here\n   |\n40 |         let ids = &word.ids;\n   |                   +\nhelp: consider cloning the value if the performance cost is acceptable\n   |\n40 |         let ids = word.ids.clone();\n   |                           ++++++++",
+    "success": false,
+    "rustVersion": "1.100.1"
+  },
   "a1370422d123c6b8dc11eca2411acc1b4f2335b73cecf31a8a0c10e13af97748": {
     "stdout": "UnknownId(999)\ntrue\n",
     "stderr": "",
@@ -122,6 +170,12 @@
   "a33d736e03d6cd4f6e59e14c5a3080d1806f3e4f4f8935ecf24ffe5fa108e3b6": {
     "stdout": "\nrunning 3 tests\ntest __checks::empty_word_has_no_ids ... ok\ntest __checks::namaste_is_eighteen_bytes ... FAILED\ntest __checks::cat_is_three_bytes ... FAILED\n\nfailures:\n\n---- __checks::namaste_is_eighteen_bytes stdout ----\n\nthread '__checks::namaste_is_eighteen_bytes' panicked at src/main.rs:29:5:\nassertion `left == right` failed\n  left: 0\n right: 18\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- __checks::cat_is_three_bytes stdout ----\n\nthread '__checks::cat_is_three_bytes' panicked at src/main.rs:19:5:\nassertion `left == right` failed\n  left: []\n right: [99, 97, 116]\n\n\nfailures:\n    __checks::cat_is_three_bytes\n    __checks::namaste_is_eighteen_bytes\n\ntest result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out\n\n",
     "stderr": "warning: variable does not need to be mutable\n --> src/main.rs:2:9\n  |\n2 |     let mut ids = Vec::new();\n  |         ----^^^\n  |         |\n  |         help: remove this `mut`\n  |\n  = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default\n\nwarning: unused variable: `word`\n --> src/main.rs:1:11\n  |\n1 | fn to_ids(word: &str) -> Vec<u32> {\n  |           ^^^^ help: if this is intentional, prefix it with an underscore: `_word`\n  |\n  = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default",
+    "success": false,
+    "rustVersion": "1.100.1"
+  },
+  "a49e418de044d444d717d6fdb60db8a76b0a8d0970f724581f42b92dbdb48295": {
+    "stdout": "",
+    "stderr": "error[E0594]: cannot assign to `word.ids`, which is behind a `&` reference\n   --> src/main.rs:114:9\n    |\n113 |     for word in words {\n    |                 ----- this iterator yields `&` references\n114 |         word.ids = merge(&word.ids, pair, new_id);\n    |         ^^^^^^^^ `word` is a `&` reference, so it cannot be written to",
     "success": false,
     "rustVersion": "1.100.1"
   },
@@ -149,8 +203,32 @@
     "success": false,
     "rustVersion": "1.100.1"
   },
+  "c75fd541926edf08aed571fec788412c8eaf921fdf1d7a4d076451b25f776eaf": {
+    "stdout": "",
+    "stderr": "error[E0277]: can't compare `&u32` with `u32`\n --> src/main.rs:4:15\n  |\n4 |         if id == target {\n  |               ^^ no implementation for `&u32 == u32`\n  |\n  = help: the trait `PartialEq<u32>` is not implemented for `&u32`\nhelp: consider dereferencing here\n  |\n4 |         if *id == target {\n  |            +",
+    "success": false,
+    "rustVersion": "1.100.1"
+  },
   "c967996e44c2243cadaa07e61aefa8c9300252d8fc92a84e7ce99697a0544e11": {
     "stdout": "yes: 3\n3 different\n",
+    "stderr": "",
+    "success": true,
+    "rustVersion": "1.100.1"
+  },
+  "cac85f89e1d12a6a450c1c295fb2371e0147302c7458c6a195ed43e1b4ed8bcd": {
+    "stdout": "\nrunning 3 tests\ntest __checks::learns_the_primer_merges ... FAILED\ntest __checks::stops_when_no_pairs_are_left ... FAILED\ntest __checks::a_merge_can_use_an_earlier_merge ... FAILED\n\nfailures:\n\n---- __checks::learns_the_primer_merges stdout ----\n\nthread '__checks::learns_the_primer_merges' panicked at src/main.rs:161:5:\nassertion `left == right` failed\n  left: []\n right: [(97, 116), (116, 104), (257, 101), (115, 256)]\n\n---- __checks::stops_when_no_pairs_are_left stdout ----\n\nthread '__checks::stops_when_no_pairs_are_left' panicked at src/main.rs:171:5:\nassertion `left == right` failed\n  left: 0\n right: 13\n\n---- __checks::a_merge_can_use_an_earlier_merge stdout ----\n\nthread '__checks::a_merge_can_use_an_earlier_merge' panicked at src/main.rs:166:5:\nassertion `left == right` failed\n  left: []\n right: [(97, 98), (256, 256)]\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    __checks::a_merge_can_use_an_earlier_merge\n    __checks::learns_the_primer_merges\n    __checks::stops_when_no_pairs_are_left\n\ntest result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out\n\n",
+    "stderr": "warning: variable does not need to be mutable\n   --> src/main.rs:135:9\n    |\n135 |     let mut words = word_table(text);\n    |         ----^^^^^\n    |         |\n    |         help: remove this `mut`\n    |\n    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default\n\nwarning: variable does not need to be mutable\n   --> src/main.rs:136:9\n    |\n136 |     let mut merges = Vec::new();\n    |         ----^^^^^^\n    |         |\n    |         help: remove this `mut`\n\nwarning: unused variable: `num_merges`\n   --> src/main.rs:134:22\n    |\n134 | fn train(text: &str, num_merges: usize) -> Vec<(u32, u32)> {\n    |                      ^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_num_merges`\n    |\n    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default\n\nwarning: unused variable: `words`\n   --> src/main.rs:135:9\n    |\n135 |     let mut words = word_table(text);\n    |         ^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_words`\n\nwarning: fields `ids` and `count` are never read\n  --> src/main.rs:70:5\n   |\n69 | struct Word {\n   |        ---- fields in this struct\n70 |     ids: Vec<u32>,\n   |     ^^^\n71 |     count: i32,\n   |     ^^^^^\n   |\n   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default\n\nwarning: function `count_pairs` is never used\n  --> src/main.rs:87:4\n   |\n87 | fn count_pairs(words: &[Word]) -> HashMap<(u32, u32), i32> {\n   |    ^^^^^^^^^^^\n\nwarning: function `merge` is never used\n  --> src/main.rs:99:4\n   |\n99 | fn merge(ids: &[u32], pair: (u32, u32), new_id: u32) -> Vec<u32> {\n   |    ^^^^^\n\nwarning: function `merge_all` is never used\n   --> src/main.rs:112:4\n    |\n112 | fn merge_all(words: &mut [Word], pair: (u32, u32), new_id: u32) {\n    |    ^^^^^^^^^\n\nwarning: function `best_pair` is never used\n   --> src/main.rs:118:4\n    |\n118 | fn best_pair(words: &[Word], pairs: &HashMap<(u32, u32), i32>) -> Option<(u32, u32)> {\n    |    ^^^^^^^^^",
+    "success": false,
+    "rustVersion": "1.100.1"
+  },
+  "cd653fe289aa6ccffdb50086c2842f1f65caa96e26cf73a20ab9aca5f5c24719": {
+    "stdout": "\nrunning 4 tests\ntest __checks::counts_repeated_words ... FAILED\ntest __checks::a_tie_goes_to_the_pair_seen_first ... FAILED\ntest __checks::no_pairs_gives_none ... ok\ntest __checks::picks_the_most_common_pair ... FAILED\n\nfailures:\n\n---- __checks::counts_repeated_words stdout ----\n\nthread '__checks::counts_repeated_words' panicked at src/main.rs:172:5:\nassertion `left == right` failed\n  left: None\n right: Some((99, 100))\n\n---- __checks::a_tie_goes_to_the_pair_seen_first stdout ----\n\nthread '__checks::a_tie_goes_to_the_pair_seen_first' panicked at src/main.rs:166:5:\nassertion `left == right` failed\n  left: None\n right: Some((97, 98))\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- __checks::picks_the_most_common_pair stdout ----\n\nthread '__checks::picks_the_most_common_pair' panicked at src/main.rs:161:5:\nassertion `left == right` failed\n  left: None\n right: Some((97, 116))\n\n\nfailures:\n    __checks::a_tie_goes_to_the_pair_seen_first\n    __checks::counts_repeated_words\n    __checks::picks_the_most_common_pair\n\ntest result: FAILED. 1 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out\n\n",
+    "stderr": "warning: variable does not need to be mutable\n   --> src/main.rs:119:9\n    |\n119 |     let mut best = None;\n    |         ----^^^^\n    |         |\n    |         help: remove this `mut`\n    |\n    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default\n\nwarning: variable does not need to be mutable\n   --> src/main.rs:120:9\n    |\n120 |     let mut best_count = 0;\n    |         ----^^^^^^^^^^\n    |         |\n    |         help: remove this `mut`\n\nwarning: unused variable: `pairs`\n   --> src/main.rs:118:30\n    |\n118 | fn best_pair(words: &[Word], pairs: &HashMap<(u32, u32), i32>) -> Option<(u32, u32)> {\n    |                              ^^^^^ help: if this is intentional, prefix it with an underscore: `_pairs`\n    |\n    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default\n\nwarning: unused variable: `best_count`\n   --> src/main.rs:120:9\n    |\n120 |     let mut best_count = 0;\n    |         ^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_best_count`\n\nwarning: unused variable: `pair`\n   --> src/main.rs:124:17\n    |\n124 |             let pair = (word.ids[i - 1], word.ids[i]);\n    |                 ^^^^ help: if this is intentional, prefix it with an underscore: `_pair`",
+    "success": false,
+    "rustVersion": "1.100.1"
+  },
+  "d552c91167acf4c989326e755a0021e1b1af7309ef8d749d9434efd6ae5a0a5b": {
+    "stdout": "the: 2, cat: 1\n",
     "stderr": "",
     "success": true,
     "rustVersion": "1.100.1"
@@ -159,6 +237,12 @@
     "stdout": "",
     "stderr": "error[E0308]: mismatched types\n --> src/main.rs:2:5\n  |\n1 | fn to_text(bytes: Vec<u8>) -> String {\n  |                               ------ expected `String` because of return type\n2 |     String::from_utf8(bytes)\n  |     ^^^^^^^^^^^^^^^^^^^^^^^^ expected `String`, found `Result<String, FromUtf8Error>`\n  |\n  = note: expected struct `String`\n               found enum `Result<String, FromUtf8Error>`\nhelp: consider using `Result::expect` to unwrap the `Result<String, FromUtf8Error>` value, panicking if the value is a `Result::Err`\n  |\n2 |     String::from_utf8(bytes).expect(\"REASON\")\n  |                             +++++++++++++++++",
     "success": false,
+    "rustVersion": "1.100.1"
+  },
+  "f30c7bbc1ada991cddfe777a3e08442112636d4efc638d9055c62069cb204aa1": {
+    "stdout": "[99, 97, 116]\n[99, 97, 116, 256]\n",
+    "stderr": "",
+    "success": true,
     "rustVersion": "1.100.1"
   },
   "fabf10359e319ecd1ca141a1ffd7266b8321f31d7fd37bb0cd07929d8850cc7e": {

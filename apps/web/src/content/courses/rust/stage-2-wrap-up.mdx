@@ -267,7 +267,7 @@ Stage 2 used three things before explaining them. Stage 3 explains all three:
 - the `&` in `Option<&Vec<u8>>`, where `get` lends you a token,
 - what happens to `ids` once you pass it to `vocab.decode(ids)`. Add `println!("{ids:?}");` after the `match` in `main` and press **Run**: stage 3 starts from that error.
 
-Stage 3 trains the tokenizer. It counts pairs of neighbouring ids, gives the most common pair a new id with `push`, and repeats. Stage 3 is being written.
+Stage 3 trains the tokenizer. It counts pairs of neighbouring ids, gives the most common pair a new id with `push`, and repeats. Stage 3 starts with [Who owns a value](/learn/rust/who-owns-it).
 
 **Read more in the Rust Book:**
 

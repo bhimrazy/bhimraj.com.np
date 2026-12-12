@@ -13,6 +13,16 @@ export const FIGURES = {
     caption:
       "The first three parts are in every error; the suggestion appears when the compiler has one. Read it from the top.",
   },
+  MergeStepper: {
+    label: "Four merges, one at a time",
+    caption:
+      "Each merge counts every pair in the table, weighted by how often its word appears, and joins the pair with the highest count. A tie goes to the pair seen first.",
+  },
+  OwnerFigure: {
+    label: "What happens to the old Vec",
+    caption:
+      "In Python, before keeps the old list alive. In Rust, merge_all frees it, so before would point at freed memory; Rust refuses the program instead.",
+  },
   SlotStepper: {
     label: "One vote at a time",
     caption:
