@@ -16,6 +16,13 @@ export function ActiveNavIsland() {
   return <NavIsland activeHref={activeNavHref(pathname)} />;
 }
 
+/**
+ * Home plus five links fit at 768px. A sixth ("Learn", once a course is live)
+ * would reach the logo, so below lg the island then drops its Home icon (the
+ * logo links home too) and tightens the pills.
+ */
+const crowded = MENU_LINKS.length > 6;
+
 /** The floating glass nav island. Prerenderable: the active tab is a prop. */
 export function NavIsland({
   activeHref = null,
@@ -32,7 +39,8 @@ export function NavIsland({
 
   const moveIndicator = useCallback((href: string | null, animate = true) => {
     const el = href ? itemRefs.current[href] : null;
-    if (el) {
+    // A hidden item (the crowded Home icon) has no width to point at.
+    if (el?.offsetWidth) {
       setIndicator({
         left: el.offsetLeft,
         width: el.offsetWidth,
@@ -83,6 +91,7 @@ export function NavIsland({
             itemRefs.current[link.href] = el;
           }}
           onMouseEnter={() => moveIndicator(link.href)}
+          className={cn(crowded && link.href === "/" && "max-lg:hidden")}
         >
           <Link
             href={link.href}
@@ -92,7 +101,11 @@ export function NavIsland({
               "relative block rounded-full py-1.5 font-body text-sm font-medium transition-colors duration-200",
               // Home is an icon, so the pill keeps its width. Tighter below lg
               // so the one-line island clears the logo at 768px.
-              link.href === "/" ? "px-2.5 lg:px-3" : "px-3 lg:px-4",
+              link.href === "/"
+                ? "px-2.5 lg:px-3"
+                : crowded
+                  ? "px-2.5 lg:px-4"
+                  : "px-3 lg:px-4",
               link.href === activeHref
                 ? "text-site-text"
                 : "text-site-text-secondary hover:text-site-text",
