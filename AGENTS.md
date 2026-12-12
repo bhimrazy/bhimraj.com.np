@@ -18,7 +18,7 @@ Scripts are in the root `package.json`. Worth knowing:
 - PostHog events go through `capture()` in `apps/web/src/lib/analytics.ts`; keep the list small.
 - GitHub and YouTube data are committed snapshots in `packages/*/data`. Never fetch them at build or request time; use the package accessors.
 - After changing `content-collections.ts`, delete `apps/web/.content-collections` and update `apps/web/src/types/content-collections.d.ts` by hand.
-- Comments say why, not what.
+- Comments: short and plain, only what the code can't say (the why, a constraint). Write them for someone new to the code; no filler.
 
 ## Styling
 
