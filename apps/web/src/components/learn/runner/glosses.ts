@@ -19,6 +19,8 @@ const GLOSSES: Record<string, string> = {
     "A value has a different type from the one the code expects here, and Rust won't convert it for you.",
   E0368:
     "This `+=` isn't on a plain number. If the compiler's help shows a `*`, add it: `*` means \"the number in that slot\".",
+  E0373:
+    "A closure (often a thread's) may outlive a variable it borrows. Add `move` so it owns the value, or use a scope such as `thread::scope`.",
   E0382:
     "The value was moved to another variable or function, so the old name can't be used any more.",
   E0384:

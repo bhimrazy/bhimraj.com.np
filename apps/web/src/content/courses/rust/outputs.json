@@ -1,4 +1,10 @@
 {
+  "03d56dfa518197bae7113dcc7a80954c12d0e3fe53b90daea6e99ee31a2c3320": {
+    "stdout": "\nrunning 2 tests\ntest __checks::encodes_a_new_piece ... FAILED\ntest __checks::remembers_a_piece ... FAILED\n\nfailures:\n\n---- __checks::encodes_a_new_piece stdout ----\n\nthread '__checks::encodes_a_new_piece' panicked at src/main.rs:15:29:\nRefCell already borrowed\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- __checks::remembers_a_piece stdout ----\n\nthread '__checks::remembers_a_piece' panicked at src/main.rs:15:29:\nRefCell already borrowed\n\n\nfailures:\n    __checks::encodes_a_new_piece\n    __checks::remembers_a_piece\n\ntest result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out\n\n",
+    "stderr": "",
+    "success": false,
+    "rustVersion": "1.100.1"
+  },
   "0c73d13d41f5119cc2d084ee54eccaacef79eb7d34f1da4f6454b08cb31df726": {
     "stdout": "",
     "stderr": "error[E0384]: cannot assign twice to immutable variable `total`\n --> src/main.rs:6:9\n  |\n3 |     let total = 0;\n  |         ----- first assignment to `total`\n...\n6 |         total += 1;\n  |         ^^^^^^^^^^ cannot assign twice to immutable variable\n  |\nhelp: consider making this binding mutable\n  |\n3 |     let mut total = 0;\n  |         +++",
@@ -65,6 +71,12 @@
     "success": true,
     "rustVersion": "1.100.1"
   },
+  "397e7e78cb4aaf9d279c1288bb4e168e19a6b3947061e16a9147f51ac5c5c43c": {
+    "stdout": "",
+    "stderr": "error[E0277]: `Duration` doesn't implement `std::fmt::Display`\n --> src/main.rs:7:41\n  |\n7 |     println!(\"{} ids in {}\", ids.len(), start.elapsed());\n  |                         --              ^^^^^^^^^^^^^^^ `Duration` cannot be formatted with the default formatter\n  |                         |\n  |                         required by this formatting parameter\n  |\n  = help: the trait `std::fmt::Display` is not implemented for `Duration`\n  = note: in format strings you may be able to use `{:?}` (or `{:#?}` for pretty-print) instead",
+    "success": false,
+    "rustVersion": "1.100.1"
+  },
   "47025c0929b823091f8c1a3f0ac93725a011745fea56f39d4eb0266540708f49": {
     "stdout": "",
     "stderr": "error[E0515]: cannot return value referencing local variable `lower`\n  --> src/main.rs:13:5\n   |\n13 |     count_words(&lower)\n   |     ^^^^^^^^^^^^------^\n   |     |           |\n   |     |           `lower` is borrowed here\n   |     returns a value referencing data owned by the current function\n\nerror[E0597]: `text` does not live long enough\n  --> src/main.rs:38:30\n   |\n37 |         let text = String::from(\"A b a\");\n   |             ---- binding `text` declared here\n38 |         counts = count_lower(&text);\n   |                              ^^^^^ borrowed value does not live long enough\n39 |     }\n   |     - `text` dropped here while still borrowed\n40 |     assert_eq!(counts[\"a\"], 2);\n   |                ------ borrow later used here",
@@ -104,6 +116,12 @@
   "51864360c7e639467312473d7f82f9a9c0533295bfb05006990dfdb3b9ddb467": {
     "stdout": "",
     "stderr": "error[E0046]: not all trait items implemented, missing: `decode`\n  --> src/main.rs:82:1\n   |\n75 |     fn decode(&self, ids: &[u32]) -> Result<String, DecodeError>;\n   |     ------------------------------------------------------------- `decode` from trait\n...\n82 | impl Tokenizer for ByteTokenizer {\n   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ missing `decode` in implementation",
+    "success": false,
+    "rustVersion": "1.100.1"
+  },
+  "52df67931d09cbace8b31967cddf85db8cfdfc1be817adbb861efe75c735d782": {
+    "stdout": "",
+    "stderr": "error[E0599]: no method named `par_iter_mut` found for mutable reference `&mut [Word]` in the current scope\n  --> src/main.rs:19:11\n   |\n19 |     words.par_iter_mut().for_each(|word| word.ids = merge(&word.ids, pair, new_id));\n   |           ^^^^^^^^^^^^\n   |\nhelp: there is a method `iter_mut` with a similar name\n   |\n19 -     words.par_iter_mut().for_each(|word| word.ids = merge(&word.ids, pair, new_id));\n19 +     words.iter_mut().for_each(|word| word.ids = merge(&word.ids, pair, new_id));\n   |",
     "success": false,
     "rustVersion": "1.100.1"
   },
@@ -185,6 +203,12 @@
     "success": true,
     "rustVersion": "1.100.1"
   },
+  "8a32c82a151aa0a6b89f60e42d6c27e92f397ffeb0a243cc1a6d3a99d981ddf0": {
+    "stdout": "",
+    "stderr": "error[E0277]: `RefCell<HashMap<String, Vec<u32>>>` cannot be shared between threads safely\n   --> src/main.rs:27:17\n    |\n 27 |         s.spawn(|| cache.encode_piece(\"cat \"));\n    |           ----- ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `RefCell<HashMap<String, Vec<u32>>>` cannot be shared between threads safely\n    |           |\n    |           required by a bound introduced by this call\n    |\n    = help: within `Cache`, the trait `Sync` is not implemented for `RefCell<HashMap<String, Vec<u32>>>`\n    = note: if you want to do aliasing and mutation between multiple threads, use `std::sync::RwLock` instead\nnote: required because it appears within the type `Cache`\n   --> src/main.rs:6:5\n    |\n  5 | struct Cache {\n  6 |     pieces: RefCell<HashMap<String, Vec<u32>>>,\n    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ required by this field\n    = note: required for `&Cache` to implement `Send`\nnote: required because `cache` is used within this closure\n   --> src/main.rs:27:20\n    |\n 27 |         s.spawn(|| cache.encode_piece(\"cat \"));\n    |                    ^^^^^\nnote: required by a bound in `Scope::<'scope, 'env>::spawn`\n   --> /playground/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/std/src/thread/scoped.rs:203:28\n    |\n176 | impl<'scope, 'env> Scope<'scope, 'env> {\n...\n201 |     pub fn spawn<F, T>(&'scope self, f: F) -> ScopedJoinHandle<'scope, T>\n202 |     where\n203 |         F: FnOnce() -> T + Send + 'scope,\n    |                            ^^^^ required by this bound in `Scope::<'scope, 'env>::spawn`",
+    "success": false,
+    "rustVersion": "1.100.1"
+  },
   "92a6f6a74b224004da54323e2adc0d9d849385d9be670682abe6ee43317ed48c": {
     "stdout": "18\n",
     "stderr": "",
@@ -233,6 +257,12 @@
     "success": true,
     "rustVersion": "1.100.1"
   },
+  "af9941064fbb6f53d723383c383a7af7e1bb7066f7a969fd22be0ca10532d025": {
+    "stdout": "",
+    "stderr": "error[E0596]: cannot borrow `self.pieces` as mutable, as it is behind a `&` reference\n  --> src/main.rs:14:17\n   |\n14 |                 self.pieces.insert(String::from(piece), ids.clone());\n   |                 ^^^^^^^^^^^ `self` is a `&` reference, so it cannot be borrowed as mutable\n   |\nhelp: consider changing this to be a mutable reference\n   |\n 8 |     fn encode_piece(&mut self, piece: &str) -> Vec<u32> {\n   |                      +++",
+    "success": false,
+    "rustVersion": "1.100.1"
+  },
   "afc662e49105c53b51d92e22a19c21fa7fed0cab554bffb7ac9b053a982e41e8": {
     "stdout": "\nrunning 2 tests\ntest __checks::an_empty_vocab_does_not_round_trip ... ok\ntest __checks::both_tokenizers_round_trip ... FAILED\n\nfailures:\n\n---- __checks::both_tokenizers_round_trip stdout ----\n\nthread '__checks::both_tokenizers_round_trip' panicked at src/main.rs:150:5:\nassertion `left == right` failed\n  left: false\n right: true\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    __checks::both_tokenizers_round_trip\n\ntest result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out\n\n",
     "stderr": "warning: unused variable: `tok`\n   --> src/main.rs:125:19\n    |\n125 | fn round_trips<T>(tok: &T, text: &str) -> bool {\n    |                   ^^^ help: if this is intentional, prefix it with an underscore: `_tok`\n    |\n    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default\n\nwarning: unused variable: `text`\n   --> src/main.rs:125:28\n    |\n125 | fn round_trips<T>(tok: &T, text: &str) -> bool {\n    |                            ^^^^ help: if this is intentional, prefix it with an underscore: `_text`",
@@ -260,6 +290,12 @@
   "b58ee32223f04db0f70009fe9f554e7c237ba1074651b852764689e483db27c8": {
     "stdout": "",
     "stderr": "error[E0597]: `text` does not live long enough\n  --> src/main.rs:15:30\n   |\n14 |         let text = String::from(\"the cat sat\");\n   |             ---- binding `text` declared here\n15 |         counts = count_words(&text);\n   |                              ^^^^^ borrowed value does not live long enough\n16 |     }\n   |     - `text` dropped here while still borrowed\n17 |     println!(\"{}\", counts.len());\n   |                    ------ borrow later used here",
+    "success": false,
+    "rustVersion": "1.100.1"
+  },
+  "b5aca8e0533b4a3daf84aa8102a5cb5124a90d44f97b03d2d10c442b0c2cca5a": {
+    "stdout": "",
+    "stderr": "thread 'main' panicked at src/main.rs:15:29:\nRefCell already borrowed\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
     "success": false,
     "rustVersion": "1.100.1"
   },
@@ -315,6 +351,12 @@
     "stdout": "",
     "stderr": "error[E0599]: no method named `enumerate` found for struct `Vec<(u32, u32)>` in the current scope\n --> src/main.rs:7:38\n  |\n7 |         for (i, pair) in self.merges.enumerate() {\n  |                                      ^^^^^^^^^ `Vec<(u32, u32)>` is not an iterator\n  |\nhelp: call `.iter()` first\n  |\n7 |         for (i, pair) in self.merges.iter().enumerate() {\n  |                                      +++++++",
     "success": false,
+    "rustVersion": "1.100.1"
+  },
+  "dc96fef1af04e4735677e84edd881567c376979a22f9f4344b868f8bf09b335d": {
+    "stdout": "2 pieces cached\n",
+    "stderr": "",
+    "success": true,
     "rustVersion": "1.100.1"
   },
   "e3c20dcb58131cfdef673bf4949fd247c8480837c29d98e999404c0eadc4247b": {

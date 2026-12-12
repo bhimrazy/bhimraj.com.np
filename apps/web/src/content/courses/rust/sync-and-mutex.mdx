@@ -1,0 +1,439 @@
+---
+title: "Share it between threads: Sync and Mutex"
+stage: 6
+order: 4
+summary: Read "cannot be shared between threads safely" as a missing Sync, share the cache with a Mutex, and measure what sharing costs.
+minutes: 18
+status: published
+ai: no-ai
+goals:
+  - Read "cannot be shared between threads safely" as a missing `Sync`
+  - Share a cache between threads with `Mutex`
+  - Keep a change only after measuring it
+---
+
+<Warmup>
+
+<Quiz id="w-sync-and-mutex-when" question="When does `RefCell` check the one-writer rule?" choices={["While the program runs, and it panics if the rule is broken", "When the program compiles, like `&mut`", "Never: that is why it exists"]} answer={0}>
+
+`RefCell` counts its borrows as the program runs. A `borrow_mut()` while another borrow is out stops the program with `RefCell already borrowed`.
+
+</Quiz>
+
+<Quiz id="w-sync-and-mutex-shares" question="In 6.2, why did each thread count pairs into a map of its own?" choices={["Many threads cannot write to one map at once", "Each thread needs its own copy of the words", "A `HashMap` can hold only one thread's pairs"]} answer={0}>
+
+Two threads writing to one map at the same time could corrupt it. Separate maps, added at the end, avoid sharing anything that changes. The cache from the last lesson is exactly such a shared, changing map.
+
+</Quiz>
+
+</Warmup>
+
+## The problem
+
+Training uses every core. Encoding a long text line by line looks like the same kind of job: give each thread some of the lines. But now every thread would read and write the one cache inside the tokenizer.
+
+In Python, threads may share any object. A single dict operation is safe, but nothing checks a lookup followed by an insert: if that needs a lock, adding it is your job. Rust checks one thing when it compiles: a value that is unsafe to share between threads cannot be shared.
+
+Here is the fixed cache from the last lesson, used by two threads. `thread::scope` starts threads that must finish before the scope ends, so they may borrow `cache`. Make a guess.
+
+<Predict id="sync-and-mutex-predict-share" question="What happens when this runs?" choices={["It prints 2 pieces cached", "It does not compile", "It stops with a panic: RefCell already borrowed"]} answer={1} expect="E0277">
+
+```rust
+use std::cell::RefCell;
+use std::collections::HashMap;
+use std::thread;
+
+struct Cache {
+    pieces: RefCell<HashMap<String, Vec<u32>>>,
+}
+
+impl Cache {
+    fn encode_piece(&self, piece: &str) -> Vec<u32> {
+        let cached = self.pieces.borrow().get(piece).cloned();
+        match cached {
+            Some(ids) => ids,
+            None => {
+                let ids: Vec<u32> = piece.bytes().map(|b| b as u32).collect();
+                self.pieces.borrow_mut().insert(String::from(piece), ids.clone());
+                ids
+            }
+        }
+    }
+}
+
+fn main() {
+    let cache = Cache { pieces: RefCell::new(HashMap::new()) };
+    // two threads, both using the one cache
+    thread::scope(|s| {
+        s.spawn(|| cache.encode_piece("cat "));
+        s.spawn(|| cache.encode_piece("sat "));
+    });
+    println!("{} pieces cached", cache.pieces.borrow().len());
+}
+```
+
+It does not compile. The error is E0277: `RefCell<…>` cannot be shared between threads safely.
+
+</Predict>
+
+## Read the error
+
+```text
+error[E0277]: `RefCell<HashMap<String, Vec<u32>>>` cannot be shared between threads safely
+  --> src/main.rs:27:17
+   |
+27 |         s.spawn(|| cache.encode_piece("cat "));
+   |           ----- ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `RefCell<HashMap<String, Vec<u32>>>` cannot be shared between threads safely
+   |           |
+   |           required by a bound introduced by this call
+   |
+   = help: within `Cache`, the trait `Sync` is not implemented for `RefCell<HashMap<String, Vec<u32>>>`
+   = note: if you want to do aliasing and mutation between multiple threads, use `std::sync::RwLock` instead
+note: required because it appears within the type `Cache`
+  --> src/main.rs:6:5
+   |
+ 5 | struct Cache {
+ 6 |     pieces: RefCell<HashMap<String, Vec<u32>>>,
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ required by this field
+   = note: required for `&Cache` to implement `Send`
+note: required because `cache` is used within this closure
+  --> src/main.rs:27:20
+   |
+27 |         s.spawn(|| cache.encode_piece("cat "));
+   |                    ^^^^^
+```
+
+Read the notes from the bottom up. The closure uses `cache`, so it holds a `&Cache`. Sending that `&Cache` to another thread needs `Cache` to be `Sync`. `Cache` is `Sync` only if each of its fields is, and the `RefCell` field is not.
+
+## `Sync` and `Send`
+
+`Sync` is a trait that says "a `&` to this type can be used from several threads at once". Its partner `Send` says "a value of this type can move to another thread". You do not write `impl Sync`: the compiler works it out from the fields, as it did here.
+
+`RefCell` is not `Sync` because its borrow count is a plain number. Two threads changing it at the same moment could both see "no writer" and both write. The compiler refuses the program before that can happen. This is how Rust rules out data races: a type that is unsafe to share cannot be shared.
+
+## `Mutex`: one thread at a time
+
+`Mutex<T>` is a thread-safe way to change a value behind `&`. `lock()` waits until no other thread holds the lock, then gives access. The lock is let go when that access is dropped, here at the end of the line. Python's twin is `threading.Lock` with `with lock:`, except that in Rust the data lives inside the `Mutex`, so there is no way to reach it without locking.
+
+`lock()` returns a `Result`. It is an `Err` only if another thread panicked while it held the lock, so `.unwrap()` is the usual choice.
+
+Here is the same program with `Mutex`. Run it.
+
+<Playground id="sync-and-mutex-mutex">
+
+```rust
+use std::collections::HashMap;
+use std::sync::Mutex;
+use std::thread;
+
+struct Cache {
+    pieces: Mutex<HashMap<String, Vec<u32>>>,
+}
+
+impl Cache {
+    fn encode_piece(&self, piece: &str) -> Vec<u32> {
+        // the lock is let go at the end of this line, before the insert below
+        let cached = self.pieces.lock().unwrap().get(piece).cloned();
+        match cached {
+            Some(ids) => ids,
+            None => {
+                let ids: Vec<u32> = piece.bytes().map(|b| b as u32).collect();
+                self.pieces.lock().unwrap().insert(String::from(piece), ids.clone());
+                ids
+            }
+        }
+    }
+}
+
+fn main() {
+    let cache = Cache { pieces: Mutex::new(HashMap::new()) };
+    // two threads, both using the one cache
+    thread::scope(|s| {
+        s.spawn(|| cache.encode_piece("cat "));
+        s.spawn(|| cache.encode_piece("sat "));
+    });
+    println!("{} pieces cached", cache.pieces.lock().unwrap().len());
+}
+```
+
+</Playground>
+
+It prints `2 pieces cached`. Two changes did it: `RefCell` became `Mutex`, and `borrow()` and `borrow_mut()` both became `lock().unwrap()`.
+
+Two threads can still both miss the same piece and both encode it. Here that only wastes a little work, because both insert the same ids. `Mutex` stops two threads touching the map at once; it does not order your steps for you.
+
+The compiler's note suggested `RwLock`. This course uses `Mutex`: one call, `lock`, and `RwLock` gave no steady gain when I measured (details below).
+
+## The same trap, now a hang
+
+Last lesson, the natural `match` shape panicked with `RefCell`. With `Mutex` it is worse. These are the two lines that matter:
+
+```rust ignore
+match self.pieces.lock().unwrap().get(piece) {
+    // …
+    None => {
+        // waits for the lock the match line still holds: forever
+        self.pieces.lock().unwrap().insert(String::from(piece), ids.clone());
+```
+
+The lock from the `match` line is held until the `match` ends. In the `None` arm, the same thread asks for it again and waits for itself. On my machine the program just hung, with no message. The standard library does not promise what happens, only that this second `lock()` never succeeds. The fix is the one you already wrote: look up in a `let` line of its own, so the lock is let go at its `;`.
+
+## Put it in your project
+
+Replace `src/tokenizer.rs` and `src/main.rs`. In `tokenizer.rs`, `RefCell` becomes `Mutex`. `main` now encodes line by line: twice on one thread, then once on every thread, with the cache already full.
+
+<Files>
+
+```rust title="src/tokenizer.rs" {3,45-46,55,82-83,91}
+use std::collections::HashMap;
+use std::fs;
+use std::sync::Mutex;
+
+use serde::{Deserialize, Serialize};
+
+use crate::Error;
+use crate::training::merge;
+use crate::vocab::{DecodeError, Vocab, to_ids};
+
+pub trait Tokenizer {
+    fn encode(&self, text: &str) -> Vec<u32>;
+    fn decode(&self, ids: &[u32]) -> Result<String, DecodeError>;
+}
+
+pub struct ByteTokenizer {
+    vocab: Vocab,
+}
+
+impl ByteTokenizer {
+    pub fn new() -> ByteTokenizer {
+        ByteTokenizer { vocab: Vocab::new() }
+    }
+}
+
+impl Tokenizer for ByteTokenizer {
+    fn encode(&self, text: &str) -> Vec<u32> {
+        to_ids(text)
+    }
+
+    fn decode(&self, ids: &[u32]) -> Result<String, DecodeError> {
+        self.vocab.decode(ids)
+    }
+}
+
+// what a merges file holds; load rebuilds the vocab from it
+#[derive(Serialize, Deserialize)]
+struct Saved {
+    merges: Vec<(u32, u32)>,
+}
+
+pub struct Bpe {
+    merges: Vec<(u32, u32)>,
+    vocab: Vocab,
+    // ids of every piece encoded so far; a Mutex so threads can share a &Bpe
+    cache: Mutex<HashMap<String, Vec<u32>>>,
+}
+
+impl Bpe {
+    pub fn new(merges: Vec<(u32, u32)>) -> Bpe {
+        let mut vocab = Vocab::new();
+        for pair in &merges {
+            vocab.add_merge(*pair);
+        }
+        Bpe { merges, vocab, cache: Mutex::new(HashMap::new()) }
+    }
+
+    pub fn merges(&self) -> &[(u32, u32)] {
+        &self.merges
+    }
+
+    pub fn save(&self, path: &str) -> Result<(), Error> {
+        let saved = Saved { merges: self.merges.clone() };
+        let json = serde_json::to_string(&saved)?;
+        fs::write(path, json)?;
+        Ok(())
+    }
+
+    pub fn load(path: &str) -> Result<Bpe, Error> {
+        let json = fs::read_to_string(path)?;
+        let saved: Saved = serde_json::from_str(&json)?;
+        for (k, (a, b)) in saved.merges.iter().enumerate() {
+            let next_id = 256 + k as u32;
+            if *a >= next_id || *b >= next_id {
+                return Err(Error::BadMerge(k));
+            }
+        }
+        Ok(Bpe::new(saved.merges))
+    }
+
+    fn encode_piece(&self, piece: &str) -> Vec<u32> {
+        // the lock is let go at the end of this line, before the insert below
+        let cached = self.cache.lock().unwrap().get(piece).cloned();
+        match cached {
+            Some(ids) => ids,
+            None => {
+                let mut ids = to_ids(piece);
+                for (i, pair) in self.merges.iter().enumerate() {
+                    ids = merge(&ids, *pair, 256 + i as u32);
+                }
+                self.cache.lock().unwrap().insert(String::from(piece), ids.clone());
+                ids
+            }
+        }
+    }
+}
+
+impl Tokenizer for Bpe {
+    fn encode(&self, text: &str) -> Vec<u32> {
+        // no merge contains a space, so cutting after each space changes no ids
+        let mut ids = Vec::new();
+        for piece in text.split_inclusive(' ') {
+            ids.extend(self.encode_piece(piece));
+        }
+        ids
+    }
+
+    fn decode(&self, ids: &[u32]) -> Result<String, DecodeError> {
+        self.vocab.decode(ids)
+    }
+}
+```
+
+```rust title="src/main.rs" {5,15,18-19,21-24}
+use std::fs;
+use std::time::Instant;
+
+use bpe::{Bpe, Error, Tokenizer, train};
+use rayon::prelude::*;
+
+fn main() -> Result<(), Error> {
+    let text = fs::read_to_string("corpus.txt")?;
+
+    let start = Instant::now();
+    let merges = train(&text, 200);
+    println!("train 200 merges: {:.2?}", start.elapsed());
+
+    let bpe = Bpe::new(merges);
+    let lines: Vec<&str> = text.lines().collect();
+    for run in ["first", "second"] {
+        let start = Instant::now();
+        let n: usize = lines.iter().map(|line| bpe.encode(line).len()).sum();
+        println!("encode lines, one thread, {run} run: {:.2?}, {n} tokens", start.elapsed());
+    }
+    // every thread shares the one cache, so they wait for each other's lock
+    let start = Instant::now();
+    let n: usize = lines.par_iter().map(|line| bpe.encode(line).len()).sum();
+    println!("encode lines, all threads: {:.2?}, {n} tokens", start.elapsed());
+    bpe.save("merges.json")?;
+    Ok(())
+}
+```
+
+</Files>
+
+<Terminal>
+
+```sh
+cargo run --release
+```
+
+```text output
+train 200 merges: [..]
+encode lines, one thread, first run: [..], 2211140 tokens
+encode lines, one thread, second run: [..], 2211140 tokens
+encode lines, all threads: [..], 2211140 tokens
+```
+
+</Terminal>
+
+`text.lines()` is Python's `text.splitlines()`. There are fewer tokens than in 6.3 because it drops the line breaks.
+
+## Safe is not fast
+
+What I saw, on 10 cores, over several runs. For the last row I added a run on a fresh `Bpe` to `main`:
+
+| Encode the lines | One thread | All threads |
+| --- | --- | --- |
+| full cache | 47–51 ms | 209–246 ms |
+| empty cache | 0.71–0.80 s | 0.30–0.37 s |
+
+With a full cache, ten threads were four to five times slower than one. Every lookup takes the one lock, so the threads spend their time waiting for each other.
+
+The compiler made sharing safe. It did not make it fast. With an empty cache the threads did help on my machine, about twice as fast as one, because the 200 merges run outside the lock. But a tokenizer spends most of its life with a full cache, and the wrap-up makes the empty-cache run fast on one thread too. So the tokenizer encodes on one thread, and `main` keeps the all-threads line only as a measurement. The `Mutex` stays for another reason: in stage 7, Python will hold your tokenizer, and a Rust type that Python holds must be `Sync`.
+
+<Explain id="sync-and-mutex-explain-slower" prompt="Training got faster on every core, but encoding with the full shared cache got slower. What is the difference between the two jobs?" points={["In training, each thread works on its own share and its own map", "In encoding, every thread uses the one cache, behind one lock", "Threads that wait for one lock run one at a time"]}>
+
+In training, each thread counts its own share into its own map, and the maps meet only at the end. In encoding, every thread looks up every piece in the one cache, and the lock lets one thread in at a time. The threads mostly wait. Faster designs give each thread its own cache, or fill the cache before the threads start. They are beyond this course.
+
+</Explain>
+
+<details>
+<summary>Why not `RwLock`?</summary>
+
+`RwLock` allows many readers or one writer, like `RefCell` across threads, so lookups need not wait for each other. It needs two calls, `read` for the lookup and `write` for the insert. When I swapped it in, all threads sharing the full cache took anywhere from 110 to 262 ms, against 209–246 ms with `Mutex`: sometimes faster, often not, and always far slower than one thread's 47–51 ms. Every `read` still changes a count of readers that all threads share, so they still get in each other's way.
+
+</details>
+
+<details>
+<summary>Why `thread::scope` and not `thread::spawn`?</summary>
+
+`thread::spawn` starts a thread that may keep running after the function that started it returns. So it cannot borrow anything from that function:
+
+```rust compile_fail=E0373
+use std::thread;
+
+fn main() {
+    let words = vec![vec![99, 97, 116], vec![115, 97, 116]];
+    let handle = thread::spawn(|| words.len());
+    println!("{}", handle.join().unwrap());
+}
+```
+
+```text
+error[E0373]: closure may outlive the current function, but it borrows `words`, which is owned by the current function
+ --> src/main.rs:5:32
+  |
+5 |     let handle = thread::spawn(|| words.len());
+  |                                ^^ ----- `words` is borrowed here
+  |                                |
+  |                                may outlive borrowed value `words`
+  |
+help: to force the closure to take ownership of `words` (and any other referenced variables), use the `move` keyword
+  |
+5 |     let handle = thread::spawn(move || words.len());
+  |                                ++++
+```
+
+`move` gives the thread its own `words`. To share one value between such threads, Rust uses `Arc`, a shared owner. `thread::scope` waits for its threads before it returns, so they may borrow. Rayon does the same, which is why 6.2 needed neither `move` nor `Arc`.
+
+</details>
+
+## Done when
+
+<Terminal id="sync-and-mutex-done">
+
+```sh
+cargo test
+cargo run --release
+```
+
+```text output
+Running unittests src/lib.rs [..]
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in [..]
+Running tests/merges.rs [..]
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in [..]
+Running tests/properties.rs [..]
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in [..]
+train 200 merges: [..]
+encode lines, one thread, first run: [..], 2211140 tokens
+encode lines, one thread, second run: [..], 2211140 tokens
+encode lines, all threads: [..], 2211140 tokens
+```
+
+</Terminal>
+
+Eleven tests pass in all, and the token counts should match exactly. The cache can now be shared between threads, and you measured that with a full cache, sharing it is slower than one thread. When you see the same, press **Mark as done**.
+
+**Read more in the Rust Book:**
+
+- [ch. 16.3 Shared-State Concurrency](https://doc.rust-lang.org/book/ch16-03-shared-state.html), on `Mutex` and `Arc`
+- [ch. 16.4 Extensible Concurrency with `Send` and `Sync`](https://doc.rust-lang.org/book/ch16-04-extensible-concurrency-sync-and-send.html)

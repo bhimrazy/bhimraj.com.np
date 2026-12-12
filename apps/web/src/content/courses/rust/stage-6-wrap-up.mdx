@@ -1,0 +1,562 @@
+---
+title: Stage 6 wrap-up
+stage: 6
+order: 5
+summary: What each change in stage 6 gained on my machine, the errors you can now read, and one last speed-up to write on your own.
+minutes: 14
+status: published
+ai: no-ai
+goals:
+  - Find each stage 6 construct and its Python twin on one page
+  - Say what each stage 6 error asks you to change
+  - Make the first encode faster on your own, and measure it
+---
+
+Your tokenizer trains on every core and remembers what it has encoded, and you measured how much each change helped.
+
+## What you measured
+
+On my machine (a 10-core Mac), release builds unless noted, in ranges over several runs. Yours will differ.
+
+| Change | Before | After | Lesson |
+| --- | --- | --- | --- |
+| `--release` instead of a debug build, training | about 22–27 s | 1.6–1.8 s | 6.1 |
+| rayon, training | 1.6–1.8 s | 1.0–1.1 s | 6.2 |
+| rayon on one novel only, training | | at most about 1.1 times faster | 6.2 |
+| a cache, encoding the corpus the first time | about 0.9 s | 1.2–1.3 s | 6.3 |
+| a cache, encoding the corpus a second time | about 0.9 s | 33–39 ms | 6.3 |
+| all threads sharing the full cache, instead of one thread | 47–51 ms | 209–246 ms | 6.4 |
+
+Two changes made things slower somewhere: the cache made the first run slower, and sharing a full cache made threads slower than one. Both showed up only because you measured.
+
+## What you can read and write now
+
+| Rust | Python | Lesson |
+| --- | --- | --- |
+| `let start = Instant::now();` … `start.elapsed()` | `start = time.perf_counter()` … `time.perf_counter() - start` | 6.1 |
+| `println!("{:.2?}", d)` for a `Duration` | `print(f"{d:.2f}")` for a float | 6.1 |
+| `cargo run --release` | no real twin: `python -O` only removes `assert` statements | 6.1 |
+| `use rayon::prelude::*;` | `from rayon import *` | 6.2 |
+| `words.par_iter_mut().for_each(\|w\| …)` | `pool.map(f, words)`, without the copying | 6.2 |
+| `words.par_chunks(share).map(f).reduce(HashMap::new, add_maps)` | `reduce(add_maps, pool.map(f, shares), {})` | 6.2 |
+| `text.split_inclusive(' ')` | `re.split(r"(?<= )", text)` | 6.3 |
+| `RefCell<T>` with `borrow()` and `borrow_mut()` | no twin: any Python object can change | 6.3 |
+| `Mutex<T>` with `lock().unwrap()` | `threading.Lock()` with `with lock:` | 6.4 |
+| `thread::scope(\|s\| { s.spawn(\|\| …); })` | a `ThreadPoolExecutor` in a `with` block | 6.4 |
+| `Sync`, `Send` | no twin: the GIL guards Python's own objects | 6.4 |
+
+## Errors you can now read
+
+| Error | What it says | The usual fix |
+| --- | --- | --- |
+| [E0277](https://doc.rust-lang.org/error_codes/E0277.html) | `Duration` doesn't implement `std::fmt::Display` | Print it with `{:?}` or `{:.2?}`. |
+| [E0599](https://doc.rust-lang.org/error_codes/E0599.html) | no method named `par_iter_mut` | Import the trait: `use rayon::prelude::*;`. Not `iter_mut`, which runs on one thread. |
+| [E0596](https://doc.rust-lang.org/error_codes/E0596.html) | cannot borrow `self.pieces` as mutable, as it is behind a `&` reference | `&mut self`, or a `RefCell` field when the change is a hidden detail. |
+| panic | `RefCell already borrowed` | End the first borrow in a `let` line of its own. |
+| [E0277](https://doc.rust-lang.org/error_codes/E0277.html) | `RefCell<…>` cannot be shared between threads safely | Use `Mutex`, which is `Sync`. |
+
+## One last task: try it first
+
+Do this one on your own, with no AI, and give it about ten minutes. Everything you need is on this page and in your own `count_pairs_in`.
+
+The first encode is slow: on my machine, 0.71–0.80 s for the lines on one thread. For every new piece, `encode_piece` runs all 200 merges, and each `merge` builds a new `Vec`, even when the pair is not in the piece. Most of the 200 pairs are not in a short piece.
+
+Write `contains_pair(ids, pair)`: `true` when `pair.0` and `pair.1` sit side by side in `ids`, in that order. Then use it in `encode_piece` to skip the merges whose pair is not there.
+
+Start with this `src/training.rs`. `contains_pair` is near the middle, with two tests at the end. `todo!()` is Rust's `raise NotImplementedError`.
+
+<Files>
+
+```rust title="src/training.rs" {72-75,127-130,132-137}
+use std::collections::HashMap;
+
+use rayon::prelude::*;
+
+use crate::vocab::to_ids;
+
+fn count_words(text: &str) -> HashMap<&str, i32> {
+    let mut counts = HashMap::new();
+    for word in text.split_whitespace() {
+        *counts.entry(word).or_insert(0) += 1;
+    }
+    counts
+}
+
+struct Word {
+    ids: Vec<u32>,
+    count: i32,
+}
+
+fn word_table(text: &str) -> Vec<Word> {
+    let mut counts = count_words(text);
+    let mut words = Vec::new();
+    for w in text.split_whitespace() {
+        // remove takes the count out, so meeting the word again finds None
+        match counts.remove(w) {
+            Some(count) => words.push(Word { ids: to_ids(w), count }),
+            None => {}
+        }
+    }
+    words
+}
+
+fn count_pairs_in(words: &[Word]) -> HashMap<(u32, u32), i32> {
+    let mut pairs = HashMap::new();
+    for word in words {
+        for w in word.ids.windows(2) {
+            *pairs.entry((w[0], w[1])).or_insert(0) += word.count;
+        }
+    }
+    pairs
+}
+
+fn add_maps(
+    mut total: HashMap<(u32, u32), i32>,
+    other: HashMap<(u32, u32), i32>,
+) -> HashMap<(u32, u32), i32> {
+    for (pair, n) in other {
+        *total.entry(pair).or_insert(0) += n;
+    }
+    total
+}
+
+fn count_pairs(words: &[Word]) -> HashMap<(u32, u32), i32> {
+    // one share of the words for each thread, then add the maps together
+    let share = words.len() / rayon::current_num_threads() + 1;
+    words.par_chunks(share).map(count_pairs_in).reduce(HashMap::new, add_maps)
+}
+
+pub fn merge(ids: &[u32], pair: (u32, u32), new_id: u32) -> Vec<u32> {
+    let mut out = Vec::new();
+    for id in ids {
+        let n = out.len();
+        if n > 0 && out[n - 1] == pair.0 && *id == pair.1 {
+            out[n - 1] = new_id;
+        } else {
+            out.push(*id);
+        }
+    }
+    out
+}
+
+pub fn contains_pair(ids: &[u32], pair: (u32, u32)) -> bool {
+    // your code here
+    todo!()
+}
+
+fn merge_all(words: &mut [Word], pair: (u32, u32), new_id: u32) {
+    words.par_iter_mut().for_each(|word| word.ids = merge(&word.ids, pair, new_id));
+}
+
+fn best_pair(words: &[Word], pairs: &HashMap<(u32, u32), i32>) -> Option<(u32, u32)> {
+    let mut best = None;
+    let mut best_count = 0;
+    // a HashMap has no order, so walk the words again: a tie goes to the pair seen first
+    for word in words {
+        for i in 1..word.ids.len() {
+            let pair = (word.ids[i - 1], word.ids[i]);
+            if pairs[&pair] > best_count {
+                best = Some(pair);
+                best_count = pairs[&pair];
+            }
+        }
+    }
+    best
+}
+
+pub fn train(text: &str, num_merges: usize) -> Vec<(u32, u32)> {
+    let mut words = word_table(text);
+    let mut merges = Vec::new();
+    for _ in 0..num_merges {
+        let pairs = count_pairs(&words);
+        let pair = match best_pair(&words, &pairs) {
+            Some(pair) => pair,
+            None => break,
+        };
+        let new_id = 256 + merges.len() as u32;
+        merge_all(&mut words, pair, new_id);
+        merges.push(pair);
+    }
+    merges
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn merge_reads_left_to_right() {
+        assert_eq!(merge(&[97, 97, 97], (97, 97), 256), vec![256, 97]);
+    }
+
+    #[test]
+    fn a_tie_goes_to_the_pair_seen_first() {
+        assert_eq!(train("ab ba", 1), vec![(97, 98)]);
+    }
+
+    #[test]
+    fn finds_a_pair_side_by_side() {
+        assert!(contains_pair(&[116, 104, 101], (104, 101)));
+    }
+
+    #[test]
+    fn ignores_ids_apart_or_reversed() {
+        assert!(!contains_pair(&[104, 32, 101], (104, 101)));
+        assert!(!contains_pair(&[101, 104], (104, 101)));
+        assert!(!contains_pair(&[104], (104, 101)));
+    }
+}
+```
+
+</Files>
+
+<Terminal exit="101">
+
+```sh
+cargo test
+```
+
+```text output
+test training::tests::finds_a_pair_side_by_side ... FAILED
+test training::tests::ignores_ids_apart_or_reversed ... FAILED
+not yet implemented
+test result: FAILED. 4 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in [..]
+```
+
+Cargo also warns that `ids` and `pair` are unused and that `contains_pair` is never used. The warnings go away when you are done.
+
+</Terminal>
+
+<Hints>
+<Hint title="Where to look">
+Two places. `contains_pair` in `src/training.rs`. Then the `for` loop over the merges in `encode_piece`, in `src/tokenizer.rs`: put the `merge` line inside an `if`. To call `contains_pair` from `tokenizer.rs`, import it next to `merge`.
+</Hint>
+<Hint title="What to use">
+`ids.windows(2)` gives every two neighbors, as in `count_pairs_in`. Compare `(w[0], w[1])` with `pair`, and `return true` on a match. After the loop, the answer is `false`. In `tokenizer.rs`, the import becomes `use crate::training::{contains_pair, merge};`.
+</Hint>
+<Hint title="Nearly the code">
+
+```rust ignore
+pub fn contains_pair(ids: &[u32], pair: (u32, u32)) -> bool {
+    for w in ids.windows(2) {
+        // if this window is the pair, return true
+    }
+    false
+}
+```
+
+```rust ignore
+for (i, pair) in self.merges.iter().enumerate() {
+    if contains_pair(&ids, *pair) {
+        // the merge line, unchanged
+    }
+}
+```
+
+</Hint>
+</Hints>
+
+<Files solution>
+
+```rust title="src/training.rs" {73-78}
+use std::collections::HashMap;
+
+use rayon::prelude::*;
+
+use crate::vocab::to_ids;
+
+fn count_words(text: &str) -> HashMap<&str, i32> {
+    let mut counts = HashMap::new();
+    for word in text.split_whitespace() {
+        *counts.entry(word).or_insert(0) += 1;
+    }
+    counts
+}
+
+struct Word {
+    ids: Vec<u32>,
+    count: i32,
+}
+
+fn word_table(text: &str) -> Vec<Word> {
+    let mut counts = count_words(text);
+    let mut words = Vec::new();
+    for w in text.split_whitespace() {
+        // remove takes the count out, so meeting the word again finds None
+        match counts.remove(w) {
+            Some(count) => words.push(Word { ids: to_ids(w), count }),
+            None => {}
+        }
+    }
+    words
+}
+
+fn count_pairs_in(words: &[Word]) -> HashMap<(u32, u32), i32> {
+    let mut pairs = HashMap::new();
+    for word in words {
+        for w in word.ids.windows(2) {
+            *pairs.entry((w[0], w[1])).or_insert(0) += word.count;
+        }
+    }
+    pairs
+}
+
+fn add_maps(
+    mut total: HashMap<(u32, u32), i32>,
+    other: HashMap<(u32, u32), i32>,
+) -> HashMap<(u32, u32), i32> {
+    for (pair, n) in other {
+        *total.entry(pair).or_insert(0) += n;
+    }
+    total
+}
+
+fn count_pairs(words: &[Word]) -> HashMap<(u32, u32), i32> {
+    // one share of the words for each thread, then add the maps together
+    let share = words.len() / rayon::current_num_threads() + 1;
+    words.par_chunks(share).map(count_pairs_in).reduce(HashMap::new, add_maps)
+}
+
+pub fn merge(ids: &[u32], pair: (u32, u32), new_id: u32) -> Vec<u32> {
+    let mut out = Vec::new();
+    for id in ids {
+        let n = out.len();
+        if n > 0 && out[n - 1] == pair.0 && *id == pair.1 {
+            out[n - 1] = new_id;
+        } else {
+            out.push(*id);
+        }
+    }
+    out
+}
+
+pub fn contains_pair(ids: &[u32], pair: (u32, u32)) -> bool {
+    for w in ids.windows(2) {
+        if (w[0], w[1]) == pair {
+            return true;
+        }
+    }
+    false
+}
+
+fn merge_all(words: &mut [Word], pair: (u32, u32), new_id: u32) {
+    words.par_iter_mut().for_each(|word| word.ids = merge(&word.ids, pair, new_id));
+}
+
+fn best_pair(words: &[Word], pairs: &HashMap<(u32, u32), i32>) -> Option<(u32, u32)> {
+    let mut best = None;
+    let mut best_count = 0;
+    // a HashMap has no order, so walk the words again: a tie goes to the pair seen first
+    for word in words {
+        for i in 1..word.ids.len() {
+            let pair = (word.ids[i - 1], word.ids[i]);
+            if pairs[&pair] > best_count {
+                best = Some(pair);
+                best_count = pairs[&pair];
+            }
+        }
+    }
+    best
+}
+
+pub fn train(text: &str, num_merges: usize) -> Vec<(u32, u32)> {
+    let mut words = word_table(text);
+    let mut merges = Vec::new();
+    for _ in 0..num_merges {
+        let pairs = count_pairs(&words);
+        let pair = match best_pair(&words, &pairs) {
+            Some(pair) => pair,
+            None => break,
+        };
+        let new_id = 256 + merges.len() as u32;
+        merge_all(&mut words, pair, new_id);
+        merges.push(pair);
+    }
+    merges
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn merge_reads_left_to_right() {
+        assert_eq!(merge(&[97, 97, 97], (97, 97), 256), vec![256, 97]);
+    }
+
+    #[test]
+    fn a_tie_goes_to_the_pair_seen_first() {
+        assert_eq!(train("ab ba", 1), vec![(97, 98)]);
+    }
+
+    #[test]
+    fn finds_a_pair_side_by_side() {
+        assert!(contains_pair(&[116, 104, 101], (104, 101)));
+    }
+
+    #[test]
+    fn ignores_ids_apart_or_reversed() {
+        assert!(!contains_pair(&[104, 32, 101], (104, 101)));
+        assert!(!contains_pair(&[101, 104], (104, 101)));
+        assert!(!contains_pair(&[104], (104, 101)));
+    }
+}
+```
+
+```rust title="src/tokenizer.rs" {8,89-92}
+use std::collections::HashMap;
+use std::fs;
+use std::sync::Mutex;
+
+use serde::{Deserialize, Serialize};
+
+use crate::Error;
+use crate::training::{contains_pair, merge};
+use crate::vocab::{DecodeError, Vocab, to_ids};
+
+pub trait Tokenizer {
+    fn encode(&self, text: &str) -> Vec<u32>;
+    fn decode(&self, ids: &[u32]) -> Result<String, DecodeError>;
+}
+
+pub struct ByteTokenizer {
+    vocab: Vocab,
+}
+
+impl ByteTokenizer {
+    pub fn new() -> ByteTokenizer {
+        ByteTokenizer { vocab: Vocab::new() }
+    }
+}
+
+impl Tokenizer for ByteTokenizer {
+    fn encode(&self, text: &str) -> Vec<u32> {
+        to_ids(text)
+    }
+
+    fn decode(&self, ids: &[u32]) -> Result<String, DecodeError> {
+        self.vocab.decode(ids)
+    }
+}
+
+// what a merges file holds; load rebuilds the vocab from it
+#[derive(Serialize, Deserialize)]
+struct Saved {
+    merges: Vec<(u32, u32)>,
+}
+
+pub struct Bpe {
+    merges: Vec<(u32, u32)>,
+    vocab: Vocab,
+    // ids of every piece encoded so far; a Mutex so threads can share a &Bpe
+    cache: Mutex<HashMap<String, Vec<u32>>>,
+}
+
+impl Bpe {
+    pub fn new(merges: Vec<(u32, u32)>) -> Bpe {
+        let mut vocab = Vocab::new();
+        for pair in &merges {
+            vocab.add_merge(*pair);
+        }
+        Bpe { merges, vocab, cache: Mutex::new(HashMap::new()) }
+    }
+
+    pub fn merges(&self) -> &[(u32, u32)] {
+        &self.merges
+    }
+
+    pub fn save(&self, path: &str) -> Result<(), Error> {
+        let saved = Saved { merges: self.merges.clone() };
+        let json = serde_json::to_string(&saved)?;
+        fs::write(path, json)?;
+        Ok(())
+    }
+
+    pub fn load(path: &str) -> Result<Bpe, Error> {
+        let json = fs::read_to_string(path)?;
+        let saved: Saved = serde_json::from_str(&json)?;
+        for (k, (a, b)) in saved.merges.iter().enumerate() {
+            let next_id = 256 + k as u32;
+            if *a >= next_id || *b >= next_id {
+                return Err(Error::BadMerge(k));
+            }
+        }
+        Ok(Bpe::new(saved.merges))
+    }
+
+    fn encode_piece(&self, piece: &str) -> Vec<u32> {
+        // the lock is let go at the end of this line, before the insert below
+        let cached = self.cache.lock().unwrap().get(piece).cloned();
+        match cached {
+            Some(ids) => ids,
+            None => {
+                let mut ids = to_ids(piece);
+                for (i, pair) in self.merges.iter().enumerate() {
+                    // most merges are not in a short piece: skip them without copying
+                    if contains_pair(&ids, *pair) {
+                        ids = merge(&ids, *pair, 256 + i as u32);
+                    }
+                }
+                self.cache.lock().unwrap().insert(String::from(piece), ids.clone());
+                ids
+            }
+        }
+    }
+}
+
+impl Tokenizer for Bpe {
+    fn encode(&self, text: &str) -> Vec<u32> {
+        // no merge contains a space, so cutting after each space changes no ids
+        let mut ids = Vec::new();
+        for piece in text.split_inclusive(' ') {
+            ids.extend(self.encode_piece(piece));
+        }
+        ids
+    }
+
+    fn decode(&self, ids: &[u32]) -> Result<String, DecodeError> {
+        self.vocab.decode(ids)
+    }
+}
+```
+
+</Files>
+
+## Done when
+
+<Terminal id="stage-6-wrap-up-done">
+
+```sh
+cargo test
+cargo run --release
+```
+
+```text output
+Running unittests src/lib.rs [..]
+test training::tests::finds_a_pair_side_by_side ... ok
+test training::tests::ignores_ids_apart_or_reversed ... ok
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in [..]
+Running tests/merges.rs [..]
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in [..]
+Running tests/properties.rs [..]
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in [..]
+train 200 merges: [..]
+encode lines, one thread, first run: [..], 2211140 tokens
+encode lines, one thread, second run: [..], 2211140 tokens
+encode lines, all threads: [..], 2211140 tokens
+```
+
+</Terminal>
+
+Thirteen tests pass in all, and the token count is the same as before, so skipping changed no ids. When you see the same, press **Mark as done**.
+
+On my machine the first run on one thread went from 0.71–0.80 s to 94–107 ms, about seven times faster. `contains_pair` only reads the ids, while `merge` builds a new `Vec` every time. With the skip in place, one thread also beat all threads with an empty cache: 94–107 ms against 271–363 ms.
+
+## Where this goes
+
+Stage 7 puts this tokenizer inside Python. You build it into a module with maturin, call `train` and `encode` from Python, and check that it gives the same ids as the pure-Python version. The `Mutex` from 6.4 is what lets Python hold it.
+
+**Read more:**
+
+- [The Rust Book, ch. 16: Fearless Concurrency](https://doc.rust-lang.org/book/ch16-00-concurrency.html)
+- [The Rust Performance Book](https://nnethercote.github.io/perf-book/), for when you want to go further

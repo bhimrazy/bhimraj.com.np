@@ -1,0 +1,479 @@
+---
+title: Remember what you encoded
+stage: 6
+order: 3
+summary: Give the tokenizer a cache behind &self with RefCell, see the borrow rule fail while the program runs, and fix it by ending the borrow early.
+minutes: 17
+status: published
+ai: no-ai
+goals:
+  - Say why a `&self` method cannot change a field
+  - Change a field behind `&self` with `RefCell`, checked while the program runs
+  - End a `RefCell` borrow before you take the next one
+---
+
+<Warmup>
+
+<Quiz id="w-cache-one-writer" question="While `first = &words[0]` is still used, can the same function call `words.push(…)`?" choices={["No: E0502, one writer or many readers", "Yes: `push` adds to the end, so `first` is safe", "Yes, if `words` is `mut`"]} answer={0}>
+
+`push` needs `&mut words`, and a writer cannot borrow while a reader is still in use. `push` may move the whole list to a bigger block of memory, which would leave `first` pointing at freed memory. This lesson meets the same rule in a new place.
+
+</Quiz>
+
+<Quiz id="w-cache-after-a-space" question="Stage 5's property `text_after_a_space_encodes_on_its_own` holds for any `a` and `b`. What does it say?" choices={["Encoding `a ` and `b` apart, then joining the ids, gives the ids of `a b`", "Encoding never makes more ids than there are bytes", "Decoding undoes encoding"]} answer={0}>
+
+No merge contains a space, so a cut right after a space changes no ids. This lesson relies on that.
+
+</Quiz>
+
+</Warmup>
+
+## The problem
+
+Encoding the corpus took about 0.9 s on my machine. The corpus has 654,054 words but only 58,708 different ones, and `encode` runs all 200 merges on every copy of `the`.
+
+In Python you would put a cache on the function that encodes one piece:
+
+```python
+from functools import cache
+
+@cache
+def encode_piece(piece):
+    ids = list(piece.encode())
+    for i, pair in enumerate(merges):
+        ids = merge(ids, pair, 256 + i)
+    return ids
+```
+
+Rust has no such decorator in the standard library, so you write the cache: a `HashMap` from each piece to its ids, kept in the tokenizer.
+
+The pieces come from `text.split_inclusive(' ')`, which cuts after each space and keeps the space: `"the cat sat"` gives `"the "`, `"cat "` and `"sat"`. In Python that is `re.split(r"(?<= )", text)`. Stage 5's property says this cut changes no ids, so encoding piece by piece gives the same ids as encoding the whole text.
+
+## A cache behind `&self`
+
+Here is the cache, small. `piece.bytes()` stands in for the 200 merges. Make a guess.
+
+<Predict id="cache-predict-self" question="What happens when this runs?" choices={["It prints [99, 97, 116, 32] twice", "It does not compile", "It stops with a panic"]} answer={1} expect="E0596">
+
+```rust
+use std::collections::HashMap;
+
+struct Cache {
+    pieces: HashMap<String, Vec<u32>>,
+}
+
+impl Cache {
+    fn encode_piece(&self, piece: &str) -> Vec<u32> {
+        match self.pieces.get(piece) {
+            Some(ids) => ids.clone(),
+            None => {
+                // stands in for the 200 merges
+                let ids: Vec<u32> = piece.bytes().map(|b| b as u32).collect();
+                self.pieces.insert(String::from(piece), ids.clone());
+                ids
+            }
+        }
+    }
+}
+
+fn main() {
+    let cache = Cache { pieces: HashMap::new() };
+    println!("{:?}", cache.encode_piece("cat "));
+    println!("{:?}", cache.encode_piece("cat "));
+}
+```
+
+It does not compile. The error is E0596: cannot borrow `self.pieces` as mutable, as it is behind a `&` reference.
+
+</Predict>
+
+## Read the error
+
+```text
+error[E0596]: cannot borrow `self.pieces` as mutable, as it is behind a `&` reference
+  --> src/main.rs:14:17
+   |
+14 |                 self.pieces.insert(String::from(piece), ids.clone());
+   |                 ^^^^^^^^^^^ `self` is a `&` reference, so it cannot be borrowed as mutable
+   |
+help: consider changing this to be a mutable reference
+   |
+ 8 |     fn encode_piece(&mut self, piece: &str) -> Vec<u32> {
+   |                      +++
+```
+
+`&self` lends the struct to read only, so `insert` cannot change it. The help line offers `&mut self`, and with it (and `let mut cache`) this program compiles and runs.
+
+But in your project, `encode` is a method of the `Tokenizer` trait, and it takes `&self`. With `&mut self`, every caller would need a tokenizer it may change, just to encode text. To the caller, encoding changes nothing: the cache is a hidden detail, as the dict inside `@cache` is. Python lets any code change any object it can reach. Rust needs a way to say "this one field may change behind `&self`".
+
+## `RefCell`: the rule, checked while running
+
+`RefCell<T>` wraps a value so it can change behind `&self`. You ask it for access:
+
+| Ask | Gives | Stage 3's twin |
+| --- | --- | --- |
+| `cell.borrow()` | a read-only borrow | `&value` |
+| `cell.borrow_mut()` | a borrow you can change through | `&mut value` |
+
+The rule is still one writer or many readers. The difference is when it is checked. The compiler checks `&` and `&mut` before the program runs. `RefCell` counts its borrows while the program runs, and if you break the rule, the program stops with a panic.
+
+Here is the same cache with `RefCell`. The `match` is the natural way to write it. Make a guess.
+
+<Predict id="cache-predict-panic" question="What happens when this runs?" choices={["It prints [99, 97, 116, 32] twice", "It does not compile", "It stops with a panic"]} answer={2} expect="panic">
+
+```rust
+use std::cell::RefCell;
+use std::collections::HashMap;
+
+struct Cache {
+    pieces: RefCell<HashMap<String, Vec<u32>>>,
+}
+
+impl Cache {
+    fn encode_piece(&self, piece: &str) -> Vec<u32> {
+        match self.pieces.borrow().get(piece) {
+            Some(ids) => ids.clone(),
+            None => {
+                // stands in for the 200 merges
+                let ids: Vec<u32> = piece.bytes().map(|b| b as u32).collect();
+                self.pieces.borrow_mut().insert(String::from(piece), ids.clone());
+                ids
+            }
+        }
+    }
+}
+
+fn main() {
+    let cache = Cache { pieces: RefCell::new(HashMap::new()) };
+    println!("{:?}", cache.encode_piece("cat "));
+    println!("{:?}", cache.encode_piece("cat "));
+}
+```
+
+It compiles, then stops on the first call with a panic: `RefCell already borrowed`.
+
+</Predict>
+
+The `borrow()` on the `match` line lasts until the end of the whole `match`. In the `None` arm, `borrow_mut()` asks to write while that reader is still out, so `RefCell` panics.
+
+<details>
+<summary>Why did `&mut self` accept this shape?</summary>
+
+The compiler's borrows end at their last use, and the `None` arm uses nothing from `get`. A `RefCell` borrow ends later: when the value that `borrow()` returned is dropped. On the `match` line, that value lives until the `match` ends.
+
+</details>
+
+## Exercise: end the borrow first
+
+Fix `encode_piece` so it works, without changing what it returns. The starter is the program above.
+
+One new method helps: `.cloned()` turns the `Option<&Vec<u32>>` that `get` returns into an `Option<Vec<u32>>`, a copy you own.
+
+<Exercise id="cache-end-the-borrow" ai="no-ai" check="tests">
+
+```rust starter
+use std::cell::RefCell;
+use std::collections::HashMap;
+
+struct Cache {
+    pieces: RefCell<HashMap<String, Vec<u32>>>,
+}
+
+impl Cache {
+    fn encode_piece(&self, piece: &str) -> Vec<u32> {
+        match self.pieces.borrow().get(piece) {
+            Some(ids) => ids.clone(),
+            None => {
+                // stands in for the 200 merges
+                let ids: Vec<u32> = piece.bytes().map(|b| b as u32).collect();
+                self.pieces.borrow_mut().insert(String::from(piece), ids.clone());
+                ids
+            }
+        }
+    }
+}
+
+fn main() {
+    let cache = Cache { pieces: RefCell::new(HashMap::new()) };
+    println!("{:?}", cache.encode_piece("cat "));
+    println!("{:?}", cache.encode_piece("cat "));
+}
+```
+
+```rust tests
+#[test]
+fn encodes_a_new_piece() {
+    let cache = Cache { pieces: RefCell::new(HashMap::new()) };
+    assert_eq!(cache.encode_piece("cat "), vec![99, 97, 116, 32]);
+}
+
+#[test]
+fn remembers_a_piece() {
+    let cache = Cache { pieces: RefCell::new(HashMap::new()) };
+    cache.encode_piece("cat ");
+    assert_eq!(cache.encode_piece("cat "), vec![99, 97, 116, 32]);
+    assert_eq!(cache.pieces.borrow().len(), 1);
+}
+```
+
+```rust solution
+use std::cell::RefCell;
+use std::collections::HashMap;
+
+struct Cache {
+    pieces: RefCell<HashMap<String, Vec<u32>>>,
+}
+
+impl Cache {
+    fn encode_piece(&self, piece: &str) -> Vec<u32> {
+        // the borrow ends at the end of this line, before the insert below
+        let cached = self.pieces.borrow().get(piece).cloned();
+        match cached {
+            Some(ids) => ids,
+            None => {
+                // stands in for the 200 merges
+                let ids: Vec<u32> = piece.bytes().map(|b| b as u32).collect();
+                self.pieces.borrow_mut().insert(String::from(piece), ids.clone());
+                ids
+            }
+        }
+    }
+}
+
+fn main() {
+    let cache = Cache { pieces: RefCell::new(HashMap::new()) };
+    println!("{:?}", cache.encode_piece("cat "));
+    println!("{:?}", cache.encode_piece("cat "));
+}
+```
+
+<Hint title="Where to look">
+The `match` line. Its `borrow()` lasts until the `match` ends, and the `None` arm needs `borrow_mut()` before then.
+</Hint>
+
+<Hint title="What to use">
+Look the piece up in a `let` of its own, before the `match`. A borrow used only inside a `let` line ends at its `;`. But `get` gives `Option<&Vec<u32>>`, a reference into the map, which cannot outlive the borrow, so the compiler would refuse it. Add `.cloned()`: it turns that into `Option<Vec<u32>>`, a copy you own.
+</Hint>
+
+<Hint title="Nearly the code">
+
+```rust ignore
+let cached = self.pieces.borrow().get(piece).cloned();
+match cached {
+    Some(ids) => ids,
+    None => {
+        // the same three lines as before
+    }
+}
+```
+
+</Hint>
+</Exercise>
+
+When both checks pass, press **Run**. It prints `[99, 97, 116, 32]` twice, and the second one came from the cache.
+
+## Put the cache in your project
+
+Replace `src/tokenizer.rs` and `src/main.rs`. `Bpe` gets a `cache` field, `encode_piece` is your fix with the 200 merges inside, and `encode` cuts the text into pieces. `main` now encodes the corpus twice.
+
+<Files>
+
+```rust title="src/tokenizer.rs" {1-2,45-46,55,81-95,100-103}
+use std::cell::RefCell;
+use std::collections::HashMap;
+use std::fs;
+
+use serde::{Deserialize, Serialize};
+
+use crate::Error;
+use crate::training::merge;
+use crate::vocab::{DecodeError, Vocab, to_ids};
+
+pub trait Tokenizer {
+    fn encode(&self, text: &str) -> Vec<u32>;
+    fn decode(&self, ids: &[u32]) -> Result<String, DecodeError>;
+}
+
+pub struct ByteTokenizer {
+    vocab: Vocab,
+}
+
+impl ByteTokenizer {
+    pub fn new() -> ByteTokenizer {
+        ByteTokenizer { vocab: Vocab::new() }
+    }
+}
+
+impl Tokenizer for ByteTokenizer {
+    fn encode(&self, text: &str) -> Vec<u32> {
+        to_ids(text)
+    }
+
+    fn decode(&self, ids: &[u32]) -> Result<String, DecodeError> {
+        self.vocab.decode(ids)
+    }
+}
+
+// what a merges file holds; load rebuilds the vocab from it
+#[derive(Serialize, Deserialize)]
+struct Saved {
+    merges: Vec<(u32, u32)>,
+}
+
+pub struct Bpe {
+    merges: Vec<(u32, u32)>,
+    vocab: Vocab,
+    // ids of every piece encoded so far
+    cache: RefCell<HashMap<String, Vec<u32>>>,
+}
+
+impl Bpe {
+    pub fn new(merges: Vec<(u32, u32)>) -> Bpe {
+        let mut vocab = Vocab::new();
+        for pair in &merges {
+            vocab.add_merge(*pair);
+        }
+        Bpe { merges, vocab, cache: RefCell::new(HashMap::new()) }
+    }
+
+    pub fn merges(&self) -> &[(u32, u32)] {
+        &self.merges
+    }
+
+    pub fn save(&self, path: &str) -> Result<(), Error> {
+        let saved = Saved { merges: self.merges.clone() };
+        let json = serde_json::to_string(&saved)?;
+        fs::write(path, json)?;
+        Ok(())
+    }
+
+    pub fn load(path: &str) -> Result<Bpe, Error> {
+        let json = fs::read_to_string(path)?;
+        let saved: Saved = serde_json::from_str(&json)?;
+        for (k, (a, b)) in saved.merges.iter().enumerate() {
+            let next_id = 256 + k as u32;
+            if *a >= next_id || *b >= next_id {
+                return Err(Error::BadMerge(k));
+            }
+        }
+        Ok(Bpe::new(saved.merges))
+    }
+
+    fn encode_piece(&self, piece: &str) -> Vec<u32> {
+        // the borrow ends at the end of this line, before the insert below
+        let cached = self.cache.borrow().get(piece).cloned();
+        match cached {
+            Some(ids) => ids,
+            None => {
+                let mut ids = to_ids(piece);
+                for (i, pair) in self.merges.iter().enumerate() {
+                    ids = merge(&ids, *pair, 256 + i as u32);
+                }
+                self.cache.borrow_mut().insert(String::from(piece), ids.clone());
+                ids
+            }
+        }
+    }
+}
+
+impl Tokenizer for Bpe {
+    fn encode(&self, text: &str) -> Vec<u32> {
+        // no merge contains a space, so cutting after each space changes no ids
+        let mut ids = Vec::new();
+        for piece in text.split_inclusive(' ') {
+            ids.extend(self.encode_piece(piece));
+        }
+        ids
+    }
+
+    fn decode(&self, ids: &[u32]) -> Result<String, DecodeError> {
+        self.vocab.decode(ids)
+    }
+}
+```
+
+```rust title="src/main.rs" {14-19}
+use std::fs;
+use std::time::Instant;
+
+use bpe::{Bpe, Error, Tokenizer, train};
+
+fn main() -> Result<(), Error> {
+    let text = fs::read_to_string("corpus.txt")?;
+
+    let start = Instant::now();
+    let merges = train(&text, 200);
+    println!("train 200 merges: {:.2?}", start.elapsed());
+
+    let bpe = Bpe::new(merges);
+    // the second run finds every piece in the cache
+    for run in ["first", "second"] {
+        let start = Instant::now();
+        let ids = bpe.encode(&text);
+        println!("encode, {run} run: {:.2?}, {} tokens", start.elapsed(), ids.len());
+    }
+    bpe.save("merges.json")?;
+    Ok(())
+}
+```
+
+</Files>
+
+<Terminal>
+
+```sh
+cargo run --release
+```
+
+```text output
+train 200 merges: [..]
+encode, first run: [..], 2281086 tokens
+encode, second run: [..], 2281086 tokens
+```
+
+</Terminal>
+
+The token count is the same as in 6.1, so the cache changed no ids. `cargo test` agrees:
+
+<Terminal>
+
+```sh
+cargo test
+```
+
+```text output
+Running unittests src/lib.rs [..]
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in [..]
+Running tests/merges.rs [..]
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in [..]
+Running tests/properties.rs [..]
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in [..]
+```
+
+</Terminal>
+
+Eleven tests pass in all.
+
+On my machine, the second run took 33–39 ms, against about 0.9 s with no cache: every piece was already in the cache. The first run got slower, though: 1.2–1.3 s. Every new piece still runs all 200 merges, and each `merge` builds a new `Vec`, even when the pair is not in the piece. For a short piece, building those `Vec`s costs more than the merging. The stage wrap-up fixes the first run.
+
+## Done when
+
+<Terminal id="cache-done">
+
+```sh
+cargo run --release
+```
+
+```text output
+train 200 merges: [..]
+encode, first run: [..], 2281086 tokens
+encode, second run: [..], 2281086 tokens
+```
+
+</Terminal>
+
+The token count should match exactly; the times are yours, and the second run should be many times faster than the first. When you see the same, press **Mark as done**.
+
+**Read more in the Rust Book:**
+
+- [ch. 15.5 `RefCell<T>` and the Interior Mutability Pattern](https://doc.rust-lang.org/book/ch15-05-interior-mutability.html)
