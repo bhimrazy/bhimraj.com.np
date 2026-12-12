@@ -205,9 +205,9 @@ export function PredictCard({
                 key={i}
                 type="button"
                 onClick={() => predict(i)}
-                variant="bordered"
-                size="touch"
-                className="h-auto min-h-11 justify-start py-2 text-left font-normal [&_code]:text-[0.85em]"
+                variant="outline-strong"
+                size="touch-wrap"
+                className="justify-start text-left font-normal [&_code]:text-[0.85em]"
               >
                 {inlineCode(choice)}
               </Button>
@@ -215,8 +215,8 @@ export function PredictCard({
             <Button
               type="button"
               onClick={() => predict("unsure")}
-              variant="quiet"
-              size="bare"
+              variant="underline"
+              size="inline"
               className="sm:ml-2"
             >
               Not sure, show me
@@ -280,7 +280,7 @@ export function PredictCard({
                 <Button
                   type="button"
                   onClick={run}
-                  variant="bordered"
+                  variant="outline-strong"
                   size="touch"
                 >
                   Run it
@@ -302,16 +302,16 @@ export function PredictCard({
                   <Button
                     type="button"
                     onClick={run}
-                    variant={edited ? "bordered" : "quiet"}
-                    size={edited ? "touch" : "bare"}
+                    variant={edited ? "outline-strong" : "underline"}
+                    size={edited ? "touch" : "inline"}
                   >
                     {edited ? "Run your change" : "Run it again"}
                   </Button>
                   {edited ? (
                     <Button
                       type="button"
-                      variant="quiet"
-                      size="bare"
+                      variant="underline"
+                      size="inline"
                       onClick={() => editor.current?.replace(code)}
                     >
                       Back to the original

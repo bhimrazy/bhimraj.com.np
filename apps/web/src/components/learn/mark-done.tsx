@@ -1,6 +1,7 @@
 "use client";
 
 import { CheckIcon } from "@radix-ui/react-icons";
+import { cva } from "class-variance-authority";
 import { useState } from "react";
 import {
   problemMessage,
@@ -22,6 +23,19 @@ type StageInfo = {
   /** Slugs of the stage's lessons. */
   lessons: string[];
 };
+
+/** Once done, the button is an undo: quiet text, and hover changes only the text. */
+const markDone = cva(
+  "font-semibold disabled:pointer-events-none max-sm:w-full [&_svg]:size-4",
+  {
+    variants: {
+      done: {
+        true: "text-site-text-secondary hover:border-site-border hover:bg-transparent hover:text-site-text dark:hover:border-white/10",
+        false: "",
+      },
+    },
+  },
+);
 
 const NO_STORAGE =
   "This browser isn't letting the page save progress, so it can't be marked done here.";
@@ -81,13 +95,9 @@ export function MarkDone({ stage }: { stage: StageInfo }) {
         type="button"
         onClick={toggle}
         disabled={problem !== null}
-        variant={done ? "bordered" : "accent"}
+        variant={done ? "outline-strong" : "accent"}
         size="touch"
-        className={cn(
-          "font-semibold disabled:pointer-events-none max-sm:w-full [&_svg]:size-4",
-          done &&
-            "text-site-text-secondary hover:border-site-border hover:bg-transparent hover:text-site-text dark:hover:border-white/10",
-        )}
+        className={markDone({ done })}
       >
         {done ? (
           "Undo"

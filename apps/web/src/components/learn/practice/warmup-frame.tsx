@@ -53,8 +53,8 @@ export function WarmupFrame({
           aria-expanded={open}
           aria-controls={bodyId}
           onClick={() => setOpen(!open)}
-          variant="quiet"
-          size="bare"
+          variant="underline"
+          size="inline"
           className="shrink-0"
         >
           {open ? "Skip warm-up" : "Show warm-up"}

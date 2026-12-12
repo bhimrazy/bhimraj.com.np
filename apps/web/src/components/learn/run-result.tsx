@@ -196,15 +196,15 @@ function ErrorCard({
         {error.line !== null && onGoToLine && (
           <Button
             type="button"
-            variant="text"
-            size="bare"
+            variant="underline"
+            size="inline"
             onClick={() => onGoToLine(error.line as number, error.column)}
           >
             Go to line {error.line}
           </Button>
         )}
         {error.docUrl && (
-          <Button asChild variant="text" size="bare">
+          <Button asChild variant="underline" size="inline">
             <a href={error.docUrl} target="_blank" rel="noreferrer">
               {error.code} in the Rust error index
               <ExternalLinkIcon aria-hidden className="size-3.5" />
@@ -246,8 +246,8 @@ function CompileErrors({
         <div className="flex flex-col items-start gap-4">
           <Button
             type="button"
-            variant="text"
-            size="bare"
+            variant="underline"
+            size="inline"
             aria-expanded={all}
             aria-controls={id}
             onClick={() => setAll(!all)}
@@ -504,13 +504,13 @@ function Unreachable({
           <Button
             type="button"
             onClick={actions.onRetry}
-            variant="bordered"
+            variant="outline-strong"
             size="touch-sm"
           >
             Try again
           </Button>
         )}
-        <Button asChild variant="bordered" size="touch-sm">
+        <Button asChild variant="outline-strong" size="touch-sm">
           <a
             href={actions.playgroundUrl()}
             // The code may change after this renders; every way of opening
@@ -530,7 +530,7 @@ function Unreachable({
         <Button
           type="button"
           onClick={actions.onCopy}
-          variant="bordered"
+          variant="outline-strong"
           size="touch-sm"
         >
           Copy code
@@ -613,8 +613,8 @@ function ViewBody({
           {view.line !== null && onGoToLine && (
             <Button
               type="button"
-              variant="text"
-              size="bare"
+              variant="underline"
+              size="inline"
               onClick={() => onGoToLine(view.line as number, null)}
             >
               Go to line {view.line}

@@ -197,8 +197,8 @@ export function Quiz({
             <Button
               type="button"
               onClick={showAnswer}
-              variant="quiet"
-              size="bare"
+              variant="underline"
+              size="inline"
             >
               Show the answer
             </Button>
@@ -236,8 +236,8 @@ export function Quiz({
           <Button
             type="button"
             onClick={again}
-            variant="quiet"
-            size="bare"
+            variant="underline"
+            size="inline"
             className="mt-2"
           >
             Answer again

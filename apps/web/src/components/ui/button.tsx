@@ -6,11 +6,11 @@ import { focusRing } from "@/components/surface";
 import { cn } from "@/lib/utils";
 
 /**
- * Shared by the course variants: amber outline focus ring instead of the
+ * Shared by the variants below: amber outline focus ring instead of the
  * default ring, wrapping labels, 14px icons, and a disabled button that
  * keeps its cursor.
  */
-const course = [
+const action = [
   focusRing,
   "focus-visible:ring-0 focus-visible:outline-solid gap-1.5 whitespace-normal disabled:pointer-events-auto disabled:cursor-not-allowed motion-reduce:transition-none [&_svg]:size-3.5",
 ];
@@ -29,25 +29,25 @@ const buttonVariants = cva(
         ghost:
           "hover:bg-site-bg-secondary hover:text-site-text dark:hover:bg-site-bg-secondary/60",
         link: "text-site-accent-text underline-offset-4 hover:underline",
-        /** Course: the one thing to do next. */
+        /** The one thing to do next on a page or card. */
         accent: [
-          course,
+          action,
           "shrink-0 rounded-lg bg-site-accent font-semibold text-site-on-accent hover:bg-site-accent/85 disabled:hover:bg-site-accent",
         ],
-        /** Course: bordered action. */
-        bordered: [
-          course,
-          "shrink-0 rounded-lg border border-site-border font-medium text-site-text hover:border-site-border-hover hover:bg-site-bg-secondary dark:border-white/10",
+        /** A normal action next to others; firmer border than `outline`. */
+        "outline-strong": [
+          action,
+          "shrink-0 rounded-lg border border-site-border font-medium text-site-text hover:border-site-border-hover hover:bg-site-bg-secondary disabled:hover:border-site-border disabled:hover:bg-transparent aria-disabled:cursor-default aria-disabled:opacity-50 aria-disabled:hover:border-site-border aria-disabled:hover:bg-transparent dark:border-white/10 dark:disabled:hover:border-white/10 dark:aria-disabled:hover:border-white/10",
         ],
-        /** Course: underlined text action inside a run panel. */
-        text: [
-          course,
-          "min-h-11 justify-start rounded-md font-medium text-site-text-secondary underline decoration-site-border underline-offset-4 hover:text-site-text hover:decoration-site-text-tertiary md:pointer-fine:min-h-8",
+        /** A minor, optional action, such as skip or show; set `size="inline"`. */
+        underline: [
+          action,
+          "justify-start rounded-md font-medium text-site-text-secondary underline decoration-site-border underline-offset-4 hover:text-site-text hover:decoration-site-text-tertiary",
         ],
-        /** Course: quiet underlined text action inside a practice card. */
-        quiet: [
-          course,
-          "min-h-11 justify-start rounded-sm font-normal text-site-text-secondary underline decoration-site-border-hover underline-offset-4 hover:text-site-text hover:decoration-site-text-tertiary",
+        /** A menu trigger that reads as text; stays dark while the menu is open. */
+        muted: [
+          action,
+          "justify-start rounded-md font-medium text-site-text-secondary hover:text-site-text aria-expanded:text-site-text",
         ],
         /** Post figures: mono, hairline border; aria-disabled keeps focus. */
         figure:
@@ -59,11 +59,14 @@ const buttonVariants = cva(
         lg: "h-10 rounded-md px-8",
         icon: "h-9 w-9",
         "icon-sm": "size-8",
-        /** 44px target on touch screens (course buttons). */
+        /** 44px target on touch screens. */
         touch: "h-11 px-4",
         "touch-sm": "h-11 px-3.5 md:pointer-fine:h-9",
-        /** No box of its own; the variant sets the height. */
-        bare: "",
+        "touch-xs": "h-11 px-3.5 md:pointer-fine:h-8",
+        /** Same as `touch` but grows with wrapping text. */
+        "touch-wrap": "min-h-11 px-4 py-2",
+        /** Text inside a sentence or row: no padding, 44px target on touch. */
+        inline: "min-h-11 md:pointer-fine:min-h-8",
       },
     },
     defaultVariants: {

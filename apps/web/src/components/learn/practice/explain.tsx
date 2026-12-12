@@ -226,12 +226,17 @@ export function Explain({
               type="button"
               onClick={show}
               disabled={!ready}
-              variant="bordered"
+              variant="outline-strong"
               size="touch"
             >
               Compare with one good answer
             </Button>
-            <Button type="button" onClick={show} variant="quiet" size="bare">
+            <Button
+              type="button"
+              onClick={show}
+              variant="underline"
+              size="inline"
+            >
               Skip and show it
             </Button>
           </div>

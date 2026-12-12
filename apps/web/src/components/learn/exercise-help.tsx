@@ -66,7 +66,7 @@ export function HintLadder({
       {next && (
         <Button
           type="button"
-          variant="bordered"
+          variant="outline-strong"
           size="touch-sm"
           // Each press opens the next hint, so this one is always collapsed.
           aria-expanded={false}
@@ -120,7 +120,7 @@ export function SolutionConfirm({
         {nextHint && (
           <Button
             type="button"
-            variant="bordered"
+            variant="outline-strong"
             size="touch-sm"
             onClick={onHint}
           >
@@ -129,13 +129,18 @@ export function SolutionConfirm({
         )}
         <Button
           type="button"
-          variant="bordered"
+          variant="outline-strong"
           size="touch-sm"
           onClick={onShow}
         >
           Show the solution
         </Button>
-        <Button type="button" variant="text" size="bare" onClick={onCancel}>
+        <Button
+          type="button"
+          variant="underline"
+          size="inline"
+          onClick={onCancel}
+        >
           Not now
         </Button>
       </div>
@@ -172,13 +177,18 @@ export function SolutionPanel({
           Solution
         </p>
         <div className="flex gap-1">
-          <Button type="button" variant="text" size="bare" onClick={onUse}>
+          <Button
+            type="button"
+            variant="underline"
+            size="inline"
+            onClick={onUse}
+          >
             Use this code
           </Button>
           <Button
             type="button"
-            variant="text"
-            size="bare"
+            variant="underline"
+            size="inline"
             className="ml-3"
             onClick={onCopy}
           >
@@ -250,11 +260,7 @@ export function StuckMenu({ actions }: { actions: StuckAction[] }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button
-          variant="text"
-          size="bare"
-          className="no-underline data-[state=open]:text-site-text"
-        >
+        <Button variant="muted" size="inline">
           Stuck?
           <ChevronDownIcon aria-hidden className="size-3.5" />
         </Button>
