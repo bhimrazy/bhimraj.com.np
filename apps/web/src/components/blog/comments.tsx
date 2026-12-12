@@ -25,7 +25,7 @@ function themeUrl(dark: boolean) {
 export default function Comments({
   className = "mt-16 max-w-measure",
 }: {
-  /** Placement; defaults to the blog's centred reading column. */
+  /** Placement; defaults to the blog's reading column. */
   className?: string;
 }) {
   const { resolvedTheme } = useTheme();
