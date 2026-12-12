@@ -38,7 +38,7 @@ function Box({
       )}
     >
       <p className="text-2xs text-site-text-tertiary">{title}</p>
-      <div className="mt-1 font-mono text-site-text text-xs">{children}</div>
+      <div className="mt-1 font-mono text-xs text-site-text">{children}</div>
     </div>
   );
 }
@@ -53,7 +53,7 @@ function Outcome({ pass, yours }: { pass: boolean; yours: string }) {
       <span className="font-mono text-site-text">{expected}</span>
       <span
         className={cn(
-          "col-span-2 mt-1 flex items-center gap-1.5 font-medium font-sans",
+          "col-span-2 mt-1 flex items-center gap-1.5 font-sans font-medium",
           pass ? "text-site-success" : "text-site-danger",
         )}
       >
@@ -75,7 +75,7 @@ export function CheckFlow({
   return (
     <Figure label={label} caption={<Caption>{caption}</Caption>}>
       <div className="[font-variant-ligatures:none]">
-        <p className="font-mono text-site-text-secondary text-xs leading-relaxed">
+        <p className="font-mono text-xs leading-relaxed text-site-text-secondary">
           <span className="block text-site-text-tertiary">
             #[test] fn {test}()
           </span>

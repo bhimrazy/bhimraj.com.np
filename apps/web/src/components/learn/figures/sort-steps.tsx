@@ -20,7 +20,7 @@ function Column({
 }) {
   return (
     <li className={cn("min-w-0", className)}>
-      <p className="font-mono text-site-text text-xs">{title}</p>
+      <p className="font-mono text-xs text-site-text">{title}</p>
       <p className="mt-0.5 mb-2 text-2xs text-site-text-tertiary">{note}</p>
       <ol className="space-y-0.5 font-mono text-xs">
         {rows.map((r) => (

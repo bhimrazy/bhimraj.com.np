@@ -1016,7 +1016,7 @@ export function CodeBlock(props: CodeBlockProps) {
                   >
                     Skip
                   </Button>
-                  <span className="text-site-text-tertiary text-xs">
+                  <span className="text-xs text-site-text-tertiary">
                     Kept in this browser only.
                   </span>
                 </div>

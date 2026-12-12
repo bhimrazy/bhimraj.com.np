@@ -80,20 +80,20 @@ export default function RustCoursePage() {
               <p className={cn(kicker, "text-site-accent-text")}>
                 Course · Rust for Python developers
               </p>
-              <h1 className="mt-3 text-balance font-bold font-display text-[2rem] text-site-text leading-[1.1] tracking-tight sm:text-5xl">
+              <h1 className="mt-3 font-display text-[2rem] leading-[1.1] font-bold tracking-tight text-balance text-site-text sm:text-5xl">
                 {course.title}
               </h1>
-              <p className="mt-5 max-w-2xl text-pretty text-base text-site-text-secondary leading-relaxed sm:text-[17px]">
+              <p className="mt-5 max-w-2xl text-base leading-relaxed text-pretty text-site-text-secondary sm:text-[17px]">
                 {course.promise}
               </p>
               <div className="mt-8">
                 <StartButton stages={stages} courseSlug={course.slug} />
               </div>
-              <p className="mt-5 font-mono text-site-text-tertiary text-xs">
+              <p className="mt-5 font-mono text-xs text-site-text-tertiary">
                 Free · no sign-up · stages 1–{browserStages} run in your browser
               </p>
             </header>
-            <div className="min-w-0 max-w-xl [&>figure]:my-0">
+            <div className="max-w-xl min-w-0 [&>figure]:my-0">
               <TokenizeDemo />
             </div>
           </div>

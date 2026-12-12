@@ -64,13 +64,13 @@ export function JourneyStrip({ segments }: { segments: Segment[] }) {
     <div className="@container">
       <ol
         className={cn(
-          "grid @2xl:gap-y-0 gap-y-4",
+          "grid gap-y-4 @2xl:gap-y-0",
           COLS[Math.min(segments.length, COLS.length - 1)],
         )}
       >
         {groups.map((g) => (
           <li key={g.stage} className={SPAN[g.items.length]}>
-            <p className="@2xl:mb-3 mb-2 font-mono text-2xs text-site-text-tertiary">
+            <p className="mb-2 font-mono text-2xs text-site-text-tertiary @2xl:mb-3">
               Stage {g.stage}
               {segments[g.items[0].i].planned && (
                 <span className="@2xl:hidden"> · planned</span>
@@ -78,7 +78,7 @@ export function JourneyStrip({ segments }: { segments: Segment[] }) {
             </p>
             <ol
               className={cn(
-                "grid @2xl:auto-cols-fr @2xl:grid-flow-col gap-y-2",
+                "grid gap-y-2 @2xl:auto-cols-fr @2xl:grid-flow-col",
               )}
             >
               {g.items.map(({ s, i }, j) => {
@@ -87,19 +87,19 @@ export function JourneyStrip({ segments }: { segments: Segment[] }) {
                 const lastInGroup = j === g.items.length - 1;
                 const isCurrent = i === current;
                 return (
-                  <li key={s.id} className="relative @2xl:block flex gap-3">
+                  <li key={s.id} className="relative flex gap-3 @2xl:block">
                     {!last && (
                       <span
                         aria-hidden
                         className={cn(
-                          "absolute @2xl:top-2 top-5 @2xl:right-1 -bottom-1.5 @2xl:bottom-auto @2xl:left-5 left-2 @2xl:border-t border-l @2xl:border-l-0",
+                          "absolute top-5 -bottom-1.5 left-2 border-l @2xl:top-2 @2xl:right-1 @2xl:bottom-auto @2xl:left-5 @2xl:border-t @2xl:border-l-0",
                           segments[i + 1].planned
-                            ? "border-site-text-tertiary/60 border-dotted"
+                            ? "border-dotted border-site-text-tertiary/60"
                             : state === "done" || states[i + 1] === "done"
                               ? "border-site-accent"
                               : "border-site-border-hover",
                           "transition-colors duration-500 motion-reduce:transition-none",
-                          lastInGroup && "@2xl:block hidden",
+                          lastInGroup && "hidden @2xl:block",
                         )}
                       />
                     )}
@@ -115,10 +115,10 @@ export function JourneyStrip({ segments }: { segments: Segment[] }) {
                         className="relative"
                       />
                     )}
-                    <div className="@2xl:mt-2 @2xl:block flex min-w-0 items-baseline gap-2 @2xl:pr-2">
+                    <div className="flex min-w-0 items-baseline gap-2 @2xl:mt-2 @2xl:block @2xl:pr-2">
                       <p
                         className={cn(
-                          "shrink-0 font-medium @2xl:text-xs text-sm leading-snug transition-colors duration-500 motion-reduce:transition-none",
+                          "shrink-0 text-sm leading-snug font-medium transition-colors duration-500 motion-reduce:transition-none @2xl:text-xs",
                           state === "planned"
                             ? "text-site-text-tertiary"
                             : "text-site-text",

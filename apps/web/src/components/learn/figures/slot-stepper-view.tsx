@@ -77,7 +77,7 @@ export function SlotStepperView({ steps }: { steps: SlotStep[] }) {
                   ? "border-site-accent bg-site-accent-subtle text-site-text"
                   : state === "done"
                     ? "border-site-border text-site-text"
-                    : "border-site-border border-dashed text-site-text-tertiary",
+                    : "border-dashed border-site-border text-site-text-tertiary",
               )}
             >
               {s.vote}
@@ -88,7 +88,7 @@ export function SlotStepperView({ steps }: { steps: SlotStep[] }) {
 
       <div className="mt-5 grid gap-5 sm:grid-cols-[minmax(0,1fr)_10rem] sm:gap-8">
         <div className="min-w-0">
-          <p className="overflow-x-auto whitespace-nowrap font-mono text-site-text text-xs">
+          <p className="overflow-x-auto font-mono text-xs whitespace-nowrap text-site-text">
             *counts.entry({step ? `"${step.vote}"` : "vote"}).or_insert(0) += 1;
           </p>
           <ol className="mt-3 space-y-2 text-sm">
@@ -141,7 +141,7 @@ export function SlotStepperView({ steps }: { steps: SlotStep[] }) {
                 <div
                   key={key}
                   className={cn(
-                    "flex justify-between gap-3 border-site-border border-b border-l-2 py-1.5 pr-2 pl-2 first:border-t",
+                    "flex justify-between gap-3 border-b border-l-2 border-site-border py-1.5 pr-2 pl-2 first:border-t",
                     fade,
                     active
                       ? "border-l-site-accent bg-site-accent-subtle"
