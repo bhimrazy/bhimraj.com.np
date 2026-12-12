@@ -62,6 +62,17 @@ It does not compile. The error is E0515, `cannot return value referencing local 
 
 ## Read the error
 
+```text
+error[E0515]: cannot return value referencing local variable `lower`
+  --> src/main.rs:13:5
+   |
+13 |     count_words(&lower)
+   |     ^^^^^^^^^^^^------^
+   |     |           |
+   |     |           `lower` is borrowed here
+   |     returns a value referencing data owned by the current function
+```
+
 The error has two labels. "`lower` is borrowed here" points at `&lower`. "returns a value referencing data owned by the current function" points at the whole call.
 
 Follow the text:

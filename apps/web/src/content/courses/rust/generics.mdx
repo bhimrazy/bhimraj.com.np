@@ -210,7 +210,23 @@ It prints `bytes: 42 tokens` and `bpe: 30 tokens`, from one function.
 
 ## What the bound is for
 
-Without the bound, the compiler stops with E0599, `no method named encode found for reference &T`. Its help line gives the fix back: "restrict type parameter `T`" with `Tokenizer`.
+Without the bound, the compiler stops with E0599:
+
+```text
+error[E0599]: no method named `encode` found for reference `&T` in the current scope
+   --> src/main.rs:122:39
+    |
+122 |     println!("{name}: {} tokens", tok.encode(text).len());
+    |                                       ^^^^^^ method not found in `&T`
+    |
+    = help: items from traits can only be used if the type parameter is bounded by the trait
+help: the following trait defines an item `encode`, perhaps you need to restrict type parameter `T` with it:
+    |
+121 | fn report<T: Tokenizer>(name: &str, tok: &T, text: &str) {
+    |            +++++++++++
+```
+
+The last help line gives the fix back: restrict `T` with `Tokenizer`.
 
 Python checks `tok.encode` when that line runs, for the one object it has. Rust checks the body of `report` once, for every type `T` could ever be. With no bound, `T` could be a `String` or an `i32`, and they have no `encode`. The bound promises that every `T` does. That is what the error's help line means: "items from traits can only be used if the type parameter is bounded by the trait".
 
