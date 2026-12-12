@@ -30,9 +30,9 @@
   "devDependencies": {
     "@biomejs/biome": "2.6.10",
     "husky": "9.1.7",
-    "lint-staged": "17.5.1",
-    "syncpack": "15.3.3",
-    "turbo": "2.11.2",
+    "lint-staged": "17.6.3",
+    "syncpack": "15.4.0",
+    "turbo": "2.11.13",
     "typescript": "7.0.2"
   }
 }
