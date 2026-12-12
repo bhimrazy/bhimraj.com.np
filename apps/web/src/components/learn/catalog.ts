@@ -181,23 +181,30 @@ export const notOutYet = (stage: Pick<OutlineStage, "writing">) =>
   stage.writing ? "being written" : "planned";
 
 /**
- * The stages not out yet, said once: "Stage 5 is being written; stages 6–7
- * are planned".
+ * The stages not out yet, said once, one phrase per run of neighbouring
+ * stages with the same status: "Stage 5 is being written; stages 6–7 are
+ * planned".
  */
 export function notOutYetSummary(stages: OutlineStage[]): string | null {
-  const ahead = stages.filter((s) => s.planned && !s.optional);
-  if (ahead.length === 0) return null;
-  const phrase = (list: OutlineStage[], word: string) =>
-    list.length === 1
-      ? `stage ${list[0].n} is ${word}`
-      : `stages ${list[0].n}–${list.at(-1)?.n} are ${word}`;
-  const writing = ahead.filter((s) => s.writing);
-  const planned = ahead.filter((s) => !s.writing);
-  const text = [
-    writing.length > 0 && phrase(writing, "being written"),
-    planned.length > 0 && phrase(planned, "planned"),
-  ]
-    .filter(Boolean)
+  const runs: OutlineStage[][] = [];
+  for (const stage of stages) {
+    if (!stage.planned || stage.optional) continue;
+    const run = runs.at(-1);
+    const last = run?.at(-1);
+    if (run && last?.writing === stage.writing && last.n === stage.n - 1) {
+      run.push(stage);
+    } else {
+      runs.push([stage]);
+    }
+  }
+  if (runs.length === 0) return null;
+  const text = runs
+    .map((run) => {
+      const word = notOutYet(run[0]);
+      return run.length === 1
+        ? `stage ${run[0].n} is ${word}`
+        : `stages ${run[0].n}–${run.at(-1)?.n} are ${word}`;
+    })
     .join("; ");
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
