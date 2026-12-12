@@ -47,7 +47,10 @@ print(lengths)
 ```rust
 fn main() {
     let text = "the cat sat on the mat";
-    let lengths: Vec<usize> = text.split_whitespace().map(|w| w.len()).collect();
+    let lengths: Vec<usize> = text
+        .split_whitespace()
+        .map(|w| w.len())
+        .collect();
     println!("{lengths:?}");
 }
 ```

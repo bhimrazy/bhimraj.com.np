@@ -51,7 +51,8 @@ class Tokenizer(Protocol):
 ```rust ignore
 trait Tokenizer {
     fn encode(&self, text: &str) -> Vec<u32>;
-    fn decode(&self, ids: &[u32]) -> Result<String, DecodeError>;
+    fn decode(&self, ids: &[u32])
+        -> Result<String, DecodeError>;
 }
 ```
 

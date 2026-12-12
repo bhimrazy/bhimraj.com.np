@@ -48,8 +48,13 @@ def report(name: str, tok: T, text: str) -> None:
 ```
 
 ```rust ignore
-fn report<T: Tokenizer>(name: &str, tok: &T, text: &str) {
-    println!("{name}: {} tokens", tok.encode(text).len());
+fn report<T: Tokenizer>(
+    name: &str,
+    tok: &T,
+    text: &str,
+) {
+    let n = tok.encode(text).len();
+    println!("{name}: {n} tokens");
 }
 ```
 
