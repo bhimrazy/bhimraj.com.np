@@ -23,6 +23,13 @@ export const NAV_LINKS = navLinks(courses);
 /** Header menus lead with Home; the footer lists it on its own. */
 export const MENU_LINKS = [{ label: "Home", href: "/" }, ...NAV_LINKS];
 
+/**
+ * Home plus five links fit at 768px. A sixth ("Learn", once a course is live)
+ * would reach the logo, so below lg the island drops its Home icon and the
+ * logo is the only link home.
+ */
+export const CROWDED = MENU_LINKS.length > 6;
+
 /** Tabs of the installed-app bottom bar; every other menu link goes under "More". */
 const TAB_HREFS = new Set(["/", "/blog", "/projects", "/resources"]);
 
