@@ -575,17 +575,17 @@
 }
 
 /* Hover or keyboard focus shows the source above the marker. Pointer
-   devices only: on touch, tapping the marker goes to the list. */
+   devices with room for it only: on touch, tapping the marker goes to the
+   list. Hidden previews take no space, so they never widen the page. */
 .article-prose .ref-preview {
   display: none;
 }
-@media (hover: hover) {
+@media (hover: hover) and (min-width: 640px) {
   .article-prose .ref-preview {
     position: absolute;
     bottom: calc(100% + 0.9rem);
     left: 50%;
     z-index: 20;
-    display: block;
     width: max-content;
     max-width: min(22rem, calc(100vw - 2rem));
     padding: 0.5rem 0.75rem;
@@ -601,19 +601,16 @@
     color: var(--site-text-secondary);
     overflow-wrap: anywhere;
     translate: -50% 0;
-    opacity: 0;
-    visibility: hidden;
     pointer-events: none;
-    transition:
-      opacity 0.12s,
-      visibility 0.12s;
+    transition: opacity 0.12s 0.15s;
   }
   .article-prose
     a[data-footnote-ref]:is(:hover, :focus-visible)
     + .ref-preview {
-    opacity: 1;
-    visibility: visible;
-    transition-delay: 0.15s;
+    display: block;
+    @starting-style {
+      opacity: 0;
+    }
   }
 }
 
@@ -682,7 +679,8 @@
   text-decoration-color: var(--site-accent);
 }
 .article-prose .ref-backlinks {
-  margin-left: 0.375em;
+  /* The space before it separates it from the source, and collapses when
+     the group wraps, so it lines up with the text above. */
   white-space: nowrap;
 }
 .article-prose a[data-footnote-backref] {
@@ -706,10 +704,13 @@
   color: var(--site-accent-text);
 }
 .article-prose a[data-footnote-backref] + a[data-footnote-backref] {
-  margin-left: 0.25em;
+  margin-left: 0.125em;
 }
-.article-prose a[data-footnote-backref] sup {
-  font-size: 0.7em;
+.article-prose .ref-backarrow {
+  margin-right: 0.25em;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--site-text-tertiary);
 }
 
 /* Small screens: code runs edge to edge instead of scrolling in a thin box. */

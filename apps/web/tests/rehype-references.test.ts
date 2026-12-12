@@ -134,17 +134,34 @@ describe("references", () => {
     expect(link.properties.target).toBe("_blank");
   });
 
-  it("labels back links and keeps ↩ from turning into an emoji", () => {
+  it("shows one ↩ and a letter per mention when cited more than once", () => {
     const back = find(tree, (e) => e.properties.dataFootnoteBackref === "");
+    expect(back.map(textOf)).toEqual(["a", "b"]);
     expect(back.map((b) => b.properties.ariaLabel)).toEqual([
-      "Back to text, reference 1",
+      "Back to text, reference 1, mention 1",
       "Back to text, reference 1, mention 2",
     ]);
-    expect(textOf(back[0])).toBe("↩︎");
     const [group] = find(tree, (e) =>
       String(e.properties.className).includes("ref-backlinks"),
     );
-    expect(group.children.filter((c) => c.type === "element")).toEqual(back);
+    const [arrow, ...links] = group.children.filter(
+      (c) => c.type === "element",
+    ) as El[];
+    // U+FE0E keeps iOS from drawing ↩ as an emoji.
+    expect(textOf(arrow)).toBe("↩︎");
+    expect(arrow.properties.ariaHidden).toBe("true");
+    expect(links).toEqual(back);
+  });
+
+  it("shows a plain ↩ when cited once", () => {
+    const once = gfmTree();
+    const [li] = find(once, (e) => e.tagName === "li");
+    const p = li.children[0] as El;
+    p.children = p.children.slice(0, -2);
+    rehypeArticle()(once);
+    const back = find(once, (e) => e.properties.dataFootnoteBackref === "");
+    expect(back.map(textOf)).toEqual(["↩︎"]);
+    expect(back[0].properties.ariaLabel).toBe("Back to text, reference 1");
   });
 
   it("leaves a post without footnotes alone", () => {

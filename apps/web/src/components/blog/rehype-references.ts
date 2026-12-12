@@ -54,10 +54,13 @@ function* elements(node: Node): Generator<Element> {
 
 const isBackref = (el: Element) => el.properties.dataFootnoteBackref != null;
 
+const isBackGroup = (el: Element) =>
+  String(el.properties.className).includes("ref-backlinks");
+
 /** Text of a node, leaving out back links. */
 function textOf(node: Node): string {
   if (node.type === "text") return (node as Text).value;
-  if (isElement(node) && isBackref(node)) return "";
+  if (isElement(node) && (isBackref(node) || isBackGroup(node))) return "";
   if (hasChildren(node)) return node.children.map(textOf).join("");
   return "";
 }
@@ -87,20 +90,11 @@ export function shortUrl(href: string, max = MAX_URL_TEXT): string {
 const looksLikeUrl = (text: string) => /^https?:\/\/\S+$/.test(text.trim());
 
 function tidyEntry(li: Element) {
+  const backrefs: Element[] = [];
   for (const el of elements(li)) {
     if (el.tagName !== "a") continue;
     if (isBackref(el)) {
-      el.children = el.children.map((child) =>
-        child.type === "text" ? { type: "text", value: BACK_ARROW } : child,
-      );
-      // GFM says "Back to reference 1-2" for the second mention of 1.
-      const [, n, k] =
-        /(\d+)(?:-(\d+))?$/.exec(String(el.properties.ariaLabel)) ?? [];
-      if (n) {
-        el.properties.ariaLabel = k
-          ? `Back to text, reference ${n}, mention ${k}`
-          : `Back to text, reference ${n}`;
-      }
+      backrefs.push(el);
       continue;
     }
     const href = el.properties.href;
@@ -109,8 +103,25 @@ function tidyEntry(li: Element) {
       el.children = [{ type: "text", value: shortUrl(href) }];
     }
   }
+  if (backrefs.length === 0) return;
 
-  // Keep "↩ ↩² ↩³" together so a lone arrow never wraps onto its own line.
+  // One mention: a plain ↩. Several: "↩ a b c", one letter per mention,
+  // instead of GFM's "↩ ↩² ↩³".
+  const many = backrefs.length > 1;
+  backrefs.forEach((el, i) => {
+    el.children = [
+      { type: "text", value: many ? String.fromCharCode(97 + i) : BACK_ARROW },
+    ];
+    // GFM labels the second mention of 1 "Back to reference 1-2".
+    const n = /(\d+)(?:-\d+)?$/.exec(String(el.properties.ariaLabel))?.[1];
+    if (n) {
+      el.properties.ariaLabel = many
+        ? `Back to text, reference ${n}, mention ${i + 1}`
+        : `Back to text, reference ${n}`;
+    }
+  });
+
+  // Keep the back links together so they never wrap apart.
   const holder = [...elements(li)].find((el) =>
     el.children.some((c) => isElement(c) && isBackref(c)),
   );
@@ -121,7 +132,17 @@ function tidyEntry(li: Element) {
     type: "element",
     tagName: "span",
     properties: { className: ["ref-backlinks"] },
-    children: group,
+    children: many
+      ? [
+          {
+            type: "element",
+            tagName: "span",
+            properties: { className: ["ref-backarrow"], ariaHidden: "true" },
+            children: [{ type: "text", value: BACK_ARROW }],
+          },
+          ...group,
+        ]
+      : group,
   });
 }
 
