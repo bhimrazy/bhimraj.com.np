@@ -173,7 +173,7 @@ export function ResourceExplorer({
             aria-label="Search resources"
             placeholder="Search by title, school, person or topic"
             className={cn(
-              "h-11 w-full rounded-xl border border-site-border bg-site-card pr-4 pl-10 text-site-text text-sm placeholder:text-site-text-tertiary dark:border-white/8",
+              "h-11 w-full rounded-xl border border-site-border bg-site-card pr-4 pl-10 text-sm text-site-text placeholder:text-site-text-tertiary dark:border-white/8",
               focusRing,
             )}
           />
@@ -227,7 +227,7 @@ export function ResourceExplorer({
       {groups.length === 0 ? (
         <div className={cn(surface, "p-8 text-center")}>
           <p className="text-site-text">Nothing matches that yet.</p>
-          <p className="mt-1 text-site-text-secondary text-sm">
+          <p className="mt-1 text-sm text-site-text-secondary">
             Try a broader word, or clear the filters.
           </p>
         </div>
@@ -237,10 +237,10 @@ export function ResourceExplorer({
             <section key={group.kind} aria-labelledby={`kind-${group.kind}`}>
               <h2
                 id={`kind-${group.kind}`}
-                className="mb-5 flex items-baseline gap-3 font-display font-semibold text-2xl text-site-text tracking-tight"
+                className="mb-5 flex items-baseline gap-3 font-display text-2xl font-semibold tracking-tight text-site-text"
               >
                 {KIND_LABELS[group.kind].many}
-                <span className="font-mono font-normal text-site-text-tertiary text-xs">
+                <span className="font-mono text-xs font-normal text-site-text-tertiary">
                   {group.items.length}
                 </span>
               </h2>
@@ -287,7 +287,7 @@ function FacetRow<V extends string>({
     <fieldset className="min-w-0 border-0 p-0">
       <legend className="sr-only">{legend}</legend>
       {/* One scrolling row on mobile; py-1 keeps the focus ring unclipped. */}
-      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
+      <div className="-mx-4 flex [scrollbar-width:none] gap-2 overflow-x-auto px-4 py-1 sm:mx-0 sm:flex-wrap sm:px-0">
         {options.map((option) => {
           const isActive = option.value === active;
           // An empty facet stays visible so the layout doesn't jump, but
@@ -301,7 +301,7 @@ function FacetRow<V extends string>({
               aria-pressed={isActive}
               onClick={() => onChange(isActive ? null : option.value)}
               className={cn(
-                "inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 font-mono text-[12px] transition-colors disabled:opacity-40",
+                "inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 font-mono text-[12px] whitespace-nowrap transition-colors disabled:opacity-40",
                 focusRing,
                 isActive
                   ? tone === "accent"
@@ -357,7 +357,7 @@ function ResourceCard({
         </span>
       </p>
 
-      <h3 className="mt-3 text-pretty font-display font-semibold text-lg text-site-text leading-snug tracking-tight">
+      <h3 className="mt-3 font-display text-lg leading-snug font-semibold tracking-tight text-pretty text-site-text">
         {r.hasPage ? (
           <Link
             href={`/resources/${r.slug}`}
@@ -372,7 +372,7 @@ function ResourceCard({
             {r.title}
             <span
               aria-hidden
-              className="ml-1.5 inline-block text-site-accent-text text-sm transition-transform group-hover/link:translate-x-0.5"
+              className="ml-1.5 inline-block text-sm text-site-accent-text transition-transform group-hover/link:translate-x-0.5"
             >
               →
             </span>
@@ -393,7 +393,7 @@ function ResourceCard({
             {r.title}
             <span
               aria-hidden
-              className="ml-1.5 inline-block text-site-accent-text text-sm transition-transform group-hover/link:translate-x-0.5"
+              className="ml-1.5 inline-block text-sm text-site-accent-text transition-transform group-hover/link:translate-x-0.5"
             >
               ↗
             </span>
@@ -402,16 +402,16 @@ function ResourceCard({
         )}
       </h3>
       {r.people.length > 0 && (
-        <p className="mt-1 text-site-text-tertiary text-xs">
+        <p className="mt-1 text-xs text-site-text-tertiary">
           {formatPeople(r.people)}
         </p>
       )}
 
-      <p className="mt-3 text-pretty text-site-text-secondary text-sm leading-relaxed">
+      <p className="mt-3 text-sm leading-relaxed text-pretty text-site-text-secondary">
         {r.tldr}
       </p>
       {r.note && (
-        <p className="mt-3 text-pretty border-site-accent/40 border-l-2 pl-3 text-site-text text-sm italic leading-relaxed">
+        <p className="mt-3 border-l-2 border-site-accent/40 pl-3 text-sm leading-relaxed text-pretty text-site-text italic">
           {r.note}
         </p>
       )}

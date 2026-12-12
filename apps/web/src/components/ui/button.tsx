@@ -1,6 +1,5 @@
-import { Slot } from "@radix-ui/react-slot";
+import { Button as ButtonPrimitive } from "@base-ui/react/button";
 import { cva, type VariantProps } from "class-variance-authority";
-import * as React from "react";
 
 import { focusRing } from "@/components/surface";
 import { cn } from "@/lib/utils";
@@ -16,7 +15,7 @@ const action = [
 ];
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-site-accent/40 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
+  "inline-flex items-center justify-center gap-2 rounded-md text-sm font-medium whitespace-nowrap transition-colors focus-visible:ring-1 focus-visible:ring-site-accent/40 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
@@ -51,7 +50,7 @@ const buttonVariants = cva(
         ],
         /** Post figures: mono, hairline border; aria-disabled keeps focus. */
         figure:
-          "border border-site-border font-mono font-normal text-2xs text-site-text-secondary hover:border-site-border-hover focus-visible:ring-2 focus-visible:ring-site-accent hover:text-site-text aria-disabled:cursor-default aria-disabled:opacity-40 aria-disabled:hover:border-site-border aria-disabled:hover:text-site-text-secondary",
+          "border border-site-border font-mono text-2xs font-normal text-site-text-secondary hover:border-site-border-hover hover:text-site-text focus-visible:ring-2 focus-visible:ring-site-accent aria-disabled:cursor-default aria-disabled:opacity-40 aria-disabled:hover:border-site-border aria-disabled:hover:text-site-text-secondary",
       },
       size: {
         default: "h-9 px-4 py-2",
@@ -76,24 +75,23 @@ const buttonVariants = cva(
   },
 );
 
-interface ButtonProps
-  extends React.ButtonHTMLAttributes<HTMLButtonElement>,
-    VariantProps<typeof buttonVariants> {
-  asChild?: boolean;
+/**
+ * For links, put `buttonVariants` on a plain `<a>` or `<Link>` instead of
+ * `render`: Base UI gives a non-<button> element `role="button"`.
+ */
+function Button({
+  className,
+  variant,
+  size,
+  ...props
+}: Omit<ButtonPrimitive.Props, "className"> &
+  VariantProps<typeof buttonVariants> & { className?: string }) {
+  return (
+    <ButtonPrimitive
+      className={cn(buttonVariants({ variant, size, className }))}
+      {...props}
+    />
+  );
 }
 
-const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, asChild = false, ...props }, ref) => {
-    const Comp = asChild ? Slot : "button";
-    return (
-      <Comp
-        className={cn(buttonVariants({ variant, size, className }))}
-        ref={ref}
-        {...props}
-      />
-    );
-  },
-);
-Button.displayName = "Button";
-
-export { Button };
+export { Button, buttonVariants };

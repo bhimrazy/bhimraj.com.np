@@ -84,7 +84,7 @@ export function MarkDone({ stage }: { stage: StageInfo }) {
         <p className="font-medium text-site-text">
           {done ? "Lesson done" : "Done with this lesson?"}
         </p>
-        <p className="mt-0.5 text-pretty text-site-text-secondary text-sm">
+        <p className="mt-0.5 text-sm text-pretty text-site-text-secondary">
           {note}
         </p>
         <p aria-live="polite" className="sr-only">
@@ -129,7 +129,7 @@ export function StageMilestone({ stage }: { stage: StageInfo }) {
         <p className={cn(kicker, "text-site-accent-text")}>
           Stage {stage.n} done
         </p>
-        <p className="mt-1.5 text-pretty text-site-text leading-relaxed">
+        <p className="mt-1.5 leading-relaxed text-pretty text-site-text">
           {stage.can}
         </p>
       </div>

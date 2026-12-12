@@ -42,7 +42,7 @@ export default function BeyondSection() {
                   <dt className="pt-0.5 font-mono text-[12px] text-site-text-tertiary">
                     {label}
                   </dt>
-                  <dd className="text-pretty text-site-text text-sm leading-relaxed">
+                  <dd className="text-sm leading-relaxed text-pretty text-site-text">
                     <NowItems items={value} />
                   </dd>
                 </div>

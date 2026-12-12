@@ -27,6 +27,8 @@ permissions:
 # trigger the lint-staged pre-commit hook (biome errors on snapshot.json).
 env:
   HUSKY: "0"
+  NEXT_TELEMETRY_DISABLED: "1"
+  TURBO_TELEMETRY_DISABLED: "1"
 
 # Keyed by ref so a validation run on a branch never queues behind the daily
 # job. Only validation runs are worth cancelling.

@@ -91,11 +91,11 @@ function Step({ step }: { step: MergeStep }) {
             <li
               key={`${p.left.id},${p.right.id}`}
               className={cn(
-                "whitespace-nowrap rounded-md border px-2 py-0.5",
+                "rounded-md border px-2 py-0.5 whitespace-nowrap",
                 i === step.best
                   ? "border-site-accent bg-site-accent-subtle"
                   : ties.has(p)
-                    ? "border-site-accent border-dashed"
+                    ? "border-dashed border-site-accent"
                     : "border-site-border",
               )}
             >
@@ -145,7 +145,7 @@ export function MergeStepperView({ steps }: { steps: MergeStep[] }) {
     <div onKeyDown={onKeyDown}>
       {/* Every merge shares one grid cell, so the figure is as tall as the
           tallest merge and the buttons below never move. */}
-      <div className="grid font-mono text-site-text text-xs [font-variant-ligatures:none]">
+      <div className="grid font-mono text-xs text-site-text [font-variant-ligatures:none]">
         {steps.map((s, i) => (
           <div
             key={s.k}

@@ -9,6 +9,11 @@ on:
     # Link check daily, code checks still run on push/PR
     - cron: "0 0 * * *"
 
+# Opt out of Next.js and Turborepo telemetry on CI runners.
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
+  TURBO_TELEMETRY_DISABLED: "1"
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -36,7 +41,10 @@ jobs:
       - name: Type check
         run: bun run typecheck
 
-      - name: Lint & format (Biome)
+      - name: Format
+        run: bun fmt --check
+
+      - name: Lint (Biome)
         run: bun run biome ci .
 
       - name: Test
@@ -55,6 +63,8 @@ jobs:
       # whether a link is broken, so they don't fail the build; 404s still do.
       # Lightning Studio pages redirect to platform.lightning.ai and loop for
       # bots, so they are skipped until that settles.
+      # cme295.stanford.edu times out from GitHub runners but loads fine
+      # elsewhere, so it is skipped too.
       # Links to /learn pages are routes, not files in public/; the
       # learn-links test checks them against the lesson files instead.
       - name: Check documentation links
@@ -73,6 +83,7 @@ jobs:
             --exclude "content-collections.dev"
             --exclude "huggingface.co"
             --exclude "lightning\.ai/[^/]+/(studios|templates)/"
+            --exclude "cme295\.stanford\.edu"
             --exclude "^file://.*/apps/web/public/learn(/|$)"
             "**/*.md"
             "**/*.mdx"

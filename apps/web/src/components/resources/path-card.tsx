@@ -16,14 +16,14 @@ export function PathCard({ path }: { path: ResolvedPath }) {
         focusRing,
       )}
     >
-      <p className="font-mono text-2xs text-site-text-tertiary uppercase tracking-wider">
+      <p className="font-mono text-2xs tracking-wider text-site-text-tertiary uppercase">
         {path.steps.length} steps
         {path.totalSec > 0 && ` · ${formatHours(path.totalSec)} of lectures`}
       </p>
-      <h3 className="mt-2 text-pretty font-display font-semibold text-lg text-site-text leading-snug tracking-tight transition-colors group-hover:text-site-accent-text">
+      <h3 className="mt-2 font-display text-lg leading-snug font-semibold tracking-tight text-pretty text-site-text transition-colors group-hover:text-site-accent-text">
         {path.title}
       </h3>
-      <p className="mt-2 text-pretty text-site-text-secondary text-sm leading-relaxed">
+      <p className="mt-2 text-sm leading-relaxed text-pretty text-site-text-secondary">
         {path.promise}
       </p>
       <ol
@@ -43,7 +43,7 @@ export function PathCard({ path }: { path: ResolvedPath }) {
           </li>
         ))}
       </ol>
-      <span className="mt-auto inline-flex items-center gap-1.5 pt-5 font-medium text-site-accent-text text-sm">
+      <span className="mt-auto inline-flex items-center gap-1.5 pt-5 text-sm font-medium text-site-accent-text">
         View path
         <span
           aria-hidden

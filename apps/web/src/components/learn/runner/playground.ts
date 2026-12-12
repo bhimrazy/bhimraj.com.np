@@ -34,11 +34,7 @@ export type RunResult =
   | {
       kind: "unreachable";
       reason:
-        | "network"
-        | "rate-limited"
-        | "client-timeout"
-        | "server"
-        | "disabled";
+        "network" | "rate-limited" | "client-timeout" | "server" | "disabled";
       detail?: string;
     };
 

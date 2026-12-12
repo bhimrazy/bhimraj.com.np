@@ -1,7 +1,7 @@
 version: 2
 updates:
-  # NPM dependencies (root + every workspace)
-  - package-ecosystem: "npm"
+  # Bun dependencies (root + every workspace)
+  - package-ecosystem: "bun"
     directories:
       - "/"
       - "/apps/*"
@@ -11,10 +11,18 @@ updates:
       day: "monday"
     open-pull-requests-limit: 10
     cooldown:
-      default-days: 2
+      default-days: 7
     commit-message:
       prefix: "deps"
     groups:
+      # One PR per dependency across all directories, so a major bump lands
+      # in every workspace at once (keeps one version per dependency).
+      major:
+        group-by: dependency-name
+        patterns:
+          - "*"
+        update-types:
+          - "major"
       # Group minor/patch updates together to reduce PR noise
       minor-and-patch:
         patterns:
@@ -30,5 +38,7 @@ updates:
       interval: "weekly"
       day: "monday"
     open-pull-requests-limit: 5
+    cooldown:
+      default-days: 7
     commit-message:
       prefix: "ci"

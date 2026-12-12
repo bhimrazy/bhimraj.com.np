@@ -34,10 +34,10 @@ export default function Blog() {
         {/* Page header */}
         <header className="mb-12 flex flex-col gap-6 md:mb-14 md:flex-row md:items-end md:justify-between">
           <div>
-            <span className="mb-3 inline-block font-medium font-mono text-[13px] text-site-accent-text uppercase tracking-[1.5px]">
+            <span className="mb-3 inline-block font-mono text-[13px] font-medium tracking-[1.5px] text-site-accent-text uppercase">
               Blog
             </span>
-            <h1 className="mb-3 font-bold font-display text-4xl text-site-text leading-tight tracking-tight sm:text-5xl">
+            <h1 className="mb-3 font-display text-4xl leading-tight font-bold tracking-tight text-site-text sm:text-5xl">
               Writing &amp; thinking
             </h1>
             <p className="max-w-lg text-base text-site-text-secondary">
@@ -46,7 +46,7 @@ export default function Blog() {
             </p>
           </div>
           {sortedPosts.length > 0 && (
-            <p className="font-mono text-site-text-tertiary text-xs md:text-right">
+            <p className="font-mono text-xs text-site-text-tertiary md:text-right">
               {sortedPosts.length}{" "}
               {sortedPosts.length === 1 ? "article" : "articles"}
               {span && <> · {span}</>}

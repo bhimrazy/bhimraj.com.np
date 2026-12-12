@@ -535,13 +535,11 @@ describe("runRust", () => {
 
 describe("createRunner", () => {
   it("reuses the result for unchanged code and reruns changed code", async () => {
-    const run = vi.fn(
-      async (): Promise<RunResult> => ({
-        kind: "success",
-        stdout: "hi\n",
-        stderr: "",
-      }),
-    );
+    const run = vi.fn(async (): Promise<RunResult> => ({
+      kind: "success",
+      stdout: "hi\n",
+      stderr: "",
+    }));
     const runner = createRunner({ cooldownMs: 0, run });
     const a = await runner.run({ code: "fn main() {}", tests: false });
     const b = await runner.run({ code: "fn main() {}", tests: false });
@@ -612,13 +610,11 @@ describe("createRunner", () => {
 
   it("waits out the cooldown after a response", async () => {
     vi.useFakeTimers();
-    const run = vi.fn(
-      async (): Promise<RunResult> => ({
-        kind: "success",
-        stdout: "",
-        stderr: "",
-      }),
-    );
+    const run = vi.fn(async (): Promise<RunResult> => ({
+      kind: "success",
+      stdout: "",
+      stderr: "",
+    }));
     const runner = createRunner({ cooldownMs: 1000, run });
     await runner.run({ code: "a", tests: false });
     const next = runner.run({ code: "b", tests: false });
