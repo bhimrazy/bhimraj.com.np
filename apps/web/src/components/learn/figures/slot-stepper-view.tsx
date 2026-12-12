@@ -171,13 +171,19 @@ export function SlotStepperView({ steps }: { steps: SlotStep[] }) {
 
       <Narration>{slotNarration(steps, at)}</Narration>
       <ControlBar className="mt-3">
-        <Button variant="figure" size="sm" onClick={next}>
+        <Button
+          variant="figure"
+          size="sm"
+          className="pointer-coarse:h-10"
+          onClick={next}
+        >
           {at === null ? "Step through the votes" : "Next vote"}
         </Button>
         {at !== null && (
           <Button
             variant="figure"
             size="sm"
+            className="pointer-coarse:h-10"
             onClick={() => setAt(null)}
             aria-label="Reset to the finished map"
           >
