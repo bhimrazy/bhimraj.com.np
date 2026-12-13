@@ -81,6 +81,7 @@ export function CourseClassroom({
   const progress = useCourseProgress(course);
   const [current, setCurrent] = useState<string | null>(null);
   const playerRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLOListElement>(null);
   const [message, setMessage] = useState("");
   const asked = useRef(false);
   /**
@@ -108,6 +109,22 @@ export function CourseClassroom({
       lectures[0]?.id;
     if (pick) setCurrent(pick);
   }, [current, progress, lectures, indexOf]);
+
+  // On wide screens the list scrolls inside its column; keep the current
+  // lecture in view there. Sets scrollTop, so the page itself never moves.
+  useEffect(() => {
+    if (!current) return;
+    const list = listRef.current;
+    const item = list
+      ?.querySelector("[aria-current]")
+      ?.closest<HTMLElement>("li");
+    if (!list || !item || list.scrollHeight <= list.clientHeight) return;
+    const top = item.offsetTop;
+    const bottom = top + item.offsetHeight;
+    if (top < list.scrollTop || bottom > list.scrollTop + list.clientHeight) {
+      list.scrollTop = top - list.clientHeight / 3;
+    }
+  }, [current]);
 
   const select = (id: string, scroll: boolean) => {
     setCurrent(id);
@@ -178,7 +195,7 @@ export function CourseClassroom({
   const storageOff = progress.status === "unavailable";
 
   return (
-    <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-10">
+    <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-10 xl:grid-cols-[minmax(0,1fr)_400px]">
       <div
         ref={playerRef}
         className="scroll-mt-6 lg:sticky lg:top-24 lg:self-start"
@@ -342,173 +359,185 @@ export function CourseClassroom({
         )}
       </div>
 
-      <div>
-        <div className="mb-4">
-          <div className="flex items-baseline justify-between gap-3 font-mono text-xs">
-            <span className="text-site-text-secondary">
-              {watched.length} of {lectures.length} watched
-            </span>
-            <span className="text-site-text-tertiary">
-              {leftSec > 0 ? `${formatHours(leftSec)} left` : "All watched"}
-            </span>
-          </div>
-          <div
-            role="progressbar"
-            aria-label="Lectures watched"
-            aria-valuemin={0}
-            aria-valuemax={lectures.length}
-            aria-valuenow={watched.length}
-            className="mt-2 h-1.5 overflow-hidden rounded-full bg-site-bg-tertiary"
-          >
+      {/* Wide screens: the player sets the row height and the list scrolls
+          within it, so a long course doesn't leave a gap under the player. */}
+      <div className="lg:relative">
+        <div className="lg:absolute lg:inset-0 lg:flex lg:flex-col">
+          <div className="mb-4">
+            <div className="flex items-baseline justify-between gap-3 font-mono text-xs">
+              <span className="text-site-text-secondary">
+                {watched.length} of {lectures.length} watched
+              </span>
+              <span className="text-site-text-tertiary">
+                {leftSec > 0 ? `${formatHours(leftSec)} left` : "All watched"}
+              </span>
+            </div>
             <div
-              className="h-full rounded-full bg-site-accent transition-[width] duration-500"
-              style={{ width: `${(watched.length / lectures.length) * 100}%` }}
-            />
-          </div>
-          {lastLecture && lastLecture.id !== current && (
-            <button
-              type="button"
-              onClick={() => select(lastLecture.id, true)}
-              className={cn(
-                "mt-3 w-full rounded-lg border border-site-accent/30 bg-site-accent-subtle px-3 py-2 text-left text-sm text-site-accent-text transition-colors hover:border-site-accent/60",
-                focusRing,
-              )}
+              role="progressbar"
+              aria-label="Lectures watched"
+              aria-valuemin={0}
+              aria-valuemax={lectures.length}
+              aria-valuenow={watched.length}
+              className="mt-2 h-1.5 overflow-hidden rounded-full bg-site-bg-tertiary"
             >
-              Continue: {String(indexOf(lastLecture.id) + 1).padStart(2, "0")}.{" "}
-              {lastLecture.title}
-              {resumeAt(
-                progress.lectures[lastLecture.id],
-                lastLecture.durationSec,
-              ) > 0 &&
-                ` at ${formatTimestamp(progress.lectures[lastLecture.id]?.positionSec ?? 0)}`}
-            </button>
-          )}
-        </div>
-
-        <ol className="flex flex-col gap-1">
-          {lectures.map((l, i) => {
-            const saved = progress.lectures[l.id];
-            const isCurrent = l.id === current;
-            const partial =
-              saved && !saved.done && saved.positionSec > 0
-                ? Math.min(1, saved.positionSec / l.durationSec)
-                : 0;
-            return (
-              <li
-                key={l.id}
+              <div
+                className="h-full rounded-full bg-site-accent transition-[width] duration-500"
+                style={{
+                  width: `${(watched.length / lectures.length) * 100}%`,
+                }}
+              />
+            </div>
+            {lastLecture && lastLecture.id !== current && (
+              <button
+                type="button"
+                onClick={() => select(lastLecture.id, true)}
                 className={cn(
-                  "relative flex items-start gap-2 rounded-xl p-2 transition-colors",
-                  isCurrent
-                    ? "bg-site-accent-subtle"
-                    : "hover:bg-site-bg-secondary",
+                  "mt-3 w-full rounded-lg border border-site-accent/30 bg-site-accent-subtle px-3 py-2 text-left text-sm text-site-accent-text transition-colors hover:border-site-accent/60",
+                  focusRing,
                 )}
               >
-                <button
-                  type="button"
-                  disabled={storageOff}
-                  aria-pressed={Boolean(saved?.done)}
-                  aria-label={`Mark "${l.title}" as watched`}
-                  onClick={() => toggleDone(l)}
-                  className={cn(
-                    "relative z-10 mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full border transition-colors after:absolute after:-inset-2 disabled:opacity-50",
-                    focusRing,
-                    saved?.done
-                      ? "border-site-accent bg-site-accent text-site-on-accent"
-                      : "border-site-border-hover text-transparent hover:border-site-accent",
-                  )}
-                >
-                  <CheckIcon aria-hidden className="size-3.5" />
-                </button>
-                <button
-                  type="button"
-                  aria-current={isCurrent ? "true" : undefined}
-                  onClick={() => select(l.id, true)}
-                  // The pseudo-element makes the whole row the tap area; the
-                  // watched toggle sits above it (z-10).
-                  className={cn(
-                    "min-w-0 flex-1 rounded-md text-left after:absolute after:inset-0 after:rounded-xl",
-                    focusRing,
-                  )}
-                >
-                  <span className="flex items-baseline gap-2">
-                    <span
-                      className={cn(
-                        "font-mono text-xs",
-                        isCurrent
-                          ? "text-site-text-secondary"
-                          : "text-site-text-tertiary",
-                      )}
-                    >
-                      {String(i + 1).padStart(2, "0")}
-                    </span>
-                    <span
-                      className={cn(
-                        "text-sm leading-snug text-pretty",
-                        isCurrent
-                          ? "font-medium text-site-text"
-                          : saved?.done
-                            ? "text-site-text-tertiary"
-                            : "text-site-text-secondary",
-                      )}
-                    >
-                      {l.title}
-                    </span>
-                  </span>
-                  {l.speakers && (
-                    <span
-                      className={cn(
-                        "mt-0.5 block pl-7 text-xs",
-                        isCurrent
-                          ? "text-site-text-secondary"
-                          : "text-site-text-tertiary",
-                      )}
-                    >
-                      {l.speakers}
-                    </span>
-                  )}
-                  {partial > 0 && (
-                    <span
-                      aria-hidden
-                      className="mt-1.5 ml-7 block h-0.5 overflow-hidden rounded-full bg-site-bg-tertiary"
-                    >
-                      <span
-                        className="block h-full bg-site-accent/70"
-                        style={{ width: `${partial * 100}%` }}
-                      />
-                    </span>
-                  )}
-                </button>
-                <span
-                  className={cn(
-                    "mt-0.5 flex shrink-0 items-center gap-1 font-mono text-xs",
-                    isCurrent
-                      ? "text-site-text-secondary"
-                      : "text-site-text-tertiary",
-                  )}
-                >
-                  {!l.embeddable && (
-                    <>
-                      <ExternalLinkIcon aria-hidden className="size-3" />
-                      <span className="sr-only">Plays on YouTube,</span>
-                    </>
-                  )}
-                  {formatDuration(l.durationSec)}
-                </span>
-              </li>
-            );
-          })}
-        </ol>
+                Continue: {String(indexOf(lastLecture.id) + 1).padStart(2, "0")}
+                . {lastLecture.title}
+                {resumeAt(
+                  progress.lectures[lastLecture.id],
+                  lastLecture.durationSec,
+                ) > 0 &&
+                  ` at ${formatTimestamp(progress.lectures[lastLecture.id]?.positionSec ?? 0)}`}
+              </button>
+            )}
+          </div>
 
-        <BackupControls
-          course={course}
-          disabled={storageOff}
-          onMessage={setMessage}
-        />
-        <p aria-live="polite" className="mt-2 text-xs text-site-text-secondary">
-          {storageOff
-            ? "This browser isn't letting the page save progress (private browsing can do this), so checkmarks are off."
-            : message}
-        </p>
+          <ol
+            ref={listRef}
+            className="relative flex flex-col gap-1 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain"
+          >
+            {lectures.map((l, i) => {
+              const saved = progress.lectures[l.id];
+              const isCurrent = l.id === current;
+              const partial =
+                saved && !saved.done && saved.positionSec > 0
+                  ? Math.min(1, saved.positionSec / l.durationSec)
+                  : 0;
+              return (
+                <li
+                  key={l.id}
+                  className={cn(
+                    "relative flex items-start gap-2 rounded-xl p-2 transition-colors",
+                    isCurrent
+                      ? "bg-site-accent-subtle"
+                      : "hover:bg-site-bg-secondary",
+                  )}
+                >
+                  <button
+                    type="button"
+                    disabled={storageOff}
+                    aria-pressed={Boolean(saved?.done)}
+                    aria-label={`Mark "${l.title}" as watched`}
+                    onClick={() => toggleDone(l)}
+                    className={cn(
+                      "relative z-10 mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full border transition-colors after:absolute after:-inset-2 disabled:opacity-50",
+                      focusRing,
+                      saved?.done
+                        ? "border-site-accent bg-site-accent text-site-on-accent"
+                        : "border-site-border-hover text-transparent hover:border-site-accent",
+                    )}
+                  >
+                    <CheckIcon aria-hidden className="size-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    aria-current={isCurrent ? "true" : undefined}
+                    onClick={() => select(l.id, true)}
+                    // The pseudo-element makes the whole row the tap area; the
+                    // watched toggle sits above it (z-10).
+                    className={cn(
+                      "min-w-0 flex-1 rounded-md text-left after:absolute after:inset-0 after:rounded-xl",
+                      focusRing,
+                    )}
+                  >
+                    <span className="flex items-baseline gap-2">
+                      <span
+                        className={cn(
+                          "font-mono text-xs",
+                          isCurrent
+                            ? "text-site-text-secondary"
+                            : "text-site-text-tertiary",
+                        )}
+                      >
+                        {String(i + 1).padStart(2, "0")}
+                      </span>
+                      <span
+                        className={cn(
+                          "text-sm leading-snug text-pretty",
+                          isCurrent
+                            ? "font-medium text-site-text"
+                            : saved?.done
+                              ? "text-site-text-tertiary"
+                              : "text-site-text-secondary",
+                        )}
+                      >
+                        {l.title}
+                      </span>
+                    </span>
+                    {l.speakers && (
+                      <span
+                        className={cn(
+                          "mt-0.5 block pl-7 text-xs",
+                          isCurrent
+                            ? "text-site-text-secondary"
+                            : "text-site-text-tertiary",
+                        )}
+                      >
+                        {l.speakers}
+                      </span>
+                    )}
+                    {partial > 0 && (
+                      <span
+                        aria-hidden
+                        className="mt-1.5 ml-7 block h-0.5 overflow-hidden rounded-full bg-site-bg-tertiary"
+                      >
+                        <span
+                          className="block h-full bg-site-accent/70"
+                          style={{ width: `${partial * 100}%` }}
+                        />
+                      </span>
+                    )}
+                  </button>
+                  <span
+                    className={cn(
+                      "mt-0.5 flex shrink-0 items-center gap-1 font-mono text-xs",
+                      isCurrent
+                        ? "text-site-text-secondary"
+                        : "text-site-text-tertiary",
+                    )}
+                  >
+                    {!l.embeddable && (
+                      <>
+                        <ExternalLinkIcon aria-hidden className="size-3" />
+                        <span className="sr-only">Plays on YouTube,</span>
+                      </>
+                    )}
+                    {formatDuration(l.durationSec)}
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+
+          <BackupControls
+            course={course}
+            disabled={storageOff}
+            onMessage={setMessage}
+          />
+          <p
+            aria-live="polite"
+            className="mt-2 text-xs text-site-text-secondary"
+          >
+            {storageOff
+              ? "This browser isn't letting the page save progress (private browsing can do this), so checkmarks are off."
+              : message}
+          </p>
+        </div>
       </div>
     </div>
   );

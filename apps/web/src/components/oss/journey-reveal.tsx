@@ -85,7 +85,7 @@ export function JourneyReveal({
         </div>
       </div>
 
-      <div className="relative mt-2">
+      <div className="relative mt-8">
         {/* Fades only the rail's tail, never the last entry's text or link. */}
         <div
           aria-hidden
@@ -102,7 +102,7 @@ export function JourneyReveal({
           // Stable PostHog property; the label's count changes as entries grow.
           data-ph-capture-attribute-journey={open ? "collapse" : "expand"}
           onClick={toggle}
-          className="inline-flex items-center gap-2 rounded-md border border-site-border bg-site-card px-3.5 py-2 text-left font-mono text-[12px] text-site-text transition-colors hover:border-site-accent/60 hover:text-site-accent-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-site-accent"
+          className="ml-10 inline-flex items-center gap-2 rounded-md border border-site-border bg-site-card px-3.5 py-2 text-left font-mono text-[12px] text-site-text transition-colors hover:border-site-accent/60 hover:text-site-accent-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-site-accent"
         >
           {open ? "Show fewer" : label}
           <span
