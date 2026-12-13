@@ -137,7 +137,7 @@ export default async function BlogPostPage({
                   height={1080}
                   loading="eager"
                   fetchPriority="high"
-                  sizes="(min-width: 768px) 672px, 100vw"
+                  sizes="(min-width: 768px) 640px, 100vw"
                   className="h-auto w-full"
                 />
               </figure>
