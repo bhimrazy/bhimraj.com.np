@@ -31,7 +31,7 @@ function haystack(r: ResourceCardData): string {
   return [
     r.title,
     r.source,
-    r.term,
+    ...r.terms,
     r.tldr,
     r.note,
     KIND_LABELS[r.kind].one,
@@ -417,24 +417,31 @@ function ResourceCard({
         </p>
       )}
 
-      <ul className="mt-auto flex flex-wrap gap-1.5 pt-5">
-        {r.topics.map((topic) => (
-          <li key={topic}>
-            <button
-              type="button"
-              onClick={() => onTopic(topic)}
-              className={cn("rounded-md", focusRing)}
-            >
-              <Chip
-                tone="neutral"
-                className="transition-colors hover:text-site-text"
+      <div className="mt-auto pt-5">
+        {r.earlier && (
+          <p className="mb-3 font-mono text-2xs text-site-text-tertiary">
+            {r.earlier}
+          </p>
+        )}
+        <ul className="flex flex-wrap gap-1.5">
+          {r.topics.map((topic) => (
+            <li key={topic}>
+              <button
+                type="button"
+                onClick={() => onTopic(topic)}
+                className={cn("rounded-md", focusRing)}
               >
-                {TOPIC_LABELS[topic]}
-              </Chip>
-            </button>
-          </li>
-        ))}
-      </ul>
+                <Chip
+                  tone="neutral"
+                  className="transition-colors hover:text-site-text"
+                >
+                  {TOPIC_LABELS[topic]}
+                </Chip>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
     </article>
   );
 }

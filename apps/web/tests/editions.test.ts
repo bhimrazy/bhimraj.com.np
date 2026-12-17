@@ -1,0 +1,182 @@
+import { describe, expect, it } from "vitest";
+import {
+  earlierLine,
+  keepVideo,
+  normaliseEditions,
+  progressElsewhere,
+  selectEdition,
+  termSlug,
+} from "@/components/resources/editions";
+
+const base = {
+  playlistOrder: "published" as const,
+  materials: [],
+  people: ["Song Han"],
+};
+
+const edition = (term: string, extra = {}) => ({
+  term,
+  url: `https://a.edu/${termSlug(term)}`,
+  playlistOrder: "published" as const,
+  materials: [],
+  hide: [],
+  ...extra,
+});
+
+describe("normaliseEditions", () => {
+  it("builds one edition from an entry's top-level fields", () => {
+    const slides = { kind: "slides" as const, url: "https://a.edu/1.pdf" };
+    expect(
+      normaliseEditions(
+        {
+          ...base,
+          url: "https://a.edu",
+          term: "Fall 2026",
+          playlist: "PL1",
+          materials: [slides],
+        },
+        "a.md",
+      ),
+    ).toEqual([
+      {
+        id: "fall-2026",
+        term: "Fall 2026",
+        url: "https://a.edu",
+        playlist: "PL1",
+        playlistOrder: "published",
+        materials: [slides],
+        people: ["Song Han"],
+        hide: [],
+      },
+    ]);
+  });
+
+  it("keeps an entry with no term working", () => {
+    const [only] = normaliseEditions({ ...base, url: "https://a.edu" }, "a.md");
+    expect(only).toMatchObject({ id: "default", term: undefined });
+  });
+
+  it("keeps the order and falls back to the course's people", () => {
+    const editions = normaliseEditions(
+      {
+        ...base,
+        editions: [
+          edition("Fall 2026"),
+          edition("Fall 2024", { people: ["Someone Else"] }),
+        ],
+      },
+      "a.md",
+    );
+    expect(editions.map((e) => [e.id, e.people])).toEqual([
+      ["fall-2026", ["Song Han"]],
+      ["fall-2024", ["Someone Else"]],
+    ]);
+  });
+
+  it("throws on top-level edition fields next to editions", () => {
+    expect(() =>
+      normaliseEditions(
+        { ...base, playlist: "PL1", editions: [edition("Fall 2026")] },
+        "a.md",
+      ),
+    ).toThrow(/belong in an edition/);
+  });
+
+  it("throws on two editions with the same term", () => {
+    expect(() =>
+      normaliseEditions(
+        { ...base, editions: [edition("Fall 2024"), edition("fall 2024")] },
+        "a.md",
+      ),
+    ).toThrow(/needs its own term/);
+  });
+
+  it("throws without a url or editions", () => {
+    expect(() => normaliseEditions(base, "a.md")).toThrow(/url or editions/);
+  });
+});
+
+describe("selectEdition", () => {
+  const editions = [
+    { id: "fall-2026", playable: true },
+    { id: "fall-2024", playable: true },
+    { id: "fall-2019", playable: false },
+  ];
+
+  it("picks the edition ?term names", () => {
+    expect(selectEdition(editions, "fall-2024").id).toBe("fall-2024");
+  });
+
+  it("falls back to the first for no term, an unknown one or a link-out", () => {
+    expect(selectEdition(editions, null).id).toBe("fall-2026");
+    expect(selectEdition(editions, "spring-2001").id).toBe("fall-2026");
+    expect(selectEdition(editions, "fall-2019").id).toBe("fall-2026");
+  });
+});
+
+describe("progressElsewhere", () => {
+  const editions = [
+    { id: "fall-2026", lectureIds: ["a1", "a2"] },
+    { id: "fall-2024", lectureIds: ["b1", "b2", "b3"] },
+  ];
+
+  it("points to the edition of the last lecture played", () => {
+    const found = progressElsewhere(editions, "fall-2026", {
+      lastVideo: "b2",
+      done: new Set(["a1", "b1", "b2"]),
+    });
+    expect(found?.edition.id).toBe("fall-2024");
+    expect(found?.watched).toBe(2);
+  });
+
+  it("stays quiet when that edition is on screen, or nothing was played", () => {
+    const done = new Set(["b1"]);
+    expect(
+      progressElsewhere(editions, "fall-2024", { lastVideo: "b1", done }),
+    ).toBeNull();
+    expect(
+      progressElsewhere(editions, "fall-2026", { lastVideo: null, done }),
+    ).toBeNull();
+    expect(
+      progressElsewhere(editions, "fall-2026", { lastVideo: "gone", done }),
+    ).toBeNull();
+  });
+});
+
+describe("earlierLine", () => {
+  it("shows years when every term is the same season", () => {
+    expect(earlierLine(["Fall 2026", "Fall 2024", "Fall 2023"])).toBe(
+      "Earlier: 2024, 2023",
+    );
+  });
+
+  it("keeps whole terms when they differ", () => {
+    expect(earlierLine(["Spring 2026", "Fall 2024"])).toBe(
+      "Earlier: Fall 2024",
+    );
+  });
+
+  it("names two and counts the rest", () => {
+    expect(earlierLine(["V5", "V4", "V3", "V2", "V1"])).toBe(
+      "Earlier: V4, V3 and 2 more",
+    );
+  });
+
+  it("is empty for a single edition", () => {
+    expect(earlierLine(["Fall 2026"])).toBeNull();
+    expect(earlierLine([undefined])).toBeNull();
+  });
+});
+
+describe("keepVideo", () => {
+  it("drops videos whose title has a hidden word, ignoring case", () => {
+    const hide = ["Zoom"];
+    expect(
+      keepVideo("Lecture 1 - Introduction (MIT 6.5940, Fall 2024)", hide),
+    ).toBe(true);
+    expect(
+      keepVideo("Lecture 1 - Introduction (Fall 2024, zoom recording)", hide),
+    ).toBe(false);
+    expect(keepVideo("Anything", [])).toBe(true);
+  });
+});

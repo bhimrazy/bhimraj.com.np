@@ -20,6 +20,7 @@ import { lessonMarkdown } from "./src/components/learn/lesson-markdown";
 import { rehypeTableLabels } from "./src/components/learn/rehype-table-labels";
 import { remarkLessonCode } from "./src/components/learn/remark-lesson-code";
 import { codeTransformers } from "./src/components/mdx/shiki-transformers";
+import { normaliseEditions } from "./src/components/resources/editions";
 import {
   MATERIAL_KINDS,
   RESOURCE_KINDS,
@@ -185,6 +186,28 @@ const Project = defineCollection({
   },
 });
 
+/**
+ * Links to what the course publishes (slides, readings, labs). Links only,
+ * never copies. `lecture` is the position in the lecture list, counting from
+ * 1; leave it out for course-wide links.
+ */
+const materialsSchema = z
+  .array(
+    z.object({
+      kind: z.enum(MATERIAL_KINDS),
+      url: z.url(),
+      lecture: z.number().int().positive().optional(),
+      /** Defaults to the kind's label; readings fall back to their source. */
+      label: z.string().optional(),
+    }),
+  )
+  .default([]);
+
+/** "playlist" keeps YouTube's order instead of sorting by upload date. */
+const playlistOrderSchema = z
+  .enum(["published", "playlist"])
+  .default("published");
+
 const Resource = defineCollection({
   name: "Resource",
   directory: "src/content/resources",
@@ -192,7 +215,8 @@ const Resource = defineCollection({
   schema: z.object({
     content: z.string(),
     title: z.string(),
-    url: z.url(),
+    /** Optional with `editions`: the first edition's url stands in. */
+    url: z.url().optional(),
     kind: z.enum(RESOURCE_KINDS),
     /** Institution or publisher, e.g. "Stanford". */
     source: z.string(),
@@ -215,40 +239,64 @@ const Resource = defineCollection({
     // playlist or notes in its body.
     /** YouTube playlist ID; `bun run sync:youtube` fetches its lectures. */
     playlist: z.string().optional(),
-    /** "playlist" keeps YouTube's order instead of sorting by upload date. */
-    playlistOrder: z.enum(["published", "playlist"]).default("published"),
+    playlistOrder: playlistOrderSchema,
     /** How many lectures I've watched, shown as my progress. */
     watched: z.number().int().nonnegative().optional(),
     /** Who it suits, and when to skip it, in a sentence each. */
     forWho: z.string().optional(),
     skipIf: z.string().optional(),
     prereqs: z.array(z.string()).default([]),
-    /** Earlier offerings, newest first. */
-    otherTerms: z
-      .array(z.object({ term: z.string(), url: z.url() }))
-      .default([]),
+    materials: materialsSchema,
     /**
-     * Links to what the course publishes (slides, readings, labs). Links
-     * only, never copies. `lecture` is the position in the lecture list,
-     * counting from 1; leave it out for course-wide links.
+     * Terms of a course, newest first; the first is the default. Replaces
+     * the top-level `term`, `playlist` and `materials`. The page switches
+     * between them with `?term=fall-2024`.
      */
-    materials: z
+    editions: z
       .array(
         z.object({
-          kind: z.enum(MATERIAL_KINDS),
+          term: z.string(),
           url: z.url(),
-          lecture: z.number().int().positive().optional(),
-          /** Defaults to the kind's label; readings fall back to their source. */
-          label: z.string().optional(),
+          /** Without one, the edition is a link out to `url`. */
+          playlist: z.string().optional(),
+          playlistOrder: playlistOrderSchema,
+          materials: materialsSchema,
+          /** Only when it differs from the course's `people`. */
+          people: z.array(z.string()).optional(),
+          /**
+           * Leaves out videos whose YouTube title contains any of these,
+           * ignoring case: a second recording of each lecture, say.
+           */
+          hide: z.array(z.string()).default([]),
         }),
       )
-      .default([]),
+      .min(1)
+      .optional(),
   }),
   transform: async (document, context) => {
     const notes = document.content.trim()
       ? await compileMarkdown(context, document, { rehypePlugins })
       : null;
-    return { ...document, notes, hasPage: Boolean(document.playlist || notes) };
+    const editions = normaliseEditions(
+      document,
+      `src/content/resources/${document._meta.filePath}`,
+    );
+    const {
+      playlist: _playlist,
+      playlistOrder: _order,
+      materials: _materials,
+      ...rest
+    } = document;
+    // The default edition's url and term stand for the course on cards.
+    const [first] = editions;
+    return {
+      ...rest,
+      url: rest.url ?? first.url,
+      term: first.term,
+      editions,
+      notes,
+      hasPage: Boolean(editions.some((e) => e.playlist) || notes),
+    };
   },
 });
 

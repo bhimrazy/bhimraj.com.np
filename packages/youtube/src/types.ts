@@ -38,7 +38,7 @@ export type PlaylistOrder = "published" | "playlist";
 
 /** A playlist a course file asks for. */
 export type PlaylistSource = {
-  /** The course file's slug, for log messages. */
+  /** The course file's slug and the edition's term, for log messages. */
   course: string;
   playlist: string;
   order: PlaylistOrder;

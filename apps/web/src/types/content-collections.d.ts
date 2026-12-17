@@ -56,6 +56,7 @@ declare module "content-collections" {
     kind: import("@/components/resources/taxonomy").ResourceKind;
     source: string;
     people: string[];
+    /** The default edition's term. */
     term?: string;
     tldr: string;
     topics: import("@/components/resources/taxonomy").ResourceTopic[];
@@ -64,19 +65,15 @@ declare module "content-collections" {
     note?: string;
     video: boolean;
     featured: boolean;
-    playlist?: string;
-    playlistOrder: "published" | "playlist";
     watched?: number;
     forWho?: string;
     skipIf?: string;
     prereqs: string[];
-    otherTerms: { term: string; url: string }[];
-    materials: {
-      kind: import("@/components/resources/taxonomy").MaterialKind;
-      url: string;
-      lecture?: number;
-      label?: string;
-    }[];
+    /** Newest first; the first is the default. See `normaliseEditions`. */
+    editions: [
+      import("@/components/resources/editions").Edition,
+      ...import("@/components/resources/editions").Edition[],
+    ];
     /** The body as HTML: my notes on the course, or null when empty. */
     notes: string | null;
     hasPage: boolean;

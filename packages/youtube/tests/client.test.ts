@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createClient, fetchPlaylist } from "../src/client";
 import { parseIsoDuration } from "../src/duration";
-import { frontmatterBlock, toSource } from "../src/sources";
+import { frontmatterBlock, toSources } from "../src/sources";
 
 type Routes = Record<string, (params: URLSearchParams) => unknown>;
 
@@ -134,14 +134,37 @@ describe("course sources", () => {
   });
 
   it("maps a course with a playlist, and skips one without", () => {
-    expect(toSource("cme", { playlist: "PL1" })).toEqual({
-      course: "cme",
-      playlist: "PL1",
-      order: "published",
-    });
+    expect(toSources("cme", { playlist: "PL1" })).toEqual([
+      { course: "cme", playlist: "PL1", order: "published" },
+    ]);
     expect(
-      toSource("cme", { playlist: "PL1", playlistOrder: "playlist" })?.order,
+      toSources("cme", { playlist: "PL1", playlistOrder: "playlist" })[0]
+        ?.order,
     ).toBe("playlist");
-    expect(toSource("book", { title: "SRE" })).toBeNull();
+    expect(toSources("book", { title: "SRE" })).toEqual([]);
+  });
+
+  it("finds every edition's playlist, once each", () => {
+    const sources = toSources("mit", {
+      editions: [
+        { term: "Fall 2026", playlist: "PL26", playlistOrder: "playlist" },
+        { term: "Fall 2024", playlist: "PL24" },
+        { term: "Fall 2023", url: "https://a.edu" },
+        { term: "Fall 2022", playlist: "PL24" },
+        "not an edition",
+      ],
+    });
+    expect(sources).toEqual([
+      { course: "mit (Fall 2026)", playlist: "PL26", order: "playlist" },
+      { course: "mit (Fall 2024)", playlist: "PL24", order: "published" },
+    ]);
+  });
+
+  it("reads the top-level playlist and editions together", () => {
+    const sources = toSources("cme", {
+      playlist: "PL1",
+      editions: [{ term: "Autumn 2025", playlist: "PL0" }],
+    });
+    expect(sources.map((s) => s.playlist)).toEqual(["PL1", "PL0"]);
   });
 });

@@ -257,7 +257,13 @@ function providerName(source: string): string | undefined {
   return PROVIDERS.find(([prefix]) => source.startsWith(prefix))?.[1];
 }
 
-/** A course page: the course itself, offered online as recorded lectures. */
+const persons = (people: string[]) =>
+  people.map((name) => ({ "@type": "Person", name }));
+
+/**
+ * A course page: the course itself, with one online instance per edition
+ * (term), newest first.
+ */
 export function buildCourseJsonLd(course: {
   title: string;
   tldr: string;
@@ -265,10 +271,14 @@ export function buildCourseJsonLd(course: {
   url: string;
   source: string;
   people: string[];
-  term?: string;
-  totalSec: number;
+  editions: {
+    term?: string;
+    url: string;
+    people: string[];
+    totalSec: number;
+  }[];
 }): JsonLdObject {
-  const instructor = course.people.map((name) => ({ "@type": "Person", name }));
+  const instructor = persons(course.people);
   const provider = providerName(course.source);
   return {
     "@context": CONTEXT,
@@ -279,15 +289,19 @@ export function buildCourseJsonLd(course: {
     sameAs: course.url,
     ...(provider && { provider: { "@type": "Organization", name: provider } }),
     ...(instructor.length > 0 && { instructor }),
-    hasCourseInstance: {
-      "@type": "CourseInstance",
-      courseMode: "online",
-      ...(course.term && { name: course.term }),
-      ...(course.totalSec > 0 && {
-        courseWorkload: `PT${Math.round(course.totalSec / 3600)}H`,
-      }),
-      ...(instructor.length > 0 && { instructor }),
-    },
+    hasCourseInstance: course.editions.map((edition) => {
+      const taught = persons(edition.people);
+      return {
+        "@type": "CourseInstance",
+        courseMode: "online",
+        ...(edition.term && { name: edition.term }),
+        url: edition.url,
+        ...(edition.totalSec > 0 && {
+          courseWorkload: `PT${Math.round(edition.totalSec / 3600)}H`,
+        }),
+        ...(taught.length > 0 && { instructor: taught }),
+      };
+    }),
   };
 }
 
