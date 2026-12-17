@@ -2,6 +2,7 @@
 
 import { ChevronDownIcon, CopyIcon } from "@radix-ui/react-icons";
 import { type ReactNode, type Ref, useEffect, useId, useRef } from "react";
+import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -12,7 +13,6 @@ import { cn } from "@/lib/utils";
 import { kicker } from "./chrome";
 import { CodeEditor } from "./editor/code-editor";
 import { hangingIndent } from "./editor/hanging-indent";
-import { outlineButton, textButton } from "./run-result";
 
 export type HintContent = { title: string; content: ReactNode };
 
@@ -64,16 +64,17 @@ export function HintLadder({
         </ol>
       )}
       {next && (
-        <button
+        <Button
           type="button"
-          className={cn(outlineButton, "h-11 md:pointer-fine:h-9")}
+          variant="outline-strong"
+          size="touch-sm"
           // Each press opens the next hint, so this one is always collapsed.
           aria-expanded={false}
           aria-controls={open > 0 ? id : undefined}
           onClick={onOpenNext}
         >
           Hint {open + 1} of {hints.length}: {next.title.toLowerCase()}
-        </button>
+        </Button>
       )}
     </div>
   );
@@ -117,24 +118,31 @@ export function SolutionConfirm({
       </p>
       <div className="flex flex-wrap gap-2">
         {nextHint && (
-          <button
+          <Button
             type="button"
-            className={cn(outlineButton, "h-11 md:pointer-fine:h-9")}
+            variant="outline-strong"
+            size="touch-sm"
             onClick={onHint}
           >
             Show hint {nextHint.n}
-          </button>
+          </Button>
         )}
-        <button
+        <Button
           type="button"
-          className={cn(outlineButton, "h-11 md:pointer-fine:h-9")}
+          variant="outline-strong"
+          size="touch-sm"
           onClick={onShow}
         >
           Show the solution
-        </button>
-        <button type="button" className={textButton} onClick={onCancel}>
+        </Button>
+        <Button
+          type="button"
+          variant="underline"
+          size="inline"
+          onClick={onCancel}
+        >
           Not now
-        </button>
+        </Button>
       </div>
     </section>
   );
@@ -169,17 +177,24 @@ export function SolutionPanel({
           Solution
         </p>
         <div className="flex gap-1">
-          <button type="button" className={textButton} onClick={onUse}>
-            Use this code
-          </button>
-          <button
+          <Button
             type="button"
-            className={cn(textButton, "ml-3")}
+            variant="underline"
+            size="inline"
+            onClick={onUse}
+          >
+            Use this code
+          </Button>
+          <Button
+            type="button"
+            variant="underline"
+            size="inline"
+            className="ml-3"
             onClick={onCopy}
           >
             <CopyIcon aria-hidden className="size-3.5" />
             Copy
-          </button>
+          </Button>
         </div>
       </div>
       <ReadOnlyCode code={code} label="Solution code" />
@@ -244,12 +259,7 @@ export function StuckMenu({ actions }: { actions: StuckAction[] }) {
   const afterClose = useRef<(() => void) | null>(null);
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger
-        className={cn(
-          textButton,
-          "no-underline data-popup-open:text-site-text",
-        )}
-      >
+      <DropdownMenuTrigger render={<Button variant="muted" size="inline" />}>
         Stuck?
         <ChevronDownIcon aria-hidden className="size-3.5" />
       </DropdownMenuTrigger>

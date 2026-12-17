@@ -1,12 +1,13 @@
 "use client";
 
 import { CheckIcon } from "@radix-ui/react-icons";
+import { cva } from "class-variance-authority";
 import { useState } from "react";
 import {
   problemMessage,
   storageProblem,
 } from "@/components/resources/learning-db";
-import { focusRing } from "@/components/surface";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { kicker } from "./chrome";
 import { useCourseProgress, useLesson } from "./lesson-provider";
@@ -22,6 +23,19 @@ type StageInfo = {
   /** Slugs of the stage's lessons. */
   lessons: string[];
 };
+
+/** Once done, the button is an undo: quiet text, and hover changes only the text. */
+const markDone = cva(
+  "font-semibold disabled:pointer-events-none max-sm:w-full [&_svg]:size-4",
+  {
+    variants: {
+      done: {
+        true: "text-site-text-secondary hover:border-site-border hover:bg-transparent hover:text-site-text dark:hover:border-white/10",
+        false: "",
+      },
+    },
+  },
+);
 
 const NO_STORAGE =
   "This browser isn't letting the page save progress, so it can't be marked done here.";
@@ -77,17 +91,13 @@ export function MarkDone({ stage }: { stage: StageInfo }) {
           {announce}
         </p>
       </div>
-      <button
+      <Button
         type="button"
         onClick={toggle}
         disabled={problem !== null}
-        className={cn(
-          "inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-lg px-4 text-sm font-semibold transition-colors disabled:opacity-50 max-sm:w-full",
-          done
-            ? "border border-site-border text-site-text-secondary hover:text-site-text dark:border-white/10"
-            : "bg-site-accent text-site-on-accent hover:bg-site-accent/85",
-          focusRing,
-        )}
+        variant={done ? "outline-strong" : "accent"}
+        size="touch"
+        className={markDone({ done })}
       >
         {done ? (
           "Undo"
@@ -97,7 +107,7 @@ export function MarkDone({ stage }: { stage: StageInfo }) {
             Mark as done
           </>
         )}
-      </button>
+      </Button>
     </div>
   );
 }

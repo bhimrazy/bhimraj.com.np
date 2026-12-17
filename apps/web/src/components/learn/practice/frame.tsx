@@ -1,24 +1,6 @@
 import type { ReactNode } from "react";
-import { focusRing } from "@/components/surface";
 import { cn } from "@/lib/utils";
 import { kicker } from "../chrome";
-
-/** Amber: the one thing to do next. */
-export const primaryButton = cn(
-  "inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-site-accent px-4 text-sm font-semibold text-site-on-accent transition-colors hover:bg-site-accent/85 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-site-accent motion-reduce:transition-none",
-  focusRing,
-);
-
-export const secondaryButton = cn(
-  "inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-site-border px-4 text-sm font-medium text-site-text transition-colors hover:border-site-border-hover hover:bg-site-bg-secondary disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none dark:border-white/10",
-  focusRing,
-);
-
-/** Quiet text actions ("Skip and show it"); still a 44px target. */
-export const textButton = cn(
-  "inline-flex min-h-11 items-center rounded-sm text-sm text-site-text-secondary underline decoration-site-border-hover underline-offset-4 transition-colors hover:text-site-text hover:decoration-site-text-tertiary motion-reduce:transition-none",
-  focusRing,
-);
 
 /** Appears at full height with a short fade; instant under reduced motion. */
 export const reveal =
