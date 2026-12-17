@@ -5,7 +5,7 @@ source: Stanford
 people: [Christopher Manning]
 tldr: The standard deep learning NLP course, from word vectors and RNNs to Transformers, pretraining and post-training.
 topics: [llms]
-added: 2026-12-17
+added: 2026-12-17T00:02
 video: true
 # Each playlist mixes in lectures and guest talks from nearby years, in the
 # order the course page gives them.

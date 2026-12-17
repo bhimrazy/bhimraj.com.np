@@ -7,7 +7,7 @@ people: [Graham Neubig, Daniel Fried]
 term: Fall 2026
 tldr: How LLM agents are built and trained, covering tool use, memory, planning, coding and computer-use agents, evaluation and reinforcement learning.
 topics: [agents]
-added: 2026-12-17
+added: 2026-12-17T00:08
 video: true
 playlist: PLSN0qpDfUvTM
 playlistOrder: playlist

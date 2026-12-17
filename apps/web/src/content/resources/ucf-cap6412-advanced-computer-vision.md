@@ -5,7 +5,7 @@ source: UCF
 people: [Yogesh S Rawat, Mubarak Shah]
 tldr: A graduate seminar on current vision research, from Vision Transformers and CLIP to vision-language models, diffusion and 3D, with student talks on recent papers.
 topics: [computer-vision]
-added: 2026-12-17
+added: 2026-12-17T00:10
 video: true
 editions:
   - term: Spring 2026
@@ -73,11 +73,44 @@ editions:
     people: [Mubarak Shah]
     # Student project updates, not lectures.
     hide: [Project Presentations]
+    # The uploaded title is cut off.
+    titles:
+      "mFvhwPhlKsk": "Rethinking Semantic Segmentation from a Sequence-to-Sequence Perspective with Transformers"
     materials:
       - { kind: page, label: "Schedule and slides", url: https://www.crcv.ucf.edu/courses/cap6412-spring-2022/schedule/ }
   - term: Spring 2021
     url: https://www.crcv.ucf.edu/courses/cap6412-spring-2021/
+    playlist: PLd3hlSJsX_Ilwca04yxhrjcdzx7BS2vDh
+    # The two intro lectures come first, then the paper talks newest first.
+    # Upload times are no better, so no order gets both right.
+    playlistOrder: playlist
     people: [Mubarak Shah]
+    titles:
+      "J2YAr02cmyw": "Introduction"
+      "pH5dX7LOdRk": "Introduction, continued, and project description"
+      "_S9OqAyKhCw": "Motion-Excited Sampler: Video Adversarial Attack with Sparked Prior"
+      "2RBolFsLElk": "Robust Pre-Training by Adversarial Contrastive Learning"
+      "jx4qtKvBDiA": "Contrastive Learning with Adversarial Examples"
+      "WnYw9N5_534": "Adversarial Self-Supervised Contrastive Learning"
+      "tyguVDmsJiA": "How Can I Explain This to You? An Empirical Study of Deep Neural Network Explanation Methods"
+      "BNdb-CcBd0Q": "Explainable AI: Interpreting, Explaining and Visualizing Deep Learning"
+      "WIWaW5iuFoU": "SmoothGrad: Removing Noise by Adding Noise"
+      "s9ZMOhEQgxQ": "Unmasking Clever Hans Predictors and Assessing What Machines Really Learn"
+      "XOroADXNjMQ": "Interpretable Explanations of Black Boxes by Meaningful Perturbation"
+      "0xWlDYPKBxk": "Cross-Domain Transferability of Adversarial Perturbations"
+      "9Is_pp0wvP0": "Fast Is Better Than Free: Revisiting Adversarial Training"
+      "Cj4Dbot9Y-Q": "Evading Defenses to Transferable Adversarial Examples by Translation-Invariant Attacks"
+      "xzfitCuPfQI": "Feature Denoising for Improving Adversarial Robustness"
+      "DLh_yiOg8Ck": "Skip Connections Matter: On the Transferability of Adversarial Examples Generated with ResNets"
+      "kn3jxibn7YY": "On Adaptive Attacks to Adversarial Example Defenses"
+      "JR8w6AyBtOQ": "Towards Deep Learning Models Resistant to Adversarial Attacks"
+      "qQebk_RjZdI": "Universal Adversarial Perturbations"
+      "GlHEy4oGo7c": "Towards Evaluating the Robustness of Neural Networks"
+      "T7C9P1aPTRo": "Improving Transferability of Adversarial Examples with Input Diversity"
+      "pzJOCTzSI3Q": "Explaining and Harnessing Adversarial Examples"
+      "KthoNFLscLU": "Intriguing Properties of Neural Networks"
+    materials:
+      - { kind: page, label: "Schedule and slides", url: https://www.crcv.ucf.edu/courses/cap6412-spring-2021/schedule/ }
   - term: Spring 2020
     url: https://www.crcv.ucf.edu/courses/cap6412-spring-2020/
     people: [Yogesh S Rawat]

@@ -6,7 +6,7 @@ source: Andrej Karpathy
 term: 2022–2024
 tldr: Building neural networks in code, from an autograd engine up to a GPT, its tokenizer and a GPT-2 reproduction.
 topics: [llms]
-added: 2026-12-17
+added: 2026-12-17T00:11
 video: true
 playlist: PLAqhIrjkxbuWI23v9cThsA9GvCAUhRvKZ
 # A 2023 conference talk in the playlist, not a build lecture.

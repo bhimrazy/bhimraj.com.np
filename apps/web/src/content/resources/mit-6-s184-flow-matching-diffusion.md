@@ -5,7 +5,7 @@ source: MIT
 people: [Peter Holderrieth, Ezra Erives]
 tldr: The maths behind image and video generators, from differential equations to flow matching and diffusion, with labs that build a diffusion model from scratch.
 topics: [generative-models]
-added: 2026-12-17
+added: 2026-12-17T00:07
 video: true
 editions:
   - term: IAP 2026

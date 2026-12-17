@@ -6,7 +6,7 @@ source: Sebastian Raschka
 term: "2025"
 tldr: Coding a GPT-style model step by step, from tokenization and attention to pretraining and finetuning for classification and instructions.
 topics: [llms]
-added: 2026-12-17
+added: 2026-12-17T00:05
 video: true
 playlist: PLTKMiZHVd_2IIEsoJrWACkIxLRdfMlw11
 # Every title starts "Build an LLM from Scratch N: ".

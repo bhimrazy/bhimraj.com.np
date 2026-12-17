@@ -5,7 +5,7 @@ source: CMU
 people: [Sean Welleck]
 tldr: A full LLM course, from language-model basics and Transformers to RAG, evaluation, RL for LLMs, agents, quantization and distributed training.
 topics: [llms]
-added: 2026-12-17
+added: 2026-12-17T00:09
 video: true
 editions:
   - term: Spring 2026

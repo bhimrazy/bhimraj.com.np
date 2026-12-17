@@ -7,7 +7,7 @@ people: [Zico Kolter, Tianqi Chen]
 term: Fall 2022
 tldr: Building a deep learning framework from scratch, with automatic differentiation, CPU and GPU array backends, and the layers and optimizers on top.
 topics: [ml-systems]
-added: 2026-12-17
+added: 2026-12-17T00:06
 video: true
 playlist: PLGzYMymX8amNyGPuJ35YWdq59eQ5jYCZ1
 # Some pairs were uploaded together, out of order.

@@ -7,7 +7,7 @@ people: [Jeremy Howard, Jonathan Whitaker, Tanishq Mathew Abraham]
 term: "2022"
 tldr: Rebuilding Stable Diffusion from the ground up, starting from matrix multiplication and writing a training framework along the way.
 topics: [generative-models]
-added: 2026-12-17
+added: 2026-12-17T00:04
 video: true
 playlist: PLfYUBJiXbdtRUvTUYpLdfHHp9a58nWVXP
 # Lessons 9 to 25, then the two bonus videos, as the course site lists them.

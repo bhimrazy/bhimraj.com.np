@@ -5,7 +5,7 @@ source: UC Berkeley
 people: [Dawn Song, Xinyun Chen]
 tldr: Weekly lectures on LLM agents from people building them at OpenAI, Google DeepMind, NVIDIA, Meta and others, covering training, evaluation, multi-agent systems and safety.
 topics: [agents]
-added: 2026-12-17
+added: 2026-12-17T00:03
 video: true
 editions:
   - term: Fall 2025
@@ -24,4 +24,6 @@ editions:
     url: https://llmagents-learning.org/f24
     playlist: PLS01nW3RtgopsNLeM936V4TNSsvvVglLc
     playlistOrder: reverse
+    titles:
+      "OOdtmCMSOo4": "Agentic AI Frameworks & AutoGen by Chi Wang, Multimodal Knowledge Assistant by Jerry Liu"
 ---

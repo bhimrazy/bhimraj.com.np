@@ -244,8 +244,11 @@ const Resource = defineCollection({
     /** One factual sentence on what it covers. */
     tldr: z.string(),
     topics: z.array(z.enum(RESOURCE_TOPICS)).min(1),
-    /** ISO date it went on the list; newest sort first within a group. */
-    added: z.iso.date(),
+    /**
+     * ISO date it went on the list; newest sort first within a group. An
+     * optional local time orders entries added on the same day.
+     */
+    added: z.union([z.iso.date(), z.iso.datetime({ local: true })]),
     status: z.enum(RESOURCE_STATUSES).optional(),
     /** One line in my own words on why it's here. */
     note: z.string().optional(),
