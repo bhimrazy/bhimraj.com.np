@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-17T08:23:40.902Z",
+  "generatedAt": "2026-12-17T08:54:01.126Z",
   "playlists": {
     "PL57nT7tSGAAUDnli1LhTOoCxlEPGS19vH": {
       "id": "PL57nT7tSGAAUDnli1LhTOoCxlEPGS19vH",
@@ -2878,6 +2878,243 @@
           "rawTitle": "Lecture 22 - FuseCap: Leveraging Large Language Models for Enriched Fused Image Captions",
           "durationSec": 1109,
           "publishedAt": "2024-04-22T17:59:11Z",
+          "embeddable": true
+        }
+      ]
+    },
+    "PLd3hlSJsX_Ilwca04yxhrjcdzx7BS2vDh": {
+      "id": "PLd3hlSJsX_Ilwca04yxhrjcdzx7BS2vDh",
+      "title": "CAP6412 Advanced Computer Vision - Spring 2021",
+      "channel": "UCF CRCV",
+      "lectures": [
+        {
+          "id": "J2YAr02cmyw",
+          "title": "CAP6412 21Spring-Introduction Lecture -1",
+          "number": 1,
+          "speakers": null,
+          "rawTitle": "CAP6412 21Spring-Introduction Lecture -1",
+          "durationSec": 3217,
+          "publishedAt": "2021-06-23T18:38:24Z",
+          "embeddable": true
+        },
+        {
+          "id": "pH5dX7LOdRk",
+          "title": "CAP6412 21Spring-Introduction Lecture -2",
+          "number": 2,
+          "speakers": null,
+          "rawTitle": "CAP6412 21Spring-Introduction Lecture -2",
+          "durationSec": 4132,
+          "publishedAt": "2021-06-23T18:38:01Z",
+          "embeddable": true
+        },
+        {
+          "id": "_S9OqAyKhCw",
+          "title": "CAP6412 21Spring- Motion-Excited Sampler: Video Adversarial Attack with Sparked Prior",
+          "number": null,
+          "speakers": null,
+          "rawTitle": "CAP6412 21Spring- Motion-Excited Sampler: Video Adversarial Attack with Sparked Prior",
+          "durationSec": 1446,
+          "publishedAt": "2021-06-23T18:32:22Z",
+          "embeddable": true
+        },
+        {
+          "id": "2RBolFsLElk",
+          "title": "CAP6412 21Spring-Robust Pre-Training by Adversarial Contrastive Learning",
+          "number": null,
+          "speakers": null,
+          "rawTitle": "CAP6412 21Spring-Robust Pre-Training by Adversarial Contrastive Learning",
+          "durationSec": 2644,
+          "publishedAt": "2021-06-23T18:32:59Z",
+          "embeddable": true
+        },
+        {
+          "id": "jx4qtKvBDiA",
+          "title": "CAP6412 21Spring-Contrastive Learning with Adversarial Examples",
+          "number": null,
+          "speakers": null,
+          "rawTitle": "CAP6412 21Spring-Contrastive Learning with Adversarial Examples",
+          "durationSec": 1843,
+          "publishedAt": "2021-06-23T18:33:19Z",
+          "embeddable": true
+        },
+        {
+          "id": "WnYw9N5_534",
+          "title": "CAP6412 21Spring-Adversarial Self-Supervised Contrastive Learning",
+          "number": null,
+          "speakers": null,
+          "rawTitle": "CAP6412 21Spring-Adversarial Self-Supervised Contrastive Learning",
+          "durationSec": 2597,
+          "publishedAt": "2021-06-23T18:33:45Z",
+          "embeddable": true
+        },
+        {
+          "id": "tyguVDmsJiA",
+          "title": "CAP6412 21Spring-How Can I Explain This to You? An Emp. Study of Deep Neural Net Explanation Methods",
+          "number": null,
+          "speakers": null,
+          "rawTitle": "CAP6412 21Spring-How Can I Explain This to You? An Emp. Study of Deep Neural Net Explanation Methods",
+          "durationSec": 2206,
+          "publishedAt": "2021-06-23T18:34:07Z",
+          "embeddable": true
+        },
+        {
+          "id": "BNdb-CcBd0Q",
+          "title": "CAP6412 21Spring-Explainable AI: Interpreting, Explaining and Visualizing Deep Learning",
+          "number": null,
+          "speakers": null,
+          "rawTitle": "CAP6412 21Spring-Explainable AI: Interpreting, Explaining and Visualizing Deep Learning",
+          "durationSec": 1896,
+          "publishedAt": "2021-06-23T18:34:50Z",
+          "embeddable": true
+        },
+        {
+          "id": "WIWaW5iuFoU",
+          "title": "CAP6412 21Spring-Smoothgrad: removing noise by adding noise",
+          "number": null,
+          "speakers": null,
+          "rawTitle": "CAP6412 21Spring-Smoothgrad: removing noise by adding noise",
+          "durationSec": 1699,
+          "publishedAt": "2021-06-23T18:35:09Z",
+          "embeddable": true
+        },
+        {
+          "id": "s9ZMOhEQgxQ",
+          "title": "CAP6412 21Spring-Unmasking clever Hans predictors and assessing what machines really learn",
+          "number": null,
+          "speakers": null,
+          "rawTitle": "CAP6412 21Spring-Unmasking clever Hans predictors and assessing what machines really learn",
+          "durationSec": 2835,
+          "publishedAt": "2021-06-23T18:35:31Z",
+          "embeddable": true
+        },
+        {
+          "id": "XOroADXNjMQ",
+          "title": "CAP6412 21Spring-Interpretable explanations of black boxes by meaningful perturbation",
+          "number": null,
+          "speakers": null,
+          "rawTitle": "CAP6412 21Spring-Interpretable explanations of black boxes by meaningful perturbation",
+          "durationSec": 1644,
+          "publishedAt": "2021-06-23T18:35:50Z",
+          "embeddable": true
+        },
+        {
+          "id": "0xWlDYPKBxk",
+          "title": "CAP6412 21Spring-Cross-domain transferability of adversarial perturbations",
+          "number": null,
+          "speakers": null,
+          "rawTitle": "CAP6412 21Spring-Cross-domain transferability of adversarial perturbations",
+          "durationSec": 2546,
+          "publishedAt": "2021-06-23T18:36:10Z",
+          "embeddable": true
+        },
+        {
+          "id": "9Is_pp0wvP0",
+          "title": "CAP6412 21Spring-Fast is better than free: Revisiting adversarial training",
+          "number": null,
+          "speakers": null,
+          "rawTitle": "CAP6412 21Spring-Fast is better than free: Revisiting adversarial training",
+          "durationSec": 2038,
+          "publishedAt": "2021-06-23T18:36:35Z",
+          "embeddable": true
+        },
+        {
+          "id": "Cj4Dbot9Y-Q",
+          "title": "CAP6412 21Spring-Evading defenses to transferable ad. examples by translation-invariant attacks",
+          "number": null,
+          "speakers": null,
+          "rawTitle": "CAP6412 21Spring-Evading defenses to transferable ad. examples by translation-invariant attacks",
+          "durationSec": 1196,
+          "publishedAt": "2021-06-23T18:36:55Z",
+          "embeddable": true
+        },
+        {
+          "id": "xzfitCuPfQI",
+          "title": "CAP6412 21Spring-Feature denoising for improving adversarial robustness",
+          "number": null,
+          "speakers": null,
+          "rawTitle": "CAP6412 21Spring-Feature denoising for improving adversarial robustness",
+          "durationSec": 944,
+          "publishedAt": "2021-06-23T18:37:18Z",
+          "embeddable": true
+        },
+        {
+          "id": "DLh_yiOg8Ck",
+          "title": "CAP6412 21Spring-Skip connections matter: On the transferability of ad. ex. generated with resnets",
+          "number": null,
+          "speakers": null,
+          "rawTitle": "CAP6412 21Spring-Skip connections matter: On the transferability of ad. ex. generated with resnets",
+          "durationSec": 1671,
+          "publishedAt": "2021-06-23T18:39:10Z",
+          "embeddable": true
+        },
+        {
+          "id": "kn3jxibn7YY",
+          "title": "CAP6412 21Spring- On adaptive attacks to adversarial example defenses",
+          "number": null,
+          "speakers": null,
+          "rawTitle": "CAP6412 21Spring- On adaptive attacks to adversarial example defenses",
+          "durationSec": 1494,
+          "publishedAt": "2021-06-23T18:39:28Z",
+          "embeddable": true
+        },
+        {
+          "id": "JR8w6AyBtOQ",
+          "title": "CAP6412 21Spring-Towards deep learning models resistant to adversarial attacks",
+          "number": null,
+          "speakers": null,
+          "rawTitle": "CAP6412 21Spring-Towards deep learning models resistant to adversarial attacks",
+          "durationSec": 1802,
+          "publishedAt": "2021-06-23T18:39:46Z",
+          "embeddable": true
+        },
+        {
+          "id": "qQebk_RjZdI",
+          "title": "CAP6412 21Spring-Universal adversarial perturbations",
+          "number": null,
+          "speakers": null,
+          "rawTitle": "CAP6412 21Spring-Universal adversarial perturbations",
+          "durationSec": 1400,
+          "publishedAt": "2021-06-23T18:40:07Z",
+          "embeddable": true
+        },
+        {
+          "id": "GlHEy4oGo7c",
+          "title": "CAP6412 21Spring-Towards Evaluating the Robustness of Neural Networks",
+          "number": null,
+          "speakers": null,
+          "rawTitle": "CAP6412 21Spring-Towards Evaluating the Robustness of Neural Networks",
+          "durationSec": 1228,
+          "publishedAt": "2021-06-23T18:40:28Z",
+          "embeddable": true
+        },
+        {
+          "id": "T7C9P1aPTRo",
+          "title": "CAP6412 21Spring-Improving transferability of adversarial examples with input diversity",
+          "number": null,
+          "speakers": null,
+          "rawTitle": "CAP6412 21Spring-Improving transferability of adversarial examples with input diversity",
+          "durationSec": 1747,
+          "publishedAt": "2021-06-23T18:40:48Z",
+          "embeddable": true
+        },
+        {
+          "id": "pzJOCTzSI3Q",
+          "title": "CAP6412 21Spring-Explaining and harnessing adversarial examples",
+          "number": null,
+          "speakers": null,
+          "rawTitle": "CAP6412 21Spring-Explaining and harnessing adversarial examples",
+          "durationSec": 1626,
+          "publishedAt": "2021-06-23T18:38:48Z",
+          "embeddable": true
+        },
+        {
+          "id": "KthoNFLscLU",
+          "title": "CAP6412 21Spring-Intriguing properties of neural networks",
+          "number": null,
+          "speakers": null,
+          "rawTitle": "CAP6412 21Spring-Intriguing properties of neural networks",
+          "durationSec": 1765,
+          "publishedAt": "2021-06-23T18:37:39Z",
           "embeddable": true
         }
       ]
