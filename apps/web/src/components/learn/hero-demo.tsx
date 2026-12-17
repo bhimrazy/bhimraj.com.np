@@ -17,6 +17,7 @@ export function HeroDemo({ courseSlug }: { courseSlug: string }) {
         text={DEMO_SENTENCE}
         views={tokenizeViews(DEMO_SENTENCE)}
         note={false}
+        ids={false}
       />
       <Link
         href={lessonHref({ slug: courseSlug }, "bpe-in-five-minutes")}

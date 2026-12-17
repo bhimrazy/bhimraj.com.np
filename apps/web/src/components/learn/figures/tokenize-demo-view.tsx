@@ -31,10 +31,12 @@ function Pieces({
   view,
   live,
   note,
+  ids,
 }: {
   view: TokenView;
   live: boolean;
   note: boolean;
+  ids: boolean;
 }) {
   return (
     <div>
@@ -58,10 +60,12 @@ function Pieces({
           </li>
         ))}
       </ol>
-      <p className="mt-3 font-mono text-xs leading-relaxed text-site-text-secondary">
-        <span className="text-site-text-tertiary">ids </span>[
-        {view.pieces.map((p) => p.id).join(", ")}]
-      </p>
+      {ids && (
+        <p className="mt-3 font-mono text-xs leading-relaxed text-site-text-secondary">
+          <span className="text-site-text-tertiary">ids </span>[
+          {view.pieces.map((p) => p.id).join(", ")}]
+        </p>
+      )}
       {note && <Narration live={live}>{view.note}</Narration>}
     </div>
   );
@@ -72,11 +76,14 @@ export function TokenizeDemoView({
   text,
   views,
   note = true,
+  ids = true,
 }: {
   text: string;
   views: Record<Mode, TokenView>;
   /** The sentence under the ids that explains the view; off where the card is small. */
   note?: boolean;
+  /** The ids as one list; each piece shows its own id either way. */
+  ids?: boolean;
 }) {
   const [mode, setMode] = useState<Mode>("bpe");
   const view = views[mode];
@@ -97,12 +104,13 @@ export function TokenizeDemoView({
       </ControlBar>
       {/* The other view sits invisibly in the same cell, so the card keeps one height. */}
       <div className="grid *:col-start-1 *:row-start-1">
-        <Pieces view={view} live note={note} />
+        <Pieces view={view} live note={note} ids={ids} />
         <div aria-hidden className="invisible">
           <Pieces
             view={views[mode === "bpe" ? "words" : "bpe"]}
             live={false}
             note={note}
+            ids={ids}
           />
         </div>
       </div>

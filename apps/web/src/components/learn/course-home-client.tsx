@@ -7,7 +7,12 @@ import { BackupControls } from "@/components/resources/backup-controls";
 import { problemMessage } from "@/components/resources/learning-db";
 import { focusRing } from "@/components/surface";
 import { cn } from "@/lib/utils";
-import { notOutYet, type OutlineStage, requiredLessons } from "./catalog";
+import {
+  courseLength,
+  notOutYet,
+  type OutlineStage,
+  requiredLessons,
+} from "./catalog";
 import { useCourseProgress } from "./lesson-provider";
 import { lessonState, nextStep } from "./progress";
 
@@ -21,6 +26,12 @@ const LABELS = {
 
 const NO_STORAGE =
   "This browser isn't letting the page save progress (private browsing can do this).";
+
+/** For a first visit the line beside Start describes the course, not lesson 1.1. */
+function courseLine(stages: OutlineStage[]) {
+  const { lessons, hours } = courseLength(stages);
+  return `Free · ${lessons} lessons · about ${hours} ${hours === 1 ? "hour" : "hours"}`;
+}
 
 /**
  * The hero's one action. The server renders "Start the course"; once
@@ -45,7 +56,7 @@ export function StartButton({
     status !== "loading" && status !== "ready" ? (
       problemMessage(status, NO_STORAGE)
     ) : step.kind === "start" ? (
-      `Lesson ${step.lesson.number} · about ${step.lesson.minutes} min`
+      courseLine(stages)
     ) : step.kind === "continue" || step.kind === "review" ? (
       `${step.lesson.number} ${step.lesson.title}`
     ) : step.kind === "caught-up" ? (
