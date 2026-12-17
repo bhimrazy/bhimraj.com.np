@@ -34,6 +34,11 @@ export type Course = {
   status: "draft" | "live";
   /** The stable release the lessons are written and checked against. */
   rustVersion: string;
+  /**
+   * Slug of an optional lesson listed before stage 1 as "Primer". It stays
+   * out of the Next/Previous chain; its own Next is the first lesson.
+   */
+  primer?: string;
   stages: Stage[];
 };
 
@@ -49,6 +54,7 @@ export const rustCourse: Course = {
   prerequisites: ["Python"],
   status: "live",
   rustVersion: "1.100",
+  primer: "bpe-in-five-minutes",
   stages: [
     {
       n: 1,
