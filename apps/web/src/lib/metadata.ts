@@ -17,6 +17,7 @@ export function pageMetadata({
   ownCard = false,
   noindex = false,
   type = "website",
+  byline = siteConfig.author.name,
 }: {
   title: string;
   description: string;
@@ -26,6 +27,8 @@ export function pageMetadata({
   noindex?: boolean;
   /** Open Graph type: "article" for a single piece of writing, such as a lesson. */
   type?: "website" | "article";
+  /** Who the page is by, after the title. Other people's work names its source, not the author. */
+  byline?: string;
 }): Metadata {
   const images = ownCard
     ? {}
@@ -40,9 +43,11 @@ export function pageMetadata({
           },
         ],
       };
-  const socialTitle = `${title} · ${siteConfig.author.name}`;
+  const socialTitle = `${title} · ${byline}`;
   return {
-    title,
+    // The root template appends the author; skip it when the byline differs.
+    title:
+      byline === siteConfig.author.name ? title : { absolute: socialTitle },
     description,
     keywords,
     alternates: { canonical: path },

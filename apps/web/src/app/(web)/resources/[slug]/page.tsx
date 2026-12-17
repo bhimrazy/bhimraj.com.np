@@ -53,6 +53,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     path: `/resources/${resource._meta.path}`,
     keywords: [resource.source, ...resource.topics.map((t) => TOPIC_LABELS[t])],
     ownCard: true,
+    byline: resource.source,
   });
 }
 
