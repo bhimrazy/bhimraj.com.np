@@ -36,7 +36,10 @@ export function getLectures(
   if (!edition.playlist) return [];
   return (getPlaylist(edition.playlist)?.lectures ?? [])
     .filter((l) => keepVideo(l.rawTitle, edition.hide))
-    .map((l) => ({ ...l, title: dropSeriesPrefix(l.title) }));
+    .map((l) => ({
+      ...l,
+      title: edition.titles[l.id] ?? dropSeriesPrefix(l.title),
+    }));
 }
 
 export function totalSeconds(lectures: Lecture[]): number {

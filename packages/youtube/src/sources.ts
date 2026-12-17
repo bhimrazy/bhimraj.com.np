@@ -6,7 +6,7 @@ export function frontmatterBlock(text: string): string | null {
 }
 
 const orderOf = (value: unknown): PlaylistOrder =>
-  value === "playlist" ? "playlist" : "published";
+  value === "playlist" || value === "reverse" ? value : "published";
 
 /**
  * The playlists a course file asks for: the top-level `playlist`, and one

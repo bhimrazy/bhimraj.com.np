@@ -203,10 +203,25 @@ const materialsSchema = z
   )
   .default([]);
 
-/** "playlist" keeps YouTube's order instead of sorting by upload date. */
+/**
+ * "playlist" keeps YouTube's order instead of sorting by upload date;
+ * "reverse" flips it, for playlists that list the newest lecture first.
+ */
 const playlistOrderSchema = z
-  .enum(["published", "playlist"])
+  .enum(["published", "playlist", "reverse"])
   .default("published");
+
+/**
+ * Leaves out videos whose YouTube title contains any of these, ignoring
+ * case: a second recording of each lecture, say.
+ */
+const hideSchema = z.array(z.string()).default([]);
+
+/**
+ * My titles for videos whose own title doesn't say what the lecture is,
+ * keyed by video ID.
+ */
+const titlesSchema = z.record(z.string(), z.string()).default({});
 
 const Resource = defineCollection({
   name: "Resource",
@@ -240,6 +255,8 @@ const Resource = defineCollection({
     /** YouTube playlist ID; `bun run sync:youtube` fetches its lectures. */
     playlist: z.string().optional(),
     playlistOrder: playlistOrderSchema,
+    hide: hideSchema,
+    titles: titlesSchema,
     /** How many lectures I've watched, shown as my progress. */
     watched: z.number().int().nonnegative().optional(),
     /** Who it suits, and when to skip it, in a sentence each. */
@@ -249,8 +266,8 @@ const Resource = defineCollection({
     materials: materialsSchema,
     /**
      * Terms of a course, newest first; the first is the default. Replaces
-     * the top-level `term`, `playlist` and `materials`. The page switches
-     * between them with `?term=fall-2024`.
+     * the top-level `term`, `playlist`, `materials`, `hide` and `titles`.
+     * The page switches between them with `?term=fall-2024`.
      */
     editions: z
       .array(
@@ -263,11 +280,8 @@ const Resource = defineCollection({
           materials: materialsSchema,
           /** Only when it differs from the course's `people`. */
           people: z.array(z.string()).optional(),
-          /**
-           * Leaves out videos whose YouTube title contains any of these,
-           * ignoring case: a second recording of each lecture, say.
-           */
-          hide: z.array(z.string()).default([]),
+          hide: hideSchema,
+          titles: titlesSchema,
         }),
       )
       .min(1)
@@ -285,6 +299,8 @@ const Resource = defineCollection({
       playlist: _playlist,
       playlistOrder: _order,
       materials: _materials,
+      hide: _hide,
+      titles: _titles,
       ...rest
     } = document;
     // The default edition's url and term stand for the course on cards.
