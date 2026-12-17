@@ -1,0 +1,561 @@
+---
+title: Stage 4 wrap-up
+stage: 4
+order: 6
+summary: Everything stage 4 taught, the errors you can now read, and one last task to do on your own.
+minutes: 15
+status: published
+ai: no-ai
+goals:
+  - Find each stage 4 construct and its Python twin on one page
+  - Say what each stage 4 error asks you to change
+  - Write a generic function with a closure on your own
+---
+
+Your tokenizer encodes new text with the merges it learned, behind one `Tokenizer` interface. Any function written for `T: Tokenizer` works with the byte tokenizer and with BPE.
+
+## What you can read and write now
+
+| Rust | Python | Lesson |
+| --- | --- | --- |
+| `xs.iter().map(\|x\| …).collect()` | `[… for x in xs]` | 4.1 |
+| `\|x\| x + 1` | `lambda x: x + 1` | 4.1 |
+| `.filter(\|w\| w.count >= min_count)` | `[w for w in words if w.count >= min_count]` | 4.1 |
+| `let v: Vec<_> = ….collect();` | `v = list(…)` | 4.1 |
+| `.sum()` | `sum(…)` | 4.1 |
+| `ids.windows(2)` | `zip(ids, ids[1:])` | 4.1 |
+| `for (i, x) in xs.iter().enumerate()` | `for i, x in enumerate(xs):` | 4.2 |
+| `Bpe { merges, vocab }`, built by `Bpe::new(merges)` | `self.merges = merges` in `__init__` | 4.2 |
+| `trait Tokenizer { fn encode(…) -> …; }` | `class Tokenizer(Protocol): …` | 4.3 |
+| `impl Tokenizer for Bpe { … }` | a class with the protocol's methods | 4.3 |
+| `#[derive(Debug, PartialEq)]` | `@dataclass`, which writes `__repr__` and `__eq__` | 4.3 |
+| `fn report<T: Tokenizer>(tok: &T)` | `T = TypeVar("T", bound=Tokenizer)` | 4.4 |
+| `fn count_words<'a>(text: &'a str) -> HashMap<&'a str, i32>` | no twin: Python copies each word, so nothing is borrowed | 4.5 |
+| `HashMap<String, i32>` with `String::from(word)` keys | `dict[str, int]`: Python keys always keep their text | 4.5 |
+
+## Errors you can now read
+
+| Error | What it says | The usual fix |
+| --- | --- | --- |
+| [E0282](https://doc.rust-lang.org/error_codes/E0282.html) | type annotations needed | Tell `collect` or `sum` what to build: `let v: Vec<_> = …`. |
+| [E0599](https://doc.rust-lang.org/error_codes/E0599.html) | no method named `enumerate` … is not an iterator | Call `.iter()` first (the help line may say `.into_iter()`). |
+| [E0599](https://doc.rust-lang.org/error_codes/E0599.html) | no method named `encode` found for `&T` | Add the bound: `<T: Tokenizer>`. |
+| [E0046](https://doc.rust-lang.org/error_codes/E0046.html) | not all trait items implemented | Write the missing method in the `impl` block. |
+| [E0515](https://doc.rust-lang.org/error_codes/E0515.html) | cannot return value referencing local variable | Return owned data, such as `String` keys. |
+| [E0597](https://doc.rust-lang.org/error_codes/E0597.html) | does not live long enough | Keep the owner alive while the borrow is used, or own the data. |
+| [E0106](https://doc.rust-lang.org/error_codes/E0106.html) | missing lifetime specifier | Say which input the result borrows from, with `'a`. |
+
+## One last task: try it first
+
+Try this one on your own before you ask an AI, and give it about ten minutes. Everything you need is on this page and in stage 3's `main`.
+
+Write `pieces`: it encodes the text, then decodes each id on its own, so you can see where a tokenizer cuts. For `Bpe`, `the cat sat` gives `["the", " ", "c", "at", " ", "sat"]`.
+
+The starter is the whole tokenizer at the end of stage 4, with your `train` from stage 3 back in place of `primer_merges`. `pieces` is near the end, above `main`. The starter compiles with warnings and fails two of the three checks.
+
+<Exercise id="stage-4-wrap-up-pieces" ai="no-ai" check="tests">
+
+```rust starter
+use std::collections::HashMap;
+
+fn to_ids(word: &str) -> Vec<u32> {
+    word.bytes().map(|b| b as u32).collect()
+}
+
+#[derive(Debug, PartialEq)]
+enum DecodeError {
+    UnknownId(u32),
+    NotUtf8,
+}
+
+struct Vocab {
+    tokens: Vec<Vec<u8>>,
+}
+
+impl Vocab {
+    fn new() -> Vocab {
+        let mut tokens = Vec::new();
+        for b in 0..256 {
+            tokens.push(vec![b as u8]);
+        }
+        Vocab { tokens }
+    }
+
+    fn len(&self) -> usize {
+        self.tokens.len()
+    }
+
+    fn push(&mut self, token: Vec<u8>) -> u32 {
+        let id = self.tokens.len() as u32;
+        self.tokens.push(token);
+        id
+    }
+
+    fn decode(&self, ids: &[u32]) -> Result<String, DecodeError> {
+        let mut bytes = Vec::new();
+        for id in ids {
+            match self.tokens.get(*id as usize) {
+                Some(token) => bytes.extend(token),
+                None => return Err(DecodeError::UnknownId(*id)),
+            }
+        }
+        match String::from_utf8(bytes) {
+            Ok(text) => Ok(text),
+            Err(_) => Err(DecodeError::NotUtf8),
+        }
+    }
+
+    fn add_merge(&mut self, pair: (u32, u32)) -> u32 {
+        let mut token = self.tokens[pair.0 as usize].clone();
+        token.extend(&self.tokens[pair.1 as usize]);
+        self.push(token)
+    }
+}
+
+fn count_words(text: &str) -> HashMap<&str, i32> {
+    let mut counts = HashMap::new();
+    for word in text.split_whitespace() {
+        *counts.entry(word).or_insert(0) += 1;
+    }
+    counts
+}
+
+struct Word {
+    ids: Vec<u32>,
+    count: i32,
+}
+
+fn word_table(text: &str) -> Vec<Word> {
+    let mut counts = count_words(text);
+    let mut words = Vec::new();
+    for w in text.split_whitespace() {
+        // remove takes the count out, so meeting the word again finds None
+        match counts.remove(w) {
+            Some(count) => words.push(Word { ids: to_ids(w), count }),
+            None => {}
+        }
+    }
+    words
+}
+
+fn count_pairs(words: &[Word]) -> HashMap<(u32, u32), i32> {
+    let mut pairs = HashMap::new();
+    for word in words {
+        for w in word.ids.windows(2) {
+            *pairs.entry((w[0], w[1])).or_insert(0) += word.count;
+        }
+    }
+    pairs
+}
+
+fn merge(ids: &[u32], pair: (u32, u32), new_id: u32) -> Vec<u32> {
+    let mut out = Vec::new();
+    for id in ids {
+        let n = out.len();
+        if n > 0 && out[n - 1] == pair.0 && *id == pair.1 {
+            out[n - 1] = new_id;
+        } else {
+            out.push(*id);
+        }
+    }
+    out
+}
+
+fn merge_all(words: &mut [Word], pair: (u32, u32), new_id: u32) {
+    for word in words {
+        word.ids = merge(&word.ids, pair, new_id);
+    }
+}
+
+fn best_pair(words: &[Word], pairs: &HashMap<(u32, u32), i32>) -> Option<(u32, u32)> {
+    let mut best = None;
+    let mut best_count = 0;
+    // a HashMap has no order, so walk the words again: a tie goes to the pair seen first
+    for word in words {
+        for i in 1..word.ids.len() {
+            let pair = (word.ids[i - 1], word.ids[i]);
+            if pairs[&pair] > best_count {
+                best = Some(pair);
+                best_count = pairs[&pair];
+            }
+        }
+    }
+    best
+}
+
+fn train(text: &str, num_merges: usize) -> Vec<(u32, u32)> {
+    let mut words = word_table(text);
+    let mut merges = Vec::new();
+    for _ in 0..num_merges {
+        let pairs = count_pairs(&words);
+        let pair = match best_pair(&words, &pairs) {
+            Some(pair) => pair,
+            None => break,
+        };
+        let new_id = 256 + merges.len() as u32;
+        merge_all(&mut words, pair, new_id);
+        merges.push(pair);
+    }
+    merges
+}
+
+trait Tokenizer {
+    fn encode(&self, text: &str) -> Vec<u32>;
+    fn decode(&self, ids: &[u32]) -> Result<String, DecodeError>;
+}
+
+struct ByteTokenizer {
+    vocab: Vocab,
+}
+
+impl Tokenizer for ByteTokenizer {
+    fn encode(&self, text: &str) -> Vec<u32> {
+        to_ids(text)
+    }
+
+    fn decode(&self, ids: &[u32]) -> Result<String, DecodeError> {
+        self.vocab.decode(ids)
+    }
+}
+
+struct Bpe {
+    merges: Vec<(u32, u32)>,
+    vocab: Vocab,
+}
+
+impl Bpe {
+    fn new(merges: Vec<(u32, u32)>) -> Bpe {
+        let mut vocab = Vocab::new();
+        for pair in &merges {
+            vocab.add_merge(*pair);
+        }
+        Bpe { merges, vocab }
+    }
+}
+
+impl Tokenizer for Bpe {
+    fn encode(&self, text: &str) -> Vec<u32> {
+        let mut ids = to_ids(text);
+        for (i, pair) in self.merges.iter().enumerate() {
+            ids = merge(&ids, *pair, 256 + i as u32);
+        }
+        ids
+    }
+
+    fn decode(&self, ids: &[u32]) -> Result<String, DecodeError> {
+        self.vocab.decode(ids)
+    }
+}
+
+fn round_trips<T: Tokenizer>(tok: &T, text: &str) -> bool {
+    tok.decode(&tok.encode(text)) == Ok(String::from(text))
+}
+
+fn report<T: Tokenizer>(name: &str, tok: &T, text: &str) {
+    println!("{name}: {} tokens", tok.encode(text).len());
+}
+
+fn pieces<T: Tokenizer>(tok: &T, text: &str) -> Vec<String> {
+    // encode text, then decode each id on its own
+    Vec::new()
+}
+
+fn main() {
+    let text = "the cat sat on the mat and the dog sat too";
+    let bpe = Bpe::new(train(text, 4));
+    println!("{} tokens in the vocab", bpe.vocab.len());
+    let bytes = ByteTokenizer { vocab: Vocab::new() };
+    report("bytes", &bytes, text);
+    report("bpe", &bpe, text);
+    println!("round trip: {}", round_trips(&bpe, "नमस्ते and the cat"));
+    println!("{:?}", pieces(&bpe, "the cat sat"));
+    println!("{:?}", pieces(&bytes, "hi"));
+}
+```
+
+```rust tests
+#[test]
+fn bpe_pieces_are_tokens() {
+    let bpe = Bpe::new(train("the cat sat on the mat and the dog sat too", 4));
+    let expected = vec!["the", " ", "c", "at", " ", "sat"];
+    assert_eq!(pieces(&bpe, "the cat sat"), expected);
+}
+
+#[test]
+fn byte_pieces_are_letters() {
+    let bytes = ByteTokenizer { vocab: Vocab::new() };
+    assert_eq!(pieces(&bytes, "hi"), vec!["h", "i"]);
+}
+
+#[test]
+fn no_text_no_pieces() {
+    let bytes = ByteTokenizer { vocab: Vocab::new() };
+    assert_eq!(pieces(&bytes, "").len(), 0);
+}
+```
+
+```rust solution
+use std::collections::HashMap;
+
+fn to_ids(word: &str) -> Vec<u32> {
+    word.bytes().map(|b| b as u32).collect()
+}
+
+#[derive(Debug, PartialEq)]
+enum DecodeError {
+    UnknownId(u32),
+    NotUtf8,
+}
+
+struct Vocab {
+    tokens: Vec<Vec<u8>>,
+}
+
+impl Vocab {
+    fn new() -> Vocab {
+        let mut tokens = Vec::new();
+        for b in 0..256 {
+            tokens.push(vec![b as u8]);
+        }
+        Vocab { tokens }
+    }
+
+    fn len(&self) -> usize {
+        self.tokens.len()
+    }
+
+    fn push(&mut self, token: Vec<u8>) -> u32 {
+        let id = self.tokens.len() as u32;
+        self.tokens.push(token);
+        id
+    }
+
+    fn decode(&self, ids: &[u32]) -> Result<String, DecodeError> {
+        let mut bytes = Vec::new();
+        for id in ids {
+            match self.tokens.get(*id as usize) {
+                Some(token) => bytes.extend(token),
+                None => return Err(DecodeError::UnknownId(*id)),
+            }
+        }
+        match String::from_utf8(bytes) {
+            Ok(text) => Ok(text),
+            Err(_) => Err(DecodeError::NotUtf8),
+        }
+    }
+
+    fn add_merge(&mut self, pair: (u32, u32)) -> u32 {
+        let mut token = self.tokens[pair.0 as usize].clone();
+        token.extend(&self.tokens[pair.1 as usize]);
+        self.push(token)
+    }
+}
+
+fn count_words(text: &str) -> HashMap<&str, i32> {
+    let mut counts = HashMap::new();
+    for word in text.split_whitespace() {
+        *counts.entry(word).or_insert(0) += 1;
+    }
+    counts
+}
+
+struct Word {
+    ids: Vec<u32>,
+    count: i32,
+}
+
+fn word_table(text: &str) -> Vec<Word> {
+    let mut counts = count_words(text);
+    let mut words = Vec::new();
+    for w in text.split_whitespace() {
+        // remove takes the count out, so meeting the word again finds None
+        match counts.remove(w) {
+            Some(count) => words.push(Word { ids: to_ids(w), count }),
+            None => {}
+        }
+    }
+    words
+}
+
+fn count_pairs(words: &[Word]) -> HashMap<(u32, u32), i32> {
+    let mut pairs = HashMap::new();
+    for word in words {
+        for w in word.ids.windows(2) {
+            *pairs.entry((w[0], w[1])).or_insert(0) += word.count;
+        }
+    }
+    pairs
+}
+
+fn merge(ids: &[u32], pair: (u32, u32), new_id: u32) -> Vec<u32> {
+    let mut out = Vec::new();
+    for id in ids {
+        let n = out.len();
+        if n > 0 && out[n - 1] == pair.0 && *id == pair.1 {
+            out[n - 1] = new_id;
+        } else {
+            out.push(*id);
+        }
+    }
+    out
+}
+
+fn merge_all(words: &mut [Word], pair: (u32, u32), new_id: u32) {
+    for word in words {
+        word.ids = merge(&word.ids, pair, new_id);
+    }
+}
+
+fn best_pair(words: &[Word], pairs: &HashMap<(u32, u32), i32>) -> Option<(u32, u32)> {
+    let mut best = None;
+    let mut best_count = 0;
+    // a HashMap has no order, so walk the words again: a tie goes to the pair seen first
+    for word in words {
+        for i in 1..word.ids.len() {
+            let pair = (word.ids[i - 1], word.ids[i]);
+            if pairs[&pair] > best_count {
+                best = Some(pair);
+                best_count = pairs[&pair];
+            }
+        }
+    }
+    best
+}
+
+fn train(text: &str, num_merges: usize) -> Vec<(u32, u32)> {
+    let mut words = word_table(text);
+    let mut merges = Vec::new();
+    for _ in 0..num_merges {
+        let pairs = count_pairs(&words);
+        let pair = match best_pair(&words, &pairs) {
+            Some(pair) => pair,
+            None => break,
+        };
+        let new_id = 256 + merges.len() as u32;
+        merge_all(&mut words, pair, new_id);
+        merges.push(pair);
+    }
+    merges
+}
+
+trait Tokenizer {
+    fn encode(&self, text: &str) -> Vec<u32>;
+    fn decode(&self, ids: &[u32]) -> Result<String, DecodeError>;
+}
+
+struct ByteTokenizer {
+    vocab: Vocab,
+}
+
+impl Tokenizer for ByteTokenizer {
+    fn encode(&self, text: &str) -> Vec<u32> {
+        to_ids(text)
+    }
+
+    fn decode(&self, ids: &[u32]) -> Result<String, DecodeError> {
+        self.vocab.decode(ids)
+    }
+}
+
+struct Bpe {
+    merges: Vec<(u32, u32)>,
+    vocab: Vocab,
+}
+
+impl Bpe {
+    fn new(merges: Vec<(u32, u32)>) -> Bpe {
+        let mut vocab = Vocab::new();
+        for pair in &merges {
+            vocab.add_merge(*pair);
+        }
+        Bpe { merges, vocab }
+    }
+}
+
+impl Tokenizer for Bpe {
+    fn encode(&self, text: &str) -> Vec<u32> {
+        let mut ids = to_ids(text);
+        for (i, pair) in self.merges.iter().enumerate() {
+            ids = merge(&ids, *pair, 256 + i as u32);
+        }
+        ids
+    }
+
+    fn decode(&self, ids: &[u32]) -> Result<String, DecodeError> {
+        self.vocab.decode(ids)
+    }
+}
+
+fn round_trips<T: Tokenizer>(tok: &T, text: &str) -> bool {
+    tok.decode(&tok.encode(text)) == Ok(String::from(text))
+}
+
+fn report<T: Tokenizer>(name: &str, tok: &T, text: &str) {
+    println!("{name}: {} tokens", tok.encode(text).len());
+}
+
+fn pieces<T: Tokenizer>(tok: &T, text: &str) -> Vec<String> {
+    tok.encode(text)
+        .iter()
+        .map(|id| tok.decode(&[*id]).unwrap())
+        .collect()
+}
+
+fn main() {
+    let text = "the cat sat on the mat and the dog sat too";
+    let bpe = Bpe::new(train(text, 4));
+    println!("{} tokens in the vocab", bpe.vocab.len());
+    let bytes = ByteTokenizer { vocab: Vocab::new() };
+    report("bytes", &bytes, text);
+    report("bpe", &bpe, text);
+    println!("round trip: {}", round_trips(&bpe, "नमस्ते and the cat"));
+    println!("{:?}", pieces(&bpe, "the cat sat"));
+    println!("{:?}", pieces(&bytes, "hi"));
+}
+```
+
+<Hint title="Where to look">
+One chain, starting from `tok.encode(text)`. Each id becomes one `String`, and the chain collects them. The return type tells `collect` what to build.
+</Hint>
+
+<Hint title="What to use">
+`.iter()`, then `.map(…)` with a closure that decodes one id, then `.collect()`. The closure can use `tok` from outside it. `decode` takes a slice, so give it a one-item slice, `&[*id]`, as stage 3's `main` did with `&[id]`. `decode` returns a `Result`: `.unwrap()` takes the `String` out.
+</Hint>
+
+<Hint title="Nearly the code">
+
+```rust ignore
+fn pieces<T: Tokenizer>(tok: &T, text: &str) -> Vec<String> {
+    tok.encode(text)
+        .iter()
+        .map(|id| /* decode one id, then unwrap */)
+        .collect()
+}
+```
+
+</Hint>
+</Exercise>
+
+When the checks pass, press **Run**. It prints:
+
+```text
+260 tokens in the vocab
+bytes: 42 tokens
+bpe: 30 tokens
+round trip: true
+["the", " ", "c", "at", " ", "sat"]
+["h", "i"]
+```
+
+`unwrap` is safe here only because these are English letters. Stage 5 lets a test find the text that breaks it.
+
+Keep your finished program. Stage 5 starts by pasting it into a project on your own computer.
+
+## Where this goes
+
+Stage 5 moves the tokenizer to your own computer. It becomes a cargo project split into modules, saves its merges to a file and loads them back, and gets property tests: tests that try hundreds of generated inputs, one of which breaks `pieces`. Stage 5 is being written.
+
+**Read more in the Rust Book:**
+
+- [ch. 13 Functional Language Features: Iterators and Closures](https://doc.rust-lang.org/book/ch13-00-functional-features.html)
+- [ch. 10 Generic Types, Traits, and Lifetimes](https://doc.rust-lang.org/book/ch10-00-generics.html)
