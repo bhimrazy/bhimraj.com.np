@@ -97,6 +97,7 @@ export const TOPIC_GROUP: Record<ResourceTopic, TopicGroup> = {
   "efficient-ai": "ml-systems",
   "ml-systems": "ml-systems",
   "computer-vision": "deep-learning",
+  "generative-models": "deep-learning",
   "research-skills": "deep-learning",
   sre: "reliability",
   security: "reliability",

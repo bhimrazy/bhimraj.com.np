@@ -3,6 +3,7 @@ title: "Practical Deep Learning for Coders, Part 2"
 url: https://course.fast.ai/Lessons/part2.html
 kind: course
 source: fast.ai
+cover: "fast.ai 2"
 people: [Jeremy Howard, Jonathan Whitaker, Tanishq Mathew Abraham]
 term: "2022"
 tldr: Rebuilding Stable Diffusion from the ground up, starting from matrix multiplication and writing a training framework along the way.

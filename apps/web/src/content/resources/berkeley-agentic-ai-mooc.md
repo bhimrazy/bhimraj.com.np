@@ -2,6 +2,7 @@
 title: Agentic AI MOOC
 kind: course
 source: UC Berkeley
+cover: Berkeley
 people: [Dawn Song, Xinyun Chen]
 tldr: Weekly lectures on LLM agents from people building them at OpenAI, Google DeepMind, NVIDIA, Meta and others, covering training, evaluation, multi-agent systems and safety.
 topics: [agents]
