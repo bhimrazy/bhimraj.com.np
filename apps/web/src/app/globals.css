@@ -42,6 +42,8 @@
   --site-success: #16a34a;
   /* Errors only (a failed check, the word "error"): 6.2:1 on bg, 6.5:1 on card. */
   --site-danger: #b91c1c;
+  /* rustc's blue (gutters, secondary labels): 6.5:1 on card, 5.9:1 on bg-secondary. */
+  --site-info: #3a5f95;
   --site-on-accent: #1c1917;
   --site-border: #e7e5e4;
   --site-border-hover: #d6d3d1;
@@ -65,6 +67,8 @@
   --site-success: #22c55e;
   /* 7.0:1 on bg, 6.6:1 on card. */
   --site-danger: #f87171;
+  /* 6.9:1 on card. */
+  --site-info: #7aa2d6;
   --site-on-accent: #0f0d0a;
   --site-border: #2a2620;
   --site-border-hover: #3a3530;
@@ -91,6 +95,7 @@
   --color-site-accent-text: var(--site-accent-text);
   --color-site-success: var(--site-success);
   --color-site-danger: var(--site-danger);
+  --color-site-info: var(--site-info);
   --color-site-on-accent: var(--site-on-accent);
   --color-site-border: var(--site-border);
   --color-site-border-hover: var(--site-border-hover);
@@ -568,8 +573,9 @@
   overflow-wrap: break-word;
 }
 
-/* Lessons only: text sits at the reading measure; code, figures and tables
-   take the wider lesson track, so they break out to the right only. */
+/* Lessons only: text sits at the reading measure; every block (code, cards,
+   figures, tables, "More detail" boxes) takes the wider lesson track, so
+   there are two right edges at most. */
 .lesson-prose > * {
   max-width: var(--container-measure);
   margin-inline: 0;
@@ -578,6 +584,7 @@
   > :is(
     pre,
     figure,
+    details,
     .table-wrap,
     .code-block,
     [data-practice],
@@ -760,15 +767,6 @@
 .dark .lesson-prose > .lesson-pre > pre.shiki {
   border-color: color-mix(in srgb, var(--color-white) 8%, transparent);
 }
-@media (max-width: 639px) {
-  .lesson-prose > .lesson-pre {
-    margin-inline: -1.25rem;
-  }
-  .lesson-prose > .lesson-pre > pre.shiki {
-    border-inline: 0;
-    border-radius: 0;
-  }
-}
 /*
  * The copy button sits over the end of the first line. Room for it there
  * means a line that reaches the button scrolls (or wraps) into view
@@ -777,10 +775,16 @@
 .lesson-prose pre.shiki > code > .line:first-child {
   padding-inline-end: 3rem;
 }
+/* Touch shows the button all the time: give it a row above the code. */
+@media (pointer: coarse) {
+  .lesson-prose > :is(.lesson-pre, .code-block > .lesson-pre) > pre.shiki {
+    padding-top: 3rem;
+  }
+}
 
 /*
  * "More detail" disclosures, authored <details> only (the run panel has its
- * own summaries): a quiet box at the text measure. The summary
+ * own summaries): a quiet box on the block track. The summary
  * is the whole clickable row, with a chevron that turns when open.
  */
 .lesson-prose > details {
@@ -1210,7 +1214,9 @@
   .code-block {
     --code-px: 1.25rem;
   }
-  .article-prose > :is(pre.shiki, .code-block) {
+  /* Lessons keep them inset like the cards beside them; only their
+     editors run edge to edge. */
+  .article-prose:not(.lesson-prose) > :is(pre.shiki, .code-block) {
     margin-inline: -1.25rem;
     border-inline: 0;
     border-radius: 0;

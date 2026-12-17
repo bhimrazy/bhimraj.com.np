@@ -130,17 +130,17 @@ export default async function LessonPage({ params }: Props) {
           outline={outline}
         />
         <Container className="px-5 pt-10 sm:px-8 sm:pt-14 xl:pt-10">
-          <div className="xl:grid xl:grid-cols-[16rem_minmax(0,var(--container-wide))] xl:gap-12">
+          <div className="xl:grid xl:grid-cols-[16rem_minmax(0,1fr)] xl:gap-12">
             <aside className="hidden xl:block">
               <div className="sticky top-24 -mr-3 max-h-[calc(100dvh-7rem)] [scrollbar-width:thin] overflow-y-auto overscroll-contain pr-3 pb-6">
                 <CourseOutline {...outline} />
               </div>
             </aside>
 
-            {/* One left edge: text keeps the 38rem measure, blocks take the full 46rem to the right (globals.css). The feedback launcher hides on phones while this is on the page. */}
+            {/* Centred in the space beside the outline. One left edge: text keeps the 40rem measure, blocks take the full 46rem to the right (globals.css). The feedback launcher hides on phones while this is on the page. */}
             <article
               data-no-chat-launcher
-              className="mx-auto max-w-wide min-w-0 xl:mx-0"
+              className="mx-auto w-full max-w-wide min-w-0"
             >
               <LessonHeader course={course} lesson={lesson} place={place} />
               <div className="article-prose lesson-prose prose max-w-none">
