@@ -5,7 +5,13 @@
 import { FIGURES } from "./captions";
 import { E0384_OUTPUT } from "./error-parts";
 import { JOURNEY_STEPS } from "./journey-steps";
-import { DEMO_SENTENCE, tokenizeViews } from "./model";
+import {
+  DEMO_SENTENCE,
+  mergeStepsText,
+  SENTENCE,
+  tokenizeViews,
+  trainSteps,
+} from "./model";
 
 type Name = keyof typeof FIGURES;
 
@@ -24,6 +30,16 @@ function body(name: Name, prop: (name: string) => unknown): string {
       const { bpe } = tokenizeViews(sentence);
       const ids = bpe.pieces.map((p) => p.id).join(", ");
       return `"${sentence}" becomes the ids [${ids}]. ${bpe.note.replaceAll("\u00a0", " ")}`;
+    }
+    case "MergeStepper": {
+      const text = prop("text");
+      const merges = prop("merges");
+      return mergeStepsText(
+        trainSteps(
+          typeof text === "string" ? text : SENTENCE,
+          typeof merges === "number" ? merges : 4,
+        ),
+      );
     }
     default:
       return "";

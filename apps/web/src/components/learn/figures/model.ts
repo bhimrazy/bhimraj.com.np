@@ -114,40 +114,85 @@ export function mergePair(ids: number[], pair: Merge, newId: number): number[] {
   return out;
 }
 
+/** A token id and its text, as the figures show it. */
+type Token = { id: number; text: string };
+
+/** A word of the training table: its tokens, and how often it appears. */
+export type TableRow = { tokens: Token[]; n: number };
+
+/** One round of `train`, as lesson 3.5's MergeStepper shows it. */
+export type MergeStep = {
+  /** Merge k makes id 256 + k. */
+  k: number;
+  /** The table before this merge: each distinct word, in first-seen order. */
+  table: TableRow[];
+  /** Every pair's count, weighted by its word's count, in first-seen order. */
+  pairs: { left: Token; right: Token; n: number }[];
+  /** Index into `pairs` of the winner: the highest count, the first on a tie. */
+  best: number;
+  merge: Merge;
+  token: Token;
+  /** The table after the merge, which is the next round's table. */
+  after: TableRow[];
+};
+
 /**
- * The course's BPE trainer, the one lesson 1.6 runs by hand. Each distinct
- * word is counted once, weighted by how often it appears; the most common pair
- * wins, ties going to the pair seen first in word order. A pair seen once can
- * still be merged; training stops early only when no pairs are left.
+ * The course's BPE trainer, the one lesson 1.6 runs by hand, one round per
+ * merge. Each distinct word is counted once, weighted by how often it
+ * appears; the most common pair wins, ties going to the pair seen first in
+ * word order. A pair seen once can still be merged; training stops early
+ * only when no pairs are left.
  */
-export function trainBpe(text: string, numMerges: number): Merge[] {
+export function trainSteps(text: string, rounds: number): MergeStep[] {
+  const bytes = Array.from({ length: 256 }, (_, b) => [b]);
+  const token = (id: number): Token => ({ id, text: tokenText(bytes[id]) });
+  const rows = (t: { ids: number[]; n: number }[]): TableRow[] =>
+    t.map(({ ids, n }) => ({ tokens: ids.map(token), n }));
+
   let table = [...countWords(text)].map(([w, n]) => ({ ids: utf8(w), n }));
-  const merges: Merge[] = [];
-  for (let k = 0; k < numMerges; k++) {
-    const counts = new Map<string, number>();
+  const steps: MergeStep[] = [];
+  for (let k = 0; k < rounds; k++) {
+    // A Map keeps keys in insertion order: the order the table shows them.
+    const counts = new Map<string, { pair: Merge; n: number }>();
     for (const { ids, n } of table) {
       for (let i = 0; i + 1 < ids.length; i++) {
         const key = `${ids[i]},${ids[i + 1]}`;
-        counts.set(key, (counts.get(key) ?? 0) + n);
+        const seen = counts.get(key);
+        if (seen) seen.n += n;
+        else counts.set(key, { pair: [ids[i], ids[i + 1]], n });
       }
     }
-    let best: Merge | undefined;
-    let bestN = 0;
-    for (const { ids } of table) {
-      for (let i = 0; i + 1 < ids.length; i++) {
-        const n = counts.get(`${ids[i]},${ids[i + 1]}`) ?? 0;
-        if (n > bestN) [best, bestN] = [[ids[i], ids[i + 1]], n];
-      }
+    const pairs = [...counts.values()];
+    if (pairs.length === 0) break;
+    let best = 0;
+    for (let i = 1; i < pairs.length; i++) {
+      if (pairs[i].n > pairs[best].n) best = i;
     }
-    if (!best) break;
-    const pair = best;
-    table = table.map(({ ids, n }) => ({
-      ids: mergePair(ids, pair, 256 + k),
-      n,
-    }));
-    merges.push(pair);
+    const merge = pairs[best].pair;
+    const id = 256 + k;
+    bytes.push([...bytes[merge[0]], ...bytes[merge[1]]]);
+    const before = table;
+    table = table.map(({ ids, n }) => ({ ids: mergePair(ids, merge, id), n }));
+    steps.push({
+      k,
+      table: rows(before),
+      pairs: pairs.map(({ pair: [a, b], n }) => ({
+        left: token(a),
+        right: token(b),
+        n,
+      })),
+      best,
+      merge,
+      token: token(id),
+      after: rows(table),
+    });
   }
-  return merges;
+  return steps;
+}
+
+/** The merges `trainSteps` learns, in order. */
+export function trainBpe(text: string, numMerges: number): Merge[] {
+  return trainSteps(text, numMerges).map((s) => s.merge);
 }
 
 /** The bytes of the whole text, then each merge in the order learned. */
@@ -246,4 +291,44 @@ export function tokenizeViews(text: string): {
       note: `Starts from bytes and applies the ${merges.length} merges in order: ${merges.join(", ")}. Spaces are never merged; each stays\u00a032.`,
     },
   };
+}
+
+const pairText = (p: { left: Token; right: Token }) =>
+  `${p.left.text} ${p.right.text}`;
+
+/** A table as one line: `t h e ×3 · c a t ×1 · …`. */
+export const tableText = (rows: TableRow[]) =>
+  rows
+    .map((r) => `${r.tokens.map((t) => t.text).join(" ")} ×${r.n}`)
+    .join(" · ");
+
+/** Pairs that tie with the winner but come later. */
+export function mergeTies(step: MergeStep) {
+  const win = step.pairs[step.best];
+  return step.pairs.filter((p, i) => i > step.best && p.n === win.n);
+}
+
+/** The sentence under the merge figure. */
+export function mergeNarration(step: MergeStep): string {
+  const win = step.pairs[step.best];
+  const becomes = `becomes token ${step.token.id}, "${step.token.text}"`;
+  const ties = mergeTies(step);
+  if (ties.length === 0) {
+    return `Merge ${step.k + 1}: "${pairText(win)}" has the highest count, ${win.n}, so it ${becomes}.`;
+  }
+  const others = ties.map((p) => `"${pairText(p)}"`).join(" and ");
+  return `Merge ${step.k + 1}: "${pairText(win)}" and ${others} both have ${win.n}. "${pairText(win)}" is seen first, so it wins and ${becomes}.`;
+}
+
+/** Each merge as one line of text, then the table it ends with. */
+export function mergeStepsText(steps: MergeStep[]): string {
+  const lines = steps.map((s) => {
+    const win = s.pairs[s.best];
+    const pairs = s.pairs.map((p) => `${pairText(p)} ${p.n}`).join(", ");
+    return `- Merge ${s.k + 1}. Words: ${tableText(s.table)}. Pairs: ${pairs}. Winner: ${pairText(win)} (${win.n}) → ${s.token.id} "${s.token.text}".`;
+  });
+  const last = steps.at(-1);
+  if (last)
+    lines.push(`- After merge ${last.k + 1}: ${tableText(last.after)}.`);
+  return lines.join("\n");
 }

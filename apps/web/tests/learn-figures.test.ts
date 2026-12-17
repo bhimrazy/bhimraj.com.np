@@ -16,15 +16,19 @@ import {
 import {
   CHECK_EXAMPLE,
   encodeBpe,
+  mergeNarration,
   mergePair,
+  mergeStepsText,
   rustVec,
   SENTENCE,
   slotNarration,
   slotSteps,
   sortColumns,
+  tableText,
   tokenizeViews,
   topWords,
   trainBpe,
+  trainSteps,
   VOTES,
 } from "@/components/learn/figures/model";
 import { parseLessonCode } from "@/components/learn/lesson-code";
@@ -209,6 +213,67 @@ describe("trainBpe matches the course's reference bpe.py", () => {
       [256, 256],
     ]);
     expect(trainBpe("ab ba", 1)).toEqual([[97, 98]]);
+  });
+});
+
+describe("MergeStepper", () => {
+  const steps = trainSteps(SENTENCE, 4);
+  const pairs = (k: number) =>
+    steps[k].pairs.map((p) => `${p.left.text} ${p.right.text} ${p.n}`);
+
+  it("shows lesson 3.5's table, with each word once", () => {
+    expect(tableText(steps[0].table)).toBe(
+      "t h e ×3 · c a t ×1 · s a t ×2 · o n ×1 · m a t ×1 · a n d ×1 · d o g ×1 · t o o ×1",
+    );
+    expect(tableText(steps[3].after)).toBe(
+      "the ×3 · c at ×1 · sat ×2 · o n ×1 · m at ×1 · a n d ×1 · d o g ×1 · t o o ×1",
+    );
+  });
+
+  it("counts pairs in first-seen order, weighted by each word's count", () => {
+    expect(steps.map((s) => s.pairs.length)).toEqual([13, 12, 11, 10]);
+    expect(pairs(0).slice(0, 5)).toEqual([
+      "t h 3",
+      "h e 3",
+      "c a 1",
+      "a t 4",
+      "s a 2",
+    ]);
+    expect(pairs(1).slice(0, 4)).toEqual([
+      "t h 3",
+      "h e 3",
+      "c at 1",
+      "s at 2",
+    ]);
+  });
+
+  it("picks the winners trainBpe learns, and names the tie at merge 2", () => {
+    expect(steps.map((s) => s.merge)).toEqual(trainBpe(SENTENCE, 4));
+    expect(steps.map((s) => `${s.token.id} ${s.token.text}`)).toEqual([
+      "256 at",
+      "257 th",
+      "258 the",
+      "259 sat",
+    ]);
+    expect(steps.map((s) => s.after)).toEqual([
+      ...steps.slice(1).map((s) => s.table),
+      steps[3].after,
+    ]);
+    expect(mergeNarration(steps[1])).toBe(
+      'Merge 2: "t h" and "h e" both have 3. "t h" is seen first, so it wins and becomes token 257, "th".',
+    );
+    expect(mergeNarration(steps[0])).toBe(
+      'Merge 1: "a t" has the highest count, 4, so it becomes token 256, "at".',
+    );
+  });
+
+  it("has a text form with one line per merge", () => {
+    const text = mergeStepsText(steps).split("\n");
+    expect(text).toHaveLength(5);
+    expect(text[2]).toMatch(
+      /^- Merge 3\. .* Winner: th e \(3\) → 258 "the"\.$/,
+    );
+    expect(text[4]).toMatch(/^- After merge 4: the ×3/);
   });
 });
 

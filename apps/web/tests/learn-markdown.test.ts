@@ -179,6 +179,10 @@ One stage at a time:
 <SortSteps text="a b a" keep={1} caption="Your own caption." />
 
 <CheckFlow label="Checks" />
+
+<MergeStepper />
+
+<OwnerFigure step="replace" />
 `,
     { title: "Figures", summary: "Text forms." },
   );
@@ -202,6 +206,14 @@ One stage at a time:
     );
     expect(figures).toContain(
       "text → words → counts → top 5 → token ids → merged pairs → Tokenizer → Python package",
+    );
+  });
+
+  it("gives the merge stepper one line per merge, and the owner figure its caption", () => {
+    expect(figures).toContain("- Merge 2. Words: t h e ×3 · c at ×1 · s at ×2");
+    expect(figures).toContain('Winner: s at (2) → 259 "sat".');
+    expect(figures).toContain(
+      "**Figure: What happens to the old Vec.** In Python, before keeps the old list alive.",
     );
   });
 
