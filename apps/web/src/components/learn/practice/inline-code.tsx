@@ -1,4 +1,33 @@
-import type { ReactNode } from "react";
+import type { ComponentPropsWithoutRef, ReactNode } from "react";
+
+/**
+ * Inline code that wraps only at its spaces: `rust-lang.rust-analyzer` or
+ * `#[pyclass]` moves to the next line whole instead of breaking at the
+ * hyphen or bracket. A run wider than the line still breaks, so it never
+ * overflows. Code blocks (Shiki's `<code>`, children not a string) pass
+ * through unchanged.
+ */
+export function Code({ children, ...props }: ComponentPropsWithoutRef<"code">) {
+  if (typeof children !== "string") return <code {...props}>{children}</code>;
+  let at = 0;
+  return (
+    <code {...props}>
+      {children.split(/(\s+)/).map((part) => {
+        const start = at;
+        at += part.length;
+        if (part.trim() === "") return part;
+        return (
+          <span
+            key={start}
+            className="inline-block max-w-full [overflow-wrap:anywhere]"
+          >
+            {part}
+          </span>
+        );
+      })}
+    </code>
+  );
+}
 
 /** A run of backticks, content that doesn't end in one, the same run again. */
 const CODE_SPAN = /(`+)(?!`)([\s\S]*?[^`])\1(?!`)/g;
@@ -21,7 +50,7 @@ export function inlineCode(text: string): ReactNode {
     if (code.length > 2 && code.startsWith(" ") && code.endsWith(" ")) {
       code = code.slice(1, -1);
     }
-    out.push(<code key={start}>{code}</code>);
+    out.push(<Code key={start}>{code}</Code>);
     last = start + match[0].length;
   }
   if (out.length === 0) return text;

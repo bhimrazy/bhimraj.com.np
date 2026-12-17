@@ -20,7 +20,12 @@ import {
 import { lessonTutorPrompt } from "@/components/learn/tutor-prompt";
 import type { ItemProgress } from "@/components/resources/learning-db";
 
-const html = (node: ReactNode) => renderToStaticMarkup(node);
+// Without the spans that keep each word of inline code whole.
+const html = (node: ReactNode) =>
+  renderToStaticMarkup(node).replace(
+    /<span class="inline-block[^"]*">([^<]*)<\/span>/g,
+    "$1",
+  );
 
 describe("inlineCode", () => {
   it("leaves text without backticks alone", () => {
@@ -35,6 +40,12 @@ describe("inlineCode", () => {
     );
     expect(html(inlineCode('`(1, "a")`, `(1, "b")`'))).toBe(
       "<code>(1, &quot;a&quot;)</code>, <code>(1, &quot;b&quot;)</code>",
+    );
+  });
+
+  it("keeps each word of inline code whole", () => {
+    expect(renderToStaticMarkup(inlineCode("`a-b c`"))).toBe(
+      '<code><span class="inline-block max-w-full [overflow-wrap:anywhere]">a-b</span> <span class="inline-block max-w-full [overflow-wrap:anywhere]">c</span></code>',
     );
   });
 
