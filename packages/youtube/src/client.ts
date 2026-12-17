@@ -1,5 +1,5 @@
 import { parseIsoDuration } from "./duration";
-import { cleanLectureTitle } from "./titles";
+import { cleanLectureTitle, titleDate } from "./titles";
 import type { Lecture, Playlist, PlaylistOrder } from "./types";
 
 const API = "https://www.googleapis.com/youtube/v3";
@@ -112,7 +112,12 @@ export async function fetchPlaylist(
     return lecture ? [lecture] : [];
   });
   if (order === "published") {
-    lectures.sort((a, b) => a.publishedAt.localeCompare(b.publishedAt));
+    // A class date in the title beats the upload date: some channels upload
+    // a whole term in one batch.
+    const when = (l: Lecture) => titleDate(l.rawTitle) ?? l.publishedAt;
+    lectures.sort((a, b) => when(a).localeCompare(when(b)));
+  } else if (order === "reverse") {
+    lectures.reverse();
   }
 
   return {

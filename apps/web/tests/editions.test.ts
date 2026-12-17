@@ -14,6 +14,8 @@ const base = {
   playlistOrder: "published" as const,
   materials: [],
   people: ["Song Han"],
+  hide: [],
+  titles: {},
 };
 
 const edition = (term: string, extra = {}) => ({
@@ -22,6 +24,7 @@ const edition = (term: string, extra = {}) => ({
   playlistOrder: "published" as const,
   materials: [],
   hide: [],
+  titles: {},
   ...extra,
 });
 
@@ -36,6 +39,8 @@ describe("normaliseEditions", () => {
           term: "Fall 2026",
           playlist: "PL1",
           materials: [slides],
+          hide: ["State of GPT"],
+          titles: { v1: "Lecture one" },
         },
         "a.md",
       ),
@@ -48,7 +53,8 @@ describe("normaliseEditions", () => {
         playlistOrder: "published",
         materials: [slides],
         people: ["Song Han"],
-        hide: [],
+        hide: ["State of GPT"],
+        titles: { v1: "Lecture one" },
       },
     ]);
   });
@@ -76,12 +82,18 @@ describe("normaliseEditions", () => {
   });
 
   it("throws on top-level edition fields next to editions", () => {
-    expect(() =>
-      normaliseEditions(
-        { ...base, playlist: "PL1", editions: [edition("Fall 2026")] },
-        "a.md",
-      ),
-    ).toThrow(/belong in an edition/);
+    for (const extra of [
+      { playlist: "PL1" },
+      { hide: ["Zoom"] },
+      { titles: { v1: "A title" } },
+    ]) {
+      expect(() =>
+        normaliseEditions(
+          { ...base, ...extra, editions: [edition("Fall 2026")] },
+          "a.md",
+        ),
+      ).toThrow(/belong in an edition/);
+    }
   });
 
   it("throws on two editions with the same term", () => {

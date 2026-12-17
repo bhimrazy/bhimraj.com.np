@@ -13,7 +13,7 @@ type Material = {
   label?: string;
 };
 
-type PlaylistOrder = "published" | "playlist" | "number";
+type PlaylistOrder = "published" | "playlist" | "reverse" | "number";
 
 /** An edition as written in a resource file's `editions:` list. */
 export type EditionInput = {
@@ -24,6 +24,7 @@ export type EditionInput = {
   materials: Material[];
   people?: string[];
   hide: string[];
+  titles: Record<string, string>;
 };
 
 export type Edition = {
@@ -40,6 +41,8 @@ export type Edition = {
   people: string[];
   /** Raw-title words whose videos the page leaves out; see `keepVideo`. */
   hide: string[];
+  /** My titles by video ID, in place of the synced ones. */
+  titles: Record<string, string>;
 };
 
 /** "Fall 2024" → "fall-2024". */
@@ -52,8 +55,9 @@ export function termSlug(term: string): string {
 
 /**
  * The editions of a resource, newest first. An entry without `editions` gets
- * one, built from its top-level `term`, `url`, `playlist` and `materials`.
- * Throws (failing the build) on a mix of the two or a repeated term.
+ * one, built from its top-level `term`, `url`, `playlist`, `materials`,
+ * `hide` and `titles`. Throws (failing the build) on a mix of the two or a
+ * repeated term.
  */
 export function normaliseEditions(
   entry: {
@@ -63,6 +67,8 @@ export function normaliseEditions(
     playlistOrder: PlaylistOrder;
     materials: Material[];
     people: string[];
+    hide: string[];
+    titles: Record<string, string>;
     editions?: EditionInput[];
   },
   file: string,
@@ -78,7 +84,8 @@ export function normaliseEditions(
         playlistOrder: entry.playlistOrder,
         materials: entry.materials,
         people: entry.people,
-        hide: [],
+        hide: entry.hide,
+        titles: entry.titles,
       },
     ];
   }
@@ -86,10 +93,12 @@ export function normaliseEditions(
     entry.term ||
     entry.playlist ||
     entry.materials.length > 0 ||
-    entry.playlistOrder !== "published"
+    entry.playlistOrder !== "published" ||
+    entry.hide.length > 0 ||
+    Object.keys(entry.titles).length > 0
   ) {
     throw new Error(
-      `${file}: has editions, so term, playlist, playlistOrder and materials belong in an edition.`,
+      `${file}: has editions, so term, playlist, playlistOrder, materials, hide and titles belong in an edition.`,
     );
   }
   const seen = new Set<string>();

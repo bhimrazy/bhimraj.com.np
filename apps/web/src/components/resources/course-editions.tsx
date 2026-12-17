@@ -153,7 +153,9 @@ export function EditionHeader({
           >
             Edition
           </span>
-          <ul className="-mx-4 flex [scrollbar-width:none] gap-1 overflow-x-auto border-y border-site-border bg-site-bg-secondary px-4 py-1 sm:mx-0 sm:max-w-full sm:rounded-xl sm:border sm:p-1">
+          {/* Relative so the options' sr-only text is clipped by the
+              scroller instead of widening the page. */}
+          <ul className="relative -mx-4 flex [scrollbar-width:none] gap-1 overflow-x-auto border-y border-site-border bg-site-bg-secondary px-4 py-1 sm:mx-0 sm:max-w-full sm:rounded-xl sm:border sm:p-1">
             {editions.map((e) => {
               const watched = progress
                 ? e.lectureIds.filter((id) => progress.done.has(id)).length
