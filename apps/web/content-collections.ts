@@ -239,6 +239,11 @@ const Resource = defineCollection({
     /** Lecture or talk recordings are public. */
     video: z.boolean().default(false),
     featured: z.boolean().default(false),
+    /**
+     * The big word on the card's cover, for entries whose title doesn't
+     * start with a course code: an acronym ("SRE") or an author's surname.
+     */
+    cover: z.string().optional(),
     // Course pages (/resources/[slug]). An entry gets one when it has a
     // playlist or notes in its body.
     /** YouTube playlist ID; `bun run sync:youtube` fetches its lectures. */

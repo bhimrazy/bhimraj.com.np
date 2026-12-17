@@ -47,6 +47,59 @@ export const TOPIC_LABELS: Record<ResourceTopic, string> = {
   security: "Security",
 };
 
+/**
+ * Topics are grouped for the /resources page: one chip, one heading and one
+ * colour per group. Order here is the order of the chips and the groups.
+ * A new group needs a hue; see `HUE_CLASSES` in catalogue.ts.
+ */
+export const TOPIC_GROUPS = [
+  "llms",
+  "agents",
+  "deep-learning",
+  "ml-systems",
+  "reliability",
+] as const;
+export type TopicGroup = (typeof TOPIC_GROUPS)[number];
+
+/** Colours from the site tokens (`--site-topic-*` in globals.css). */
+export type TopicHue = "amber" | "blue" | "green" | "violet" | "stone";
+
+export const GROUP_INFO: Record<
+  TopicGroup,
+  { label: string; heading: string; hue: TopicHue }
+> = {
+  llms: { label: "LLMs", heading: "LLMs", hue: "amber" },
+  agents: { label: "Agents", heading: "Agents and AI tools", hue: "blue" },
+  "deep-learning": {
+    label: "Deep learning",
+    heading: "Deep learning and vision",
+    hue: "green",
+  },
+  "ml-systems": {
+    label: "ML systems",
+    heading: "Efficient AI and ML systems",
+    hue: "violet",
+  },
+  reliability: {
+    label: "Reliability",
+    heading: "Reliability and security",
+    hue: "stone",
+  },
+};
+
+/** The group each topic belongs to; an entry sits in its first topic's. */
+export const TOPIC_GROUP: Record<ResourceTopic, TopicGroup> = {
+  llms: "llms",
+  agents: "agents",
+  "dev-workflow": "agents",
+  "efficient-ai": "ml-systems",
+  "ml-systems": "ml-systems",
+  "computer-vision": "deep-learning",
+  "research-skills": "deep-learning",
+  sre: "reliability",
+  security: "reliability",
+};
+
 export const RESOURCE_STATUSES = [
   "recommended",
   "revisiting",

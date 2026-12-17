@@ -143,8 +143,9 @@ export function EditionHeader({
 
       {many && (
         <nav
+          id="editions"
           aria-label="Edition"
-          className="mt-7 flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4"
+          className="mt-7 flex scroll-mt-24 flex-col gap-2 sm:flex-row sm:items-center sm:gap-4"
         >
           <span
             aria-hidden

@@ -1,14 +1,22 @@
 import type { Metadata } from "next";
+import { Fragment } from "react";
 import { Container } from "@/components/container";
 import { JsonLd } from "@/components/json-ld";
-import { PathCard } from "@/components/resources/path-card";
+import {
+  NextStepPanel,
+  type PathSummary,
+} from "@/components/resources/next-step-panel";
+import { ProgressProvider } from "@/components/resources/progress-provider";
 import { ResourceExplorer } from "@/components/resources/resource-explorer";
 import {
+  getCatalogueStats,
   getPaths,
+  getProgressCourses,
   getSortedResources,
   toCardData,
 } from "@/components/resources/resources";
 import { PageHeader } from "@/components/section-heading";
+import { formatHours, formatShortDate } from "@/lib/format";
 import { pageMetadata } from "@/lib/metadata";
 import {
   buildBreadcrumbJsonLd,
@@ -35,8 +43,19 @@ export const metadata: Metadata = pageMetadata({
 });
 
 export default function Resources() {
-  const resources = getSortedResources();
-  const paths = getPaths();
+  const sorted = getSortedResources();
+  const resources = sorted.map(toCardData);
+  const stats = getCatalogueStats(resources);
+  const paths: PathSummary[] = getPaths().map((path) => ({
+    slug: path.slug,
+    title: path.title,
+    steps: path.steps.map((s) =>
+      s.resource.shortTitle !== s.resource.title
+        ? s.resource.cover
+        : s.resource.title,
+    ),
+    hours: path.totalSec > 0 ? formatHours(path.totalSec) : null,
+  }));
 
   return (
     <main>
@@ -46,7 +65,7 @@ export default function Resources() {
             path: "/resources",
             name: TITLE,
             description: DESCRIPTION,
-            resources,
+            resources: sorted,
           }),
           buildBreadcrumbJsonLd([
             { name: "Home", path: "/" },
@@ -54,48 +73,38 @@ export default function Resources() {
           ]),
         ]}
       />
-      <Container className="px-4 pt-28 pb-10 sm:px-8 sm:pt-32 sm:pb-12">
-        <PageHeader
-          eyebrow="Resources"
-          title="Courses, books and talks I keep coming back to"
-          description="The material I learn from on LLMs, agents, efficient AI and running systems. Nearly all of it is free, and each entry says in a line what it covers."
-        />
-      </Container>
-      {paths.length > 0 && (
-        <section
-          id="paths"
-          aria-labelledby="paths-heading"
-          className="scroll-mt-6 pb-14"
-        >
-          <Container className="px-4 sm:px-8">
-            <h2
-              id="paths-heading"
-              className="flex items-baseline gap-3 font-display text-2xl font-semibold tracking-tight text-site-text"
+      <ProgressProvider courses={getProgressCourses()}>
+        <Container className="grid items-start gap-6 px-4 pt-28 pb-7 sm:px-8 sm:pt-32 sm:pb-11 lg:grid-cols-3">
+          <div className="lg:col-span-2">
+            <PageHeader
+              eyebrow="Resources"
+              title="Courses, books and talks I keep coming back to"
+              description="The material I learn from on LLMs, agents, efficient AI and running systems. Nearly all of it is free, and each entry says in a line what it covers."
             >
-              Learning paths
-              <span className="font-mono text-xs font-normal text-site-text-tertiary">
-                {paths.length}
-              </span>
-            </h2>
-            <p className="mt-2 mb-5 max-w-2xl text-sm text-pretty text-site-text-secondary">
-              A few of these in the order I'd take them, with a line on why each
-              comes where it does.
-            </p>
-            <ul className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              {paths.map((path) => (
-                <li key={path.slug}>
-                  <PathCard path={path} />
-                </li>
-              ))}
-            </ul>
-          </Container>
-        </section>
-      )}
-      <section className="pb-20 sm:pb-24">
-        <Container className="px-4 sm:px-8">
-          <ResourceExplorer resources={resources.map(toCardData)} />
+              <p className="mt-4.5 font-mono text-xs text-site-text-tertiary">
+                {[
+                  stats.kinds,
+                  stats.hours && `${stats.hours} of lectures`,
+                  stats.updated && `updated ${formatShortDate(stats.updated)}`,
+                ]
+                  .filter((part): part is string => Boolean(part))
+                  .map((part, i) => (
+                    // Each part stays on one line when the row wraps.
+                    <Fragment key={part}>
+                      {/* The no-break space keeps the dot at the line's end. */}
+                      {i > 0 && "\u00a0· "}
+                      <span className="whitespace-nowrap">{part}</span>
+                    </Fragment>
+                  ))}
+              </p>
+            </PageHeader>
+          </div>
+          {paths.length > 0 && <NextStepPanel paths={paths} />}
         </Container>
-      </section>
+        <section aria-label="All resources">
+          <ResourceExplorer resources={resources} />
+        </section>
+      </ProgressProvider>
     </main>
   );
 }

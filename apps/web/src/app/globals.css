@@ -48,6 +48,14 @@
   --site-border: #e7e5e4;
   --site-border-hover: #d6d3d1;
   --site-card-bg: #ffffff;
+  /* Topic colours on /resources (edges and dots, not text). Amber and green
+     are darkened toward the text colour; each is at least 4.2:1 on
+     bg-secondary. Violet is info mixed with danger, so red stays for errors. */
+  --site-topic-amber: #ab611a;
+  --site-topic-blue: #3a5f95;
+  --site-topic-green: #228540;
+  --site-topic-violet: #804496;
+  --site-topic-stone: #66605a;
   --site-radius: 12px;
   --site-radius-sm: 8px;
 }
@@ -73,6 +81,12 @@
   --site-border: #2a2620;
   --site-border-hover: #3a3530;
   --site-card-bg: #17150f;
+  /* At least 5.6:1 on card. */
+  --site-topic-amber: #f59e0b;
+  --site-topic-blue: #7aa2d6;
+  --site-topic-green: #22c55e;
+  --site-topic-violet: #bb89d8;
+  --site-topic-stone: #968e79;
 }
 
 /* ── Tailwind theme ─────────────────────────────────────────────── */
@@ -100,6 +114,11 @@
   --color-site-border: var(--site-border);
   --color-site-border-hover: var(--site-border-hover);
   --color-site-card: var(--site-card-bg);
+  --color-site-topic-amber: var(--site-topic-amber);
+  --color-site-topic-blue: var(--site-topic-blue);
+  --color-site-topic-green: var(--site-topic-green);
+  --color-site-topic-violet: var(--site-topic-violet);
+  --color-site-topic-stone: var(--site-topic-stone);
 
   /* Animations */
   --animate-pulse-dot: pulse-dot 2s ease infinite;
