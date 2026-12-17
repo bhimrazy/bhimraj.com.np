@@ -173,6 +173,10 @@ export default async function ResourcePage({ params }: Props) {
                 {resource.watched >= defaultLectures.length
                   ? "I've watched it all"
                   : `I've watched ${resource.watched} of ${defaultLectures.length}`}
+                {/* `watched` counts the default edition. */}
+                {many && first?.edition.term
+                  ? ` in ${first.edition.term}`
+                  : null}
               </Chip>
             )}
             {resource.topics.map((t) => (

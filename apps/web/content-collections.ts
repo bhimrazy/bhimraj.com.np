@@ -205,10 +205,12 @@ const materialsSchema = z
 
 /**
  * "playlist" keeps YouTube's order instead of sorting by upload date;
- * "reverse" flips it, for playlists that list the newest lecture first.
+ * "reverse" flips it, for playlists that list the newest lecture first;
+ * "number" sorts by the lecture number in each title, untitled extras last,
+ * for playlists that are out of order either way.
  */
 const playlistOrderSchema = z
-  .enum(["published", "playlist", "reverse"])
+  .enum(["published", "playlist", "reverse", "number"])
   .default("published");
 
 /**

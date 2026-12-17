@@ -41,6 +41,8 @@ editions:
   - term: Fall 2024
     url: https://hanlab.mit.edu/courses/2024-fall-65940
     playlist: PL80kAHvQbh-qGtNc54A6KW4i4bkTPjiRF
+    # Out of order by upload date and in the playlist (lecture 21 is last).
+    playlistOrder: number
     # The playlist has a Zoom recording of most lectures as well.
     hide: [Zoom]
   - term: Fall 2023

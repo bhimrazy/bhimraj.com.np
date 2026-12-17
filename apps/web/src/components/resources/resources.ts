@@ -6,6 +6,7 @@ import {
   type Resource,
 } from "content-collections";
 import {
+  byNumber,
   dropSeriesPrefix,
   type Edition,
   earlierLine,
@@ -34,12 +35,13 @@ export function getLectures(
   edition: Edition = resource.editions[0],
 ): Lecture[] {
   if (!edition.playlist) return [];
-  return (getPlaylist(edition.playlist)?.lectures ?? [])
+  const lectures = (getPlaylist(edition.playlist)?.lectures ?? [])
     .filter((l) => keepVideo(l.rawTitle, edition.hide))
     .map((l) => ({
       ...l,
-      title: edition.titles[l.id] ?? dropSeriesPrefix(l.title),
+      title: edition.titles[l.id] ?? dropSeriesPrefix(l.title, l.number),
     }));
+  return edition.playlistOrder === "number" ? byNumber(lectures) : lectures;
 }
 
 export function totalSeconds(lectures: Lecture[]): number {
@@ -108,6 +110,7 @@ function resolvePath(path: LearningPath): ResolvedPath {
     ({ resource, why }) => ({
       resource: toCardData(resource),
       why,
+      // A path step counts the default edition, the one the path links to.
       lectureIds: getLectures(resource).map((l) => l.id),
     }),
   );
