@@ -23,9 +23,9 @@ function themeUrl(dark: boolean) {
  * so the theme is known, and the iframe loads lazily near the viewport.
  */
 export default function Comments({
-  className = "mt-16 max-w-measure",
+  className = "mt-16",
 }: {
-  /** Placement; defaults to the blog's reading column. */
+  /** Placement classes. */
   className?: string;
 }) {
   const { resolvedTheme } = useTheme();

@@ -337,7 +337,7 @@ function ResourceCard({
         "flex h-full flex-col p-5 transition-colors hover:border-site-border-hover sm:p-6 dark:hover:border-white/10",
       )}
     >
-      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-2xs text-site-text-tertiary">
+      <p className="flex min-h-6 flex-wrap items-center gap-x-2 gap-y-1 font-mono text-2xs text-site-text-tertiary">
         <span className="text-site-text-secondary">{r.source}</span>
         {r.term && (
           <>
