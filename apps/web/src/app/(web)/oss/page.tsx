@@ -111,7 +111,7 @@ export default async function OSSPage() {
 
   return (
     <main>
-      <section className="pt-28 pb-20 sm:pb-24">
+      <section className="pt-28 pb-20 sm:pt-32 sm:pb-24">
         <Container className="px-4 sm:px-8">
           <PageHeader
             eyebrow="Open source"

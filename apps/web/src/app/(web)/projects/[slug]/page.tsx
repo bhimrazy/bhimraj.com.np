@@ -118,7 +118,7 @@ export default async function ProjectDetail({
         ]}
       />
       <Container className="px-4 pt-28 pb-20 sm:px-8 sm:pt-32 sm:pb-24">
-        <div className="mx-auto max-w-3xl">
+        <div className="mx-auto max-w-measure">
           <Link
             href="/projects"
             className={cn(
@@ -206,7 +206,7 @@ export default async function ProjectDetail({
           )}
 
           <div
-            className="prose max-w-none overflow-hidden wrap-break-word whitespace-normal dark:prose-invert prose-headings:scroll-mt-6 prose-headings:font-display prose-headings:font-bold prose-headings:tracking-tight dark:prose-headings:text-site-text prose-h2:text-2xl prose-h3:text-xl prose-p:leading-relaxed prose-p:text-site-text-secondary dark:prose-p:text-site-text-secondary prose-a:text-site-accent-text prose-a:no-underline hover:prose-a:underline prose-blockquote:border-l-site-accent prose-blockquote:not-italic dark:prose-strong:text-site-text prose-code:rounded prose-code:px-1.5 prose-code:py-0.5 prose-code:font-mono prose-code:text-[13px] prose-code:before:content-none prose-code:after:content-none dark:prose-code:text-site-text prose-pre:rounded-xl prose-pre:border prose-pre:text-[13px] dark:prose-pre:border-site-border prose-li:text-site-text-secondary dark:prose-li:text-site-text-secondary prose-img:rounded-xl prose-img:border dark:prose-img:border-site-border"
+            className="prose max-w-none overflow-hidden text-[1.0625rem] wrap-break-word whitespace-normal dark:prose-invert prose-headings:scroll-mt-6 prose-headings:font-display prose-headings:font-bold prose-headings:tracking-tight dark:prose-headings:text-site-text prose-h2:text-2xl prose-h3:text-xl prose-p:leading-relaxed prose-p:text-site-text-secondary dark:prose-p:text-site-text-secondary prose-a:text-site-accent-text prose-a:no-underline hover:prose-a:underline prose-blockquote:border-l-site-accent prose-blockquote:not-italic dark:prose-strong:text-site-text prose-code:rounded prose-code:px-1.5 prose-code:py-0.5 prose-code:font-mono prose-code:text-[13px] prose-code:before:content-none prose-code:after:content-none dark:prose-code:text-site-text prose-pre:rounded-xl prose-pre:border prose-pre:text-[13px] dark:prose-pre:border-site-border prose-li:text-site-text-secondary dark:prose-li:text-site-text-secondary prose-img:rounded-xl prose-img:border dark:prose-img:border-site-border"
             // biome-ignore lint/security/noDangerouslySetInnerHtml: MDX content is trusted
             dangerouslySetInnerHTML={{ __html: project.html }}
           />
@@ -222,6 +222,7 @@ export default async function ProjectDetail({
                   className={cn(
                     surfaceInteractive,
                     "group flex flex-col rounded-xl px-5 py-4",
+                    !next && "sm:col-span-2",
                     focusRing,
                   )}
                 >
@@ -239,7 +240,8 @@ export default async function ProjectDetail({
                   href={`/projects/${next._meta.path}`}
                   className={cn(
                     surfaceInteractive,
-                    "group flex flex-col rounded-xl px-5 py-4 text-right sm:col-start-2 sm:items-end",
+                    "group flex flex-col rounded-xl px-5 py-4 text-right sm:items-end",
+                    prev ? "sm:col-start-2" : "sm:col-span-2",
                     focusRing,
                   )}
                 >
