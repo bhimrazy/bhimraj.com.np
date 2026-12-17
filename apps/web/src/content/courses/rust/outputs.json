@@ -5,6 +5,12 @@
     "success": false,
     "rustVersion": "1.100.1"
   },
+  "1081c096664524aaeaffab0c34c6b74edf5189619705ede3b8e5bcb71952de4d": {
+    "stdout": "",
+    "stderr": "thread 'main' panicked at src/main.rs:15:28:\nRefCell already borrowed\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
+    "success": false,
+    "rustVersion": "1.100.1"
+  },
   "1a181708ac43241fc2930a778ad909bbeaa016c9b3761a322587ebb5182e9ea6": {
     "stdout": "done\n",
     "stderr": "warning: unused `Map` that must be used\n --> src/main.rs:3:5\n  |\n3 |     word.bytes().map(|b| println!(\"{b}\"));\n  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  |\n  = note: iterators are lazy and do nothing unless consumed\n  = note: `#[warn(unused_must_use)]` (part of `#[warn(unused)]`) on by default\nhelp: use `let _ = ...` to ignore the resulting value\n  |\n3 |     let _ = word.bytes().map(|b| println!(\"{b}\"));\n  |     +++++++",
@@ -41,6 +47,12 @@
     "success": false,
     "rustVersion": "1.100.1"
   },
+  "285e8855117fb1559763eb31e9c99f9c9a8129a263d4ec5d252491915b42823f": {
+    "stdout": "\nrunning 2 tests\ntest __checks::remembers_a_word ... FAILED\ntest __checks::encodes_a_new_word ... FAILED\n\nfailures:\n\n---- __checks::remembers_a_word stdout ----\n\nthread '__checks::remembers_a_word' panicked at src/main.rs:15:28:\nRefCell already borrowed\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- __checks::encodes_a_new_word stdout ----\n\nthread '__checks::encodes_a_new_word' panicked at src/main.rs:15:28:\nRefCell already borrowed\n\n\nfailures:\n    __checks::encodes_a_new_word\n    __checks::remembers_a_word\n\ntest result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out\n\n",
+    "stderr": "",
+    "success": false,
+    "rustVersion": "1.100.1"
+  },
   "28f793e84bb739abb9fad71ad1c510d9631c7b8b529cb417eab8ce57747c14a2": {
     "stdout": "the: 2\n",
     "stderr": "",
@@ -59,10 +71,22 @@
     "success": false,
     "rustVersion": "1.100.1"
   },
+  "30c6c5c79c881f636429f9fab7180a7fd55d4d34a0244caccbe4c2af2fb3c0c8": {
+    "stdout": "2 words cached\n",
+    "stderr": "",
+    "success": true,
+    "rustVersion": "1.100.1"
+  },
   "38b9cd2cec4b2f63fad64c8c44c1ad7c657d949632835d8e54cb46392fdcb7d2": {
     "stdout": "[116, 104, 101] appears 3 times\n[115, 97, 116] appears 2 times\n",
     "stderr": "",
     "success": true,
+    "rustVersion": "1.100.1"
+  },
+  "397e7e78cb4aaf9d279c1288bb4e168e19a6b3947061e16a9147f51ac5c5c43c": {
+    "stdout": "",
+    "stderr": "error[E0277]: `Duration` doesn't implement `std::fmt::Display`\n --> src/main.rs:7:41\n  |\n7 |     println!(\"{} ids in {}\", ids.len(), start.elapsed());\n  |                         --              ^^^^^^^^^^^^^^^ `Duration` cannot be formatted with the default formatter\n  |                         |\n  |                         required by this formatting parameter\n  |\n  = help: the trait `std::fmt::Display` is not implemented for `Duration`\n  = note: in format strings you may be able to use `{:?}` (or `{:#?}` for pretty-print) instead",
+    "success": false,
     "rustVersion": "1.100.1"
   },
   "47025c0929b823091f8c1a3f0ac93725a011745fea56f39d4eb0266540708f49": {
@@ -104,6 +128,18 @@
   "51864360c7e639467312473d7f82f9a9c0533295bfb05006990dfdb3b9ddb467": {
     "stdout": "",
     "stderr": "error[E0046]: not all trait items implemented, missing: `decode`\n  --> src/main.rs:82:1\n   |\n75 |     fn decode(&self, ids: &[u32]) -> Result<String, DecodeError>;\n   |     ------------------------------------------------------------- `decode` from trait\n...\n82 | impl Tokenizer for ByteTokenizer {\n   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ missing `decode` in implementation",
+    "success": false,
+    "rustVersion": "1.100.1"
+  },
+  "52df67931d09cbace8b31967cddf85db8cfdfc1be817adbb861efe75c735d782": {
+    "stdout": "",
+    "stderr": "error[E0599]: no method named `par_iter_mut` found for mutable reference `&mut [Word]` in the current scope\n  --> src/main.rs:19:11\n   |\n19 |     words.par_iter_mut().for_each(|word| word.ids = merge(&word.ids, pair, new_id));\n   |           ^^^^^^^^^^^^\n   |\nhelp: there is a method `iter_mut` with a similar name\n   |\n19 -     words.par_iter_mut().for_each(|word| word.ids = merge(&word.ids, pair, new_id));\n19 +     words.iter_mut().for_each(|word| word.ids = merge(&word.ids, pair, new_id));\n   |",
+    "success": false,
+    "rustVersion": "1.100.1"
+  },
+  "5496d6871f49819e3323eabc5502a1194ca75f1cc359c268ff048a7b08721ae7": {
+    "stdout": "",
+    "stderr": "error[E0596]: cannot borrow `self.words` as mutable, as it is behind a `&` reference\n  --> src/main.rs:14:17\n   |\n14 |                 self.words.insert(String::from(word), ids.clone());\n   |                 ^^^^^^^^^^ `self` is a `&` reference, so it cannot be borrowed as mutable\n   |\nhelp: consider changing this to be a mutable reference\n   |\n 8 |     fn encode_word(&mut self, word: &str) -> Vec<u32> {\n   |                     +++",
     "success": false,
     "rustVersion": "1.100.1"
   },
@@ -296,6 +332,12 @@
   "cac85f89e1d12a6a450c1c295fb2371e0147302c7458c6a195ed43e1b4ed8bcd": {
     "stdout": "\nrunning 3 tests\ntest __checks::learns_the_primer_merges ... FAILED\ntest __checks::stops_when_no_pairs_are_left ... FAILED\ntest __checks::a_merge_can_use_an_earlier_merge ... FAILED\n\nfailures:\n\n---- __checks::learns_the_primer_merges stdout ----\n\nthread '__checks::learns_the_primer_merges' panicked at src/main.rs:161:5:\nassertion `left == right` failed\n  left: []\n right: [(97, 116), (116, 104), (257, 101), (115, 256)]\n\n---- __checks::stops_when_no_pairs_are_left stdout ----\n\nthread '__checks::stops_when_no_pairs_are_left' panicked at src/main.rs:171:5:\nassertion `left == right` failed\n  left: 0\n right: 13\n\n---- __checks::a_merge_can_use_an_earlier_merge stdout ----\n\nthread '__checks::a_merge_can_use_an_earlier_merge' panicked at src/main.rs:166:5:\nassertion `left == right` failed\n  left: []\n right: [(97, 98), (256, 256)]\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    __checks::a_merge_can_use_an_earlier_merge\n    __checks::learns_the_primer_merges\n    __checks::stops_when_no_pairs_are_left\n\ntest result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out\n\n",
     "stderr": "warning: variable does not need to be mutable\n   --> src/main.rs:135:9\n    |\n135 |     let mut words = word_table(text);\n    |         ----^^^^^\n    |         |\n    |         help: remove this `mut`\n    |\n    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default\n\nwarning: variable does not need to be mutable\n   --> src/main.rs:136:9\n    |\n136 |     let mut merges = Vec::new();\n    |         ----^^^^^^\n    |         |\n    |         help: remove this `mut`\n\nwarning: unused variable: `num_merges`\n   --> src/main.rs:134:22\n    |\n134 | fn train(text: &str, num_merges: usize) -> Vec<(u32, u32)> {\n    |                      ^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_num_merges`\n    |\n    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default\n\nwarning: unused variable: `words`\n   --> src/main.rs:135:9\n    |\n135 |     let mut words = word_table(text);\n    |         ^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_words`\n\nwarning: fields `ids` and `count` are never read\n  --> src/main.rs:70:5\n   |\n69 | struct Word {\n   |        ---- fields in this struct\n70 |     ids: Vec<u32>,\n   |     ^^^\n71 |     count: i32,\n   |     ^^^^^\n   |\n   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default\n\nwarning: function `count_pairs` is never used\n  --> src/main.rs:87:4\n   |\n87 | fn count_pairs(words: &[Word]) -> HashMap<(u32, u32), i32> {\n   |    ^^^^^^^^^^^\n\nwarning: function `merge` is never used\n  --> src/main.rs:99:4\n   |\n99 | fn merge(ids: &[u32], pair: (u32, u32), new_id: u32) -> Vec<u32> {\n   |    ^^^^^\n\nwarning: function `merge_all` is never used\n   --> src/main.rs:112:4\n    |\n112 | fn merge_all(words: &mut [Word], pair: (u32, u32), new_id: u32) {\n    |    ^^^^^^^^^\n\nwarning: function `best_pair` is never used\n   --> src/main.rs:118:4\n    |\n118 | fn best_pair(words: &[Word], pairs: &HashMap<(u32, u32), i32>) -> Option<(u32, u32)> {\n    |    ^^^^^^^^^",
+    "success": false,
+    "rustVersion": "1.100.1"
+  },
+  "cb287490f6b954e2a3056457da378d67e8d8c63cdc7b52f60b4af9fb8b4df80f": {
+    "stdout": "",
+    "stderr": "error[E0277]: `RefCell<HashMap<String, Vec<u32>>>` cannot be shared between threads safely\n   --> src/main.rs:27:17\n    |\n 27 |         s.spawn(|| cache.encode_word(\"cat \"));\n    |           ----- ^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `RefCell<HashMap<String, Vec<u32>>>` cannot be shared between threads safely\n    |           |\n    |           required by a bound introduced by this call\n    |\n    = help: within `Cache`, the trait `Sync` is not implemented for `RefCell<HashMap<String, Vec<u32>>>`\n    = note: if you want to do aliasing and mutation between multiple threads, use `std::sync::RwLock` instead\nnote: required because it appears within the type `Cache`\n   --> src/main.rs:6:5\n    |\n  5 | struct Cache {\n  6 |     words: RefCell<HashMap<String, Vec<u32>>>,\n    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ required by this field\n    = note: required for `&Cache` to implement `Send`\nnote: required because `cache` is used within this closure\n   --> src/main.rs:27:20\n    |\n 27 |         s.spawn(|| cache.encode_word(\"cat \"));\n    |                    ^^^^^\nnote: required by a bound in `Scope::<'scope, 'env>::spawn`\n   --> /playground/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/std/src/thread/scoped.rs:203:28\n    |\n176 | impl<'scope, 'env> Scope<'scope, 'env> {\n...\n201 |     pub fn spawn<F, T>(&'scope self, f: F) -> ScopedJoinHandle<'scope, T>\n202 |     where\n203 |         F: FnOnce() -> T + Send + 'scope,\n    |                            ^^^^ required by this bound in `Scope::<'scope, 'env>::spawn`",
     "success": false,
     "rustVersion": "1.100.1"
   },

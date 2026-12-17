@@ -117,7 +117,7 @@ declare module "content-collections" {
       id: string;
       kind: import("@/components/learn/lesson-code").ItemKind;
     }[];
-    /** Each `<Files>` block's files, in page order; see `learn/project.ts`. */
+    /** Each `<Files>` block's files and each download, in page order; see `lessonFiles`. */
     files: import("@/components/learn/project").ProjectFile[][];
     /** Has a `<Terminal>` or `<Files>`: worked on the learner's machine. */
     local: boolean;
