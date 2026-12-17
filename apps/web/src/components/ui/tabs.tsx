@@ -28,7 +28,7 @@ function TabsTab({
   return (
     <TabsPrimitive.Tab
       className={cn(
-        "-mb-px inline-flex min-h-11.5 items-center border-b-2 border-transparent font-display text-sm font-medium text-site-text-secondary transition-colors hover:text-site-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-site-accent data-active:border-site-accent data-active:text-site-text",
+        "-mb-px inline-flex min-h-11.5 items-center rounded-t-sm border-b-2 border-transparent font-display text-sm font-medium text-site-text-secondary transition-colors hover:text-site-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-site-accent data-active:border-site-accent data-active:text-site-text",
         className,
       )}
       {...props}

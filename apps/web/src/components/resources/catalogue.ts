@@ -20,7 +20,7 @@ import {
 } from "./taxonomy";
 
 /** Spelled out in full so Tailwind finds the classes. */
-export const HUE_CLASSES: Record<TopicHue, { edge: string; dot: string }> = {
+const HUE_CLASSES: Record<TopicHue, { edge: string; dot: string }> = {
   amber: { edge: "border-t-site-topic-amber", dot: "bg-site-topic-amber" },
   blue: { edge: "border-t-site-topic-blue", dot: "bg-site-topic-blue" },
   green: { edge: "border-t-site-topic-green", dot: "bg-site-topic-green" },

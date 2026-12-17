@@ -33,7 +33,7 @@ export function NextStepPanel({ paths }: { paths: PathSummary[] }) {
       {continuing.length > 0 ? (
         <Tabs defaultValue="continue">
           <div className="border-b border-site-border">
-            <TabsList aria-label="Your next step">
+            <TabsList aria-label="Your next step" activateOnFocus>
               <TabsTab value="continue">Continue</TabsTab>
               <TabsTab value="paths">Start here</TabsTab>
             </TabsList>
