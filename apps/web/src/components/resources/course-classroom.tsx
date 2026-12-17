@@ -1,7 +1,13 @@
 "use client";
 
 import { CheckIcon, ExternalLinkIcon } from "@radix-ui/react-icons";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { focusRing } from "@/components/surface";
 import { capture } from "@/lib/analytics";
 import { formatDuration, formatHours, formatTimestamp } from "@/lib/format";
@@ -101,6 +107,10 @@ export function CourseClassroom({
    * next save.
    */
   const autoDone = useRef(new Set<string>());
+  // The lecture last opened on YouTube, and the one to ask about once the
+  // visitor is back on this page.
+  const openedOnYouTube = useRef<OpenedLecture | null>(null);
+  const [returnedFrom, setReturnedFrom] = useState<string | null>(null);
 
   const indexOf = useCallback(
     (id: string) => lectures.findIndex((l) => l.id === id),
@@ -137,8 +147,27 @@ export function CourseClassroom({
     }
   }, [current]);
 
+  useEffect(() => {
+    const back = () => {
+      const opened = openedOnYouTube.current;
+      if (document.visibilityState !== "visible" || !opened) return;
+      // Too soon to have watched it: keep waiting for a later return. Time is
+      // the only signal; YouTube's opener policy cuts our popup handle.
+      if (Date.now() - opened.at < opened.waitMs) return;
+      openedOnYouTube.current = null;
+      setReturnedFrom(opened.id);
+    };
+    document.addEventListener("visibilitychange", back);
+    window.addEventListener("focus", back);
+    return () => {
+      document.removeEventListener("visibilitychange", back);
+      window.removeEventListener("focus", back);
+    };
+  }, []);
+
   const select = (id: string, scroll: boolean) => {
     setCurrent(id);
+    setReturnedFrom(null);
     const url = new URL(window.location.href);
     url.searchParams.set("v", id);
     window.history.replaceState(null, "", url);
@@ -147,6 +176,7 @@ export function CourseClassroom({
     }
   };
 
+  /** Resolves to false when storage refused the write. */
   const save = async (input: Parameters<typeof saveLecture>[0]) => {
     try {
       const first = await saveLecture(input);
@@ -155,9 +185,11 @@ export function CourseClassroom({
         asked.current = true;
         requestPersistence();
       }
+      return true;
     } catch (error) {
       // Storage refused (private mode, quota): playback still works.
       report(error);
+      return false;
     }
   };
 
@@ -186,7 +218,8 @@ export function CourseClassroom({
     const saved = progress.lectures[lecture.id];
     // An untick should stick for this visit, not be re-ticked at 90%.
     autoDone.current.add(lecture.id);
-    void save({
+    setReturnedFrom(null);
+    return save({
       course,
       video: lecture.id,
       positionSec: 0, // ignored for ticks: the stored position is kept
@@ -281,6 +314,10 @@ export function CourseClassroom({
                   lecture.durationSec,
                 )}
                 onOpen={() => {
+                  openedOnYouTube.current = opened(
+                    lecture,
+                    progress.lectures[lecture.id]?.positionSec ?? 0,
+                  );
                   capture("lecture_played", {
                     course,
                     video: lecture.id,
@@ -296,6 +333,23 @@ export function CourseClassroom({
                     durationSec: lecture.durationSec,
                   });
                 }}
+                prompt={
+                  returnedFrom === lecture.id &&
+                  !storageOff &&
+                  !progress.lectures[lecture.id]?.done ? (
+                    <ReturnPrompt
+                      title={lecture.title}
+                      hasNext={lectureIndex + 1 < lectures.length}
+                      onDone={async () => {
+                        const next = lectures[lectureIndex + 1];
+                        if ((await toggleDone(lecture)) && next) {
+                          select(next.id, false);
+                        }
+                      }}
+                      onDismiss={() => setReturnedFrom(null)}
+                    />
+                  ) : null
+                }
               />
             )}
             <div className="mt-4 flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
@@ -359,6 +413,11 @@ export function CourseClassroom({
                   href={`https://www.youtube.com/watch?v=${lecture.id}`}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={(e) => {
+                    if (!lecture.embeddable && !inBackground(e)) {
+                      openedOnYouTube.current = opened(lecture, 0);
+                    }
+                  }}
                   className={cn(
                     "inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-sm text-site-text-secondary transition-colors hover:text-site-text",
                     focusRing,
@@ -564,16 +623,20 @@ export function CourseClassroom({
 
 /**
  * For lectures the channel won't let other sites embed: the thumbnail and a
- * link out, with a note on ticking it off here.
+ * link out, with a note on ticking it off here. `prompt` takes the note's
+ * place once the visitor is back from YouTube.
  */
 function ExternalLecture({
   lecture,
   startSec,
   onOpen,
+  prompt,
 }: {
   lecture: ClassroomLecture;
   startSec: number;
+  /** Not called for a link opened in a background tab. */
   onOpen: () => void;
+  prompt: ReactNode;
 }) {
   const href = `https://www.youtube.com/watch?v=${lecture.id}${
     startSec > 0 ? `&t=${Math.floor(startSec)}s` : ""
@@ -585,24 +648,24 @@ function ExternalLecture({
         target="_blank"
         rel="noopener noreferrer"
         onClick={(e) => {
-          onOpen();
+          if (inBackground(e)) return;
           // On desktop, a window beside the page keeps the checklist in
           // view; elsewhere (or if it's blocked) the link opens a tab.
+          onOpen();
           if (
-            !window.matchMedia("(min-width: 1024px) and (pointer: fine)")
-              .matches
-          )
-            return;
-          const width = Math.round(window.screen.availWidth * 0.6);
-          const height = Math.round(window.screen.availHeight * 0.8);
-          const win = window.open(
-            href,
-            "lecture",
-            `popup,width=${width},height=${height},left=0,top=0`,
-          );
-          if (win) {
-            win.opener = null;
-            e.preventDefault();
+            window.matchMedia("(min-width: 1024px) and (pointer: fine)").matches
+          ) {
+            const width = Math.round(window.screen.availWidth * 0.6);
+            const height = Math.round(window.screen.availHeight * 0.8);
+            const popup = window.open(
+              href,
+              "lecture",
+              `popup,width=${width},height=${height},left=0,top=0`,
+            );
+            if (popup) {
+              popup.opener = null;
+              e.preventDefault();
+            }
           }
         }}
         className={cn(
@@ -626,10 +689,86 @@ function ExternalLecture({
           </span>
         </span>
       </a>
-      <p className="mt-2 text-xs text-site-text-tertiary">
-        The channel only allows this lecture to play on YouTube, so it opens
-        there. Tick it off here when you&apos;ve watched it.
+      {/* Mounted before the prompt arrives, so screen readers announce it. */}
+      <div role="status">
+        {prompt ?? (
+          <p className="mt-2 text-xs text-site-text-tertiary">
+            The channel only allows this lecture to play on YouTube, so it opens
+            there. Tick it off here when you&apos;ve watched it.
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+type OpenedLecture = { id: string; at: number; waitMs: number };
+
+/**
+ * How long to wait before asking: 40% of what's left of the lecture (enough
+ * at 2x speed), and never under two minutes, so a glance back doesn't count.
+ */
+function opened(lecture: ClassroomLecture, fromSec: number): OpenedLecture {
+  const leftMs = Math.max(0, lecture.durationSec - fromSec) * 1000;
+  return {
+    id: lecture.id,
+    at: Date.now(),
+    waitMs: Math.max(2 * 60_000, leftMs * 0.4),
+  };
+}
+
+/** Cmd/Ctrl/Shift-click opens the link without leaving this page. */
+function inBackground(e: {
+  metaKey: boolean;
+  ctrlKey: boolean;
+  shiftKey: boolean;
+}) {
+  return e.metaKey || e.ctrlKey || e.shiftKey;
+}
+
+/** Shown when the visitor returns from watching a lecture on YouTube. */
+function ReturnPrompt({
+  title,
+  hasNext,
+  onDone,
+  onDismiss,
+}: {
+  title: string;
+  hasNext: boolean;
+  onDone: () => void | Promise<void>;
+  onDismiss: () => void;
+}) {
+  const button =
+    "inline-flex h-8 items-center rounded-lg px-3 text-sm font-medium transition-colors pointer-coarse:h-11";
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
+      <p className="min-w-0 text-sm text-site-text">
+        Finished &ldquo;{title}&rdquo;?
       </p>
+      <div className="flex items-center gap-1">
+        <button
+          type="button"
+          onClick={onDone}
+          className={cn(
+            button,
+            "bg-site-accent font-semibold text-site-on-accent hover:bg-site-accent-hover",
+            focusRing,
+          )}
+        >
+          {hasNext ? "Yes, next lecture" : "Yes, mark watched"}
+        </button>
+        <button
+          type="button"
+          onClick={onDismiss}
+          className={cn(
+            button,
+            "text-site-text-secondary hover:text-site-text",
+            focusRing,
+          )}
+        >
+          Not yet
+        </button>
+      </div>
     </div>
   );
 }
