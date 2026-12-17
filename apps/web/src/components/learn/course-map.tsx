@@ -1,11 +1,17 @@
 "use client";
 
-import { DesktopIcon, PlusIcon } from "@radix-ui/react-icons";
+import { ChevronDownIcon, DesktopIcon, PlusIcon } from "@radix-ui/react-icons";
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { Chip } from "@/components/chip";
 import { focusRing } from "@/components/surface";
 import { cn } from "@/lib/utils";
-import { notOutYet, notOutYetSummary, type OutlineStage } from "./catalog";
+import {
+  notOutYet,
+  notOutYetSummary,
+  type OutlineLesson,
+  type OutlineStage,
+} from "./catalog";
 import { kicker } from "./chrome";
 import { useCourseProgress } from "./lesson-provider";
 import { type Items, lessonState, nextStep, stageProgress } from "./progress";
@@ -14,13 +20,7 @@ import { StatusMarker } from "./status-marker";
 const plural = (n: number, one: string, many: string) =>
   `${n} ${n === 1 ? one : many}`;
 
-/** What the tokenizer can do after a stage, without the "Your tokenizer" every line starts with. */
-function canShort(stage: OutlineStage): string {
-  const rest = stage.can.replace(/^Your tokenizer /, "");
-  return rest.charAt(0).toUpperCase() + rest.slice(1);
-}
-
-/** Under a written station's name; a stage in progress counts its done lessons. */
+/** "5 lessons · 83 min", or the done count once a stage is started. */
 function stageFacts(
   stage: OutlineStage,
   marker: ReturnType<typeof stageProgress>,
@@ -41,37 +41,8 @@ function stageStateText(
   return `${marker.done} of ${marker.total} lessons done`;
 }
 
-const where = (stage: OutlineStage) =>
-  stage.optional
-    ? "Optional"
-    : stage.where === "local"
-      ? "On your machine"
-      : "In your browser";
-
-/** Literal class names, so Tailwind generates them. */
-const SPAN = [
-  "",
-  "col-span-1",
-  "col-span-2",
-  "col-span-3",
-  "col-span-4",
-  "col-span-5",
-  "col-span-6",
-  "col-span-7",
-  "col-span-8",
-] as const;
-
-/** Consecutive stages that run in the same place. */
-function groups(stages: OutlineStage[]) {
-  const runs: { label: string; size: number }[] = [];
-  for (const stage of stages) {
-    const label = where(stage);
-    const last = runs.at(-1);
-    if (last?.label === label) last.size++;
-    else runs.push({ label, size: 1 });
-  }
-  return runs;
-}
+const whereText = (stage: OutlineStage) =>
+  stage.where === "local" ? "On your machine" : "In your browser";
 
 /** The "you are here" stage: where Continue points. */
 function hereStage(stages: OutlineStage[], items: Items) {
@@ -80,38 +51,20 @@ function hereStage(stages: OutlineStage[], items: Items) {
 }
 
 /**
- * The course as one horizontal line of stations, desktop only. Each written
+ * The main-line stages as one row of stations, desktop only. Each written
  * stage links to its section in the stage list; planned ones are plain text.
  */
 export function RouteMap({ stages }: { stages: OutlineStage[] }) {
   const { items } = useCourseProgress();
   const here = hereStage(stages, items);
+  const main = stages.filter((s) => !s.optional);
 
   return (
     <nav aria-label="Course route" className="hidden lg:block">
-      <div aria-hidden className="grid auto-cols-fr grid-flow-col gap-x-3">
-        {groups(stages).map((g) => (
-          <p
-            key={g.label}
-            className={cn(
-              SPAN[g.size],
-              kicker,
-              "flex items-center gap-1.5 border-b border-site-border pb-2 text-site-text-tertiary dark:border-white/8",
-              g.label === "Optional" &&
-                "border-transparent dark:border-transparent",
-            )}
-          >
-            {g.label === "On your machine" && (
-              <DesktopIcon className="size-3" />
-            )}
-            {g.label !== "Optional" && g.label}
-          </p>
-        ))}
-      </div>
-      <ol className="mt-5 grid auto-cols-fr grid-flow-col gap-x-3">
-        {stages.map((stage, i) => {
+      <ol className="grid auto-cols-[minmax(0,1fr)] grid-flow-col gap-x-3">
+        {main.map((stage, i) => {
           const marker = stageProgress(items, stage);
-          const previous = i > 0 ? stageProgress(items, stages[i - 1]) : null;
+          const previous = i > 0 ? stageProgress(items, main[i - 1]) : null;
           const station = (
             <>
               <StatusMarker
@@ -121,7 +74,7 @@ export function RouteMap({ stages }: { stages: OutlineStage[] }) {
                 current={here === stage.n}
                 className="relative z-10"
               >
-                {stage.optional ? <PlusIcon /> : stage.n}
+                {stage.n}
               </StatusMarker>
               <span
                 className={cn(
@@ -133,32 +86,11 @@ export function RouteMap({ stages }: { stages: OutlineStage[] }) {
               >
                 {stage.title}
               </span>
-              {stage.planned ? (
-                // What the stop gives you says more than "Planned" seven times; the dotted marker says planned.
-                <span className="mt-1 block text-xs leading-snug text-pretty text-site-text-tertiary">
-                  {canShort(stage)}
-                </span>
-              ) : (
-                // Each part brings its own leading dot; the negative margin
-                // and overflow clip the dot of whichever part starts a row,
-                // so a wrapped row never ends or starts on a lone "·".
-                <span className="mt-1 block overflow-hidden font-mono text-2xs text-site-text-tertiary">
-                  <span className="-ml-[2ch] flex flex-wrap">
-                    {stageFacts(stage, marker)
-                      .split(" · ")
-                      .map((part) => (
-                        <span
-                          key={part}
-                          className="whitespace-nowrap before:inline-block before:w-[2ch] before:text-center before:content-['·']"
-                        >
-                          {part}
-                        </span>
-                      ))}
-                  </span>
-                </span>
-              )}
+              <span className="mt-1 block font-mono text-2xs text-site-text-tertiary">
+                {stage.planned ? notOutYet(stage) : stageFacts(stage, marker)}
+              </span>
               <span className="sr-only">
-                {`, stage ${stage.n}, ${where(stage).toLowerCase()}, ${stageStateText(stage, marker)}`}
+                {`, stage ${stage.n}, ${whereText(stage).toLowerCase()}, ${stageStateText(stage, marker)}`}
                 {here === stage.n ? ", you are here" : ""}
               </span>
             </>
@@ -168,20 +100,19 @@ export function RouteMap({ stages }: { stages: OutlineStage[] }) {
               {previous && (
                 <Segment
                   kind={
-                    stage.optional
-                      ? "dashed"
-                      : stage.planned
-                        ? "dotted"
-                        : previous.state === "done"
-                          ? "done"
-                          : "solid"
+                    stage.planned
+                      ? "dotted"
+                      : previous.state === "done"
+                        ? "done"
+                        : "solid"
                   }
                 />
               )}
               {stage.planned ? (
                 <div className="flex flex-col items-start">{station}</div>
               ) : (
-                <Link
+                // A plain anchor, so the hash change opens the folded stage.
+                <a
                   href={`#stage-${stage.n}`}
                   className={cn(
                     "group -m-1.5 flex flex-col items-start rounded-lg p-1.5",
@@ -189,7 +120,7 @@ export function RouteMap({ stages }: { stages: OutlineStage[] }) {
                   )}
                 >
                   {station}
-                </Link>
+                </a>
               )}
             </li>
           );
@@ -222,7 +153,7 @@ function PlannedNote({
 }
 
 /** The line from the previous station's marker to this one's. */
-function Segment({ kind }: { kind: "solid" | "done" | "dotted" | "dashed" }) {
+function Segment({ kind }: { kind: "solid" | "done" | "dotted" }) {
   return (
     <svg
       aria-hidden
@@ -238,26 +169,44 @@ function Segment({ kind }: { kind: "solid" | "done" | "dotted" | "dashed" }) {
         y2="1"
         strokeWidth="2"
         vectorEffect="non-scaling-stroke"
-        strokeDasharray={
-          kind === "dotted" ? "1 5" : kind === "dashed" ? "6 4" : undefined
-        }
+        strokeDasharray={kind === "dotted" ? "1 5" : undefined}
         strokeLinecap={kind === "dotted" ? "round" : undefined}
         className={cn(
           "transition-colors duration-500 motion-reduce:transition-none",
           kind === "done" && "stroke-site-accent",
           kind === "solid" && "stroke-site-border-hover",
-          (kind === "dotted" || kind === "dashed") &&
-            "stroke-site-text-tertiary/60",
+          kind === "dotted" && "stroke-site-text-tertiary/60",
         )}
       />
     </svg>
   );
 }
 
+/** Main-line stages split where they run; optional stages close the last group. */
+function groups(stages: OutlineStage[]) {
+  const runs: { where: OutlineStage["where"]; stages: OutlineStage[] }[] = [];
+  for (const stage of stages) {
+    const last = runs.at(-1);
+    if (last && (stage.optional || last.where === stage.where)) {
+      last.stages.push(stage);
+    } else {
+      runs.push({ where: stage.where, stages: [stage] });
+    }
+  }
+  return runs;
+}
+
+/** `#stage-3` → 3. */
+const stageFromHash = (hash: string) => {
+  const match = /^#stage-(\d+)$/.exec(hash);
+  return match ? Number(match[1]) : null;
+};
+
 /**
- * Every stage with its lessons, on a vertical rail. On phones this is the
- * route map; on desktop it's the detail under the map. Stage headings are
- * plain text so nothing is linked twice; lessons link out.
+ * Every stage with its lessons, on a vertical rail, in two groups: in the
+ * browser, then on your machine. The current stage is open (stage 1 for a
+ * new visitor); the rest fold to one line. The primer leads, outside the
+ * stages.
  */
 export function StageList({
   stages,
@@ -268,137 +217,236 @@ export function StageList({
 }) {
   const { items } = useCourseProgress();
   const here = hereStage(stages, items);
-  // Each group of stages not out yet gets its word once, on its first stage.
-  const firstOfGroup = (stage: OutlineStage, i: number) =>
-    stage.planned &&
-    !(stages[i - 1]?.planned && stages[i - 1].writing === stage.writing);
+  const openByDefault = here ?? stages[0]?.n;
+  // What the visitor opened or closed; anything else follows `here`.
+  const [toggled, setToggled] = useState<Record<number, boolean>>({});
+  const primer = stages.flatMap((s) => s.lessons).find((l) => l.primer);
+
+  // A route-map click or a shared #stage-N link opens that stage.
+  useEffect(() => {
+    const open = () => {
+      const n = stageFromHash(window.location.hash);
+      if (n !== null) setToggled((t) => ({ ...t, [n]: true }));
+    };
+    open();
+    window.addEventListener("hashchange", open);
+    return () => window.removeEventListener("hashchange", open);
+  }, []);
 
   return (
-    <ol>
-      {stages.map((stage, i) => {
-        const marker = stageProgress(items, stage);
-        const next = stages[i + 1];
-        return (
-          <li
-            key={stage.n}
-            id={`stage-${stage.n}`}
+    <div className="space-y-10">
+      {primer && (
+        // pl-2 centres its small marker under the stage markers.
+        <div className="pl-2">
+          <LessonRow
+            lesson={primer}
+            href={`/learn/${courseSlug}/${primer.slug}`}
+            items={items}
+            label="Primer"
+          />
+        </div>
+      )}
+      {groups(stages).map((group) => (
+        <section key={group.where} aria-labelledby={`stages-${group.where}`}>
+          <h3
+            id={`stages-${group.where}`}
             className={cn(
-              "relative scroll-mt-10 pl-12 last:pb-0 sm:pl-14",
-              stage.planned ? "pb-6" : "pb-10",
+              kicker,
+              "mb-5 flex items-center gap-1.5 text-site-text-tertiary",
             )}
           >
-            {next && (
-              <span
-                aria-hidden
-                className={cn(
-                  "absolute top-10 bottom-2 left-4 w-0 -translate-x-1/2 border-l-2 transition-colors duration-500 motion-reduce:transition-none",
-                  next.planned
-                    ? "border-dotted border-site-text-tertiary/50"
-                    : marker.state === "done"
-                      ? "border-site-accent"
-                      : "border-site-border-hover",
-                )}
+            {group.where === "local" && (
+              <DesktopIcon aria-hidden className="size-3" />
+            )}
+            {group.where === "local" ? "On your machine" : "In your browser"}
+          </h3>
+          <ol>
+            {group.stages.map((stage, i) => (
+              <StageItem
+                key={stage.n}
+                stage={stage}
+                next={group.stages[i + 1]}
+                firstPlanned={
+                  stage.planned &&
+                  !(
+                    group.stages[i - 1]?.planned &&
+                    group.stages[i - 1].writing === stage.writing
+                  )
+                }
+                open={toggled[stage.n] ?? stage.n === openByDefault}
+                onToggle={(open) =>
+                  setToggled((t) =>
+                    t[stage.n] === open ? t : { ...t, [stage.n]: open },
+                  )
+                }
+                current={here === stage.n}
+                items={items}
+                courseSlug={courseSlug}
               />
-            )}
-            <StatusMarker
-              size="md"
-              state={marker.state}
-              share={marker.share}
-              current={here === stage.n}
-              className="absolute top-0 left-0"
-            >
-              {stage.optional ? <PlusIcon /> : stage.n}
-            </StatusMarker>
+            ))}
+          </ol>
+        </section>
+      ))}
+    </div>
+  );
+}
 
-            {/* Planned stages drop the label: the marker has the number, and "planned" is said once. */}
-            {!stage.planned && (
-              <p
-                className={cn(
-                  kicker,
-                  "flex items-center gap-1.5 text-site-text-tertiary",
-                )}
-              >
-                {`Stage ${stage.n}`}
-                <span aria-hidden>·</span>
-                {stage.where === "local" && (
-                  <DesktopIcon aria-hidden className="size-3" />
-                )}
-                {where(stage)}
-              </p>
-            )}
-            {firstOfGroup(stage, i) && (
-              <p className={cn(kicker, "mb-1 text-site-text-tertiary")}>
-                {notOutYet(stage)}
-              </p>
-            )}
-            {/* Planned stages stay one short block: name and ideas. */}
-            <h3
-              className={cn(
-                "font-display leading-snug font-semibold tracking-tight text-balance",
-                stage.planned
-                  ? "pt-1 text-base text-site-text-secondary"
-                  : "mt-1.5 text-xl text-site-text",
-              )}
-            >
-              {stage.title}
-              <span className="sr-only">
-                {`, ${stageStateText(stage, marker)}`}
-              </span>
-            </h3>
-            <p
-              className={cn(
-                "mt-1 text-sm leading-relaxed text-pretty",
-                stage.planned
-                  ? "text-site-text-tertiary"
-                  : "text-site-text-secondary",
-              )}
-            >
-              {stage.planned ? stage.ideas : `${stage.ideas}. ${stage.can}`}
+function StageItem({
+  stage,
+  next,
+  firstPlanned,
+  open,
+  onToggle,
+  current,
+  items,
+  courseSlug,
+}: {
+  stage: OutlineStage;
+  next: OutlineStage | undefined;
+  /** Each run of stages not out yet gets its word once, on its first stage. */
+  firstPlanned: boolean;
+  open: boolean;
+  onToggle: (open: boolean) => void;
+  current: boolean;
+  items: Items;
+  courseSlug: string;
+}) {
+  const marker = stageProgress(items, stage);
+  const lessons = stage.lessons.filter((l) => !l.primer);
+
+  return (
+    <li
+      id={`stage-${stage.n}`}
+      className="relative scroll-mt-24 pb-5 pl-12 last:pb-0 sm:pl-14"
+    >
+      {next && (
+        <span
+          aria-hidden
+          className={cn(
+            "absolute top-10 bottom-2 left-4 w-0 -translate-x-1/2 border-l-2 transition-colors duration-500 motion-reduce:transition-none",
+            next.planned
+              ? "border-dotted border-site-text-tertiary/50"
+              : marker.state === "done"
+                ? "border-site-accent"
+                : "border-site-border-hover",
+          )}
+        />
+      )}
+      <StatusMarker
+        size="md"
+        state={marker.state}
+        share={marker.share}
+        current={current}
+        className="absolute top-0 left-0"
+      >
+        {stage.optional ? <PlusIcon /> : stage.n}
+      </StatusMarker>
+
+      {stage.planned ? (
+        // Planned stages stay one short block: name and ideas.
+        <div className="pt-1">
+          {firstPlanned && (
+            <p className={cn(kicker, "mb-1 text-site-text-tertiary")}>
+              {notOutYet(stage)}
             </p>
-
-            {stage.lessons.length > 0 && (
-              <ol className="-mx-2 mt-4 space-y-0.5">
-                {stage.lessons.map((lesson) => {
-                  const state = lessonState(items, lesson.slug);
-                  return (
-                    <li key={lesson.slug}>
-                      <Link
-                        href={`/learn/${courseSlug}/${lesson.slug}`}
-                        className={cn(
-                          "group flex min-h-11 items-center gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-site-bg-secondary",
-                          focusRing,
-                        )}
-                      >
-                        <StatusMarker state={state} />
-                        <span className="w-7 shrink-0 font-mono text-xs text-site-text-tertiary">
-                          {lesson.number}
-                        </span>
-                        <span className="min-w-0 flex-1 text-sm leading-snug font-medium text-pretty text-site-text transition-colors group-hover:text-site-accent-text">
-                          {lesson.title}
-                          <span className="sr-only">
-                            {state === "done"
-                              ? ", done"
-                              : state === "started"
-                                ? ", started"
-                                : ""}
-                          </span>
-                        </span>
-                        {lesson.optional && (
-                          <Chip tone="neutral">Optional</Chip>
-                        )}
-                        {lesson.draft && <Chip tone="neutral">Draft</Chip>}
-                        <span className="shrink-0 font-mono text-xs text-site-text-tertiary">
-                          {lesson.minutes} min
-                        </span>
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ol>
+          )}
+          <p className="font-display text-base leading-snug font-semibold tracking-tight text-site-text-secondary">
+            {stage.title}
+            <span className="sr-only">{`, ${stageStateText(stage, marker)}`}</span>
+          </p>
+          <p className="mt-1 text-sm leading-relaxed text-pretty text-site-text-tertiary">
+            {stage.ideas}
+          </p>
+        </div>
+      ) : (
+        <details
+          open={open}
+          onToggle={(e) => onToggle(e.currentTarget.open)}
+          className="group/stage"
+        >
+          <summary
+            className={cn(
+              "-mx-2 flex min-h-8 cursor-pointer list-none flex-wrap items-baseline gap-x-3 gap-y-0.5 rounded-lg px-2 [&::-webkit-details-marker]:hidden",
+              focusRing,
             )}
-          </li>
-        );
-      })}
-    </ol>
+          >
+            <span className="font-display text-xl leading-8 font-semibold tracking-tight text-balance text-site-text">
+              {stage.title}
+            </span>
+            <span className="flex items-center gap-1.5 font-mono text-xs text-site-text-tertiary">
+              {stageFacts(stage, marker)}
+              <ChevronDownIcon
+                aria-hidden
+                className="size-3.5 transition-transform group-open/stage:rotate-180 motion-reduce:transition-none"
+              />
+            </span>
+            <span className="sr-only">{`, ${stageStateText(stage, marker)}`}</span>
+          </summary>
+          <div className="max-w-xl pb-5">
+            <p className="mt-1 leading-relaxed text-pretty text-site-text-secondary">
+              {stage.can}
+            </p>
+            <p className="mt-1 text-sm leading-relaxed text-pretty text-site-text-tertiary">
+              {stage.ideas}
+            </p>
+            <ol className="mt-4 space-y-0.5">
+              {lessons.map((lesson) => (
+                <li key={lesson.slug}>
+                  <LessonRow
+                    lesson={lesson}
+                    href={`/learn/${courseSlug}/${lesson.slug}`}
+                    items={items}
+                  />
+                </li>
+              ))}
+            </ol>
+          </div>
+        </details>
+      )}
+    </li>
+  );
+}
+
+/** One lesson: marker, number, title and its time. */
+function LessonRow({
+  lesson,
+  href,
+  items,
+  label = lesson.number,
+}: {
+  lesson: OutlineLesson;
+  href: string;
+  items: Items;
+  /** Shown in place of the number. */
+  label?: string;
+}) {
+  const state = lessonState(items, lesson.slug);
+  return (
+    <Link
+      href={href}
+      className={cn(
+        "group -mx-2 flex min-h-11 max-w-xl items-center gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-site-bg-secondary",
+        focusRing,
+      )}
+    >
+      <StatusMarker state={state} />
+      <span className="min-w-7 shrink-0 font-mono text-xs text-site-text-tertiary">
+        {label}
+      </span>
+      {/* The time follows the title, so the eye doesn't cross the row for it. */}
+      <span className="min-w-0 text-sm leading-snug text-pretty">
+        <span className="font-medium text-site-text transition-colors group-hover:text-site-accent-text">
+          {lesson.title}
+        </span>
+        <span className="ml-2 font-mono text-xs whitespace-nowrap text-site-text-tertiary">
+          {lesson.minutes} min
+        </span>
+        <span className="sr-only">
+          {state === "done" ? ", done" : state === "started" ? ", started" : ""}
+        </span>
+      </span>
+      {lesson.optional && <Chip tone="neutral">Optional</Chip>}
+      {lesson.draft && <Chip tone="neutral">Draft</Chip>}
+    </Link>
   );
 }

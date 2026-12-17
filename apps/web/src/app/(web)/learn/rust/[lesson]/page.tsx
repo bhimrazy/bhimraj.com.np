@@ -5,7 +5,12 @@ import Comments from "@/components/blog/comments";
 import { EndMark } from "@/components/blog/post-end";
 import { Container } from "@/components/container";
 import { JsonLd } from "@/components/json-ld";
-import { courseHref, lessonHref, locate } from "@/components/learn/catalog";
+import {
+  courseHref,
+  lessonHref,
+  lessonLabel,
+  locate,
+} from "@/components/learn/catalog";
 import { CourseOutline } from "@/components/learn/course-outline";
 import { rustCourse as course } from "@/components/learn/courses";
 import { LessonBar } from "@/components/learn/lesson-bar";
@@ -33,8 +38,8 @@ export function generateStaticParams() {
  * The summary alone is short for a search snippet; add where the lesson sits,
  * unless that runs past what results show.
  */
-function lessonDescription(summary: string, number: string): string {
-  const full = `${summary} Lesson ${number} of a free Rust course for Python developers.`;
+function lessonDescription(summary: string, label: string): string {
+  const full = `${summary} ${label} of a free Rust course for Python developers.`;
   return full.length <= 160 ? full : summary;
 }
 
@@ -45,7 +50,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return pageMetadata({
     // Lesson titles don't say Rust; the results page should.
     title: `${lesson.title} · Learn Rust`,
-    description: lessonDescription(lesson.summary, place.lesson.number),
+    description: lessonDescription(lesson.summary, lessonLabel(place.lesson)),
     path: lessonHref(course, lesson.slug),
     keywords: ["Rust", "Rust for Python developers"],
     type: "article",
