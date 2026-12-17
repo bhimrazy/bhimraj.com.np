@@ -1,6 +1,870 @@
 {
-  "generatedAt": "2026-12-12T06:53:42.654Z",
+  "generatedAt": "2026-12-17T07:50:59.224Z",
   "playlists": {
+    "PL80kAHvQbh-pT4lCkDT53zT8DKmhE0idB": {
+      "id": "PL80kAHvQbh-pT4lCkDT53zT8DKmhE0idB",
+      "title": "EfficientML.ai Course | 2023 Fall | MIT 6.5940",
+      "channel": "MIT HAN Lab",
+      "lectures": [
+        {
+          "id": "6cAmS-_vEh8",
+          "title": "Introduction",
+          "number": 1,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai Lecture 1 - Introduction (MIT 6.5940, Fall 2023, Zoom recording)",
+          "durationSec": 4615,
+          "publishedAt": "2023-09-08T04:00:18Z",
+          "embeddable": true
+        },
+        {
+          "id": "rCFvPEQTxKI",
+          "title": "Introduction",
+          "number": 1,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai Lecture 1 - Introduction (MIT 6.5940, Fall 2023)",
+          "durationSec": 4625,
+          "publishedAt": "2023-09-08T04:27:04Z",
+          "embeddable": true
+        },
+        {
+          "id": "Q9bdjoVx_m4",
+          "title": "Basics of Neural Networks",
+          "number": 2,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai Lecture 2 - Basics of Neural Networks (MIT 6.5940, Fall 2023)",
+          "durationSec": 4236,
+          "publishedAt": "2023-09-13T04:27:24Z",
+          "embeddable": true
+        },
+        {
+          "id": "w5WiUcDJosM",
+          "title": "Pruning and Sparsity (Part I)",
+          "number": 3,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai Lecture 3 - Pruning and Sparsity (Part I) (MIT 6.5940, Fall 2023)",
+          "durationSec": 4166,
+          "publishedAt": "2023-09-14T23:40:11Z",
+          "embeddable": true
+        },
+        {
+          "id": "95JFZPoHbgQ",
+          "title": "Pruning and Sparsity (Part I)",
+          "number": 3,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai Lecture 3 - Pruning and Sparsity (Part I) (MIT 6.5940, Fall 2023, Zoom recording)",
+          "durationSec": 4165,
+          "publishedAt": "2023-09-15T00:52:41Z",
+          "embeddable": true
+        },
+        {
+          "id": "3t9aGLLaCqs",
+          "title": "Pruning and Sparsity (Part II)",
+          "number": 4,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai Lecture 4 - Pruning and Sparsity (Part II) (MIT 6.5940, Fall 2023)",
+          "durationSec": 4668,
+          "publishedAt": "2023-09-20T02:04:15Z",
+          "embeddable": true
+        },
+        {
+          "id": "MK4k64vY3xo",
+          "title": "Quantization (Part I)",
+          "number": 5,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai Lecture 5 - Quantization (Part I) (MIT 6.5940, Fall 2023, Zoom recording)",
+          "durationSec": 4526,
+          "publishedAt": "2023-09-22T01:38:12Z",
+          "embeddable": true
+        },
+        {
+          "id": "TSc_BibWRhM",
+          "title": "Quantization (Part I)",
+          "number": 5,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai Lecture 5 - Quantization (Part I) (MIT 6.5940, Fall 2023)",
+          "durationSec": 4524,
+          "publishedAt": "2023-09-22T02:12:38Z",
+          "embeddable": true
+        },
+        {
+          "id": "g-TzDApaE88",
+          "title": "Quantization (Part II)",
+          "number": 6,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai Lecture 6 - Quantization (Part II) (MIT 6.5940, Fall 2023)",
+          "durationSec": 4480,
+          "publishedAt": "2023-09-27T01:51:32Z",
+          "embeddable": true
+        },
+        {
+          "id": "ieg0RJb7TeI",
+          "title": "Basics of Neural Networks",
+          "number": 2,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai Lecture 2 - Basics of Neural Networks (MIT 6.5940, Fall 2023, Zoom recording)",
+          "durationSec": 4335,
+          "publishedAt": "2023-09-27T16:49:48Z",
+          "embeddable": true
+        },
+        {
+          "id": "sDJymyfAOKY",
+          "title": "Pruning and Sparsity (Part II)",
+          "number": 4,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai Lecture 4 - Pruning and Sparsity (Part II) (MIT 6.5940, Fall 2023, Zoom recording)",
+          "durationSec": 4662,
+          "publishedAt": "2023-09-27T16:52:37Z",
+          "embeddable": true
+        },
+        {
+          "id": "n72ndSimkB8",
+          "title": "Quantization (Part II)",
+          "number": 6,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai Lecture 6 - Quantization (Part II) (MIT 6.5940, Fall 2023, Zoom recording)",
+          "durationSec": 4233,
+          "publishedAt": "2023-09-27T16:55:08Z",
+          "embeddable": true
+        },
+        {
+          "id": "W84MKJSg90A",
+          "title": "Neural Architecture Search (Part I)",
+          "number": 7,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai Lecture 7 - Neural Architecture Search (Part I) (MIT 6.5940, Fall 2023, Zoom)",
+          "durationSec": 4465,
+          "publishedAt": "2023-09-28T23:01:27Z",
+          "embeddable": true
+        },
+        {
+          "id": "gFi29IEHRGc",
+          "title": "Neural Architecture Search (Part I)",
+          "number": 7,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai Lecture 7 - Neural Architecture Search (Part I) (MIT 6.5940, Fall 2023)",
+          "durationSec": 4457,
+          "publishedAt": "2023-09-29T00:02:30Z",
+          "embeddable": true
+        },
+        {
+          "id": "MOMc8KkGwCc",
+          "title": "Neural Architecture Search (Part II)",
+          "number": 8,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai Lecture 8 - Neural Architecture Search (Part II) (MIT 6.5940, Fall 2023, Zoom)",
+          "durationSec": 4490,
+          "publishedAt": "2023-10-03T23:44:08Z",
+          "embeddable": true
+        },
+        {
+          "id": "EFpGQoDQ7JI",
+          "title": "Neural Architecture Search (Part II)",
+          "number": 8,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai Lecture 8 - Neural Architecture Search (Part II) (MIT 6.5940, Fall 2023)",
+          "durationSec": 4487,
+          "publishedAt": "2023-10-04T05:03:32Z",
+          "embeddable": true
+        },
+        {
+          "id": "dSDW_c789zI",
+          "title": "Knowledge Distillation",
+          "number": 9,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai Lecture 9 - Knowledge Distillation (MIT 6.5940, Fall 2023, Zoom)",
+          "durationSec": 3611,
+          "publishedAt": "2023-10-06T00:04:39Z",
+          "embeddable": true
+        },
+        {
+          "id": "EkjVHToId7U",
+          "title": "Knowledge Distillation",
+          "number": 9,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai Lecture 9 - Knowledge Distillation (MIT 6.5940, Fall 2023)",
+          "durationSec": 3611,
+          "publishedAt": "2023-10-06T00:53:04Z",
+          "embeddable": true
+        },
+        {
+          "id": "zJ3ZDZXD_zw",
+          "title": "MCUNet: TinyML on Microcontrollers",
+          "number": 10,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai Lecture 10 - MCUNet: TinyML on Microcontrollers (MIT 6.5940, Fall 2023, Zoom)",
+          "durationSec": 3649,
+          "publishedAt": "2023-10-13T00:39:38Z",
+          "embeddable": true
+        },
+        {
+          "id": "l7RdJRYl7ZY",
+          "title": "MCUNet: TinyML on Microcontrollers",
+          "number": 10,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai Lecture 10 - MCUNet: TinyML on Microcontrollers (MIT 6.5940, Fall 2023)",
+          "durationSec": 3646,
+          "publishedAt": "2023-10-13T01:00:42Z",
+          "embeddable": true
+        },
+        {
+          "id": "HGsvWHqU29Y",
+          "title": "TinyEngine and Parallel Processing",
+          "number": 11,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai Lecture 11 - TinyEngine and Parallel Processing (MIT 6.5940, Fall 2023)",
+          "durationSec": 4565,
+          "publishedAt": "2023-10-17T22:53:02Z",
+          "embeddable": true
+        },
+        {
+          "id": "gGcbn0ISOJM",
+          "title": "TinyEngine and Parallel Processing",
+          "number": 11,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai Lecture 11 - TinyEngine and Parallel Processing (MIT 6.5940, Fall 2023, Zoom)",
+          "durationSec": 4560,
+          "publishedAt": "2023-10-17T23:51:53Z",
+          "embeddable": true
+        },
+        {
+          "id": "mR4u6ZaCYe4",
+          "title": "Transformer and LLM (Part I)",
+          "number": 12,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai Lecture 12 - Transformer and LLM (Part I) (MIT 6.5940, Fall 2023, Zoom)",
+          "durationSec": 4794,
+          "publishedAt": "2023-10-20T00:41:56Z",
+          "embeddable": true
+        },
+        {
+          "id": "A12m85vbZro",
+          "title": "Transformer and LLM (Part I)",
+          "number": 12,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai Lecture 12 - Transformer and LLM (Part I) (MIT 6.5940, Fall 2023)",
+          "durationSec": 4669,
+          "publishedAt": "2023-10-20T01:16:08Z",
+          "embeddable": true
+        },
+        {
+          "id": "7WeraZ0LLlg",
+          "title": "Transformer and LLM (Part II)",
+          "number": 13,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai Lecture 13 - Transformer and LLM (Part II) (MIT 6.5940, Fall 2023)",
+          "durationSec": 4623,
+          "publishedAt": "2023-10-24T22:11:33Z",
+          "embeddable": true
+        },
+        {
+          "id": "caEDCA3Jo_4",
+          "title": "Transformer and LLM (Part II)",
+          "number": 13,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai Lecture 13 - Transformer and LLM (Part II) (MIT 6.5940, Fall 2023, Zoom)",
+          "durationSec": 4623,
+          "publishedAt": "2023-10-24T22:39:07Z",
+          "embeddable": true
+        },
+        {
+          "id": "fcmOYHd57Dk",
+          "title": "Vision Transformer",
+          "number": 14,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai Lecture 14 - Vision Transformer (MIT 6.5940, Fall 2023, Zoom)",
+          "durationSec": 4459,
+          "publishedAt": "2023-10-27T00:38:32Z",
+          "embeddable": true
+        },
+        {
+          "id": "QQY24LLww1A",
+          "title": "Vision Transformer",
+          "number": 14,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai Lecture 14 - Vision Transformer (MIT 6.5940, Fall 2023)",
+          "durationSec": 4459,
+          "publishedAt": "2023-10-27T01:46:16Z",
+          "embeddable": true
+        },
+        {
+          "id": "W3WwxI0M-hI",
+          "title": "GAN, Video, and Point Cloud",
+          "number": 15,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai Lecture 15 - GAN, Video, and Point Cloud (MIT 6.5940, Fall 2023)",
+          "durationSec": 4090,
+          "publishedAt": "2023-10-31T23:53:37Z",
+          "embeddable": true
+        },
+        {
+          "id": "WU7tpyesm68",
+          "title": "GAN, Video, and Point Cloud",
+          "number": 15,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai Lecture 15 - GAN, Video, and Point Cloud (MIT 6.5940, Fall 2023, Zoom)",
+          "durationSec": 4093,
+          "publishedAt": "2023-11-01T20:21:44Z",
+          "embeddable": true
+        },
+        {
+          "id": "nFE1euQ_Wtw",
+          "title": "Diffusion Model",
+          "number": 16,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai Lecture 16 - Diffusion Model (MIT 6.5940, Fall 2023)",
+          "durationSec": 4587,
+          "publishedAt": "2023-11-03T01:35:53Z",
+          "embeddable": true
+        },
+        {
+          "id": "7s2YAGoLcCA",
+          "title": "Diffusion Model",
+          "number": 16,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai Lecture 16 - Diffusion Model (MIT 6.5940, Fall 2023, Zoom)",
+          "durationSec": 4587,
+          "publishedAt": "2023-11-03T03:44:29Z",
+          "embeddable": true
+        },
+        {
+          "id": "0vdzBAms8mE",
+          "title": "Distributed Training (Part I)",
+          "number": 17,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai Lecture 17: Distributed Training (Part I) (MIT 6.5940, Fall 2023)",
+          "durationSec": 3652,
+          "publishedAt": "2023-11-07T23:06:43Z",
+          "embeddable": true
+        },
+        {
+          "id": "u6NEbhNiyAE",
+          "title": "Distributed Training (Part I)",
+          "number": 17,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai Lecture 17: Distributed Training (Part I) (MIT 6.5940, Fall 2023, Zoom)",
+          "durationSec": 3645,
+          "publishedAt": "2023-11-08T16:48:51Z",
+          "embeddable": true
+        },
+        {
+          "id": "mP4BL6URdxc",
+          "title": "Distributed Training (Part II)",
+          "number": 18,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai Lecture 18: Distributed Training (Part II) (MIT 6.5940, Fall 2023)",
+          "durationSec": 3275,
+          "publishedAt": "2023-11-09T22:48:27Z",
+          "embeddable": true
+        },
+        {
+          "id": "ZSZQL0q8eYY",
+          "title": "Distributed Training (Part II)",
+          "number": 18,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai Lecture 18: Distributed Training (Part II) (MIT 6.5940, Fall 2023, Zoom)",
+          "durationSec": 3270,
+          "publishedAt": "2023-11-10T15:45:40Z",
+          "embeddable": true
+        },
+        {
+          "id": "0YABI9mxG60",
+          "title": "On-Device Training and Transfer Learning",
+          "number": 19,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai Lecture 19: On-Device Training and Transfer Learning (MIT 6.5940, Fall 2023, Zoom)",
+          "durationSec": 4608,
+          "publishedAt": "2023-11-14T23:39:20Z",
+          "embeddable": true
+        },
+        {
+          "id": "PArGX623PvA",
+          "title": "On-Device Training and Transfer Learning",
+          "number": 19,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai Lecture 19: On-Device Training and Transfer Learning (MIT 6.5940, Fall 2023)",
+          "durationSec": 4606,
+          "publishedAt": "2023-11-14T23:49:09Z",
+          "embeddable": true
+        },
+        {
+          "id": "uI4HWD8U6-4",
+          "title": "Efficient Fine-tuning and Prompt Engineering",
+          "number": 20,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai Lecture 20: Efficient Fine-tuning and Prompt Engineering (MIT 6.5940,Fall 2023,Zoom)",
+          "durationSec": 4643,
+          "publishedAt": "2023-11-18T22:54:10Z",
+          "embeddable": true
+        },
+        {
+          "id": "vOPwwRCZ8q8",
+          "title": "Efficient Fine-tuning and Prompt Engineering",
+          "number": 20,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai Lecture 20: Efficient Fine-tuning and Prompt Engineering (MIT 6.5940, Fall 2023)",
+          "durationSec": 4653,
+          "publishedAt": "2023-11-18T22:58:54Z",
+          "embeddable": true
+        },
+        {
+          "id": "xu_6Tz5DPOw",
+          "title": "Basics of Quantum Computing",
+          "number": 21,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai Lecture 21: Basics of Quantum Computing (MIT 6.5940, Fall 2023, Zoom)",
+          "durationSec": 4586,
+          "publishedAt": "2023-11-22T03:48:08Z",
+          "embeddable": true
+        },
+        {
+          "id": "Z8GKkgE2840",
+          "title": "Basics of Quantum Computing",
+          "number": 21,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai Lecture 21: Basics of Quantum Computing (MIT 6.5940, Fall 2023)",
+          "durationSec": 4572,
+          "publishedAt": "2023-11-22T03:55:07Z",
+          "embeddable": true
+        },
+        {
+          "id": "eDtzfMRJg_Y",
+          "title": "Quantum Machine Learning",
+          "number": 22,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai Lecture 22: Quantum Machine Learning (MIT 6.5940, Fall 2023)",
+          "durationSec": 4378,
+          "publishedAt": "2023-11-28T23:15:53Z",
+          "embeddable": true
+        },
+        {
+          "id": "36S3yCY193M",
+          "title": "Quantum Machine Learning",
+          "number": 22,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai Lecture 22: Quantum Machine Learning (MIT 6.5940, Fall 2023, Zoom)",
+          "durationSec": 4371,
+          "publishedAt": "2023-11-28T23:18:34Z",
+          "embeddable": true
+        },
+        {
+          "id": "kCTzlodCZII",
+          "title": "Noise Robust Quantum ML",
+          "number": 23,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai Lecture 23: Noise Robust Quantum ML (MIT 6.5940, Fall 2023)",
+          "durationSec": 4477,
+          "publishedAt": "2023-11-30T23:02:55Z",
+          "embeddable": true
+        }
+      ]
+    },
+    "PL80kAHvQbh-qGtNc54A6KW4i4bkTPjiRF": {
+      "id": "PL80kAHvQbh-qGtNc54A6KW4i4bkTPjiRF",
+      "title": "EfficientML.ai Course | 2024 Fall | MIT 6.5940",
+      "channel": "MIT HAN Lab",
+      "lectures": [
+        {
+          "id": "RgUl6BlyaF4",
+          "title": "Introduction",
+          "number": 1,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai Lecture 1 - Introduction (MIT 6.5940, Fall 2024, Zoom Recording)",
+          "durationSec": 3960,
+          "publishedAt": "2024-09-08T07:19:41Z",
+          "embeddable": true
+        },
+        {
+          "id": "U7EPZv8Kh9w",
+          "title": "Introduction",
+          "number": 1,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai Lecture 1 - Introduction (MIT 6.5940, Fall 2024)",
+          "durationSec": 3962,
+          "publishedAt": "2024-09-08T07:44:40Z",
+          "embeddable": true
+        },
+        {
+          "id": "27AFYvoE9kQ",
+          "title": "Basics of Neural Networks",
+          "number": 2,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai Lecture 2 - Basics of Neural Networks (MIT 6.5940, Fall 2024, Zoom recording)",
+          "durationSec": 3085,
+          "publishedAt": "2024-09-11T00:47:51Z",
+          "embeddable": true
+        },
+        {
+          "id": "I0nKjPpZmMU",
+          "title": "Basics of Neural Networks",
+          "number": 2,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai Lecture 2 - Basics of Neural Networks (MIT 6.5940, Fall 2024)",
+          "durationSec": 3094,
+          "publishedAt": "2024-09-11T03:06:03Z",
+          "embeddable": true
+        },
+        {
+          "id": "EjsB0WgIfUM",
+          "title": "Pruning and Sparsity Part I",
+          "number": 3,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai Lecture 3 - Pruning and Sparsity Part I  (MIT 6.5940, Fall 2024)",
+          "durationSec": 3477,
+          "publishedAt": "2024-09-13T15:15:21Z",
+          "embeddable": true
+        },
+        {
+          "id": "upaZrpXkELc",
+          "title": "Pruning and Sparsity Part II",
+          "number": 4,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai Lecture 4 - Pruning and Sparsity Part II  (MIT 6.5940, Fall 2024)",
+          "durationSec": 4160,
+          "publishedAt": "2024-09-18T01:38:59Z",
+          "embeddable": true
+        },
+        {
+          "id": "kgcvCs_1rzY",
+          "title": "Pruning and Sparsity Part II",
+          "number": 4,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai Lecture 4 - Pruning and Sparsity Part II  (MIT 6.5940, Fall 2024, Zoom recording)",
+          "durationSec": 4160,
+          "publishedAt": "2024-09-18T16:04:13Z",
+          "embeddable": true
+        },
+        {
+          "id": "ymAzUz3qlIA",
+          "title": "Quantization Part I",
+          "number": 5,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai Lecture 5 - Quantization Part I  (MIT 6.5940, Fall 2024)",
+          "durationSec": 3990,
+          "publishedAt": "2024-09-20T00:00:52Z",
+          "embeddable": true
+        },
+        {
+          "id": "RP23-dRVDWM",
+          "title": "Quantization Part I",
+          "number": 5,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai Lecture 5 - Quantization Part I  (MIT 6.5940, Fall 2024, Zoom recording)",
+          "durationSec": 3992,
+          "publishedAt": "2024-09-20T18:53:33Z",
+          "embeddable": true
+        },
+        {
+          "id": "wrcgWm_nUeE",
+          "title": "Quantization Part II",
+          "number": 6,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai Lecture 6 - Quantization Part II  (MIT 6.5940, Fall 2024)",
+          "durationSec": 4118,
+          "publishedAt": "2024-09-25T17:23:41Z",
+          "embeddable": true
+        },
+        {
+          "id": "3W146_T8eCs",
+          "title": "Neural Architecture Search Part I",
+          "number": 7,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai Lecture 7 - Neural Architecture Search Part I (MIT 6.5940, Fall 2024)",
+          "durationSec": 3981,
+          "publishedAt": "2024-09-27T14:00:05Z",
+          "embeddable": true
+        },
+        {
+          "id": "kjHuIzQ54v4",
+          "title": "Quantization Part II",
+          "number": 6,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai Lecture 6 - Quantization Part II  (MIT 6.5940, Fall 2024, Zoom recording)",
+          "durationSec": 4117,
+          "publishedAt": "2024-09-27T18:16:15Z",
+          "embeddable": true
+        },
+        {
+          "id": "_Pflki9XOXE",
+          "title": "Neural Architecture Search Part I",
+          "number": 7,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai Lecture 7 - Neural Architecture Search Part I (MIT 6.5940, Fall 2024, Zoom recording)",
+          "durationSec": 3988,
+          "publishedAt": "2024-09-27T18:20:49Z",
+          "embeddable": true
+        },
+        {
+          "id": "5ty12mNV4Sg",
+          "title": "Neural Architecture Search Part II",
+          "number": 8,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai Lecture 8 - Neural Architecture Search Part II (MIT 6.5940, Fall 2024)",
+          "durationSec": 4580,
+          "publishedAt": "2024-10-01T23:55:38Z",
+          "embeddable": true
+        },
+        {
+          "id": "L07-eVmSVGY",
+          "title": "Neural Architecture Search Part II",
+          "number": 8,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai Lecture 8 - Neural Architecture Search Part II(MIT 6.5940, Fall 2024, Zoom recording)",
+          "durationSec": 4578,
+          "publishedAt": "2024-10-02T23:19:08Z",
+          "embeddable": true
+        },
+        {
+          "id": "Ubj3QXv4rjw",
+          "title": "Knowledge Distillation",
+          "number": 9,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai Lecture 9 - Knowledge Distillation (MIT 6.5940, Fall 2024)",
+          "durationSec": 3509,
+          "publishedAt": "2024-10-04T03:50:18Z",
+          "embeddable": true
+        },
+        {
+          "id": "-UmiOFLzG1o",
+          "title": "Knowledge Distillation",
+          "number": 9,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai Lecture 9 - Knowledge Distillation (MIT 6.5940, Fall 2024, Zoom recording)",
+          "durationSec": 3510,
+          "publishedAt": "2024-10-04T19:06:39Z",
+          "embeddable": true
+        },
+        {
+          "id": "ePytVBpjxJA",
+          "title": "MCUNet and TinyML",
+          "number": 10,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai Lecture 10 - MCUNet and TinyML (MIT 6.5940, Fall 2024, Zoom Recording)",
+          "durationSec": 4022,
+          "publishedAt": "2024-10-15T18:19:51Z",
+          "embeddable": true
+        },
+        {
+          "id": "uR1KKhIhHEk",
+          "title": "MCUNet and TinyML",
+          "number": 10,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai Lecture 10 - MCUNet and TinyML (MIT 6.5940, Fall 2024)",
+          "durationSec": 4018,
+          "publishedAt": "2024-10-15T18:19:56Z",
+          "embeddable": true
+        },
+        {
+          "id": "qSsQifiHDU4",
+          "title": "TinyEngine",
+          "number": 11,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai Lecture 11 - TinyEngine (MIT 6.5940, Fall 2024, Zoom Recording)",
+          "durationSec": 4303,
+          "publishedAt": "2024-10-15T18:20:00Z",
+          "embeddable": true
+        },
+        {
+          "id": "wl1UEnIOVek",
+          "title": "TinyEngine",
+          "number": 11,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai Lecture 11 - TinyEngine (MIT 6.5940, Fall 2024)",
+          "durationSec": 4297,
+          "publishedAt": "2024-10-15T18:20:04Z",
+          "embeddable": true
+        },
+        {
+          "id": "6__gyzZxZ4k",
+          "title": "Transformer and LLM",
+          "number": 12,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai Lecture 12 - Transformer and LLM (MIT 6.5940, Fall 2024, Zoom Recording)",
+          "durationSec": 4643,
+          "publishedAt": "2024-10-20T03:44:37Z",
+          "embeddable": true
+        },
+        {
+          "id": "EV6xb4xY708",
+          "title": "Transformer and LLM",
+          "number": 12,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai Lecture 12 - Transformer and LLM (MIT 6.5940, Fall 2024)",
+          "durationSec": 4627,
+          "publishedAt": "2024-10-20T03:54:37Z",
+          "embeddable": true
+        },
+        {
+          "id": "v0jYDgaVzlk",
+          "title": "Vision Transformer",
+          "number": 16,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai Lecture 16 - Vision Transformer (MIT 6.5940, Fall 2024)",
+          "durationSec": 3694,
+          "publishedAt": "2024-11-01T23:14:56Z",
+          "embeddable": true
+        },
+        {
+          "id": "C_U19CeStV4",
+          "title": "Vision Transformer (Zoom Recording)",
+          "number": 16,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai Lecture 16 - Vision Transformer (Zoom Recording) (MIT 6.5940, Fall 2024)",
+          "durationSec": 3697,
+          "publishedAt": "2024-11-01T23:16:33Z",
+          "embeddable": true
+        },
+        {
+          "id": "o_60Yhb79W8",
+          "title": "GAN, Video, Point Cloud",
+          "number": 17,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai Lecture 17 - GAN, Video, Point Cloud (MIT 6.5940, Fall 2024)",
+          "durationSec": 4224,
+          "publishedAt": "2024-11-07T02:29:21Z",
+          "embeddable": true
+        },
+        {
+          "id": "LK57PyOJWYk",
+          "title": "Diffusion Models (Zoom Recording)",
+          "number": 18,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai Lecture 18 - Diffusion Models (Zoom Recording) (MIT 6.5940, Fall 2024)",
+          "durationSec": 4284,
+          "publishedAt": "2024-11-08T18:52:58Z",
+          "embeddable": true
+        },
+        {
+          "id": "LXrqmQrscf0",
+          "title": "Diffusion Models",
+          "number": 18,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai Lecture 18 - Diffusion Models (MIT 6.5940, Fall 2024)",
+          "durationSec": 4284,
+          "publishedAt": "2024-11-08T19:01:15Z",
+          "embeddable": true
+        },
+        {
+          "id": "AbeHcaMbiV0",
+          "title": "EfficientML.ai 2024 | Introduction to Deep Compression Autoencoder",
+          "number": null,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai 2024 | Introduction to Deep Compression Autoencoder",
+          "durationSec": 414,
+          "publishedAt": "2024-11-08T19:21:03Z",
+          "embeddable": true
+        },
+        {
+          "id": "nYujDH9r69s",
+          "title": "EfficientML.ai 2024 | Introduction to SVDQuant for 4-bit Diffusion Models",
+          "number": null,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai 2024 | Introduction to SVDQuant for 4-bit Diffusion Models",
+          "durationSec": 399,
+          "publishedAt": "2024-11-08T19:22:08Z",
+          "embeddable": true
+        },
+        {
+          "id": "0N0XJjY01QY",
+          "title": "Distributed Training Part 1",
+          "number": 19,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai Lecture 19 - Distributed Training Part 1 (MIT 6.5940, Fall 2024)",
+          "durationSec": 4194,
+          "publishedAt": "2024-11-19T19:35:44Z",
+          "embeddable": true
+        },
+        {
+          "id": "tiAZUme2ST0",
+          "title": "Distributed Training Part 1 (Zoom Recording)",
+          "number": 19,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai Lecture 19 - Distributed Training Part 1 (Zoom Recording) (MIT 6.5940, Fall 2024)",
+          "durationSec": 4197,
+          "publishedAt": "2024-11-19T19:43:46Z",
+          "embeddable": true
+        },
+        {
+          "id": "jb91nEH2g_0",
+          "title": "Distributed Training Part 2 (Zoom Recording)",
+          "number": 20,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai Lecture 20 - Distributed Training Part 2 (Zoom Recording) (MIT 6.5940, Fall 2024)",
+          "durationSec": 3555,
+          "publishedAt": "2024-11-19T19:43:52Z",
+          "embeddable": true
+        },
+        {
+          "id": "lOVcPooetrM",
+          "title": "Distributed Training Part 2",
+          "number": 20,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai Lecture 20 - Distributed Training Part 2 (MIT 6.5940, Fall 2024)",
+          "durationSec": 3550,
+          "publishedAt": "2024-11-19T22:42:41Z",
+          "embeddable": true
+        },
+        {
+          "id": "svjjD2uthhQ",
+          "title": "Course Summary + Quantum Machine Learning Part 1",
+          "number": 22,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai Lecture 22: Course Summary + Quantum Machine Learning Part 1 (MIT 6.5940, Fall 2024)",
+          "durationSec": 4962,
+          "publishedAt": "2024-11-27T22:11:52Z",
+          "embeddable": true
+        },
+        {
+          "id": "ZDk-GsyInt8",
+          "title": "Quantum Machine Learning Part 2",
+          "number": 23,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai Lecture 23: Quantum Machine Learning Part 2 (MIT 6.5940, Fall 2024)",
+          "durationSec": 4393,
+          "publishedAt": "2024-11-27T23:02:47Z",
+          "embeddable": true
+        },
+        {
+          "id": "Ce0T48-c6XI",
+          "title": "Quantum Machine Learning Part 1 (Zoom Recording)",
+          "number": 22,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai Lecture 22: Quantum Machine Learning Part 1 (Zoom Recording) (MIT 6.5940, Fall 2024)",
+          "durationSec": 4721,
+          "publishedAt": "2024-11-27T23:06:50Z",
+          "embeddable": true
+        },
+        {
+          "id": "N1WhPLhySGA",
+          "title": "Quantum Machine Learning Part 2 (Zoom Recording)",
+          "number": 23,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai Lecture 23: Quantum Machine Learning Part 2 (Zoom Recording) (MIT 6.5940, Fall 2024)",
+          "durationSec": 4391,
+          "publishedAt": "2024-11-27T23:07:22Z",
+          "embeddable": true
+        },
+        {
+          "id": "34XrZeRk_FU",
+          "title": "On-device Training (Zoom Recording)",
+          "number": 21,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai Lecture 21 - On-device Training (Zoom Recording) (MIT 6.5940, Fall 2024)",
+          "durationSec": 3912,
+          "publishedAt": "2024-12-03T03:39:11Z",
+          "embeddable": true
+        },
+        {
+          "id": "1YuD_5UQxsA",
+          "title": "On-device Training",
+          "number": 21,
+          "speakers": null,
+          "rawTitle": "EfficientML.ai Lecture 21 - On-device Training (MIT 6.5940, Fall 2024)",
+          "durationSec": 3910,
+          "publishedAt": "2024-12-03T03:41:34Z",
+          "embeddable": true
+        }
+      ]
+    },
     "PLakGfbKCei80": {
       "id": "PLakGfbKCei80",
       "title": "Stanford CME295: Transformers and Large Language Models | Autumn 2026",

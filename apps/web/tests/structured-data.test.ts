@@ -3,6 +3,7 @@ import { courseTeaches } from "@/components/learn/catalog";
 import { type Course, rustCourse } from "@/components/learn/courses";
 import {
   buildBreadcrumbJsonLd,
+  buildCourseJsonLd,
   buildLearnCourseJsonLd,
   buildLessonJsonLd,
 } from "@/lib/structured-data";
@@ -150,5 +151,49 @@ describe("courseTeaches", () => {
       ],
     };
     expect(courseTeaches(one)).toEqual(["Variables", "loops"]);
+  });
+});
+
+describe("buildCourseJsonLd", () => {
+  it("lists one CourseInstance per edition, under the one page url", () => {
+    const course = buildCourseJsonLd({
+      title: "6.5940",
+      tldr: "Efficient AI.",
+      slug: "mit-6-5940",
+      url: "https://a.edu/2026",
+      source: "MIT Han Lab",
+      people: ["Song Han"],
+      editions: [
+        {
+          term: "Fall 2026",
+          url: "https://a.edu/2026",
+          people: ["Song Han"],
+          totalSec: 7200,
+        },
+        {
+          term: "Fall 2024",
+          url: "https://a.edu/2024",
+          people: [],
+          totalSec: 0,
+        },
+      ],
+    });
+    expect(course.url).toMatch(/\/resources\/mit-6-5940$/);
+    expect(course.hasCourseInstance).toEqual([
+      {
+        "@type": "CourseInstance",
+        courseMode: "online",
+        name: "Fall 2026",
+        url: "https://a.edu/2026",
+        courseWorkload: "PT2H",
+        instructor: [{ "@type": "Person", name: "Song Han" }],
+      },
+      {
+        "@type": "CourseInstance",
+        courseMode: "online",
+        name: "Fall 2024",
+        url: "https://a.edu/2024",
+      },
+    ]);
   });
 });

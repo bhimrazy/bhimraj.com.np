@@ -5,6 +5,13 @@ import {
   type LearningPath,
   type Resource,
 } from "content-collections";
+import {
+  byNumber,
+  dropSeriesPrefix,
+  type Edition,
+  earlierLine,
+  keepVideo,
+} from "./editions";
 import { pathVideo, resolveSteps } from "./paths";
 
 /** Featured first, then newest added. */
@@ -19,11 +26,19 @@ export function getResource(slug: string): Resource | undefined {
   return allResources.find((r) => r._meta.path === slug);
 }
 
-/** A course's synced lectures; empty until the sync has fetched its playlist. */
-export function getLectures(resource: Resource): Lecture[] {
-  return resource.playlist
-    ? (getPlaylist(resource.playlist)?.lectures ?? [])
-    : [];
+/**
+ * An edition's synced lectures, the default edition's when none is given;
+ * empty until the sync has fetched its playlist.
+ */
+export function getLectures(
+  resource: Resource,
+  edition: Edition = resource.editions[0],
+): Lecture[] {
+  if (!edition.playlist) return [];
+  const lectures = (getPlaylist(edition.playlist)?.lectures ?? [])
+    .filter((l) => keepVideo(l.rawTitle, edition.hide))
+    .map((l) => ({ ...l, title: dropSeriesPrefix(l.title, l.number) }));
+  return edition.playlistOrder === "number" ? byNumber(lectures) : lectures;
 }
 
 export function totalSeconds(lectures: Lecture[]): number {
@@ -33,11 +48,15 @@ export function totalSeconds(lectures: Lecture[]): number {
 /** The fields a card needs; the body and notes stay on the server. */
 export type ResourceCardData = Omit<
   Resource,
-  "_meta" | "content" | "notes" | "otherTerms" | "prereqs" | "materials"
+  "_meta" | "content" | "notes" | "prereqs" | "editions"
 > & {
   slug: string;
   lectureCount: number;
   totalSec: number;
+  /** "Earlier: 2024, 2023" for a course with older editions. */
+  earlier: string | null;
+  /** Every edition's term, for search. */
+  terms: string[];
 };
 
 export function toCardData(resource: Resource): ResourceCardData {
@@ -45,17 +64,19 @@ export function toCardData(resource: Resource): ResourceCardData {
     _meta,
     content: _,
     notes: _notes,
-    otherTerms: _terms,
     prereqs: _prereqs,
-    materials: _materials,
+    editions,
     ...rest
   } = resource;
   const lectures = getLectures(resource);
+  const terms = editions.map((e) => e.term);
   return {
     ...rest,
     slug: _meta.path,
     lectureCount: lectures.length,
     totalSec: totalSeconds(lectures),
+    earlier: earlierLine(terms),
+    terms: terms.filter((t): t is string => Boolean(t)),
   };
 }
 
@@ -86,6 +107,7 @@ function resolvePath(path: LearningPath): ResolvedPath {
     ({ resource, why }) => ({
       resource: toCardData(resource),
       why,
+      // A path step counts the default edition, the one the path links to.
       lectureIds: getLectures(resource).map((l) => l.id),
     }),
   );
