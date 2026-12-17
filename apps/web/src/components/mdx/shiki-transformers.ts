@@ -1,4 +1,5 @@
 import { transformerMetaHighlight } from "@shikijs/transformers";
+import { isRustcOutput, RUSTC_STYLE, rustcLine } from "./rustc-output";
 
 type ShikiTransformer = ReturnType<typeof transformerMetaHighlight>;
 
@@ -70,9 +71,41 @@ function transformerFold(): ShikiTransformer {
   };
 }
 
+/**
+ * A ```text fence that starts like a rustc diagnostic gets rustc's colours.
+ * The styles set Shiki's own variables, so `.shiki span` in globals.css
+ * applies them in both themes; parts without a kind inherit the block's.
+ */
+function transformerRustc(): ShikiTransformer {
+  return {
+    name: "site:rustc",
+    tokens(lines) {
+      if (this.options.lang !== "text" || !isRustcOutput(this.source)) return;
+      return lines.map((line) => {
+        let offset = line[0]?.offset ?? 0;
+        return rustcLine(line.map((t) => t.content).join("")).map(
+          ({ text, kind }) => {
+            const token = { content: text, offset };
+            offset += text.length;
+            if (!kind) return token;
+            const { color, bold } = RUSTC_STYLE[kind];
+            const style: Record<string, string> = {};
+            for (const theme of ["light", "dark"]) {
+              if (color) style[`--shiki-${theme}`] = `var(${color})`;
+              if (bold) style[`--shiki-${theme}-font-weight`] = "bold";
+            }
+            return { ...token, htmlStyle: style };
+          },
+        );
+      });
+    },
+  };
+}
+
 /** Every code block: `{1,4-6}` line highlights and a `title="…"` filename bar. */
 export const codeTransformers: ShikiTransformer[] = [
   transformerMetaHighlight(),
   transformerCodeFrame(),
   transformerFold(),
+  transformerRustc(),
 ];

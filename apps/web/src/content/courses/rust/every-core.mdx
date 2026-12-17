@@ -130,7 +130,7 @@ Add that line at the top of the Predict block and press **Run your change**. It 
 
 `count_pairs` is harder. Every word adds to the same map, and many threads cannot write to one map at once. So each thread gets its own share of the words and its own map, and the maps are added at the end. In Python, with processes:
 
-<Compare wide>
+<Compare>
 
 ```python
 import os

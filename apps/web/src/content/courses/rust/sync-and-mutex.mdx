@@ -3,7 +3,7 @@ title: "Share it between threads: Sync and Mutex"
 stage: 6
 order: 4
 summary: Read "cannot be shared between threads safely" as a missing Sync, share the cache with a Mutex, and measure what sharing costs.
-minutes: 18
+minutes: 20
 status: published
 ai: no-ai
 goals:
@@ -109,7 +109,7 @@ Read the notes from the bottom up. The closure uses `cache`, so it holds a `&Cac
 
 `Sync` is a trait that says "a `&` to this type can be used from several threads at once". Its partner `Send` says "a value of this type can move to another thread". You do not write `impl Sync`: the compiler works it out from the fields, as it did here.
 
-`RefCell` is not `Sync` because its borrow count is a plain number. Two threads changing it at the same moment could both see "no writer" and both write. The compiler refuses the program before that can happen. This is how Rust rules out data races: a type that is unsafe to share cannot be shared.
+`RefCell` is not `Sync` because its borrow count is a plain number. Two threads changing it at the same moment could both see "no writer" and both write. The compiler refuses the program before that can happen. This is how Rust rules out data races (two threads changing the same data at once): a type that is unsafe to share cannot be shared.
 
 ## `Mutex`: one thread at a time
 

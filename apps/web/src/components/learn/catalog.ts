@@ -29,12 +29,14 @@ export type LessonMeta = {
 export type OutlineLesson = {
   slug: string;
   title: string;
-  /** "1.2": stage, then position among the stage's visible lessons. */
+  /** "1.2": stage, then position among the stage's visible lessons. "Primer" for the primer. */
   number: string;
   minutes: number;
   draft: boolean;
   /** See `LessonMeta.optional`; `requiredLessons()` leaves these out. */
   optional: boolean;
+  /** The course's primer (`Course.primer`): first in its stage, unnumbered. */
+  primer: boolean;
 };
 
 export type OutlineStage = Stage & {
@@ -117,17 +119,25 @@ export function buildOutline(
   course: Course,
   visible: LessonMeta[],
 ): OutlineStage[] {
+  const toOutline = (l: LessonMeta, number: string): OutlineLesson => ({
+    slug: l.slug,
+    title: l.title,
+    number,
+    minutes: l.minutes,
+    draft: l.status === "draft",
+    optional: l.optional,
+    primer: l.slug === course.primer,
+  });
   return course.stages.map((stage) => {
-    const lessons = visible
-      .filter((l) => l.stage === stage.n)
-      .map((l, i) => ({
-        slug: l.slug,
-        title: l.title,
-        number: `${stage.n}.${i + 1}`,
-        minutes: l.minutes,
-        draft: l.status === "draft",
-        optional: l.optional,
-      }));
+    const inStage = visible.filter((l) => l.stage === stage.n);
+    const lessons = [
+      ...inStage
+        .filter((l) => l.slug === course.primer)
+        .map((l) => toOutline(l, "Primer")),
+      ...inStage
+        .filter((l) => l.slug !== course.primer)
+        .map((l, i) => toOutline(l, `${stage.n}.${i + 1}`)),
+    ];
     const required = requiredLessons({ lessons });
     return {
       ...stage,
@@ -153,6 +163,9 @@ export function locate(stages: OutlineStage[], slug: string) {
   const { stage, lesson } = flat[i];
   const required = requiredLessons(stage);
   const later = flat.slice(i + 1);
+  // The primer sits outside Next/Previous: nothing leads to it, but it leads on.
+  const chain = flat.filter((e) => !e.lesson.primer || e.lesson === lesson);
+  const k = chain.findIndex((e) => e.lesson === lesson);
   return {
     stage,
     lesson,
@@ -168,11 +181,26 @@ export function locate(stages: OutlineStage[], slug: string) {
     endsMainLine: !later.some((e) =>
       requiredLessons(e.stage).includes(e.lesson),
     ),
-    prev: flat[i - 1] ?? null,
-    next: flat[i + 1] ?? null,
+    prev: lesson.primer ? null : (chain[k - 1] ?? null),
+    next: chain[k + 1] ?? null,
     /** The first stage after this one with nothing written yet. */
     upcoming:
       stages.find((s) => s.n > stage.n && s.planned && !s.optional) ?? null,
+  };
+}
+
+/** "Lesson 1.2", or "The primer", for titles and cards. */
+export const lessonLabel = (
+  lesson: Pick<OutlineLesson, "number" | "primer">,
+) => (lesson.primer ? "The primer" : `Lesson ${lesson.number}`);
+
+/** The main line's size: lessons counted, minutes rounded to whole hours. */
+export function courseLength(stages: OutlineStage[]) {
+  const lessons = stages.filter((s) => !s.optional).flatMap(requiredLessons);
+  const minutes = lessons.reduce((sum, l) => sum + l.minutes, 0);
+  return {
+    lessons: lessons.length,
+    hours: Math.max(1, Math.round(minutes / 60)),
   };
 }
 
@@ -219,8 +247,8 @@ export function courseTeaches(course: Course): string[] {
 // Search engines and llms.txt see a course only once it's live.
 
 /**
- * The courses /learn lists and the nav links to. While none is live, /learn
- * is a 404 and the nav has no Learn item, so nothing leaks.
+ * The courses /learn lists. While none is live, /learn is a 404 and the nav
+ * has no Learn item, so nothing leaks.
  */
 export function liveCourses<T extends Pick<Course, "status">>(all: T[]): T[] {
   return all.filter((course) => course.status === "live");

@@ -3,7 +3,7 @@ title: Split it into a library
 stage: 5
 order: 2
 summary: Split the tokenizer into a library of modules, choose what is public, and test it from outside the way a user would.
-minutes: 18
+minutes: 25
 status: published
 ai: ask
 goals:
@@ -38,7 +38,7 @@ In Python you would turn the file into a package: `vocab.py`, `training.py` and 
 
 The library's root is `src/lib.rs`, Rust's `__init__.py`:
 
-<Compare wide>
+<Compare>
 
 ```python
 # bpe/__init__.py

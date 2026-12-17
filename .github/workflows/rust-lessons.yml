@@ -16,6 +16,7 @@ on:
       - "apps/web/scripts/check-rust.ts"
       - "apps/web/scripts/check-projects.ts"
       - "apps/web/scripts/playground-crate/**"
+      - "apps/web/scripts/rust-course-requirements.txt"
       - "apps/web/tests/fixtures/learn/local/**"
       - "bun.lock"
       - ".github/workflows/rust-lessons.yml"
@@ -30,6 +31,7 @@ on:
       - "apps/web/scripts/check-rust.ts"
       - "apps/web/scripts/check-projects.ts"
       - "apps/web/scripts/playground-crate/**"
+      - "apps/web/scripts/rust-course-requirements.txt"
       - "apps/web/tests/fixtures/learn/local/**"
       - "bun.lock"
       - ".github/workflows/rust-lessons.yml"
@@ -114,17 +116,30 @@ jobs:
             ~/.cargo/registry/cache
             ~/.cargo/git/db
             ${{ runner.temp }}/check-rust-target
-          key: rust-projects-${{ runner.os }}-${{ steps.rust.outputs.version }}-${{ hashFiles('apps/web/src/content/courses/*/project/Cargo.lock', 'apps/web/tests/fixtures/learn/local/*/project/Cargo.lock') }}
+          key: rust-projects-${{ runner.os }}-${{ steps.rust.outputs.version }}-${{ hashFiles('apps/web/src/content/courses/*/project/**/Cargo.lock', 'apps/web/tests/fixtures/learn/local/*/project/**/Cargo.lock') }}
           restore-keys: |
             rust-projects-${{ runner.os }}-${{ steps.rust.outputs.version }}-
 
-      # TODO(stage 7): before the first lesson that runs python or maturin,
-      # add actions/setup-python (pinned to a full commit SHA) and the hashed
-      # maturin wheel here; see the plan's "Stage 7: Python in CI".
+      # Stage 7 makes a venv and runs pip, maturin and python.
+      - name: Setup Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      # Only the wheels whose hashes are committed; the lessons' own
+      # `pip install` then installs from this folder, offline. A local run
+      # without CHECK_RUST_WHEELS installs maturin by its version pin alone,
+      # with no hash check.
+      - name: Download the hashed maturin wheel
+        run: >-
+          python -m pip download --require-hashes --only-binary=:all: --no-deps
+          -r apps/web/scripts/rust-course-requirements.txt
+          -d "$RUNNER_TEMP/wheels"
 
       - name: Build each lesson's project and run its Terminals
         env:
           CHECK_RUST_TARGET_DIR: ${{ runner.temp }}/check-rust-target
+          CHECK_RUST_WHEELS: ${{ runner.temp }}/wheels
         run: bun run check:rust --local
 
       # Three lessons built from the course's reference project, so the
@@ -133,6 +148,7 @@ jobs:
         if: success() || failure()
         env:
           CHECK_RUST_TARGET_DIR: ${{ runner.temp }}/check-rust-target
+          CHECK_RUST_WHEELS: ${{ runner.temp }}/wheels
         run: bun run check:rust --local --root tests/fixtures/learn/local
 
   stable:
@@ -161,6 +177,21 @@ jobs:
       - name: Check lessons
         run: bun run check:rust --any-version
 
+      - name: Setup Python
+        if: success() || failure()
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Download the hashed maturin wheel
+        if: success() || failure()
+        run: >-
+          python -m pip download --require-hashes --only-binary=:all: --no-deps
+          -r apps/web/scripts/rust-course-requirements.txt
+          -d "$RUNNER_TEMP/wheels"
+
       - name: Check local lessons' projects
         if: success() || failure()
+        env:
+          CHECK_RUST_WHEELS: ${{ runner.temp }}/wheels
         run: bun run check:rust --local --any-version

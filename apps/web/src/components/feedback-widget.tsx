@@ -6,6 +6,7 @@ import {
   PaperPlaneIcon,
 } from "@radix-ui/react-icons";
 import Image from "next/image";
+import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Turnstile, useTurnstile } from "@/components/turnstile";
@@ -27,7 +28,10 @@ const AUTO_OPEN_MS = 60_000; // fire after a minute on the page…
 const SCROLL_TRIGGER = 0.8; // …or after scrolling 80% down, once past SCROLL_MIN_MS
 const SCROLL_MIN_MS = 20_000; // so a quick scroll to the bottom doesn't count as reading
 
+const LESSON_REASON = "This lesson";
+
 const REASONS = [
+  LESSON_REASON,
   "Hiring / collab",
   "Your work / OSS",
   "A blog post",
@@ -49,6 +53,8 @@ const FOLLOW_UPS: Record<Reason, string> = {
   "Your work / OSS": "Nice. Which project, and what's on your mind?",
   "A blog post": "Which post? Questions and corrections are both welcome.",
   "Just curious": "Happy you're here. Ask me anything.",
+  [LESSON_REASON]:
+    "Something wrong or unclear? Tell me what you did and what you saw.",
 };
 
 const bubble =
@@ -85,6 +91,11 @@ function InlineField({
  * the launcher and stops the auto-open.
  */
 export default function FeedbackWidget() {
+  // On a lesson, "This lesson" comes first and is picked when the panel opens.
+  const onLesson = usePathname().startsWith("/learn/");
+  const topics = onLesson
+    ? REASONS
+    : REASONS.filter((r) => r !== LESSON_REASON);
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [reason, setReason] = useState<Reason | "">("");
@@ -160,17 +171,22 @@ export default function FeedbackWidget() {
     (opener?.isConnected ? opener : launcherRef.current)?.focus();
   }, [open]);
 
-  const openManually = useCallback((preset?: Reason, opener?: HTMLElement) => {
-    if (readMemory().status === "new") writeMemory({ status: "seen" });
-    autoOpenedRef.current = false;
-    openerRef.current = opener ?? null;
-    // Don't overwrite a topic the visitor already picked.
-    if (preset) setReason((current) => current || preset);
-    // Already open (e.g. auto-opened): the effect won't rerun, so focus here.
-    if (openRef.current) textareaRef.current?.focus();
-    setOpen(true);
-    capture("feedback_opened");
-  }, []);
+  const openManually = useCallback(
+    (preset?: Reason, opener?: HTMLElement) => {
+      if (readMemory().status === "new") writeMemory({ status: "seen" });
+      autoOpenedRef.current = false;
+      openerRef.current = opener ?? null;
+      // Don't overwrite a topic the visitor already picked.
+      // Only the launcher defaults to the lesson; a CTA like "Get in touch" is not about it.
+      const first = preset ?? (onLesson && !opener ? LESSON_REASON : undefined);
+      if (first) setReason((current) => current || first);
+      // Already open (e.g. auto-opened): the effect won't rerun, so focus here.
+      if (openRef.current) textareaRef.current?.focus();
+      setOpen(true);
+      capture("feedback_opened");
+    },
+    [onLesson],
+  );
 
   // Delegated, so server-rendered CTAs can open the chat without a client wrapper.
   // Their href is the no-JS fallback.
@@ -239,7 +255,11 @@ export default function FeedbackWidget() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           message,
-          reason,
+          // The path also goes in `path`; here it shows next to the topic.
+          reason:
+            reason === LESSON_REASON
+              ? `${reason}: ${window.location.pathname}`
+              : reason,
           name,
           email,
           website,
@@ -315,7 +335,11 @@ export default function FeedbackWidget() {
 
           <form onSubmit={submit}>
             <div className="space-y-2.5 px-4 pb-4">
-              <p className={bubble}>Hey 👋 What brought you by today?</p>
+              <p className={bubble}>
+                {onLesson
+                  ? "Hey 👋 Found a problem in this lesson?"
+                  : "Hey 👋 What brought you by today?"}
+              </p>
 
               {reason ? (
                 <>
@@ -340,7 +364,7 @@ export default function FeedbackWidget() {
               ) : (
                 <fieldset className="flex flex-wrap justify-end gap-1.5 pl-8">
                   <legend className="sr-only">What&apos;s it about?</legend>
-                  {REASONS.map((r) => (
+                  {topics.map((r) => (
                     <button
                       key={r}
                       type="button"

@@ -3,7 +3,7 @@ title: Install Rust on your computer
 stage: 5
 order: 1
 summary: Install Rust with rustup, set up your editor, and run your stage 4 tokenizer and its tests as a cargo project.
-minutes: 15
+minutes: 25
 status: published
 ai: use
 goals:
@@ -22,11 +22,11 @@ Every step from now on has two parts: files to paste, and a command to run with 
 
 [rustup](https://rustup.rs) installs Rust and keeps it up to date, a bit like `pyenv` for Python. Open [rustup.rs](https://rustup.rs): the page shows the install step for your system. Follow it and accept the defaults.
 
-- **macOS:** Rust uses the linker from the Xcode command line tools. If macOS offers to install them, say yes, or run `xcode-select --install`.
+- **macOS:** Rust uses the linker from the Xcode command line tools. The linker is the program that joins compiled code into one executable. If macOS offers to install them, say yes, or run `xcode-select --install`.
 - **Linux:** you need a C linker. On Debian or Ubuntu that is `sudo apt install build-essential curl` (the install command needs `curl`).
 - **Windows:** download `rustup-init.exe` from the page and run it. If it says the Visual C++ prerequisites are missing, choose option 1, the quick install. That download is the slow part of this lesson. WSL works too: follow the Linux steps inside it.
 
-Already have Rust? Update it instead. The course needs Rust 1.88 or newer.
+Already have Rust? Update it instead. Any recent stable Rust works. The course was written against 1.100.
 
 <Terminal ignore>
 
@@ -92,7 +92,7 @@ If you see `xcrun: error: invalid active developer path` on macOS, run `xcode-se
 
 | Path | What it is | Python twin |
 | --- | --- | --- |
-| `Cargo.toml` | the project's name, edition and dependencies | `pyproject.toml` |
+| `Cargo.toml` | the project's name, edition (the Rust language version it targets) and dependencies | `pyproject.toml` |
 | `src/main.rs` | the program | `main.py` |
 | `Cargo.lock` | the exact version of every dependency, written by the first build | `uv.lock` or `poetry.lock` |
 | `target/` | build output; safe to delete, never committed | `__pycache__/`, but bigger |

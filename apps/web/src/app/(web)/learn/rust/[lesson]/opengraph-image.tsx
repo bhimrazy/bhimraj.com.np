@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { courseHref, locate } from "@/components/learn/catalog";
+import { courseHref, lessonLabel, locate } from "@/components/learn/catalog";
 import { rustCourse as course } from "@/components/learn/courses";
 import { getLessons, getOutline } from "@/components/learn/lessons";
 import { OG_CONTENT_TYPE, OG_SIZE, ogImage } from "@/lib/og";
@@ -21,7 +21,7 @@ export default async function Image({
   const place = locate(getOutline(course), (await params).lesson);
   if (!place) notFound();
   return ogImage({
-    kicker: `Rust course · Lesson ${place.lesson.number}`,
+    kicker: `Rust course · ${lessonLabel(place.lesson)}`,
     title: place.lesson.title,
     footLeft: `bhimraj.com.np${courseHref(course)}`,
     footRight: `Stage ${place.stage.n} · ${place.stage.title}`,

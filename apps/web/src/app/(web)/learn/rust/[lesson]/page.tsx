@@ -5,7 +5,12 @@ import Comments from "@/components/blog/comments";
 import { EndMark } from "@/components/blog/post-end";
 import { Container } from "@/components/container";
 import { JsonLd } from "@/components/json-ld";
-import { courseHref, lessonHref, locate } from "@/components/learn/catalog";
+import {
+  courseHref,
+  lessonHref,
+  lessonLabel,
+  locate,
+} from "@/components/learn/catalog";
 import { CourseOutline } from "@/components/learn/course-outline";
 import { rustCourse as course } from "@/components/learn/courses";
 import { LessonBar } from "@/components/learn/lesson-bar";
@@ -33,8 +38,8 @@ export function generateStaticParams() {
  * The summary alone is short for a search snippet; add where the lesson sits,
  * unless that runs past what results show.
  */
-function lessonDescription(summary: string, number: string): string {
-  const full = `${summary} Lesson ${number} of a free Rust course for Python developers.`;
+function lessonDescription(summary: string, label: string): string {
+  const full = `${summary} ${label} of a free Rust course for Python developers.`;
   return full.length <= 160 ? full : summary;
 }
 
@@ -44,8 +49,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!lesson || !place) return { title: "Not found" };
   return pageMetadata({
     // Lesson titles don't say Rust; the results page should.
-    title: `${lesson.title} · Rust course`,
-    description: lessonDescription(lesson.summary, place.lesson.number),
+    title: `${lesson.title} · Learn Rust`,
+    description: lessonDescription(lesson.summary, lessonLabel(place.lesson)),
     path: lessonHref(course, lesson.slug),
     keywords: ["Rust", "Rust for Python developers"],
     type: "article",
@@ -84,6 +89,7 @@ export default async function LessonPage({ params }: Props) {
       course={course.id}
       lesson={lesson.slug}
       items={lesson.items}
+      ai={lesson.ai}
       tools={{
         markdown: lesson.markdown,
         title: lesson.title,
@@ -124,17 +130,17 @@ export default async function LessonPage({ params }: Props) {
           outline={outline}
         />
         <Container className="px-5 pt-10 sm:px-8 sm:pt-14 xl:pt-10">
-          <div className="xl:grid xl:grid-cols-[16rem_minmax(0,var(--container-wide))] xl:gap-12">
+          <div className="xl:grid xl:grid-cols-[16rem_minmax(0,1fr)] xl:gap-12">
             <aside className="hidden xl:block">
               <div className="sticky top-24 -mr-3 max-h-[calc(100dvh-7rem)] [scrollbar-width:thin] overflow-y-auto overscroll-contain pr-3 pb-6">
                 <CourseOutline {...outline} />
               </div>
             </aside>
 
-            {/* One left edge: text keeps the 38rem measure, blocks take the full 46rem to the right (globals.css). The feedback launcher hides on phones while this is on the page. */}
+            {/* Centred in the space beside the outline. One left edge: text keeps the 40rem measure, blocks take the full 46rem to the right (globals.css). The feedback launcher hides on phones while this is on the page. */}
             <article
               data-no-chat-launcher
-              className="mx-auto max-w-wide min-w-0 xl:mx-0"
+              className="mx-auto w-full max-w-wide min-w-0"
             >
               <LessonHeader course={course} lesson={lesson} place={place} />
               <div className="article-prose lesson-prose prose max-w-none">

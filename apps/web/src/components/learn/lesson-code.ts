@@ -7,7 +7,8 @@
  * `<Predict>` carry a role in their meta (`rust starter`, `rust tests`,
  * `text expected`, `rust solution`); prose fences may be marked
  * `compile_fail=E0382` or `ignore`. Local lessons add `<Terminal>` (a ```sh
- * fence of commands, then an optional ```text output fence) and `<Files>`
+ * fence of commands, an optional ```powershell fence for Windows, then an
+ * optional ```text output fence) and `<Files>`
  * (whole files, one fence each, with `title="path"`).
  */
 import type { Code, Nodes, Root, RootContent } from "mdast";
@@ -93,6 +94,8 @@ export type TerminalItem = {
   line: number;
   /** One command per line, already checked by `splitCommand`. */
   commands: string[];
+  /** The Windows PowerShell form of `commands`, where it differs: shown, never run. */
+  powershell?: string[];
   output?: string;
   /** Error code the last command is meant to fail with. */
   expect?: string;
@@ -490,12 +493,17 @@ function readTerminal(
   const ignore = flag(node, "ignore", problems);
 
   let commands: string[] | undefined;
+  let powershell: string[] | undefined;
   let output: string | undefined;
   for (const { node: fence, role, rest } of fencesOf(node)) {
     const where = `line ${lineOf(fence)}: <Terminal>`;
     if (fence.lang === "sh" && !role) {
       if (commands) problems.push(`${where} has two \`\`\`sh fences.`);
       commands = commandLines(fence.value);
+    } else if (fence.lang === "powershell" && !role) {
+      if (powershell)
+        problems.push(`${where} has two \`\`\`powershell fences.`);
+      powershell = commandLines(fence.value);
     } else if (fence.lang === "text" && role === "output" && !rest.length) {
       if (output !== undefined) {
         problems.push(`${where} has two \`\`\`text output fences.`);
@@ -511,7 +519,7 @@ function readTerminal(
       }
     } else {
       problems.push(
-        `${where} fence must be \`\`\`sh (the commands) or \`\`\`text output, got "${[fence.lang, role, ...rest].filter(Boolean).join(" ")}".`,
+        `${where} fence must be \`\`\`sh (the commands), \`\`\`powershell (the same on Windows) or \`\`\`text output, got "${[fence.lang, role, ...rest].filter(Boolean).join(" ")}".`,
       );
     }
   }
@@ -519,6 +527,9 @@ function readTerminal(
     problems.push(
       `line ${line}: <Terminal exit="${exitText}"> also needs expect="EXXXX" or a text output fence, so it fails for the reason the lesson gives.`,
     );
+  }
+  if (powershell && !powershell.length) {
+    problems.push(`line ${line}: <Terminal> powershell fence is empty.`);
   }
   if (!commands?.length) {
     problems.push(
@@ -540,6 +551,7 @@ function readTerminal(
     kind: "terminal",
     line,
     commands,
+    ...(powershell ? { powershell } : {}),
     ...(output !== undefined ? { output } : {}),
     ...(expect ? { expect } : {}),
     ...(exit !== undefined ? { exit } : {}),

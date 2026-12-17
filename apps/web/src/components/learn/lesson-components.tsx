@@ -6,6 +6,7 @@ import { LessonPre } from "./lesson-pre";
 import { Files, Terminal } from "./local-blocks";
 import { Compare } from "./practice/compare";
 import { Explain } from "./practice/explain";
+import { Code } from "./practice/inline-code";
 import { Predict } from "./practice/predict";
 import { Quiz } from "./practice/quiz";
 import { Warmup } from "./practice/warmup";
@@ -17,6 +18,7 @@ import { Warmup } from "./practice/warmup";
  */
 export const lessonComponents = {
   pre: LessonPre,
+  code: Code,
   Figure,
   CodeWalkthrough,
   Step,

@@ -11,6 +11,8 @@ const GLOSSES: Record<string, string> = {
     "An `impl` of a trait is missing one of the trait's methods. Add the method the error names, with the same signature.",
   E0106:
     "A reference in a type or signature needs a lifetime, and Rust can't work out which one, so you have to name it (like 'a).",
+  E0117:
+    "You can implement a trait for a type only if your crate defines the trait or the type. Convert with a function instead, such as `map_err`.",
   E0277:
     "A value is used somewhere that needs an ability (a trait) its type doesn't have, such as printing with {} or adding with +.",
   E0282:

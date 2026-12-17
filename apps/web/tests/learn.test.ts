@@ -3,6 +3,7 @@ import { navLinks } from "@/components/header/nav-links";
 import {
   buildOutline,
   checkLessons,
+  courseLength,
   type LessonMeta,
   learnIndexPaths,
   liveCourses,
@@ -109,10 +110,15 @@ describe("listing a course", () => {
 
     expect(liveCourses([draft, live])).toEqual([live]);
     expect(learnIndexPaths([draft, live])).toEqual(["/learn"]);
+    // One live course: straight to it. More: the index.
     expect(navLinks([draft, live]).at(-1)).toEqual({
       label: "Learn",
-      href: "/learn",
+      href: "/learn/rust",
+      section: "/learn",
     });
+    expect(navLinks([live, { ...live, slug: "python" }]).at(-1)?.href).toBe(
+      "/learn",
+    );
     const text = buildLlmsTxt({
       posts: [],
       projects: [],
@@ -368,6 +374,39 @@ describe("optional lessons", () => {
       closesStage: false,
       endsMainLine: false,
     });
+  });
+
+  it("lead as the course primer, outside Next and Previous", () => {
+    const course: Course = { ...live, primer: "primer" };
+    const withNext = [
+      ...WITH_PRIMER,
+      lesson({ slug: "stage-two", stage: 2, order: 1 }),
+    ];
+    const outline = buildOutline(course, visibleLessons(course, withNext));
+    expect(outline[0].lessons.map((l) => [l.slug, l.number, l.primer])).toEqual(
+      [
+        ["primer", "Primer", true],
+        ["first-run", "1.1", false],
+        ["count-words", "1.2", false],
+        ["wrap-up", "1.3", false],
+      ],
+    );
+    expect(locate(outline, "primer")).toMatchObject({
+      prev: null,
+      next: { lesson: { slug: "first-run" } },
+      index: 0,
+    });
+    expect(locate(outline, "first-run")?.prev).toBeNull();
+    expect(locate(outline, "first-run")).toMatchObject({ index: 1, total: 3 });
+    expect(locate(outline, "wrap-up")).toMatchObject({
+      closesStage: true,
+      next: { lesson: { slug: "stage-two" } },
+    });
+    expect(locate(outline, "stage-two")).toMatchObject({
+      prev: { lesson: { slug: "wrap-up" } },
+    });
+    expect(nextStep(outline, {})?.lesson.slug).toBe("first-run");
+    expect(courseLength(outline)).toEqual({ lessons: 4, hours: 1 });
   });
 
   it("all count in a stage that has nothing else (Extras)", () => {

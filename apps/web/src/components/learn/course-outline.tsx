@@ -38,6 +38,8 @@ export function CourseOutline({
   const touched = lessonItems.some((item) => items[item.id]);
   const written = stages.filter((s) => !s.planned);
   const planned = stages.filter((s) => s.planned && !s.optional);
+  const primer = written.flatMap((s) => s.lessons).find((l) => l.primer);
+  const primerState = primer && lessonState(items, primer.slug);
 
   return (
     <nav
@@ -57,6 +59,35 @@ export function CourseOutline({
       </Link>
 
       <ol className="mt-6 space-y-1">
+        {primer && (
+          <li className="mb-5">
+            <Link
+              href={`/learn/${courseSlug}/${primer.slug}`}
+              aria-current={primer.slug === current ? "page" : undefined}
+              className={cn(
+                "-mx-2 flex min-h-10 items-start gap-2.5 rounded-md px-2 py-2 transition-colors",
+                primer.slug === current
+                  ? "bg-site-accent-subtle font-medium text-site-text"
+                  : "text-site-text-secondary hover:bg-site-bg-secondary hover:text-site-text",
+                focusRing,
+              )}
+            >
+              <StatusMarker state={primerState ?? "todo"} className="mt-0.5" />
+              <span className="min-w-0 flex-1 leading-snug text-pretty">
+                <span className="mr-1.5 font-mono text-xs text-site-text-tertiary">
+                  Primer
+                </span>
+                {primer.title}
+                <span className="ml-1.5 text-xs font-normal whitespace-nowrap text-site-text-tertiary">
+                  Optional
+                </span>
+                <span className="sr-only">
+                  {primerState === "done" ? ", done" : ""}
+                </span>
+              </span>
+            </Link>
+          </li>
+        )}
         {written.map((stage, i) => {
           const startsGroup =
             !stage.optional &&
@@ -109,45 +140,47 @@ export function CourseOutline({
                   </span>
                 </summary>
                 <ol className="mt-1 mb-2 ml-2 border-l border-site-border pl-3 dark:border-white/8">
-                  {stage.lessons.map((lesson) => {
-                    const here = lesson.slug === current;
-                    const stored = lessonState(items, lesson.slug);
-                    const state =
-                      here && stored === "started" && !touched
-                        ? "todo"
-                        : stored;
-                    return (
-                      <li key={lesson.slug}>
-                        <Link
-                          href={`/learn/${courseSlug}/${lesson.slug}`}
-                          aria-current={here ? "page" : undefined}
-                          className={cn(
-                            "flex min-h-10 items-start gap-2.5 rounded-md px-2 py-2 transition-colors",
-                            here
-                              ? "bg-site-accent-subtle font-medium text-site-text"
-                              : "text-site-text-secondary hover:bg-site-bg-secondary hover:text-site-text",
-                            focusRing,
-                          )}
-                        >
-                          <StatusMarker state={state} className="mt-0.5" />
-                          <span className="w-6 shrink-0 font-mono text-xs leading-5 text-site-text-tertiary">
-                            {lesson.number}
-                          </span>
-                          <span className="min-w-0 flex-1 leading-snug text-pretty">
-                            {lesson.title}
-                            {lesson.optional && (
-                              <span className="ml-1.5 text-xs font-normal whitespace-nowrap text-site-text-tertiary">
-                                Optional
-                              </span>
+                  {stage.lessons
+                    .filter((lesson) => !lesson.primer)
+                    .map((lesson) => {
+                      const here = lesson.slug === current;
+                      const stored = lessonState(items, lesson.slug);
+                      const state =
+                        here && stored === "started" && !touched
+                          ? "todo"
+                          : stored;
+                      return (
+                        <li key={lesson.slug}>
+                          <Link
+                            href={`/learn/${courseSlug}/${lesson.slug}`}
+                            aria-current={here ? "page" : undefined}
+                            className={cn(
+                              "flex min-h-10 items-start gap-2.5 rounded-md px-2 py-2 transition-colors",
+                              here
+                                ? "bg-site-accent-subtle font-medium text-site-text"
+                                : "text-site-text-secondary hover:bg-site-bg-secondary hover:text-site-text",
+                              focusRing,
                             )}
-                            <span className="sr-only">
-                              {state === "done" ? ", done" : ""}
+                          >
+                            <StatusMarker state={state} className="mt-0.5" />
+                            <span className="w-6 shrink-0 font-mono text-xs leading-5 text-site-text-tertiary">
+                              {lesson.number}
                             </span>
-                          </span>
-                        </Link>
-                      </li>
-                    );
-                  })}
+                            <span className="min-w-0 flex-1 leading-snug text-pretty">
+                              {lesson.title}
+                              {lesson.optional && (
+                                <span className="ml-1.5 text-xs font-normal whitespace-nowrap text-site-text-tertiary">
+                                  Optional
+                                </span>
+                              )}
+                              <span className="sr-only">
+                                {state === "done" ? ", done" : ""}
+                              </span>
+                            </span>
+                          </Link>
+                        </li>
+                      );
+                    })}
                 </ol>
               </details>
             </li>

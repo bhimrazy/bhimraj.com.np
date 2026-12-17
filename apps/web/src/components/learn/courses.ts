@@ -34,6 +34,11 @@ export type Course = {
   status: "draft" | "live";
   /** The stable release the lessons are written and checked against. */
   rustVersion: string;
+  /**
+   * Slug of an optional lesson listed before stage 1 as "Primer". It stays
+   * out of the Next/Previous chain; its own Next is the first lesson.
+   */
+  primer?: string;
   stages: Stage[];
 };
 
@@ -47,8 +52,9 @@ export const rustCourse: Course = {
     "You write Python and are at home with functions, dicts and classes. No C or systems background needed.",
   level: "Beginner",
   prerequisites: ["Python"],
-  status: "draft",
+  status: "live",
   rustVersion: "1.100",
+  primer: "bpe-in-five-minutes",
   stages: [
     {
       n: 1,
@@ -103,9 +109,9 @@ export const rustCourse: Course = {
       n: 7,
       title: "Use it from Python",
       ideas: "PyO3, maturin",
-      can: "Your tokenizer installs with pip and runs from Python.",
+      can: "Your tokenizer installs into Python and gives the same ids as the pure-Python version, faster.",
       where: "local",
-      status: "writing",
+      status: "written",
     },
     {
       // Numbered for anchors only; shown as "+".

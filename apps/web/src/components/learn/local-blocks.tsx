@@ -1,4 +1,6 @@
+import { ChevronRightIcon } from "@radix-ui/react-icons";
 import type { ReactNode } from "react";
+import { CopyButton } from "@/components/mdx/copy-button";
 import { cn } from "@/lib/utils";
 import { plainCode } from "./code-blocks";
 import { FileFold } from "./file-fold";
@@ -32,19 +34,48 @@ function expectedLine(line: string): ReactNode {
 
 const lines = (text: string) => text.replace(/\n$/, "").split("\n");
 
+const subLabel = "px-4 pt-3 text-xs text-site-text-tertiary sm:px-5";
+
+/** Commands with a prompt that copy leaves out. */
+function Prompted({ text, windows }: { text: string; windows?: boolean }) {
+  const list = lines(text);
+  return (
+    <code>
+      {list.map((line, i) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: lines are positional.
+        <span key={i}>
+          <span
+            className={cn(
+              "before:text-site-text-tertiary before:select-none",
+              windows ? "before:content-['PS>_']" : "before:content-['$_']",
+            )}
+          >
+            {line}
+          </span>
+          {/* Between lines only: a pasted trailing newline would run the last command. */}
+          {i < list.length - 1 && "\n"}
+        </span>
+      ))}
+    </code>
+  );
+}
+
 /**
  * `<Terminal>`: commands to type, then what they print. Each command gets a
- * `$` prompt that copy leaves out. Anything else inside (what to do when the
- * output differs) folds into "If you see something else".
+ * `$` prompt that copy leaves out; a `powershell` form, where Windows
+ * differs, is shown under the first. Anything else inside (what to do when
+ * the output differs) folds into "If you see something else".
  */
 export function Terminal({
   commands,
+  powershell,
   output,
   expect,
   exit,
   children,
 }: {
   commands: string;
+  powershell?: string;
   output?: string;
   expect?: string;
   exit?: string;
@@ -54,7 +85,6 @@ export function Terminal({
     (node) => typeof node !== "string" || node.trim() !== "",
   );
   const failing = expect !== undefined || exit !== undefined;
-  const commandCount = lines(commands).length;
   return (
     <PracticeFrame
       label="Terminal"
@@ -65,25 +95,53 @@ export function Terminal({
           : undefined
       }
     >
-      <LessonPre label="Commands" gutter className={blockPre}>
-        <code>
-          {lines(commands).map((line, i) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: lines are positional.
-            <span key={i}>
-              <span className="before:text-site-text-tertiary before:content-['$_'] before:select-none">
-                {line}
-              </span>
-              {/* Between lines only: a pasted trailing newline would run the last command. */}
-              {i < commandCount - 1 && "\n"}
-            </span>
-          ))}
-        </code>
-      </LessonPre>
+      {powershell === undefined ? (
+        <LessonPre
+          label="Commands"
+          copyLabel="Copy commands"
+          gutter
+          alwaysShowCopy
+          className={blockPre}
+        >
+          <Prompted text={commands} />
+        </LessonPre>
+      ) : (
+        <>
+          {/* biome-ignore lint/a11y/useSemanticElements: fieldset is for form controls; this groups a label with its commands. */}
+          <div role="group" aria-label="macOS and Linux">
+            <p className={subLabel}>macOS, Linux</p>
+            <LessonPre
+              label="Commands for macOS and Linux"
+              copyLabel="Copy macOS/Linux commands"
+              gutter
+              alwaysShowCopy
+              className={cn(blockPre, "pt-1")}
+            >
+              <Prompted text={commands} />
+            </LessonPre>
+          </div>
+          {/* biome-ignore lint/a11y/useSemanticElements: as above. */}
+          <div
+            role="group"
+            aria-label="Windows PowerShell"
+            className="border-t border-site-border dark:border-white/8"
+          >
+            <p className={subLabel}>Windows (PowerShell)</p>
+            <LessonPre
+              label="Commands for Windows PowerShell"
+              copyLabel="Copy PowerShell commands"
+              gutter
+              alwaysShowCopy
+              className={cn(blockPre, "pt-1")}
+            >
+              <Prompted text={powershell} windows />
+            </LessonPre>
+          </div>
+        </>
+      )}
       {output !== undefined && (
         <div className="border-t border-site-border dark:border-white/8">
-          <p className="px-4 pt-3 text-xs text-site-text-tertiary sm:px-5">
-            You should see
-          </p>
+          <p className={subLabel}>You should see</p>
           <LessonPre
             copy={false}
             label="Expected output"
@@ -190,13 +248,14 @@ export function ProjectSoFar({
       {files.map((file) => (
         <div
           key={file.path}
-          className="not-prose my-4 overflow-hidden rounded-lg border border-site-border bg-site-card dark:border-white/8"
+          className="group not-prose relative my-2 overflow-hidden rounded-lg border border-site-border bg-site-card dark:border-white/8"
         >
-          <p className="border-b border-site-border px-4 py-2 font-mono text-xs text-site-text-tertiary sm:px-5 dark:border-white/8">
-            {file.path}
-          </p>
           {file.url ? (
             <p className="px-4 py-3 text-sm text-site-text-secondary sm:px-5">
+              <span className="font-mono text-xs text-site-text-tertiary">
+                {file.path}
+              </span>
+              <br />
               <a
                 href={file.url}
                 className="font-medium text-site-accent-text underline decoration-site-accent/50 underline-offset-4 hover:decoration-site-accent"
@@ -207,9 +266,27 @@ export function ProjectSoFar({
               project folder.
             </p>
           ) : (
-            <LessonPre label={file.path} gutter className={blockPre}>
-              {plainCode(file.code)}
-            </LessonPre>
+            <>
+              <details className="group/file">
+                <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 py-2 pr-14 pl-4 font-mono text-xs text-site-text-secondary hover:text-site-text focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-site-accent sm:pl-5 [&::-webkit-details-marker]:hidden">
+                  <ChevronRightIcon
+                    aria-hidden
+                    className="size-3.5 shrink-0 transition-transform group-open/file:rotate-90 motion-reduce:transition-none"
+                  />
+                  {file.path}
+                </summary>
+                <div className="border-t border-site-border dark:border-white/8">
+                  <LessonPre
+                    label={file.path}
+                    copy={false}
+                    className={blockPre}
+                  >
+                    {plainCode(file.code)}
+                  </LessonPre>
+                </div>
+              </details>
+              <CopyButton label={`Copy ${file.path}`} always />
+            </>
           )}
         </div>
       ))}
