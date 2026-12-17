@@ -20,13 +20,14 @@ import { pageMetadata } from "@/lib/metadata";
 import { cn } from "@/lib/utils";
 
 const DESCRIPTION =
-  "Free courses you work through in the browser: short lessons, real code you run on the page, and progress kept on your device.";
+  "Free courses with short lessons, real code you run, and progress kept on your device.";
 
 export function generateMetadata(): Metadata {
   return pageMetadata({
     title: "Learn",
     description: DESCRIPTION,
     path: "/learn",
+    ownCard: true,
   });
 }
 

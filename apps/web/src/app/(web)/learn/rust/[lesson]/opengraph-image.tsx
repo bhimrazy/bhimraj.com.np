@@ -24,6 +24,9 @@ export default async function Image({
     kicker: `Rust course · ${lessonLabel(place.lesson)}`,
     title: place.lesson.title,
     footLeft: `bhimraj.com.np${courseHref(course)}`,
-    footRight: `Stage ${place.stage.n} · ${place.stage.title}`,
+    // The primer sits before stage 1, not in it.
+    footRight: place.lesson.primer
+      ? "Optional · read before stage 1"
+      : `Stage ${place.stage.n} · ${place.stage.title}`,
   });
 }
