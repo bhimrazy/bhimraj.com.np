@@ -102,7 +102,15 @@ export function AiChip({
         focusRing,
       )}
     >
-      <span className="inline-flex items-center gap-1 rounded-full border border-site-border px-2 py-0.5 dark:border-white/10">
+      <span
+        className={cn(
+          "inline-flex items-center gap-1 rounded-full border px-2 py-0.5",
+          // "AI is fine here" asks nothing, so it is the quiet one.
+          mode === "use"
+            ? "border-transparent text-site-text-tertiary"
+            : "border-site-border dark:border-white/10",
+        )}
+      >
         <Icon aria-hidden className="size-3" />
         <span>
           <span className="sr-only">AI: </span>

@@ -89,6 +89,7 @@ export default async function LessonPage({ params }: Props) {
       course={course.id}
       lesson={lesson.slug}
       items={lesson.items}
+      ai={lesson.ai}
       tools={{
         markdown: lesson.markdown,
         title: lesson.title,

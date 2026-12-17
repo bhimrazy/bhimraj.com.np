@@ -1,4 +1,6 @@
+import { ChevronRightIcon } from "@radix-ui/react-icons";
 import type { ReactNode } from "react";
+import { CopyButton } from "@/components/mdx/copy-button";
 import { cn } from "@/lib/utils";
 import { plainCode } from "./code-blocks";
 import { FileFold } from "./file-fold";
@@ -98,6 +100,7 @@ export function Terminal({
           label="Commands"
           copyLabel="Copy commands"
           gutter
+          alwaysShowCopy
           className={blockPre}
         >
           <Prompted text={commands} />
@@ -111,6 +114,7 @@ export function Terminal({
               label="Commands for macOS and Linux"
               copyLabel="Copy macOS/Linux commands"
               gutter
+              alwaysShowCopy
               className={cn(blockPre, "pt-1")}
             >
               <Prompted text={commands} />
@@ -127,6 +131,7 @@ export function Terminal({
               label="Commands for Windows PowerShell"
               copyLabel="Copy PowerShell commands"
               gutter
+              alwaysShowCopy
               className={cn(blockPre, "pt-1")}
             >
               <Prompted text={powershell} windows />
@@ -243,13 +248,14 @@ export function ProjectSoFar({
       {files.map((file) => (
         <div
           key={file.path}
-          className="not-prose my-4 overflow-hidden rounded-lg border border-site-border bg-site-card dark:border-white/8"
+          className="group not-prose relative my-2 overflow-hidden rounded-lg border border-site-border bg-site-card dark:border-white/8"
         >
-          <p className="border-b border-site-border px-4 py-2 font-mono text-xs text-site-text-tertiary sm:px-5 dark:border-white/8">
-            {file.path}
-          </p>
           {file.url ? (
             <p className="px-4 py-3 text-sm text-site-text-secondary sm:px-5">
+              <span className="font-mono text-xs text-site-text-tertiary">
+                {file.path}
+              </span>
+              <br />
               <a
                 href={file.url}
                 className="font-medium text-site-accent-text underline decoration-site-accent/50 underline-offset-4 hover:decoration-site-accent"
@@ -260,9 +266,27 @@ export function ProjectSoFar({
               project folder.
             </p>
           ) : (
-            <LessonPre label={file.path} gutter className={blockPre}>
-              {plainCode(file.code)}
-            </LessonPre>
+            <>
+              <details className="group/file">
+                <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 py-2 pr-14 pl-4 font-mono text-xs text-site-text-secondary hover:text-site-text focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-site-accent sm:pl-5 [&::-webkit-details-marker]:hidden">
+                  <ChevronRightIcon
+                    aria-hidden
+                    className="size-3.5 shrink-0 transition-transform group-open/file:rotate-90 motion-reduce:transition-none"
+                  />
+                  {file.path}
+                </summary>
+                <div className="border-t border-site-border dark:border-white/8">
+                  <LessonPre
+                    label={file.path}
+                    copy={false}
+                    className={blockPre}
+                  >
+                    {plainCode(file.code)}
+                  </LessonPre>
+                </div>
+              </details>
+              <CopyButton label={`Copy ${file.path}`} always />
+            </>
           )}
         </div>
       ))}

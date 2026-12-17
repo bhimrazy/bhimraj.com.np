@@ -157,8 +157,9 @@ export function LessonBar({
         }}
         className="fixed inset-y-0 left-0 m-0 h-dvh max-h-none w-[min(22rem,calc(100vw-3rem))] max-w-none overflow-y-auto border-r border-site-border bg-site-bg p-0 text-site-text backdrop:bg-black/50 open:duration-200 open:animate-in open:slide-in-from-left motion-reduce:open:animate-none dark:border-white/8"
       >
-        <div className="min-h-full px-5 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
-          <div className="mb-4 flex justify-end">
+        <div className="min-h-full px-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
+          {/* Sticky: the drawer opens scrolled to the current lesson. */}
+          <div className="sticky top-0 z-10 -mx-5 mb-4 flex justify-end bg-site-bg px-5 pt-[calc(1rem+env(safe-area-inset-top))]">
             <button
               type="button"
               onClick={close}
