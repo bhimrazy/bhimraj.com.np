@@ -1,7 +1,12 @@
-import { liveCourses } from "@/components/learn/catalog";
-import { courses } from "@/components/learn/courses";
+import { courseHref, liveCourses } from "@/components/learn/catalog";
+import { type Course, courses } from "@/components/learn/courses";
 
-type NavLink = { label: string; href: string };
+type NavLink = {
+  label: string;
+  href: string;
+  /** The path prefix the item owns, when it isn't `href`. */
+  section?: string;
+};
 
 const BASE_LINKS: NavLink[] = [
   { label: "Open Source", href: "/oss" },
@@ -11,11 +16,15 @@ const BASE_LINKS: NavLink[] = [
   { label: "Resources", href: "/resources" },
 ];
 
-/** "Learn" appears once a course is live; until then /learn is a 404. */
-export function navLinks(all: Parameters<typeof liveCourses>[0]): NavLink[] {
-  return liveCourses(all).length > 0
-    ? [...BASE_LINKS, { label: "Learn", href: "/learn" }]
-    : BASE_LINKS;
+/**
+ * "Learn" appears once a course is live; until then /learn is a 404. With
+ * one live course it goes straight there, since /learn would be one card.
+ */
+export function navLinks(all: Pick<Course, "status" | "slug">[]): NavLink[] {
+  const live = liveCourses(all);
+  if (live.length === 0) return BASE_LINKS;
+  const href = live.length === 1 ? courseHref(live[0]) : "/learn";
+  return [...BASE_LINKS, { label: "Learn", href, section: "/learn" }];
 }
 
 export const NAV_LINKS = navLinks(courses);
@@ -41,7 +50,8 @@ export function activeNavHref(pathname: string): string | null {
   if (pathname === "/") return "/";
   return (
     NAV_LINKS.find(
-      ({ href }) => pathname === href || pathname.startsWith(`${href}/`),
+      ({ href, section = href }) =>
+        pathname === section || pathname.startsWith(`${section}/`),
     )?.href ?? null
   );
 }
