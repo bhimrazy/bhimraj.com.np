@@ -34,7 +34,7 @@ PyO3 converts on the way out: `Vec` becomes `list`, a tuple stays a tuple, and `
 
 `#[pyclass]` makes a Rust struct a Python class. It goes on the struct's definition, and `bpe::Bpe` is defined in your library, which knows nothing about Python. So `bpe-py` gets a small struct that holds your tokenizer:
 
-<Compare wide>
+<Compare>
 
 ```python
 class Bpe:
