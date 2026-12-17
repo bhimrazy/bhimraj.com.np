@@ -1,7 +1,13 @@
 "use client";
 
 import { CheckIcon, ExternalLinkIcon } from "@radix-ui/react-icons";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { focusRing } from "@/components/surface";
 import { capture } from "@/lib/analytics";
 import { formatDuration, formatHours, formatTimestamp } from "@/lib/format";
@@ -316,23 +322,25 @@ export function CourseClassroom({
                     durationSec: lecture.durationSec,
                   });
                 }}
+                prompt={
+                  returnedFrom === lecture.id &&
+                  !storageOff &&
+                  !progress.lectures[lecture.id]?.done ? (
+                    <ReturnPrompt
+                      title={lecture.title}
+                      hasNext={lectureIndex + 1 < lectures.length}
+                      onDone={() => {
+                        toggleDone(lecture);
+                        setReturnedFrom(null);
+                        const next = lectures[lectureIndex + 1];
+                        if (next) select(next.id, false);
+                      }}
+                      onDismiss={() => setReturnedFrom(null)}
+                    />
+                  ) : null
+                }
               />
             )}
-            {!lecture.embeddable &&
-              returnedFrom === lecture.id &&
-              !storageOff &&
-              !progress.lectures[lecture.id]?.done && (
-                <ReturnPrompt
-                  title={lecture.title}
-                  onDone={() => {
-                    toggleDone(lecture);
-                    setReturnedFrom(null);
-                    const next = lectures[lectureIndex + 1];
-                    if (next) select(next.id, false);
-                  }}
-                  onDismiss={() => setReturnedFrom(null)}
-                />
-              )}
             <div className="mt-4 flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
               <div className="min-w-0">
                 <p className="font-mono text-xs text-site-text-tertiary">
@@ -603,16 +611,19 @@ export function CourseClassroom({
 
 /**
  * For lectures the channel won't let other sites embed: the thumbnail and a
- * link out, with a note on ticking it off here.
+ * link out, with a note on ticking it off here. `prompt` takes the note's
+ * place once the visitor is back from YouTube.
  */
 function ExternalLecture({
   lecture,
   startSec,
   onOpen,
+  prompt,
 }: {
   lecture: ClassroomLecture;
   startSec: number;
   onOpen: () => void;
+  prompt: ReactNode;
 }) {
   const href = `https://www.youtube.com/watch?v=${lecture.id}${
     startSec > 0 ? `&t=${Math.floor(startSec)}s` : ""
@@ -665,10 +676,12 @@ function ExternalLecture({
           </span>
         </span>
       </a>
-      <p className="mt-2 text-xs text-site-text-tertiary">
-        The channel only allows this lecture to play on YouTube, so it opens
-        there. Tick it off here when you&apos;ve watched it.
-      </p>
+      {prompt ?? (
+        <p className="mt-2 text-xs text-site-text-tertiary">
+          The channel only allows this lecture to play on YouTube, so it opens
+          there. Tick it off here when you&apos;ve watched it.
+        </p>
+      )}
     </div>
   );
 }
@@ -676,24 +689,26 @@ function ExternalLecture({
 /** Shown when the visitor returns from watching a lecture on YouTube. */
 function ReturnPrompt({
   title,
+  hasNext,
   onDone,
   onDismiss,
 }: {
   title: string;
+  hasNext: boolean;
   onDone: () => void;
   onDismiss: () => void;
 }) {
   const button =
-    "inline-flex h-9 items-center rounded-lg px-3 text-sm font-medium transition-colors pointer-coarse:h-11";
+    "inline-flex h-8 items-center rounded-lg px-3 text-sm font-medium transition-colors pointer-coarse:h-11";
   return (
     <div
       role="status"
-      className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl border border-site-border bg-site-card px-4 py-2 dark:border-white/8"
+      className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2"
     >
       <p className="min-w-0 text-sm text-site-text">
         Finished &ldquo;{title}&rdquo;?
       </p>
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-1">
         <button
           type="button"
           onClick={onDone}
@@ -703,7 +718,7 @@ function ReturnPrompt({
             focusRing,
           )}
         >
-          Mark as watched
+          {hasNext ? "Yes, next lecture" : "Yes, mark watched"}
         </button>
         <button
           type="button"
