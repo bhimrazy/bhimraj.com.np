@@ -765,15 +765,6 @@
 .dark .lesson-prose > .lesson-pre > pre.shiki {
   border-color: color-mix(in srgb, var(--color-white) 8%, transparent);
 }
-@media (max-width: 639px) {
-  .lesson-prose > .lesson-pre {
-    margin-inline: -1.25rem;
-  }
-  .lesson-prose > .lesson-pre > pre.shiki {
-    border-inline: 0;
-    border-radius: 0;
-  }
-}
 /*
  * The copy button sits over the end of the first line. Room for it there
  * means a line that reaches the button scrolls (or wraps) into view
@@ -781,6 +772,12 @@
  */
 .lesson-prose pre.shiki > code > .line:first-child {
   padding-inline-end: 3rem;
+}
+/* Touch shows the button all the time: give it a row above the code. */
+@media (pointer: coarse) {
+  .lesson-prose > :is(.lesson-pre, .code-block > .lesson-pre) > pre.shiki {
+    padding-top: 3rem;
+  }
 }
 
 /*
@@ -1215,7 +1212,9 @@
   .code-block {
     --code-px: 1.25rem;
   }
-  .article-prose > :is(pre.shiki, .code-block) {
+  /* Lessons keep them inset like the cards beside them; only their
+     editors run edge to edge. */
+  .article-prose:not(.lesson-prose) > :is(pre.shiki, .code-block) {
     margin-inline: -1.25rem;
     border-inline: 0;
     border-radius: 0;
