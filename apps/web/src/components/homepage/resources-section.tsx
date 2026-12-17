@@ -12,7 +12,7 @@ export default function ResourcesSection({ index }: { index: string }) {
   if (paths.length === 0) return null;
 
   return (
-    <section id="resources" className="scroll-mt-2 pt-4 pb-20 sm:pb-24">
+    <section id="resources" className="scroll-mt-2 py-20 sm:py-24">
       <Container className="px-4 sm:px-8">
         <SectionHeading
           index={index}
