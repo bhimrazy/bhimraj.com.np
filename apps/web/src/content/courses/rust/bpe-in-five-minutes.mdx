@@ -169,17 +169,7 @@ This page, like the course, starts from word counts. That is the word-level BPE 
 
 ## Where BPE is used
 
-| Who | How they use BPE |
-| --- | --- |
-| Philip Gage, 1994 | Publishes BPE to compress files: replace the most common pair of bytes with an unused byte. |
-| Sennrich, Haddow and Birch, 2016 | Use it to split rare words into pieces for machine translation. |
-| GPT-2, 2019 | Runs BPE on bytes, with a vocabulary of 50,257 tokens. |
-| Llama 1 and 2 | BPE from Google's SentencePiece, 32K tokens. Numbers split into digits, unknown characters fall back to bytes. |
-| Llama 3 | 128K tokens: 100K from tiktoken plus 28K for languages other than English. |
-| tiktoken | OpenAI's BPE tokenizer. Rust core, called from Python through PyO3. |
-| Hugging Face `tokenizers` | BPE, WordPiece, Unigram and more. Rust is its reference implementation; the Python package is built with PyO3. |
-
-So two tokenizers you may already import from Python have Rust underneath. This course builds a small one the same way.
+OpenAI's tiktoken and Hugging Face `tokenizers` both implement BPE with a Rust core and a Python package built with PyO3. You may already import them from Python. This course builds a small one the same way.
 
 ## What each stage builds
 
