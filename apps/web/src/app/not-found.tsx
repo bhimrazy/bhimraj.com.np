@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Container } from "@/components/container";
 import Footer from "@/components/footer";
 import Header from "@/components/header/header";
@@ -10,6 +11,12 @@ const LINKS = [
   { href: "/projects", label: "Projects" },
   { href: "/oss", label: "Open source" },
 ];
+
+export const metadata: Metadata = {
+  title: "Page not found",
+  description:
+    "This page doesn't exist. Try the blog, projects or open source work instead.",
+};
 
 export default function NotFound() {
   return (
