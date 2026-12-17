@@ -6,9 +6,17 @@
  *   bun scripts/check-rust.ts --remote   play.rust-lang.org, one request a second
  *   bun scripts/check-rust.ts --write    also rewrite each course's outputs.json
  *
+ *   bun scripts/check-rust.ts --local    the local stages instead: build each
+ *                                        lesson's project and run its Terminals
+ *                                        (see check-projects.ts)
+ *
  * Other flags: --any-version (skip the version checks, for the weekly stable
  * run), --root <dir> (default apps/web/src/content/courses),
- * --print-rust-version (for CI's toolchain install).
+ * --print-rust-version (for CI's toolchain install). With --local:
+ * --only <lesson-slug> (one lesson, on the project the earlier ones built),
+ * --print-output (print what each Terminal printed, to paste into the
+ * lesson), --write (save the last lesson's Cargo.lock as the course's
+ * project/Cargo.lock).
  *
  * Checks: prose ```rust fences run, or fail with their compile_fail code as
  * the first error; Playground and Predict code likewise with `expect`. Each
@@ -16,10 +24,13 @@
  * output), and its starter compiles and fails the check (or fails to compile
  * with the code its fence names). Without --write, a stale outputs.json
  * fails: missing or extra code, a different success, or another Rust version.
+ * Code that uses a crate the Playground offers (serde, rayon, …) is built
+ * with cargo against pinned versions; the rest with bare rustc.
  */
 import { execFile } from "node:child_process";
-import { rmSync } from "node:fs";
+import { readFileSync, rmSync } from "node:fs";
 import {
+  copyFile,
   mkdir,
   mkdtemp,
   readdir,
@@ -50,6 +61,11 @@ import {
   runRust,
 } from "../src/components/learn/runner/playground";
 import { RUST_VERSION } from "../src/components/learn/rust-version";
+import {
+  checkProjects,
+  defaultTargetDir,
+  lockfilePath,
+} from "./check-projects";
 
 /** What a backend reports for one program. */
 export type Execution = {
@@ -481,12 +497,13 @@ function spawn(
   args: string[],
   cwd: string,
   timeout: number,
+  env?: NodeJS.ProcessEnv,
 ): Promise<Spawned> {
   return new Promise((done, fail) => {
     execFile(
       command,
       args,
-      { cwd, timeout, maxBuffer: 1024 * 1024 },
+      { cwd, timeout, maxBuffer: 1024 * 1024, env },
       (error, stdout, stderr) => {
         const e = error as
           | (NodeJS.ErrnoException & { killed?: boolean; signal?: string })
@@ -508,6 +525,101 @@ function spawn(
 /** Temp dirs of jobs in flight, removed on a fatal exit too. */
 const tempDirs = new Set<string>();
 
+/** The snippet package's manifest and lock (crates the Playground also offers). */
+const PLAYGROUND_CRATE = fileURLToPath(
+  new URL("./playground-crate/", import.meta.url),
+);
+/** Crate names from that manifest's [dependencies]. */
+const SNIPPET_CRATES = (
+  /\[dependencies\]\n([\s\S]*?)(?:\n\[|$)/.exec(
+    readFileSync(join(PLAYGROUND_CRATE, "Cargo.toml"), "utf8"),
+  )?.[1] ?? ""
+)
+  .split("\n")
+  .flatMap((line) => /^([\w-]+)\s*=/.exec(line)?.[1] ?? []);
+const USES_CRATE = new RegExp(`\\b(?:${SNIPPET_CRATES.join("|")})\\b`);
+const CARGO_BUILD_TIMEOUT_MS = 10 * 60_000;
+
+/**
+ * Builds and runs code that uses one of `SNIPPET_CRATES` as the cargo
+ * package `playground`, like the Playground does, with its committed lock
+ * (`--locked`). One package at a fixed path for the whole run, so one job
+ * at a time, and the shared target dir keeps one build of it.
+ */
+function cargoSnippets() {
+  let pkg: Promise<string> | null = null;
+  let queue: Promise<unknown> = Promise.resolve();
+  const targetDir = defaultTargetDir();
+  const env = {
+    ...process.env,
+    CARGO_TARGET_DIR: targetDir,
+    CARGO_TERM_COLOR: "never",
+  };
+
+  const setup = async () => {
+    const dir = join(tmpdir(), "check-rust-work", "playground");
+    await rm(dir, { recursive: true, force: true });
+    tempDirs.add(dir);
+    await mkdir(join(dir, "src"), { recursive: true });
+    for (const name of ["Cargo.toml", "Cargo.lock"]) {
+      await copyFile(join(PLAYGROUND_CRATE, name), join(dir, name));
+    }
+    return dir;
+  };
+
+  const runOne = async (code: string, tests: boolean): Promise<Execution> => {
+    pkg ??= setup();
+    const dir = await pkg;
+    await writeFile(join(dir, "src/main.rs"), code);
+    // Diagnostics rendered as text on stderr; artifact paths as JSON on stdout.
+    const build = await spawn(
+      "cargo",
+      [
+        tests ? "test" : "build",
+        ...(tests ? ["--no-run"] : []),
+        "--locked",
+        "--message-format=json-render-diagnostics",
+      ],
+      dir,
+      CARGO_BUILD_TIMEOUT_MS,
+      env,
+    );
+    if (build.timedOut) {
+      throw new JobError(
+        `cargo did not finish in ${CARGO_BUILD_TIMEOUT_MS / 1000} s`,
+      );
+    }
+    if (build.code !== 0) {
+      return { success: false, stdout: "", stderr: build.stderr };
+    }
+    const executable = build.stdout
+      .split("\n")
+      .flatMap((line) => {
+        try {
+          const m = JSON.parse(line) as { executable?: string | null };
+          return m.executable ? [m.executable] : [];
+        } catch {
+          return [];
+        }
+      })
+      .at(-1);
+    if (!executable) throw new JobError("cargo built no executable");
+    const exec = await spawn(executable, [], dir, RUN_TIMEOUT_MS);
+    return {
+      success: exec.code === 0 && !exec.timedOut,
+      stdout: exec.stdout,
+      stderr: build.stderr + exec.stderr,
+      timedOut: exec.timedOut,
+    };
+  };
+
+  return (code: string, tests: boolean): Promise<Execution> => {
+    const job = queue.then(() => runOne(code, tests));
+    queue = job.catch(() => {});
+    return job;
+  };
+}
+
 async function localBackend(): Promise<Backend> {
   const version = await spawn(
     "rustc",
@@ -521,11 +633,13 @@ async function localBackend(): Promise<Backend> {
       "rustc not found. Install Rust with rustup, or run with --remote.",
     );
   }
+  const withCargo = cargoSnippets();
   return {
     name: "local rustc",
     rustVersion: match[1],
     parallel: Math.max(1, availableParallelism() - 1),
     async run({ code, tests }) {
+      if (USES_CRATE.test(code)) return withCargo(code, tests);
       const dir = await mkdtemp(join(tmpdir(), "check-rust-"));
       tempDirs.add(dir);
       try {
@@ -638,31 +752,97 @@ function parseArgs(argv: string[]) {
     "--write",
     "--any-version",
     "--print-rust-version",
+    "--local",
+    "--print-output",
   ];
   let root: string | null = null;
+  let only: string | undefined;
   const set = new Set<string>();
+  const argValue = (i: number, what: string) => {
+    const value = argv[i];
+    if (!value || value.startsWith("--")) {
+      throw new UsageError(`${argv[i - 1]} needs ${what}.`);
+    }
+    return value;
+  };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === "--root") {
-      const value = argv[++i];
-      if (!value || value.startsWith("--")) {
-        throw new UsageError("--root needs a directory.");
-      }
-      root = resolve(value);
+      root = resolve(argValue(++i, "a directory"));
+    } else if (arg === "--only") {
+      only = argValue(++i, "a lesson slug");
     } else if (flags.includes(arg)) {
       set.add(arg);
     } else {
       throw new UsageError(`Unknown argument: ${arg}`);
     }
   }
+  const local = set.has("--local");
+  if (local && set.has("--remote")) {
+    throw new UsageError("--local runs cargo on this machine; drop --remote.");
+  }
+  if (!local && (only !== undefined || set.has("--print-output"))) {
+    throw new UsageError("--only and --print-output go with --local.");
+  }
   return {
     remote: set.has("--remote"),
     write: set.has("--write"),
     anyVersion: set.has("--any-version"),
     printVersion: set.has("--print-rust-version"),
+    local,
+    only,
+    printOutput: set.has("--print-output"),
     root: root ?? DEFAULT_ROOT,
     rootGiven: root !== null,
   };
+}
+
+/** `--local`: each course's local lessons, built and run as a learner would. */
+async function mainLocal(
+  courses: Course[],
+  args: ReturnType<typeof parseArgs>,
+): Promise<number> {
+  let failed = 0;
+  for (const course of courses) {
+    const report = await checkProjects(course.lessons, {
+      courseDir: course.dir,
+      targetDir: defaultTargetDir(),
+      only: args.only,
+    });
+    let file = "";
+    for (const r of report.results) {
+      if (r.file !== file) {
+        file = r.file;
+        console.log(file);
+      }
+      console.log(
+        `  ${r.ok ? "ok  " : "FAIL"}  line ${String(r.line).padEnd(4)} ${r.label}: ${r.detail}`,
+      );
+      if (args.printOutput) {
+        for (const line of r.output ?? []) console.log(`        | ${line}`);
+      }
+    }
+    for (const p of report.problems) console.log(`FAIL  ${p}`);
+    const bad =
+      report.results.filter((r) => !r.ok).length + report.problems.length;
+    failed += bad;
+    if (args.write && report.lock) {
+      if (bad === 0 && !args.only) {
+        const path = lockfilePath(course.dir);
+        await mkdir(join(course.dir, "project"), { recursive: true });
+        await writeFile(path, report.lock);
+        console.log(`\nWrote ${shown(path)}`);
+      } else {
+        console.log(
+          "\nNot writing Cargo.lock while checks fail or with --only.",
+        );
+      }
+    }
+    console.log(
+      `\n${shown(course.dir)}: ${report.results.length} Terminal checks, ${bad} failed.`,
+    );
+  }
+  return failed > 0 ? 1 : 0;
 }
 
 /** The CLI. `makeBackend` replaces the rustc/Playground backend in tests. */
@@ -706,6 +886,10 @@ export async function main(
       throw new UsageError(`${message} Use --any-version to check anyway.`);
     }
     console.warn(`Note: ${message}`);
+  }
+  if (args.local) {
+    console.log(`Checking local lessons with Rust ${backend.rustVersion}\n`);
+    return mainLocal(courses, args);
   }
   console.log(`Checking with ${backend.name}, Rust ${backend.rustVersion}\n`);
 
@@ -754,11 +938,17 @@ export async function main(
 }
 
 if (import.meta.main) {
+  const cleanUp = () => {
+    for (const dir of tempDirs) rmSync(dir, { recursive: true, force: true });
+  };
   main(process.argv.slice(2))
-    .then((code) => process.exit(code))
+    .then((code) => {
+      cleanUp();
+      process.exit(code);
+    })
     .catch((error) => {
       console.error(error instanceof UsageError ? error.message : error);
-      for (const dir of tempDirs) rmSync(dir, { recursive: true, force: true });
+      cleanUp();
       process.exit(2);
     });
 }

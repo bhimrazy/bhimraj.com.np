@@ -248,4 +248,16 @@ describe("CLI arguments", () => {
       "does not exist",
     );
   });
+
+  it("keeps the local-project flags with --local", async () => {
+    await expect(main(["--only", "save-and-load"])).rejects.toThrow(
+      "--only and --print-output go with --local.",
+    );
+    await expect(main(["--local", "--only"])).rejects.toThrow(
+      "--only needs a lesson slug.",
+    );
+    await expect(main(["--local", "--remote"])).rejects.toThrow(
+      "drop --remote",
+    );
+  });
 });

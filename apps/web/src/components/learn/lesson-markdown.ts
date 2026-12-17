@@ -2,8 +2,8 @@
  * A lesson as plain Markdown, for "Copy as Markdown" and pasting into an AI
  * chat. Prose is copied from the source as written; lesson components become
  * plain text. Nothing that gives an answer away goes in: hidden tests,
- * solutions, the last hint, quiz answers, Predict explanations and model
- * answers.
+ * solutions (`<Files solution>` too), the last hint, quiz answers, Predict
+ * explanations and model answers.
  */
 import type { Code, Nodes, RootContent } from "mdast";
 import remarkMdx from "remark-mdx";
@@ -124,6 +124,45 @@ function exercise(node: JsxElement, source: string): string {
   return parts.filter(Boolean).join("\n\n");
 }
 
+/** Commands, then the expected output with `[..]` as the page shows it. */
+function terminal(node: JsxElement, source: string): string {
+  const children = node.children as Nodes[];
+  const code = text(attr(node, "expect"));
+  const run =
+    attr(node, "exit") !== undefined || code
+      ? `Run (it fails on purpose${code ? `, with ${code}` : ""}):`
+      : "Run:";
+  const parts: string[] = [];
+  for (const child of children) {
+    if (child.type !== "code") continue;
+    if (child.lang === "sh")
+      parts.push(`${run}\n\n${fence("sh", child.value)}`);
+    else if (roleOf(child) === "output") {
+      parts.push(
+        `You should see:\n\n${fence("text", child.value.replaceAll("[..]", "…"))}`,
+      );
+    }
+  }
+  const help = renderAll(
+    children.filter((c) => c.type !== "code"),
+    source,
+  );
+  if (help) parts.push(`If you see something else:\n\n${help}`);
+  return parts.join("\n\n");
+}
+
+/** Each file under its path; a solution stays on the page. */
+function files(node: JsxElement): string {
+  if (attr(node, "solution") === true) return "";
+  return (node.children as Nodes[])
+    .filter((c): c is Code => c.type === "code")
+    .map((c) => {
+      const path = /\btitle="([^"]*)"/.exec(c.meta ?? "")?.[1] ?? "";
+      return `File \`${path}\`:\n\n${fence(c.lang ?? "", c.value)}`;
+    })
+    .join("\n\n");
+}
+
 function figure(node: JsxElement): string | undefined {
   return node.name
     ? figureMarkdown(node.name, (n) => attr(node, n))
@@ -149,6 +188,16 @@ function component(node: JsxElement, source: string): string {
     }
     case "Explain":
       return `**Explain:** ${text(attr(node, "prompt"))}`;
+    case "Hints":
+      // As in an exercise: from the third on, hints come close to the answer.
+      return hintsIn(children)
+        .slice(0, 2)
+        .map((h, i) => hint(h, source, i + 1))
+        .join("\n\n");
+    case "Terminal":
+      return terminal(node, source);
+    case "Files":
+      return files(node);
     case "Warmup":
       return ["**Warm-up**", renderAll(children, source)].join("\n\n");
     default:

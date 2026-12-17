@@ -6,12 +6,15 @@
  * Authoring syntax: fences inside `<Playground>`, `<Exercise>` and
  * `<Predict>` carry a role in their meta (`rust starter`, `rust tests`,
  * `text expected`, `rust solution`); prose fences may be marked
- * `compile_fail=E0382` or `ignore`.
+ * `compile_fail=E0382` or `ignore`. Local lessons add `<Terminal>` (a ```sh
+ * fence of commands, then an optional ```text output fence) and `<Files>`
+ * (whole files, one fence each, with `title="path"`).
  */
 import type { Code, Nodes, Root, RootContent } from "mdast";
 import remarkMdx from "remark-mdx";
 import remarkParse from "remark-parse";
 import { unified } from "unified";
+import { type ProjectFile, pathClash } from "./project";
 import { testNames } from "./runner/harness";
 
 type JsxElement = Extract<Nodes, { type: "mdxJsxFlowElement" }>;
@@ -81,8 +84,37 @@ type SimpleItem = {
   line: number;
 };
 
+/** `<Terminal>`: commands to run on the learner's machine, and what they print. */
+export type TerminalItem = {
+  kind: "terminal";
+  line: number;
+  /** One command per line, already checked by `splitCommand`. */
+  commands: string[];
+  output?: string;
+  /** Error code the last command is meant to fail with. */
+  expect?: string;
+  /** Nonzero exit code the last command is meant to end with. */
+  exit?: number;
+  /** Shown, never run by the checker (installers, editor steps). */
+  ignore?: boolean;
+};
+
+/** `<Files>`: whole files to create or replace, paths from the crate root. */
+type FilesItem = {
+  kind: "files";
+  line: number;
+  /** Rendered behind the "Show the solution" confirm. */
+  solution?: boolean;
+  files: ProjectFile[];
+};
+
 export type LessonItem =
-  PlaygroundItem | ExerciseItem | PredictItem | SimpleItem;
+  | PlaygroundItem
+  | ExerciseItem
+  | PredictItem
+  | SimpleItem
+  | TerminalItem
+  | FilesItem;
 
 export type LessonCode = { prose: ProseBlock[]; items: LessonItem[] };
 
@@ -100,7 +132,13 @@ export class LessonCodeError extends Error {
   }
 }
 
-const CODE_COMPONENTS = new Set(["Playground", "Exercise", "Predict"]);
+const CODE_COMPONENTS = new Set([
+  "Playground",
+  "Exercise",
+  "Predict",
+  "Terminal",
+  "Files",
+]);
 const ID_COMPONENTS: Record<string, ItemKind> = {
   Exercise: "exercise",
   Quiz: "quiz",
@@ -352,6 +390,192 @@ function readExercise(
   };
 }
 
+/** Characters a shell would treat specially, outside quotes. PowerShell splits on `,`. */
+const SHELL_SPECIAL = /[|&;<>$`\\*?[\]{}()~#!,]/;
+/** Inside double quotes, bash and PowerShell still expand these. */
+const DOUBLE_QUOTE_SPECIAL = /[$`\\!]/;
+
+/**
+ * Splits one command line into words, honouring '…' and "…" quotes. Rejects
+ * anything a shell would read differently from the plain words (pipes, `&&`,
+ * `;`, redirects, variables, globs, `,`), so a command means the same in
+ * bash, zsh and PowerShell and the checker can run it without a shell.
+ *
+ * One case this can't catch: Windows PowerShell 5.1 drops double quotes
+ * nested inside an argument, so `python -c "…"` whose code needs a `"`
+ * breaks there. Put such code in a `.py` file instead.
+ */
+export function splitCommand(
+  line: string,
+): { words: string[] } | { error: string } {
+  const words: string[] = [];
+  let word: string | null = null;
+  for (let i = 0; i < line.length; i++) {
+    const c = line[i];
+    if (c === " " || c === "\t") {
+      if (word !== null) words.push(word);
+      word = null;
+    } else if (c === "'" || c === '"') {
+      const end = line.indexOf(c, i + 1);
+      if (end < 0) return { error: `unclosed ${c} quote` };
+      const quoted = line.slice(i + 1, end);
+      if (c === '"' && DOUBLE_QUOTE_SPECIAL.test(quoted)) {
+        return {
+          error: `"${DOUBLE_QUOTE_SPECIAL.exec(quoted)?.[0]}" inside double quotes; use single quotes`,
+        };
+      }
+      word = (word ?? "") + quoted;
+      i = end;
+    } else if (SHELL_SPECIAL.test(c)) {
+      return { error: `"${c}" outside quotes` };
+    } else {
+      word = (word ?? "") + c;
+    }
+  }
+  if (word !== null) words.push(word);
+  if (words.length === 0) return { error: "empty command" };
+  return { words };
+}
+
+/** Commands of a `<Terminal>`: one per non-blank line. */
+const commandLines = (code: string) =>
+  code
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean);
+
+function readTerminal(
+  node: JsxElement,
+  problems: string[],
+): TerminalItem | null {
+  const line = lineOf(node);
+  const before = problems.length;
+  const expect = attr(node, "expect", problems);
+  if (expect !== undefined && !ERROR_CODE.test(expect)) {
+    problems.push(
+      `line ${line}: <Terminal expect="${expect}"> must be an error code like E0277.`,
+    );
+  }
+  const exitText = attr(node, "exit", problems);
+  const exit = exitText === undefined ? undefined : Number(exitText);
+  if (
+    exit !== undefined &&
+    !(Number.isInteger(exit) && exit > 0 && exit < 256)
+  ) {
+    problems.push(
+      `line ${line}: <Terminal exit="${exitText}"> must be a nonzero exit code, like exit="101".`,
+    );
+  }
+  const ignore = flag(node, "ignore", problems);
+
+  let commands: string[] | undefined;
+  let output: string | undefined;
+  for (const { node: fence, role, rest } of fencesOf(node)) {
+    const where = `line ${lineOf(fence)}: <Terminal>`;
+    if (fence.lang === "sh" && !role) {
+      if (commands) problems.push(`${where} has two \`\`\`sh fences.`);
+      commands = commandLines(fence.value);
+    } else if (fence.lang === "text" && role === "output" && !rest.length) {
+      if (output !== undefined) {
+        problems.push(`${where} has two \`\`\`text output fences.`);
+      }
+      output = fence.value;
+      const lines = output.split("\n").filter((l) => l.trim());
+      if (lines.length === 0) {
+        problems.push(`${where} text output fence is empty; remove it.`);
+      } else if (lines.every((l) => l.trim() === "[..]")) {
+        problems.push(
+          `${where} text output of only [..] matches anything; show a line the learner should see.`,
+        );
+      }
+    } else {
+      problems.push(
+        `${where} fence must be \`\`\`sh (the commands) or \`\`\`text output, got "${[fence.lang, role, ...rest].filter(Boolean).join(" ")}".`,
+      );
+    }
+  }
+  if (exit !== undefined && output === undefined && !expect) {
+    problems.push(
+      `line ${line}: <Terminal exit="${exitText}"> also needs expect="EXXXX" or a text output fence, so it fails for the reason the lesson gives.`,
+    );
+  }
+  if (!commands?.length) {
+    problems.push(
+      `line ${line}: <Terminal> needs a \`\`\`sh fence with a command.`,
+    );
+  } else if (!ignore) {
+    // Ignored commands are only shown, so they may use the shell (a glob, `source`).
+    for (const command of commands) {
+      const split = splitCommand(command);
+      if ("error" in split) {
+        problems.push(
+          `line ${line}: <Terminal> command \`${command}\` can't run without a shell (${split.error}). Split it into plain commands, or mark the Terminal ignore.`,
+        );
+      }
+    }
+  }
+  if (problems.length > before || !commands) return null;
+  return {
+    kind: "terminal",
+    line,
+    commands,
+    ...(output !== undefined ? { output } : {}),
+    ...(expect ? { expect } : {}),
+    ...(exit !== undefined ? { exit } : {}),
+    ...(ignore ? { ignore } : {}),
+  };
+}
+
+/** `title="src/lib.rs"` from a fence's meta. */
+const titleOf = (meta: string | null | undefined) =>
+  /\btitle="([^"]*)"/.exec(meta ?? "")?.[1];
+
+/** A relative path with `/` separators that stays inside the project. */
+const SAFE_PATH = /^(?!.*(?:^|\/)\.{1,2}(?:\/|$))[\w.-]+(?:\/[\w.-]+)*$/;
+
+function readFiles(node: JsxElement, problems: string[]): FilesItem | null {
+  const line = lineOf(node);
+  const before = problems.length;
+  const solution = flag(node, "solution", problems);
+  const files: ProjectFile[] = [];
+  for (const child of node.children) {
+    if (child.type !== "code") {
+      problems.push(
+        `line ${lineOf(child)}: <Files> holds only code fences; put prose before or after it.`,
+      );
+      continue;
+    }
+    const where = `line ${lineOf(child)}: <Files>`;
+    const path = titleOf(child.meta);
+    const extra = metaWords(child.meta);
+    if (path === undefined) {
+      problems.push(`${where} fence needs title="path/to/file".`);
+    } else if (!SAFE_PATH.test(path)) {
+      problems.push(
+        `${where} path "${path}" must be relative to the project, with / and no "." or ".." parts.`,
+      );
+    } else if (path === "Cargo.lock") {
+      problems.push(
+        `${where} can't show Cargo.lock: cargo writes it, and the course pins one.`,
+      );
+    } else {
+      const clash = pathClash([...files.map((f) => f.path), path]);
+      if (clash) problems.push(`${where} ${clash}.`);
+      else files.push({ path, code: child.value });
+    }
+    if (extra.length > 0) {
+      problems.push(
+        `${where} fence takes only title="…" and {line} highlights, got "${extra.join(" ")}".`,
+      );
+    }
+  }
+  if (files.length === 0 && problems.length === before) {
+    problems.push(`line ${line}: <Files> needs at least one fence.`);
+  }
+  if (problems.length > before) return null;
+  return { kind: "files", line, ...(solution ? { solution } : {}), files };
+}
+
 /** An item and the element it came from, for `remarkLessonCode`. */
 export type FoundItem = { item: LessonItem; node: JsxElement };
 
@@ -426,6 +650,16 @@ export function readLessonTree(
         item = readExercise(node, problems, id);
       else if ((kind === "quiz" || kind === "explain") && id)
         item = { kind, id, line: lineOf(node) };
+      else if (name === "Terminal") item = readTerminal(node, problems);
+      else if (name === "Files") item = readFiles(node, problems);
+      if (name === "Hints") {
+        const titles = hintTitles(node, problems);
+        if (titles.length === 0 || titles.some((t) => t === "")) {
+          problems.push(
+            `line ${lineOf(node)}: <Hints> holds <Hint title="…"> elements, each with a title.`,
+          );
+        }
+      }
       if (item) found.push({ item, node });
 
       // Code components own their direct fences; nested ones (e.g. in a
@@ -468,6 +702,10 @@ export function itemManifest(
   items: LessonItem[],
 ): { id: string; kind: ItemKind }[] {
   return items.flatMap((item) =>
-    item.kind === "playground" ? [] : [{ id: item.id, kind: item.kind }],
+    item.kind === "playground" ||
+    item.kind === "terminal" ||
+    item.kind === "files"
+      ? []
+      : [{ id: item.id, kind: item.kind }],
   );
 }

@@ -90,7 +90,8 @@ export function SolutionConfirm({
   onCancel,
 }: {
   id: string;
-  checks: number;
+  /** Failed checks so far; null where nothing is checked in the page (`<Files solution>`). */
+  checks: number | null;
   nextHint: { n: number; title: string } | null;
   onHint: () => void;
   onShow: () => void;
@@ -109,9 +110,11 @@ export function SolutionConfirm({
       className="space-y-3 rounded-lg border border-site-border px-4 py-3 dark:border-white/8"
     >
       <p className="text-sm text-pretty text-site-text">
-        {checks === 0
-          ? "You haven't checked your code yet."
-          : `You have checked ${checks === 1 ? "once" : `${checks} times`}.`}{" "}
+        {checks === null
+          ? ""
+          : checks === 0
+            ? "You haven't checked your code yet. "
+            : `You have checked ${checks === 1 ? "once" : `${checks} times`}. `}
         {nextHint
           ? `Hint ${nextHint.n} (${nextHint.title.toLowerCase()}) might be enough.`
           : "Reading the solution is fine; then try writing it yourself."}

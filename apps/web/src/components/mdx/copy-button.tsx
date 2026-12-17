@@ -19,10 +19,14 @@ export function CopyButton() {
     const pre =
       button.closest("pre") ?? button.parentElement?.querySelector("pre");
     const code = pre?.querySelector("code");
+    // A folded file hides lines from innerText; its Shiki lines are joined by
+    // newline text, so textContent has them all.
+    const folded = button.closest("[data-folded]") !== null;
     try {
       // innerText keeps the line breaks of the rendered code; textContent can drop them.
       // biome-ignore lint/performance/useDomNodeTextContent: see above
-      await navigator.clipboard.writeText(code?.innerText ?? "");
+      const text = folded ? code?.textContent : code?.innerText;
+      await navigator.clipboard.writeText(text ?? "");
     } catch {
       return; // Clipboard permission denied or unavailable.
     }
