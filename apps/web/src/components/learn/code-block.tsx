@@ -57,7 +57,6 @@ import {
   playgroundUrl,
   type RecordedOutput,
 } from "./runner/playground";
-import { RUST_VERSION } from "./rust-version";
 import { lessonTutorPrompt } from "./tutor-prompt";
 import { draftRev, useDraft } from "./use-draft";
 import { useRunner, useRunPhase } from "./use-runner";
@@ -137,7 +136,17 @@ export function CodeBlock(props: CodeBlockProps) {
     ai,
   } = props;
   const isExercise = kind === "exercise";
-  const { course, lesson, items: manifest, next, tools, setDone } = useLesson();
+  const {
+    course,
+    lesson,
+    items: manifest,
+    next,
+    tools,
+    ai: lessonAi,
+    setDone,
+  } = useLesson();
+  // The lesson header already shows its mode; repeat it only when this exercise differs.
+  const showAi = isExercise && ai && ai !== lessonAi;
   const { items, status: storage, report } = useCourseProgress();
   const stored = id ? items[id] : undefined;
 
@@ -662,7 +671,7 @@ export function CodeBlock(props: CodeBlockProps) {
           {label}
           {id && <span className="sr-only">: {itemTitle(id, lesson)}</span>}
         </h3>
-        {isExercise && ai && (
+        {showAi && (
           <AiChip
             mode={ai}
             expanded={aiOpen}
@@ -713,15 +722,12 @@ export function CodeBlock(props: CodeBlockProps) {
                 Open in Rust Playground
                 <ExternalLinkIcon aria-hidden className="ml-auto size-3.5" />
               </DropdownMenuItem>
-              <DropdownMenuItem className={menuItem} disabled>
-                Checked on Rust {RUST_VERSION}
-              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
       </div>
 
-      {isExercise && ai && (
+      {showAi && (
         <p
           id={aiReasonId}
           hidden={!aiOpen}
@@ -918,7 +924,7 @@ export function CodeBlock(props: CodeBlockProps) {
                   <ArrowRightIcon aria-hidden className="size-3.5" />
                 </Link>
               ) : (
-                "That's the last lesson for now."
+                "That's the course."
               )}
             </>
           ) : (

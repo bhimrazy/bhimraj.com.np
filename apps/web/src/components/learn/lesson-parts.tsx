@@ -69,8 +69,6 @@ export function LessonHeader({
         About {lesson.minutes} min
         <span aria-hidden> · </span>
         {place.stage.where === "local" ? "On your machine" : "In your browser"}
-        <span aria-hidden> · </span>
-        Rust {course.rustVersion}
       </LessonMeta>
 
       <Goals
@@ -138,6 +136,20 @@ export function LessonEnd({
         <div className="mt-6 border-t border-site-border pt-5 dark:border-white/8">
           <MarkDone stage={stage} />
         </div>
+        {/* Plain <a>: next/link would swallow the chat click. The launcher is hidden on phones. */}
+        <p className="mt-4 text-sm text-site-text-tertiary sm:hidden">
+          Something wrong?{" "}
+          <a
+            href="/#contact"
+            data-open-chat="This lesson"
+            className={cn(
+              "rounded-sm underline underline-offset-4 hover:text-site-text",
+              focusRing,
+            )}
+          >
+            Report a problem
+          </a>
+        </p>
       </section>
 
       {place.closesStage && <StageMilestone stage={stage} />}
@@ -168,7 +180,7 @@ export function LessonEnd({
         ) : (
           <NavCard
             href={courseHref(course)}
-            kicker="That's the last lesson for now"
+            kicker="That's the course."
             sentence
             title="Back to the course"
             direction="next"

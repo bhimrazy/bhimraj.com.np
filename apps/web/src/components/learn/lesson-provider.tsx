@@ -20,6 +20,7 @@ import {
   subscribe,
 } from "@/components/resources/learning-db";
 import { capture } from "@/lib/analytics";
+import type { AiMode } from "./catalog";
 import type { Items } from "./progress";
 
 /**
@@ -109,6 +110,8 @@ type LessonValue = {
   items: LessonItemRef[];
   next: NextLesson | null;
   tools: LessonTools | null;
+  /** The lesson's AI mode; an exercise shows its own chip only when it differs. */
+  ai: AiMode | null;
   /** "Mark as done" and Undo; also for completing a lesson automatically. */
   setDone: (done: boolean) => Promise<void>;
 };
@@ -129,6 +132,7 @@ export function LessonProvider({
   items,
   next = null,
   tools = null,
+  ai = null,
   children,
 }: {
   course: string;
@@ -136,6 +140,7 @@ export function LessonProvider({
   items: LessonItemRef[];
   next?: NextLesson | null;
   tools?: LessonTools | null;
+  ai?: AiMode | null;
   children: ReactNode;
 }) {
   useEffect(() => {
@@ -160,8 +165,8 @@ export function LessonProvider({
   );
 
   const value = useMemo(
-    () => ({ course, lesson, items, next, tools, setDone }),
-    [course, lesson, items, next, tools, setDone],
+    () => ({ course, lesson, items, next, tools, ai, setDone }),
+    [course, lesson, items, next, tools, ai, setDone],
   );
   return (
     <CourseProgressProvider course={course}>
