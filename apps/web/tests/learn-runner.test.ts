@@ -383,6 +383,7 @@ describe("glosses", () => {
     "E0368",
     "E0282",
     "E0765",
+    "E0004",
   ];
 
   it.each(codes)("%s has one sentence", (code) => {
