@@ -49,13 +49,21 @@ export function LessonHeader({
     <header className="mb-8">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <p className={cn(kicker, "text-site-accent-text")}>
-          Stage {place.stage.n} · {place.stage.title}
-          <span className="text-site-text-tertiary">
-            {" "}
-            {place.index === 0
-              ? " · Optional lesson"
-              : ` · Lesson ${place.index} of ${place.total}`}
-          </span>
+          {place.lesson.primer ? (
+            <>
+              Primer
+              <span className="text-site-text-tertiary"> · Optional</span>
+            </>
+          ) : (
+            <>
+              Stage {place.stage.n} · {place.stage.title}
+              <span className="text-site-text-tertiary">
+                {place.index === 0
+                  ? " · Optional lesson"
+                  : ` · Lesson ${place.index} of ${place.total}`}
+              </span>
+            </>
+          )}
         </p>
         {draft && <DraftNote />}
       </div>
