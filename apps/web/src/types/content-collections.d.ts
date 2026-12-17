@@ -112,6 +112,13 @@ declare module "content-collections" {
     slug: string;
     /** Compiled MDX body (rendered with `<MDXContent>`). */
     mdx: string;
+    /** Exercises and questions that store progress, in lesson order. */
+    items: {
+      id: string;
+      kind: import("@/components/learn/lesson-code").ItemKind;
+    }[];
+    /** Plain Markdown of the lesson, without tests, solutions or answers. */
+    markdown: string;
   }
 
   export const allBlogPosts: BlogPost[];

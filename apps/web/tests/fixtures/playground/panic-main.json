@@ -1,0 +1,22 @@
+{
+  "capturedAt": "2026-12-11T16:07:18.796Z",
+  "learnerCode": "fn main() {\n    let words: Vec<&str> = Vec::new();\n    println!(\"before\");\n    println!(\"{}\", words[0]);\n}",
+  "testsFence": null,
+  "request": {
+    "channel": "stable",
+    "mode": "debug",
+    "edition": "2024",
+    "crateType": "bin",
+    "tests": false,
+    "code": "fn main() {\n    let words: Vec<&str> = Vec::new();\n    println!(\"before\");\n    println!(\"{}\", words[0]);\n}",
+    "backtrace": false
+  },
+  "status": 200,
+  "elapsedMs": 1968,
+  "body": {
+    "success": false,
+    "exitDetail": "Exited with status 101",
+    "stdout": "before\n",
+    "stderr": "   Compiling playground v0.0.1 (/playground)\n    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.50s\n     Running `target/debug/playground`\n\nthread 'main' (13) panicked at src/main.rs:4:25:\nindex out of bounds: the len is 0 but the index is 0\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
+  }
+}

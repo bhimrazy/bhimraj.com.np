@@ -1,0 +1,22 @@
+{
+  "capturedAt": "2026-12-11T16:07:22.301Z",
+  "learnerCode": "fn word_count(text: &str) -> usize {\n    text.split_whitespace().count()\n}\n\nfn main() {\n    println!(\"{}\", word_count(\"the cat sat\"));\n}",
+  "testsFence": "#[test]\nfn counts_three_words() {\n    assert_eq!(count_words(\"the cat sat\"), 3);\n}",
+  "request": {
+    "channel": "stable",
+    "mode": "debug",
+    "edition": "2024",
+    "crateType": "bin",
+    "tests": true,
+    "code": "fn word_count(text: &str) -> usize {\n    text.split_whitespace().count()\n}\n\nfn main() {\n    println!(\"{}\", word_count(\"the cat sat\"));\n}\n\n#[cfg(test)]\n#[allow(unused_imports)]\nmod __checks {\nuse super::*;\n\n#[test]\nfn counts_three_words() {\n    assert_eq!(count_words(\"the cat sat\"), 3);\n}\n}\n",
+    "backtrace": false
+  },
+  "status": 200,
+  "elapsedMs": 2001,
+  "body": {
+    "success": false,
+    "exitDetail": "Exited with status 101",
+    "stdout": "",
+    "stderr": "   Compiling playground v0.0.1 (/playground)\nerror[E0425]: cannot find function `count_words` in this scope\n  --> src/main.rs:16:16\n   |\n16 |     assert_eq!(count_words(\"the cat sat\"), 3);\n   |                ^^^^^^^^^^^ not found in this scope\n\nFor more information about this error, try `rustc --explain E0425`.\nerror: could not compile `playground` (bin \"playground\" test) due to 1 previous error\n"
+  }
+}

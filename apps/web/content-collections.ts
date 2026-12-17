@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { defineCollection, defineConfig } from "@content-collections/core";
 import { compileMarkdown } from "@content-collections/markdown";
 import { compileMDX } from "@content-collections/mdx";
@@ -10,6 +11,12 @@ import { feedHtml } from "./src/components/blog/feed-html";
 import { postMeta, remarkDropDek } from "./src/components/blog/post-meta";
 import rehypeArticle from "./src/components/blog/rehype-article";
 import { AI_MODES } from "./src/components/learn/catalog";
+import {
+  itemManifest,
+  parseLessonCode,
+} from "./src/components/learn/lesson-code";
+import { lessonMarkdown } from "./src/components/learn/lesson-markdown";
+import { remarkLessonCode } from "./src/components/learn/remark-lesson-code";
 import { codeTransformers } from "./src/components/mdx/shiki-transformers";
 import {
   MATERIAL_KINDS,
@@ -74,13 +81,13 @@ const BlogPost = defineCollection({
 });
 
 // Lessons keep the editorial markup but have no dek; GFM gives them pipe
-// tables. Remark plugins for the code inside lesson components (exercise
-// starters, tests) go here.
+// tables. `remarkLessonCode` hands the code inside lesson components
+// (starters, tests) to them as props.
 const lessonMdxOptions: {
   remarkPlugins: Pluggable[];
   rehypePlugins: Pluggable[];
 } = {
-  remarkPlugins: [remarkGfm],
+  remarkPlugins: [remarkGfm, remarkLessonCode],
   rehypePlugins: [...rehypePlugins, rehypeArticle],
 };
 
@@ -115,15 +122,19 @@ const Lesson = defineCollection({
     optional: z.boolean().default(false),
   }),
   transform: async (document, context) => {
+    // Parsed from the file itself so problems report its line numbers.
+    // They throw, and a thrown transform fails a production build.
+    const file = `src/content/courses/${document._meta.filePath}`;
+    const { items } = parseLessonCode(await readFile(file, "utf8"), file);
     const mdx = await compileMDX(context, document, lessonMdxOptions);
-    const { content: _, ...meta } = document;
-    // Derived fields read from the MDX source (the item manifest, a plain
-    // Markdown export) belong here, as `postMeta` does for posts.
+    const { content, ...meta } = document;
     return {
       ...meta,
       course: document._meta.directory,
       slug: document._meta.fileName.replace(/\.mdx$/, ""),
       mdx,
+      items: itemManifest(items),
+      markdown: lessonMarkdown(content, meta),
     };
   },
 });

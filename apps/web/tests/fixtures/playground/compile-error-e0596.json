@@ -1,0 +1,22 @@
+{
+  "capturedAt": "2026-12-11T16:07:03.193Z",
+  "learnerCode": "fn main() {\n    let words = Vec::new();\n    words.push(\"hello\");\n    println!(\"{:?}\", words);\n}",
+  "testsFence": null,
+  "request": {
+    "channel": "stable",
+    "mode": "debug",
+    "edition": "2024",
+    "crateType": "bin",
+    "tests": false,
+    "code": "fn main() {\n    let words = Vec::new();\n    words.push(\"hello\");\n    println!(\"{:?}\", words);\n}",
+    "backtrace": false
+  },
+  "status": 200,
+  "elapsedMs": 1642,
+  "body": {
+    "success": false,
+    "exitDetail": "Exited with status 101",
+    "stdout": "",
+    "stderr": "   Compiling playground v0.0.1 (/playground)\nerror[E0596]: cannot borrow `words` as mutable, as it is not declared as mutable\n --> src/main.rs:3:5\n  |\n3 |     words.push(\"hello\");\n  |     ^^^^^ cannot borrow as mutable\n  |\nhelp: consider changing this to be mutable\n  |\n2 |     let mut words = Vec::new();\n  |         +++\n\nFor more information about this error, try `rustc --explain E0596`.\nerror: could not compile `playground` (bin \"playground\") due to 1 previous error\n"
+  }
+}
