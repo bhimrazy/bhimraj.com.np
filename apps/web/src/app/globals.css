@@ -42,6 +42,8 @@
   --site-success: #16a34a;
   /* Errors only (a failed check, the word "error"): 6.2:1 on bg, 6.5:1 on card. */
   --site-danger: #b91c1c;
+  /* rustc's blue (gutters, secondary labels): 6.5:1 on card, 5.9:1 on bg-secondary. */
+  --site-info: #3a5f95;
   --site-on-accent: #1c1917;
   --site-border: #e7e5e4;
   --site-border-hover: #d6d3d1;
@@ -65,6 +67,8 @@
   --site-success: #22c55e;
   /* 7.0:1 on bg, 6.6:1 on card. */
   --site-danger: #f87171;
+  /* 6.9:1 on card. */
+  --site-info: #7aa2d6;
   --site-on-accent: #0f0d0a;
   --site-border: #2a2620;
   --site-border-hover: #3a3530;
@@ -91,6 +95,7 @@
   --color-site-accent-text: var(--site-accent-text);
   --color-site-success: var(--site-success);
   --color-site-danger: var(--site-danger);
+  --color-site-info: var(--site-info);
   --color-site-on-accent: var(--site-on-accent);
   --color-site-border: var(--site-border);
   --color-site-border-hover: var(--site-border-hover);

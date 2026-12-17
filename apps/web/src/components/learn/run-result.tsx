@@ -10,6 +10,7 @@ import {
   MinusCircledIcon,
 } from "@radix-ui/react-icons";
 import { type ReactNode, useId, useState } from "react";
+import { RUSTC_STYLE, rustcLine } from "@/components/mdx/rustc-output";
 import { focusRing } from "@/components/surface";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -80,6 +81,26 @@ function Mono({
   );
 }
 
+/** Compiler output in rustc's colours, still plain text. */
+function RustcText({ text }: { text: string }) {
+  return text.split("\n").map((line, i) => (
+    // biome-ignore lint/suspicious/noArrayIndexKey: lines are positional.
+    <span key={i}>
+      {i > 0 && "\n"}
+      {rustcLine(line).map((part, j) =>
+        part.kind ? (
+          // biome-ignore lint/suspicious/noArrayIndexKey: parts are positional.
+          <span key={j} className={RUSTC_STYLE[part.kind].className}>
+            {part.text}
+          </span>
+        ) : (
+          part.text
+        ),
+      )}
+    </span>
+  ));
+}
+
 /** `code` in a gloss or help line as inline code; still text, never HTML. */
 function Prose({ text }: { text: string }) {
   return text.split(/(`[^`]+`)/).map((part, i) =>
@@ -109,7 +130,9 @@ function Warnings({ warnings }: { warnings: DiagnosticView[] }) {
             key={i}
             name="Compiler warning"
           >
-            {`warning${w.code ? `[${w.code}]` : ""}: ${w.message}\n${w.snippet}`}
+            <RustcText
+              text={`warning${w.code ? `[${w.code}]` : ""}: ${w.message}\n${w.snippet}`}
+            />
           </Mono>
         ))}
       </div>
@@ -166,8 +189,9 @@ function ErrorCard({
         </p>
       )}
       <Mono name="Compiler output">
-        <span className={expected ? undefined : "text-site-danger"}>error</span>
-        {`${error.code ? `[${error.code}]` : ""}: ${error.message}\n${error.snippet}`}
+        <RustcText
+          text={`error${error.code ? `[${error.code}]` : ""}: ${error.message}\n${error.snippet}`}
+        />
       </Mono>
       {error.help.length > 0 && (
         <div className="flex gap-2 text-sm">
@@ -184,7 +208,7 @@ function ErrorCard({
                 </p>
                 {h.code && (
                   <Mono name="Suggested change" className="mt-1.5">
-                    {h.code}
+                    <RustcText text={h.code} />
                   </Mono>
                 )}
               </div>
@@ -753,7 +777,9 @@ export function RunResultPanel({
           {last.outcome.raw && last.outcome.view.kind !== "unreachable" && (
             <div className="mt-3">
               <Disclosure summary="Raw compiler output">
-                <Mono name="Raw compiler output">{last.outcome.raw}</Mono>
+                <Mono name="Raw compiler output">
+                  <RustcText text={last.outcome.raw} />
+                </Mono>
               </Disclosure>
             </div>
           )}
