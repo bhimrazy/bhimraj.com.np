@@ -14,6 +14,14 @@ import { Textarea } from "@/components/ui/textarea";
 import { siteConfig } from "@/config/site";
 import { capture } from "@/lib/analytics";
 import {
+  COURSE_REASON,
+  contextTopic,
+  GENERAL_REASONS,
+  isReason,
+  LESSON_REASON,
+  type Reason,
+} from "@/lib/feedback-topics";
+import {
   readDraft,
   readMemory,
   shouldAutoOpen,
@@ -28,20 +36,6 @@ const AUTO_OPEN_MS = 60_000; // fire after a minute on the page…
 const SCROLL_TRIGGER = 0.8; // …or after scrolling 80% down, once past SCROLL_MIN_MS
 const SCROLL_MIN_MS = 20_000; // so a quick scroll to the bottom doesn't count as reading
 
-const LESSON_REASON = "This lesson";
-
-const REASONS = [
-  LESSON_REASON,
-  "Hiring / collab",
-  "Your work / OSS",
-  "A blog post",
-  "Just curious",
-] as const;
-type Reason = (typeof REASONS)[number];
-
-const isReason = (value: string | undefined): value is Reason =>
-  REASONS.includes(value as Reason);
-
 /** Same rule as the launcher's `max-sm:[body:has([data-no-chat-launcher])_&]:hidden`. */
 const launcherHidden = () =>
   window.matchMedia("(width < 40rem)").matches &&
@@ -49,12 +43,14 @@ const launcherHidden = () =>
 
 /** My reply once a topic is picked, so the panel reads like a conversation. */
 const FOLLOW_UPS: Record<Reason, string> = {
+  "Site feedback": "What works, and what doesn't? Bugs are welcome too.",
   "Hiring / collab": "Great! Tell me a bit about the role or project.",
   "Your work / OSS": "Nice. Which project, and what's on your mind?",
   "A blog post": "Which post? Questions and corrections are both welcome.",
   "Just curious": "Happy you're here. Ask me anything.",
   [LESSON_REASON]:
     "Something wrong or unclear? Tell me what you did and what you saw.",
+  [COURSE_REASON]: "Something wrong or missing? A broken video or link?",
 };
 
 const bubble =
@@ -91,11 +87,10 @@ function InlineField({
  * the launcher and stops the auto-open.
  */
 export default function FeedbackWidget() {
-  // On a lesson, "This lesson" comes first and is picked when the panel opens.
-  const onLesson = usePathname().startsWith("/learn/");
-  const topics = onLesson
-    ? REASONS
-    : REASONS.filter((r) => r !== LESSON_REASON);
+  // On a lesson or course page, its topic comes first and is picked when the panel opens.
+  const pageTopic = contextTopic(usePathname());
+  const onLesson = pageTopic === LESSON_REASON;
+  const topics = pageTopic ? [pageTopic, ...GENERAL_REASONS] : GENERAL_REASONS;
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [reason, setReason] = useState<Reason | "">("");
@@ -177,15 +172,15 @@ export default function FeedbackWidget() {
       autoOpenedRef.current = false;
       openerRef.current = opener ?? null;
       // Don't overwrite a topic the visitor already picked.
-      // Only the launcher defaults to the lesson; a CTA like "Get in touch" is not about it.
-      const first = preset ?? (onLesson && !opener ? LESSON_REASON : undefined);
+      // Only the launcher defaults to the page topic; a CTA like "Get in touch" is not about it.
+      const first = preset ?? (!opener ? (pageTopic ?? undefined) : undefined);
       if (first) setReason((current) => current || first);
       // Already open (e.g. auto-opened): the effect won't rerun, so focus here.
       if (openRef.current) textareaRef.current?.focus();
       setOpen(true);
       capture("feedback_opened");
     },
-    [onLesson],
+    [pageTopic],
   );
 
   // Delegated, so server-rendered CTAs can open the chat without a client wrapper.
@@ -257,7 +252,7 @@ export default function FeedbackWidget() {
           message,
           // The path also goes in `path`; here it shows next to the topic.
           reason:
-            reason === LESSON_REASON
+            reason === LESSON_REASON || reason === COURSE_REASON
               ? `${reason}: ${window.location.pathname}`
               : reason,
           name,
@@ -362,7 +357,7 @@ export default function FeedbackWidget() {
                   <p className={bubble}>{FOLLOW_UPS[reason]}</p>
                 </>
               ) : (
-                <fieldset className="flex flex-wrap justify-end gap-1.5 pl-8">
+                <fieldset className="flex flex-wrap justify-end gap-1.5 pl-6">
                   <legend className="sr-only">What&apos;s it about?</legend>
                   {topics.map((r) => (
                     <button
