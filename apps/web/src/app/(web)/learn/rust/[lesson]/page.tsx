@@ -71,6 +71,11 @@ export default async function LessonPage({ params }: Props) {
       course={course.id}
       lesson={lesson.slug}
       items={lesson.items}
+      tools={{
+        markdown: lesson.markdown,
+        title: lesson.title,
+        rustVersion: course.rustVersion,
+      }}
       next={
         place.next && {
           href: lessonHref(course, place.next.lesson.slug),

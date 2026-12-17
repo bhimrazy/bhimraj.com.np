@@ -28,6 +28,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { capture } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
 import { AiChip, aiReason } from "./ai-label";
 import type { AiMode } from "./catalog";
@@ -53,7 +54,7 @@ import {
   textButton,
 } from "./run-result";
 import { meansStop } from "./run-session";
-import { type RunOutcome, tutorPrompt } from "./run-view";
+import { errorTutorPrompt, type RunOutcome } from "./run-view";
 import { assembleTestProgram, learnerLineCount } from "./runner/harness";
 import {
   PLAYGROUND_RUN_ENABLED,
@@ -61,6 +62,7 @@ import {
   type RecordedOutput,
 } from "./runner/playground";
 import { RUST_VERSION } from "./rust-version";
+import { lessonTutorPrompt } from "./tutor-prompt";
 import { draftRev, useDraft } from "./use-draft";
 import { useRunner, useRunPhase } from "./use-runner";
 
@@ -149,7 +151,7 @@ export function CodeBlock(props: CodeBlockProps) {
     ai,
   } = props;
   const isExercise = kind === "exercise";
-  const { course, lesson, items: manifest, next, setDone } = useLesson();
+  const { course, lesson, items: manifest, next, tools, setDone } = useLesson();
   const { items, status: storage, report } = useCourseProgress();
   const stored = id ? items[id] : undefined;
 
@@ -368,6 +370,18 @@ export function CodeBlock(props: CodeBlockProps) {
     if (!outcome?.check) return;
     const passed = outcome.check === "passed";
     const firstPass = passed && stored?.state !== "passed";
+    // The first check, and the first pass with the help it took.
+    if (!stored?.attempts || firstPass) {
+      const revealed = solutionOpen || stored?.revealed === true;
+      capture("course_answer", {
+        course,
+        item: id,
+        kind: "exercise",
+        correct: passed,
+        ...(openHints > 0 && { hints: openHints }),
+        ...(revealed && { revealed }),
+      });
+    }
     try {
       await saveItem({
         course,
@@ -496,7 +510,7 @@ export function CodeBlock(props: CodeBlockProps) {
               : "Ask AI for a nudge (copies a prompt)",
             onSelect: () =>
               copy(
-                tutorPrompt({
+                errorTutorPrompt({
                   code: code.current,
                   check,
                   expectedStdout: expected,
@@ -514,6 +528,27 @@ export function CodeBlock(props: CodeBlockProps) {
             label: "Show the solution",
             onSelect: askSolution,
             movesFocus: true,
+          },
+        ]
+      : []),
+    ...(tools && ai !== "no-ai"
+      ? [
+          {
+            label: "Copy a tutor prompt for the whole lesson",
+            onSelect: () =>
+              copy(
+                lessonTutorPrompt(tools.markdown, tools),
+                "Copied. It asks the AI for hints, not answers; assistants don't always follow it.",
+              ),
+          },
+        ]
+      : []),
+    ...(tools
+      ? [
+          {
+            label: "Copy the lesson as Markdown",
+            onSelect: () =>
+              copy(tools.markdown, "Copied the lesson as Markdown."),
           },
         ]
       : []),

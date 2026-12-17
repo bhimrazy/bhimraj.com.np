@@ -2,6 +2,11 @@ import { CodeWalkthrough, Step } from "@/components/mdx/code-walkthrough";
 import { Figure } from "@/components/mdx/figure";
 import { Exercise, Hint, Playground } from "./code-blocks";
 import { LessonPre } from "./lesson-pre";
+import { Compare } from "./practice/compare";
+import { Explain } from "./practice/explain";
+import { Predict } from "./practice/predict";
+import { Quiz } from "./practice/quiz";
+import { Warmup } from "./practice/warmup";
 
 /**
  * Components available by name inside lesson `.mdx` files. Kept apart from
@@ -16,4 +21,9 @@ export const lessonComponents = {
   Playground,
   Exercise,
   Hint,
+  Quiz,
+  Predict,
+  Warmup,
+  Explain,
+  Compare,
 };

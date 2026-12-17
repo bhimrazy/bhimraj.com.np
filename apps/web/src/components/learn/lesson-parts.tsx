@@ -16,6 +16,7 @@ import { kicker } from "./chrome";
 import type { Course } from "./courses";
 import { LessonMeta } from "./lesson-meta";
 import { MarkDone, StageMilestone } from "./mark-done";
+import { inlineCode } from "./practice/inline-code";
 
 /** Marks pages of a course that isn't public yet, so screenshots can't pass for live. */
 export function DraftNote({ className }: { className?: string }) {
@@ -93,7 +94,7 @@ function Goals({
   return (
     <div className={className}>
       <h2 className="text-sm font-medium text-site-text-secondary">{title}</h2>
-      <ul className="mt-2.5 space-y-1.5">
+      <ul className="mt-2.5 space-y-1.5 [&_code]:rounded-md [&_code]:border [&_code]:border-site-border [&_code]:bg-site-bg-secondary [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[0.85em] [&_code]:font-medium">
         {goals.map((goal) => (
           <li
             key={goal}
@@ -103,7 +104,7 @@ function Goals({
               aria-hidden
               className="mt-[0.55em] size-1.5 shrink-0 rotate-45 bg-site-accent"
             />
-            {goal}
+            <span>{inlineCode(goal)}</span>
           </li>
         ))}
       </ul>
