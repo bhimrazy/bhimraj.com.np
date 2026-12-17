@@ -195,7 +195,7 @@ export default async function ResourcePage({ params }: Props) {
           />
 
           {inPaths.length > 0 && (
-            <ul className="mt-5 space-y-1 text-sm text-site-text-secondary">
+            <ul className="mt-5 space-y-1 text-sm text-pretty text-site-text-secondary">
               {inPaths.map(({ path, position }) => (
                 <li key={path.slug}>
                   Step {position} of {path.steps.length} in{" "}
