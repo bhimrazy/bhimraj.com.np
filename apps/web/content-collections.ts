@@ -203,9 +203,13 @@ const materialsSchema = z
   )
   .default([]);
 
-/** "playlist" keeps YouTube's order instead of sorting by upload date. */
+/**
+ * "playlist" keeps YouTube's order instead of sorting by upload date;
+ * "number" sorts by the lecture number in each title, untitled extras last,
+ * for playlists that are out of order either way.
+ */
 const playlistOrderSchema = z
-  .enum(["published", "playlist"])
+  .enum(["published", "playlist", "number"])
   .default("published");
 
 const Resource = defineCollection({

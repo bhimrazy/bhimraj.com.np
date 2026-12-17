@@ -160,6 +160,17 @@ describe("course sources", () => {
     ]);
   });
 
+  it("rejects one playlist listed with two orders", () => {
+    expect(() =>
+      toSources("mit", {
+        editions: [
+          { term: "Fall 2026", playlist: "PLX", playlistOrder: "playlist" },
+          { term: "Fall 2024", playlist: "PLX" },
+        ],
+      }),
+    ).toThrow(/different playlistOrder/);
+  });
+
   it("reads the top-level playlist and editions together", () => {
     const sources = toSources("cme", {
       playlist: "PL1",

@@ -13,7 +13,7 @@ type Material = {
   label?: string;
 };
 
-type PlaylistOrder = "published" | "playlist";
+type PlaylistOrder = "published" | "playlist" | "number";
 
 /** An edition as written in a resource file's `editions:` list. */
 export type EditionInput = {
@@ -82,9 +82,14 @@ export function normaliseEditions(
       },
     ];
   }
-  if (entry.term || entry.playlist || entry.materials.length > 0) {
+  if (
+    entry.term ||
+    entry.playlist ||
+    entry.materials.length > 0 ||
+    entry.playlistOrder !== "published"
+  ) {
     throw new Error(
-      `${file}: has editions, so term, playlist and materials belong in an edition.`,
+      `${file}: has editions, so term, playlist, playlistOrder and materials belong in an edition.`,
     );
   }
   const seen = new Set<string>();
@@ -103,12 +108,27 @@ export function normaliseEditions(
 
 /**
  * Drops a leading "<series> | " the title cleaner kept, as in "EfficientML.ai
- * 2024 | Introduction to SVDQuant": it names no course or term, so the
- * cleaner can't tell it from the topic.
+ * 2024 | Introduction to SVDQuant". Only for videos without a lecture number:
+ * numbered titles went through the cleaner, and a "|" there is the topic's.
  */
-export function dropSeriesPrefix(title: string): string {
+export function dropSeriesPrefix(title: string, number: number | null): string {
+  if (number !== null) return title;
   const rest = title.replace(/^[^|]*\s\|\s+/, "");
   return rest || title;
+}
+
+/** Lectures by their number, keeping order among equals; unnumbered last. */
+export function byNumber<L extends { number: number | null }>(
+  lectures: L[],
+): L[] {
+  return lectures
+    .map((l, i) => ({ l, i }))
+    .sort(
+      (a, b) =>
+        (a.l.number ?? Number.POSITIVE_INFINITY) -
+          (b.l.number ?? Number.POSITIVE_INFINITY) || a.i - b.i,
+    )
+    .map(({ l }) => l);
 }
 
 /** Whether a video stays in an edition's lecture list. */
@@ -119,7 +139,7 @@ export function keepVideo(rawTitle: string, hide: string[]): boolean {
 
 /**
  * The edition a `?term=` value asks for. Only editions with a playlist can be
- * shown on the page; anything else falls back to the first edition.
+ * shown on the page; anything else falls back to the first playable one.
  */
 export function selectEdition<E extends { id: string; playable: boolean }>(
   editions: readonly E[],
@@ -127,7 +147,11 @@ export function selectEdition<E extends { id: string; playable: boolean }>(
 ): E {
   const first = editions[0];
   if (!first) throw new Error("A course needs at least one edition.");
-  return (term && editions.find((e) => e.id === term && e.playable)) || first;
+  return (
+    (term && editions.find((e) => e.id === term && e.playable)) ||
+    editions.find((e) => e.playable) ||
+    first
+  );
 }
 
 /**

@@ -209,9 +209,11 @@ function EditionOption({
   const detailClass = "font-mono text-2xs text-site-text-tertiary";
 
   if (!edition.playable) {
-    const where = new URL(edition.url).hostname.endsWith("youtube.com")
-      ? "on YouTube"
-      : "on the course site";
+    const host = new URL(edition.url).hostname;
+    const where =
+      host === "youtube.com" || host.endsWith(".youtube.com")
+        ? "on YouTube"
+        : "on the course site";
     return (
       <a
         href={edition.url}

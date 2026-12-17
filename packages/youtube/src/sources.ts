@@ -23,12 +23,21 @@ export function toSources(
     if (typeof entry !== "object" || entry === null) continue;
     const { playlist, playlistOrder, term } = entry as Record<string, unknown>;
     if (typeof playlist !== "string" || playlist.length === 0) continue;
-    // Two editions can share a playlist; it's fetched once.
-    if (sources.some((s) => s.playlist === playlist)) continue;
+    const order = orderOf(playlistOrder);
+    // Two editions can share a playlist; it's fetched once, in one order.
+    const same = sources.find((s) => s.playlist === playlist);
+    if (same) {
+      if (same.order !== order) {
+        throw new Error(
+          `${course}: playlist ${playlist} is listed twice with different playlistOrder.`,
+        );
+      }
+      continue;
+    }
     sources.push({
       course: typeof term === "string" ? `${course} (${term})` : course,
       playlist,
-      order: orderOf(playlistOrder),
+      order,
     });
   }
   return sources;

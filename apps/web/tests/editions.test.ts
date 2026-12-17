@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  byNumber,
   dropSeriesPrefix,
   earlierLine,
   keepVideo,
@@ -113,6 +114,14 @@ describe("selectEdition", () => {
     expect(selectEdition(editions, "spring-2001").id).toBe("fall-2026");
     expect(selectEdition(editions, "fall-2019").id).toBe("fall-2026");
   });
+
+  it("falls back to the first playable edition when the newest links out", () => {
+    const linkFirst = [
+      { id: "fall-2026", playable: false },
+      { id: "fall-2024", playable: true },
+    ];
+    expect(selectEdition(linkFirst, null).id).toBe("fall-2024");
+  });
 });
 
 describe("progressElsewhere", () => {
@@ -202,16 +211,32 @@ describe("keepVideo", () => {
 });
 
 describe("dropSeriesPrefix", () => {
-  it("drops a leading series segment", () => {
+  it("drops a leading series segment from an unnumbered video", () => {
     expect(
-      dropSeriesPrefix("EfficientML.ai 2024 | Introduction to SVDQuant"),
+      dropSeriesPrefix("EfficientML.ai 2024 | Introduction to SVDQuant", null),
     ).toBe("Introduction to SVDQuant");
   });
 
-  it("leaves a plain title alone", () => {
-    expect(dropSeriesPrefix("Knowledge Distillation")).toBe(
+  it("leaves plain and numbered titles alone", () => {
+    expect(dropSeriesPrefix("Knowledge Distillation", null)).toBe(
       "Knowledge Distillation",
     );
-    expect(dropSeriesPrefix("A | ")).toBe("A | ");
+    expect(dropSeriesPrefix("A | ", null)).toBe("A | ");
+    expect(dropSeriesPrefix("Part 2 | Attention", 4)).toBe(
+      "Part 2 | Attention",
+    );
+  });
+});
+
+describe("byNumber", () => {
+  it("sorts by lecture number, unnumbered last, ties in order", () => {
+    const sorted = byNumber([
+      { id: "l22", number: 22 },
+      { id: "x", number: null },
+      { id: "l21", number: 21 },
+      { id: "l1z", number: 1 },
+      { id: "l1", number: 1 },
+    ]);
+    expect(sorted.map((l) => l.id)).toEqual(["l1z", "l1", "l21", "l22", "x"]);
   });
 });
