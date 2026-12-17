@@ -44,7 +44,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!lesson || !place) return { title: "Not found" };
   return pageMetadata({
     // Lesson titles don't say Rust; the results page should.
-    title: `${lesson.title} · Rust course`,
+    title: `${lesson.title} · Learn Rust`,
     description: lessonDescription(lesson.summary, place.lesson.number),
     path: lessonHref(course, lesson.slug),
     keywords: ["Rust", "Rust for Python developers"],

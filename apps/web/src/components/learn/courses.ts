@@ -47,7 +47,7 @@ export const rustCourse: Course = {
     "You write Python and are at home with functions, dicts and classes. No C or systems background needed.",
   level: "Beginner",
   prerequisites: ["Python"],
-  status: "draft",
+  status: "live",
   rustVersion: "1.100",
   stages: [
     {

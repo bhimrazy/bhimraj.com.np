@@ -18,7 +18,11 @@ describe("tab bar links", () => {
   });
 
   it("puts every other menu link under More, none lost or doubled", () => {
-    expect(MORE_LINKS.map((l) => l.href)).toEqual(["/oss", "/research"]);
+    expect(MORE_LINKS.map((l) => l.href)).toEqual([
+      "/oss",
+      "/research",
+      "/learn",
+    ]);
     expect([...TAB_LINKS, ...MORE_LINKS].map((l) => l.href).sort()).toEqual(
       MENU_LINKS.map((l) => l.href).sort(),
     );

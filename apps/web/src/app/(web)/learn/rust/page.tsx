@@ -25,7 +25,8 @@ import { cn } from "@/lib/utils";
 
 export function generateMetadata(): Metadata {
   return pageMetadata({
-    title: course.title,
+    // The H1 stays course.title; the results page leads with what people search.
+    title: "Learn Rust for Python developers: build a tokenizer",
     description: course.promise,
     path: courseHref(course),
     keywords: ["Rust", "Rust for Python developers", "tokenizer", "BPE"],
