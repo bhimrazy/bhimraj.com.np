@@ -12,10 +12,11 @@ type El = ReactElement<{
   children?: ReactNode;
 }>;
 
-function text(node: ReactNode): string {
+/** The text inside rendered code. */
+export function nodeText(node: ReactNode): string {
   if (typeof node === "string" || typeof node === "number") return `${node}`;
-  if (Array.isArray(node)) return node.map(text).join("");
-  if (isValidElement(node)) return text((node as El).props.children);
+  if (Array.isArray(node)) return node.map(nodeText).join("");
+  if (isValidElement(node)) return nodeText((node as El).props.children);
   return "";
 }
 
@@ -58,7 +59,7 @@ export function hangingIndent(node: ReactNode): ReactNode {
         ? el
         : cloneElement(el, undefined, hangingIndent(el.props.children));
     }
-    const line = text(el.props.children);
+    const line = nodeText(el.props.children);
     const indent = /^[ \t]*/.exec(line)?.[0] ?? "";
     if (indent.length === 0 || indent.length === line.length) return el;
     const [rest] = dropStart(
@@ -84,7 +85,7 @@ function lineTexts(node: ReactNode, out: string[] = []): string[] {
     if (!isValidElement(child)) return;
     const el = child as El;
     if (el.props.className?.split(" ").includes("line")) {
-      out.push(text(el.props.children));
+      out.push(nodeText(el.props.children));
     } else lineTexts(el.props.children, out);
   });
   return out;

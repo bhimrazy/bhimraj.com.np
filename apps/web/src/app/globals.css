@@ -573,8 +573,9 @@
   overflow-wrap: break-word;
 }
 
-/* Lessons only: text sits at the reading measure; code, figures and tables
-   take the wider lesson track, so they break out to the right only. */
+/* Lessons only: text sits at the reading measure; every block (code, cards,
+   figures, tables, "More detail" boxes) takes the wider lesson track, so
+   there are two right edges at most. */
 .lesson-prose > * {
   max-width: var(--container-measure);
   margin-inline: 0;
@@ -583,6 +584,7 @@
   > :is(
     pre,
     figure,
+    details,
     .table-wrap,
     .code-block,
     [data-practice],
@@ -782,7 +784,7 @@
 
 /*
  * "More detail" disclosures, authored <details> only (the run panel has its
- * own summaries): a quiet box at the text measure. The summary
+ * own summaries): a quiet box on the block track. The summary
  * is the whole clickable row, with a chevron that turns when open.
  */
 .lesson-prose > details {
