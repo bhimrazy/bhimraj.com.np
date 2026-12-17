@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
-import { activeNavHref, MENU_LINKS } from "./nav-links";
+import { activeNavHref, CROWDED, MENU_LINKS } from "./nav-links";
 
 /**
  * Reads the URL, so it only resolves at request time — render it inside a
@@ -32,7 +32,8 @@ export function NavIsland({
 
   const moveIndicator = useCallback((href: string | null, animate = true) => {
     const el = href ? itemRefs.current[href] : null;
-    if (el) {
+    // A hidden item (the crowded Home icon) has no width to point at.
+    if (el?.offsetWidth) {
       setIndicator({
         left: el.offsetLeft,
         width: el.offsetWidth,
@@ -83,6 +84,7 @@ export function NavIsland({
             itemRefs.current[link.href] = el;
           }}
           onMouseEnter={() => moveIndicator(link.href)}
+          className={cn(CROWDED && link.href === "/" && "max-lg:hidden")}
         >
           <Link
             href={link.href}
@@ -92,7 +94,11 @@ export function NavIsland({
               "relative block rounded-full py-1.5 font-body text-sm font-medium transition-colors duration-200",
               // Home is an icon, so the pill keeps its width. Tighter below lg
               // so the one-line island clears the logo at 768px.
-              link.href === "/" ? "px-2.5 lg:px-3" : "px-3 lg:px-4",
+              link.href === "/"
+                ? "px-2.5 lg:px-3"
+                : CROWDED
+                  ? "px-2.5 lg:px-4"
+                  : "px-3 lg:px-4",
               link.href === activeHref
                 ? "text-site-text"
                 : "text-site-text-secondary hover:text-site-text",

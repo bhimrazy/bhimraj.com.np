@@ -317,3 +317,84 @@ export function buildSoftwareSourceCodeJsonLd(
     author: personRef,
   };
 }
+
+/**
+ * One of the site's own courses. Google retired its Course rich result in
+ * 2025, so this is for other schema.org readers: plain facts, no dates or
+ * workload while the course is still being written.
+ */
+export function buildLearnCourseJsonLd(course: {
+  title: string;
+  description: string;
+  path: string;
+  /** Ideas from the stages that are written, not planned ones. */
+  teaches: string[];
+  educationalLevel: string;
+  prerequisites: string[];
+}): JsonLdObject {
+  const url = absoluteUrl(course.path);
+  return {
+    "@context": CONTEXT,
+    "@type": "Course",
+    "@id": `${url}#course`,
+    name: course.title,
+    description: course.description,
+    url,
+    inLanguage: "en",
+    isAccessibleForFree: true,
+    educationalLevel: course.educationalLevel,
+    ...(course.teaches.length > 0 && { teaches: course.teaches }),
+    coursePrerequisites: course.prerequisites,
+    author: personRef,
+    provider: personRef,
+    offers: { "@type": "Offer", category: "Free", price: 0 },
+    hasCourseInstance: {
+      "@type": "CourseInstance",
+      // Self-paced: no start date, no schedule.
+      courseMode: ["online", "asynchronous"],
+      instructor: personRef,
+    },
+    isPartOf: { "@id": WEBSITE_ID },
+  };
+}
+
+/**
+ * A lesson as an Article (a type Google reads) that is part of its Course,
+ * with the CreativeWork learning properties. No dates: lessons don't record them.
+ */
+export function buildLessonJsonLd(lesson: {
+  title: string;
+  description: string;
+  path: string;
+  minutes: number;
+  goals: string[];
+  educationalLevel: string;
+  course: { title: string; path: string };
+}): JsonLdObject {
+  const url = absoluteUrl(lesson.path);
+  const courseUrl = absoluteUrl(lesson.course.path);
+  // Lesson text may mark code with backticks; structured data is plain text.
+  const plain = (text: string) => text.replaceAll("`", "");
+  return {
+    "@context": CONTEXT,
+    "@type": "Article",
+    headline: plain(lesson.title),
+    description: plain(lesson.description),
+    url,
+    mainEntityOfPage: { "@type": "WebPage", "@id": url },
+    inLanguage: "en",
+    isAccessibleForFree: true,
+    learningResourceType: "Lesson",
+    educationalLevel: lesson.educationalLevel,
+    teaches: lesson.goals.map(plain),
+    timeRequired: `PT${lesson.minutes}M`,
+    author: personRef,
+    publisher: personRef,
+    isPartOf: {
+      "@type": "Course",
+      "@id": `${courseUrl}#course`,
+      name: lesson.course.title,
+      url: courseUrl,
+    },
+  };
+}

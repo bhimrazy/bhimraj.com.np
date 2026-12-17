@@ -1,0 +1,28 @@
+---
+title: Run your first Rust program
+stage: 1
+order: 1
+summary: You run a short Rust program, change it, and read your first compiler error.
+minutes: 10
+status: draft
+ai: use
+goals:
+  - Run a Rust program and change it
+  - Read let, let mut, for and println!
+  - Read a compiler error from top to bottom
+---
+
+This lesson is a placeholder while the course is being built. The interactive version, with code you can edit and run on this page, lands in a later update.
+
+Here is the program it starts from. It splits a sentence into words and prints each one:
+
+```rust
+fn main() {
+    let text = "the cat sat on the mat and the dog sat too";
+    for word in text.split_whitespace() {
+        println!("{word}");
+    }
+}
+```
+
+If you have Rust installed, save it as `main.rs` and run `rustc main.rs && ./main`. Otherwise, paste it into the [Rust Playground](https://play.rust-lang.org/) and press Run.

@@ -1,12 +1,11 @@
 import { GitHubLogoIcon } from "@radix-ui/react-icons";
-import Link from "next/link";
 import { Suspense } from "react";
-import { BrandMark, Wordmark } from "@/components/brand-mark";
 import { ModeToggle } from "@/components/mode-toggle";
 import { buttonVariants } from "@/components/ui/button";
 import { siteConfig } from "@/config/site";
 import { cn } from "@/lib/utils";
 import HeaderBackdrop from "./backdrop";
+import { ActiveBrandLink, BrandLink } from "./brand-link";
 import { ActiveMobileMenu, MobileMenu } from "./mobile-menu";
 import { ActiveNavIsland, NavIsland } from "./nav-island";
 
@@ -21,17 +20,9 @@ export default function Header() {
 
       <nav className="relative mx-auto flex h-12 w-full max-w-7xl items-center justify-between px-4 sm:px-6">
         {/* Wordmark */}
-        <Link
-          href="/"
-          aria-label="Bhimraj Yadav, home"
-          className="group flex h-11 items-center gap-2.5 rounded-md font-display text-base font-semibold text-site-text focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-site-accent"
-        >
-          <BrandMark
-            size={28}
-            sunClassName="transition-transform duration-300 [transform-box:fill-box] group-hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:group-hover:translate-y-0"
-          />
-          <Wordmark />
-        </Link>
+        <Suspense fallback={<BrandLink />}>
+          <ActiveBrandLink />
+        </Suspense>
 
         <Suspense fallback={<NavIsland />}>
           <ActiveNavIsland />

@@ -1,0 +1,125 @@
+import { MDXContent } from "@content-collections/mdx/react";
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import Comments from "@/components/blog/comments";
+import { EndMark } from "@/components/blog/post-end";
+import { Container } from "@/components/container";
+import { JsonLd } from "@/components/json-ld";
+import { courseHref, lessonHref, locate } from "@/components/learn/catalog";
+import { CourseOutline } from "@/components/learn/course-outline";
+import { rustCourse as course } from "@/components/learn/courses";
+import { LessonBar } from "@/components/learn/lesson-bar";
+import { lessonComponents } from "@/components/learn/lesson-components";
+import { LessonEnd, LessonHeader } from "@/components/learn/lesson-parts";
+import { LessonProvider } from "@/components/learn/lesson-provider";
+import { getLesson, getLessons, getOutline } from "@/components/learn/lessons";
+import { pageMetadata } from "@/lib/metadata";
+import {
+  buildBreadcrumbJsonLd,
+  buildLessonJsonLd,
+} from "@/lib/structured-data";
+
+type Props = { params: Promise<{ lesson: string }> };
+
+// Never empty: the build fails on an empty list under Cache Components, so
+// keep at least one lesson visible (published, or any while the course is a draft).
+export function generateStaticParams() {
+  return getLessons(course).map((l) => ({ lesson: l.slug }));
+}
+
+/**
+ * The summary alone is short for a search snippet; add where the lesson sits,
+ * unless that runs past what results show.
+ */
+function lessonDescription(summary: string, number: string): string {
+  const full = `${summary} Lesson ${number} of a free Rust course for Python developers.`;
+  return full.length <= 160 ? full : summary;
+}
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const lesson = getLesson(course, (await params).lesson);
+  const place = lesson && locate(getOutline(course), lesson.slug);
+  if (!lesson || !place) return { title: "Not found" };
+  return pageMetadata({
+    // Lesson titles don't say Rust; the results page should.
+    title: `${lesson.title} · Rust course`,
+    description: lessonDescription(lesson.summary, place.lesson.number),
+    path: lessonHref(course, lesson.slug),
+    keywords: ["Rust", "Rust for Python developers"],
+    type: "article",
+    ownCard: true,
+    noindex: course.status === "draft" || lesson.status === "draft",
+  });
+}
+
+export default async function LessonPage({ params }: Props) {
+  const lesson = getLesson(course, (await params).lesson);
+  if (!lesson) notFound();
+  const stages = getOutline(course);
+  const place = locate(stages, lesson.slug);
+  if (!place) notFound();
+
+  const outline = {
+    courseSlug: course.slug,
+    courseName: "Rust course",
+    stages,
+    current: lesson.slug,
+  };
+
+  return (
+    // The manifest of exercises and questions arrives with the lesson
+    // components; until then a lesson has none.
+    <LessonProvider course={course.id} lesson={lesson.slug} items={[]}>
+      <main className="pt-16 pb-24">
+        <JsonLd
+          data={[
+            buildLessonJsonLd({
+              title: lesson.title,
+              description: lesson.summary,
+              path: lessonHref(course, lesson.slug),
+              minutes: lesson.minutes,
+              goals: lesson.goals,
+              educationalLevel: course.level,
+              course: { title: course.title, path: courseHref(course) },
+            }),
+            buildBreadcrumbJsonLd([
+              { name: "Home", path: "/" },
+              { name: course.title, path: courseHref(course) },
+              { name: lesson.title, path: lessonHref(course, lesson.slug) },
+            ]),
+          ]}
+        />
+        <LessonBar
+          number={place.lesson.number}
+          title={lesson.title}
+          index={place.index}
+          total={place.total}
+          outline={outline}
+        />
+        <Container className="px-5 pt-10 sm:px-8 sm:pt-14 xl:pt-10">
+          <div className="xl:grid xl:grid-cols-[16rem_minmax(0,var(--container-wide))] xl:gap-12">
+            <aside className="hidden xl:block">
+              <div className="sticky top-24 -mr-3 max-h-[calc(100dvh-7rem)] [scrollbar-width:thin] overflow-y-auto overscroll-contain pr-3 pb-6">
+                <CourseOutline {...outline} />
+              </div>
+            </aside>
+
+            {/* One left edge: text keeps the 38rem measure, blocks take the full 46rem to the right (globals.css). The feedback launcher hides on phones while this is on the page. */}
+            <article
+              data-no-chat-launcher
+              className="mx-auto max-w-wide min-w-0 xl:mx-0"
+            >
+              <LessonHeader course={course} lesson={lesson} place={place} />
+              <div className="article-prose lesson-prose prose max-w-none">
+                <MDXContent code={lesson.mdx} components={lessonComponents} />
+              </div>
+              <EndMark className="mt-16" />
+              <LessonEnd course={course} lesson={lesson} place={place} />
+              <Comments className="mt-16" />
+            </article>
+          </div>
+        </Container>
+      </main>
+    </LessonProvider>
+  );
+}

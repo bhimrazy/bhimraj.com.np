@@ -65,6 +65,8 @@ jobs:
       # bots, so they are skipped until that settles.
       # cme295.stanford.edu times out from GitHub runners but loads fine
       # elsewhere, so it is skipped too.
+      # Links to /learn pages are routes, not files in public/; the
+      # learn-links test checks them against the lesson files instead.
       - name: Check documentation links
         uses: lycheeverse/lychee-action@v2
         with:
@@ -82,6 +84,7 @@ jobs:
             --exclude "huggingface.co"
             --exclude "lightning\.ai/[^/]+/(studios|templates)/"
             --exclude "cme295\.stanford\.edu"
+            --exclude "^file://.*/apps/web/public/learn(/|$)"
             "**/*.md"
             "**/*.mdx"
           fail: true

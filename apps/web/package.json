@@ -51,6 +51,7 @@
     "@types/node": "26.6.11",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
+    "fake-indexeddb": "6.2.8",
     "knip": "6.51.1",
     "postcss": "8.5.34",
     "tailwindcss": "4.3.5",

@@ -24,9 +24,13 @@ type EventProps = {
     embedded: boolean;
   };
   lecture_completed: { course: string; video: string };
-  progress_exported: { lectures: number };
-  progress_imported: { lectures: number };
+  /** `items`: lessons and answers from the site's own courses. */
+  progress_exported: { lectures: number; items: number };
+  progress_imported: { lectures: number; items: number };
   progress_reset: { course: string };
+  /** The site's own courses; `course` is e.g. "learn/rust", `lesson` the slug. */
+  lesson_started: { course: string; lesson: string };
+  lesson_completed: { course: string; lesson: string };
   /** Debounced; `query` is trimmed, lowercased and capped at 60 chars. */
   resources_filtered: {
     kind: string | null;
