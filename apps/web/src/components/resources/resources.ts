@@ -5,7 +5,12 @@ import {
   type LearningPath,
   type Resource,
 } from "content-collections";
-import { type Edition, earlierLine, keepVideo } from "./editions";
+import {
+  dropSeriesPrefix,
+  type Edition,
+  earlierLine,
+  keepVideo,
+} from "./editions";
 import { pathVideo, resolveSteps } from "./paths";
 
 /** Featured first, then newest added. */
@@ -29,9 +34,9 @@ export function getLectures(
   edition: Edition = resource.editions[0],
 ): Lecture[] {
   if (!edition.playlist) return [];
-  return (getPlaylist(edition.playlist)?.lectures ?? []).filter((l) =>
-    keepVideo(l.rawTitle, edition.hide),
-  );
+  return (getPlaylist(edition.playlist)?.lectures ?? [])
+    .filter((l) => keepVideo(l.rawTitle, edition.hide))
+    .map((l) => ({ ...l, title: dropSeriesPrefix(l.title) }));
 }
 
 export function totalSeconds(lectures: Lecture[]): number {

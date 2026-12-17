@@ -101,6 +101,16 @@ export function normaliseEditions(
   return [first, ...rest];
 }
 
+/**
+ * Drops a leading "<series> | " the title cleaner kept, as in "EfficientML.ai
+ * 2024 | Introduction to SVDQuant": it names no course or term, so the
+ * cleaner can't tell it from the topic.
+ */
+export function dropSeriesPrefix(title: string): string {
+  const rest = title.replace(/^[^|]*\s\|\s+/, "");
+  return rest || title;
+}
+
 /** Whether a video stays in an edition's lecture list. */
 export function keepVideo(rawTitle: string, hide: string[]): boolean {
   const title = rawTitle.toLowerCase();
@@ -121,8 +131,10 @@ export function selectEdition<E extends { id: string; playable: boolean }>(
 }
 
 /**
- * The edition the visitor's last-played lecture belongs to, when that isn't
- * the one on screen, with how many of its lectures they finished.
+ * The edition the visitor was last watching, when that isn't the one on
+ * screen, with how many of its lectures they finished. That's the edition of
+ * the last lecture played; with none (lectures only ticked off), the one with
+ * the most ticks, if the edition on screen has none.
  */
 export function progressElsewhere<
   E extends { id: string; lectureIds: string[] },
@@ -135,13 +147,22 @@ export function progressElsewhere<
   },
 ): { edition: E; watched: number } | null {
   const { lastVideo, done } = progress;
-  if (!lastVideo) return null;
-  const edition = editions.find((e) => e.lectureIds.includes(lastVideo));
-  if (!edition || edition.id === shown) return null;
-  return {
+  const counted = editions.map((edition) => ({
     edition,
     watched: edition.lectureIds.filter((id) => done.has(id)).length,
-  };
+  }));
+  const played = lastVideo
+    ? counted.find((c) => c.edition.lectureIds.includes(lastVideo))
+    : undefined;
+  if (played) return played.edition.id === shown ? null : played;
+  if (counted.some((c) => c.edition.id === shown && c.watched > 0)) {
+    return null;
+  }
+  const most = counted.reduce<(typeof counted)[number] | null>(
+    (best, c) => (c.watched > (best?.watched ?? 0) ? c : best),
+    null,
+  );
+  return most && most.edition.id !== shown ? most : null;
 }
 
 /**

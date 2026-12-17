@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  dropSeriesPrefix,
   earlierLine,
   keepVideo,
   normaliseEditions,
@@ -129,16 +130,35 @@ describe("progressElsewhere", () => {
     expect(found?.watched).toBe(2);
   });
 
-  it("stays quiet when that edition is on screen, or nothing was played", () => {
+  it("stays quiet when the last lecture played is on screen", () => {
     const done = new Set(["b1"]);
     expect(
       progressElsewhere(editions, "fall-2024", { lastVideo: "b1", done }),
     ).toBeNull();
+  });
+
+  it("falls back to ticks when nothing in the course was played", () => {
+    const done = new Set(["b1", "b3"]);
+    for (const lastVideo of [null, "gone"]) {
+      const found = progressElsewhere(editions, "fall-2026", {
+        lastVideo,
+        done,
+      });
+      expect(found?.edition.id).toBe("fall-2024");
+      expect(found?.watched).toBe(2);
+    }
+    // Ticks in the edition on screen win.
     expect(
-      progressElsewhere(editions, "fall-2026", { lastVideo: null, done }),
+      progressElsewhere(editions, "fall-2026", {
+        lastVideo: null,
+        done: new Set(["a1", "b1", "b3"]),
+      }),
     ).toBeNull();
     expect(
-      progressElsewhere(editions, "fall-2026", { lastVideo: "gone", done }),
+      progressElsewhere(editions, "fall-2026", {
+        lastVideo: null,
+        done: new Set(),
+      }),
     ).toBeNull();
   });
 });
@@ -178,5 +198,20 @@ describe("keepVideo", () => {
       keepVideo("Lecture 1 - Introduction (Fall 2024, zoom recording)", hide),
     ).toBe(false);
     expect(keepVideo("Anything", [])).toBe(true);
+  });
+});
+
+describe("dropSeriesPrefix", () => {
+  it("drops a leading series segment", () => {
+    expect(
+      dropSeriesPrefix("EfficientML.ai 2024 | Introduction to SVDQuant"),
+    ).toBe("Introduction to SVDQuant");
+  });
+
+  it("leaves a plain title alone", () => {
+    expect(dropSeriesPrefix("Knowledge Distillation")).toBe(
+      "Knowledge Distillation",
+    );
+    expect(dropSeriesPrefix("A | ")).toBe("A | ");
   });
 });
