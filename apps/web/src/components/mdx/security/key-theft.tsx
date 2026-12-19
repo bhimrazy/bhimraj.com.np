@@ -146,7 +146,7 @@ function Box({ x, label }: { x: number; label: string }) {
         x={x + BOX.w / 2}
         y={12}
         textAnchor="middle"
-        className="fill-site-text-secondary font-mono text-3xs"
+        className="fill-site-text-secondary font-mono text-xs"
       >
         {label}
       </text>
@@ -227,14 +227,14 @@ function CopyScene({ storage }: { storage: Storage }) {
   const rx = RIGHT + BOX.w / 2;
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full">
-      <title>{`Stealer copies ~/.ssh: ${v.title}.`}</title>
+      <title>{`Stealer copies ~/.ssh to the attacker's machine: ${v.title}.`}</title>
       <Box x={LEFT} label="your device" />
-      <Box x={RIGHT} label="attacker's machine" />
+      <Box x={RIGHT} label="attacker" />
       <text
         x={lx}
         y={BOX.y + 22}
         textAnchor="middle"
-        className="fill-site-text-secondary font-mono text-3xs"
+        className="fill-site-text-secondary font-mono text-xs"
       >
         ~/.ssh
       </text>
@@ -245,7 +245,7 @@ function CopyScene({ storage }: { storage: Storage }) {
         x={(A1 + A2) / 2}
         y={MID - 8}
         textAnchor="middle"
-        className="fill-site-text-tertiary font-mono text-3xs"
+        className="fill-site-text-tertiary font-mono text-xs"
       >
         copy
       </text>
@@ -266,7 +266,7 @@ function CopyScene({ storage }: { storage: Storage }) {
         y={MID + 8}
         textAnchor="middle"
         className={cn(
-          "fill-site-text-tertiary font-mono text-3xs",
+          "fill-site-text-tertiary font-mono text-xs",
           show(storage === "hardware"),
         )}
       >
@@ -289,11 +289,11 @@ function MalwareScene({ storage }: { storage: Storage }) {
       <Box x={LEFT} label="your device" />
       <Box x={RIGHT} label="your servers" />
       <rect
-        x={lx - 26}
-        y={BOX.y + 10}
-        width={52}
-        height={18}
-        rx={9}
+        x={lx - 32}
+        y={BOX.y + 9}
+        width={64}
+        height={20}
+        rx={10}
         strokeWidth={1}
         className="fill-site-card stroke-site-text-tertiary"
       />
@@ -301,7 +301,7 @@ function MalwareScene({ storage }: { storage: Storage }) {
         x={lx}
         y={BOX.y + 22}
         textAnchor="middle"
-        className="fill-site-text font-mono text-3xs"
+        className="fill-site-text font-mono text-xs"
       >
         malware
       </text>
@@ -340,7 +340,7 @@ function MalwareScene({ storage }: { storage: Storage }) {
           x={gate}
           y={MID + 24}
           textAnchor="middle"
-          className="fill-site-text-secondary font-mono text-3xs"
+          className="fill-site-text-secondary font-mono text-xs"
         >
           touch
         </text>
@@ -349,7 +349,7 @@ function MalwareScene({ storage }: { storage: Storage }) {
         x={gate}
         y={MID - 14}
         textAnchor="middle"
-        className="fill-site-text-tertiary font-mono text-3xs"
+        className="fill-site-text-tertiary font-mono text-xs"
       >
         ssh
       </text>
@@ -358,7 +358,7 @@ function MalwareScene({ storage }: { storage: Storage }) {
         x={rx}
         y={MID + 4}
         textAnchor="middle"
-        className={cn("fill-site-accent-text font-mono text-2xs", show(!touch))}
+        className={cn("fill-site-accent-text font-mono text-xs", show(!touch))}
       >
         signed in
       </text>
@@ -366,10 +366,7 @@ function MalwareScene({ storage }: { storage: Storage }) {
         x={rx}
         y={MID + 4}
         textAnchor="middle"
-        className={cn(
-          "fill-site-text-tertiary font-mono text-2xs",
-          show(touch),
-        )}
+        className={cn("fill-site-text-tertiary font-mono text-xs", show(touch))}
       >
         locked out
       </text>

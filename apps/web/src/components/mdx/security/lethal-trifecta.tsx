@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { type Leg, TRIFECTA } from "./field-guide-data";
 
-const W = 340;
+const W = 310;
 const H = 344;
 const R = 86;
 /** Distance between circle centres. */
@@ -79,7 +79,7 @@ export function LethalTrifecta() {
                 x={l.x}
                 y={l.y + 15}
                 textAnchor={l.anchor}
-                className="fill-site-text-secondary font-mono text-3xs"
+                className="fill-site-text-secondary font-mono text-2xs"
               >
                 {t.examples}
               </text>
@@ -103,7 +103,7 @@ export function LethalTrifecta() {
           y={MID_Y + 3.5}
           textAnchor="middle"
           className={cn(
-            "fill-site-on-accent font-mono text-3xs font-medium",
+            "fill-site-on-accent font-mono text-2xs font-medium",
             FADE,
             !open && "opacity-0",
           )}
