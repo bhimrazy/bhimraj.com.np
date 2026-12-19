@@ -255,6 +255,17 @@ const Resource = defineCollection({
     /** Lecture or talk recordings are public. */
     video: z.boolean().default(false),
     featured: z.boolean().default(false),
+    /** Blogs: the posts to start with, newest first. */
+    posts: z
+      .array(
+        z.object({
+          title: z.string(),
+          url: z.url(),
+          date: z.iso.date(),
+          tldr: z.string(),
+        }),
+      )
+      .default([]),
     /**
      * The big word on the card's cover, for entries whose title doesn't
      * start with a course code: an acronym ("SRE") or an author's surname.

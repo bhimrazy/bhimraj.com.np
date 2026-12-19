@@ -29,6 +29,7 @@ export function ResourceCard({
   showStar: boolean;
 }) {
   const hue = hueOf(r.group);
+  const posts = r.posts.length > 0;
   const watched =
     status && status.watched > 0
       ? `${status.watched} of ${status.total} watched`
@@ -58,6 +59,7 @@ export function ResourceCard({
         surface,
         "group/card flex h-full flex-col transition-colors hover:border-site-border-hover has-[[data-card-link]:focus-visible]:outline-2 has-[[data-card-link]:focus-visible]:outline-offset-2 has-[[data-card-link]:focus-visible]:outline-site-accent dark:hover:border-white/10",
         "p-5 sm:p-6",
+        posts && "gap-6 md:flex-row md:gap-8",
       )}
     >
       {/* The dots fade out before the summary, so the text stays plain. */}
@@ -69,7 +71,9 @@ export function ResourceCard({
         )}
       />
 
-      <div className="relative flex flex-1 flex-col">
+      <div
+        className={cn("relative flex flex-1 flex-col", posts && "md:max-w-sm")}
+      >
         {meta}
 
         <h3 className="mt-3 font-display text-lg leading-snug font-semibold tracking-tight text-pretty text-site-text">
@@ -119,6 +123,8 @@ export function ResourceCard({
         </div>
       </div>
 
+      {posts && <PostList resource={r} />}
+
       {share > 0 && (
         <span className="absolute inset-x-0 bottom-0 h-0.75 bg-site-border-hover">
           <span
@@ -128,6 +134,57 @@ export function ResourceCard({
         </span>
       )}
     </article>
+  );
+}
+
+const postDate = new Intl.DateTimeFormat("en", {
+  month: "short",
+  year: "numeric",
+  timeZone: "UTC",
+});
+
+/** A blog's posts to start with, beside the card; each links out itself. */
+function PostList({ resource: r }: { resource: ResourceCardData }) {
+  return (
+    <div className="relative z-10 flex-1 border-t border-site-border pt-5 md:border-t-0 md:border-l md:pt-0 md:pl-8 dark:border-white/5">
+      <p className="mb-3 font-mono text-2xs tracking-wider text-site-text-tertiary uppercase">
+        Start with
+      </p>
+      <ol className="flex flex-col divide-y divide-site-border dark:divide-white/5">
+        {r.posts.map((post) => (
+          <li key={post.url} className="py-3 first:pt-0 last:pb-0">
+            <a
+              href={post.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() =>
+                capture("resource_opened", { slug: r.slug, kind: r.kind })
+              }
+              className={cn("group/post block rounded-sm", focusRing)}
+            >
+              <span className="flex items-baseline justify-between gap-4">
+                <span className="text-sm leading-snug font-medium text-pretty text-site-text transition-colors group-hover/post:text-site-accent-text">
+                  {post.title}
+                  <span aria-hidden className="ml-1 text-site-accent-text">
+                    ↗
+                  </span>
+                  <span className="sr-only"> (opens in a new tab)</span>
+                </span>
+                <time
+                  dateTime={post.date}
+                  className="shrink-0 font-mono text-2xs text-site-text-tertiary"
+                >
+                  {postDate.format(new Date(post.date))}
+                </time>
+              </span>
+              <span className="mt-1 block text-xs leading-relaxed text-pretty text-site-text-secondary">
+                {post.tldr}
+              </span>
+            </a>
+          </li>
+        ))}
+      </ol>
+    </div>
   );
 }
 
