@@ -1131,6 +1131,15 @@
   }
 }
 
+/* Escape (see reference-behavior.tsx) hides a preview until the pointer or
+   focus moves. */
+.ref-preview-dismissed
+  .article-prose
+  a[data-footnote-ref]:is(:hover, :focus-visible)
+  + .ref-preview {
+  display: none;
+}
+
 .article-prose section[data-footnotes] {
   margin-top: 3.5rem;
   padding-top: 1.25rem;
@@ -1260,6 +1269,13 @@
   width: 1.5rem;
   height: 1.5rem;
   translate: -50% -50%;
+}
+/* Bigger tap target on touch; the arrow itself stays small. */
+@media (pointer: coarse) {
+  .article-prose a[data-footnote-backref]::after {
+    width: 2rem;
+    height: 2.75rem;
+  }
 }
 .article-prose a[data-footnote-backref]:hover {
   color: var(--site-accent-text);
