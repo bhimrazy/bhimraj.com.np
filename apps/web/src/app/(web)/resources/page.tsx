@@ -22,6 +22,7 @@ import {
   buildBreadcrumbJsonLd,
   buildResourceCollectionJsonLd,
 } from "@/lib/structured-data";
+import { cn } from "@/lib/utils";
 
 const TITLE = "Free AI and systems courses, books and talks";
 const DESCRIPTION =
@@ -70,7 +71,7 @@ export default function Resources() {
         ]}
       />
       <ProgressProvider courses={getProgressCourses()}>
-        <Container className="grid items-start gap-6 px-4 pt-28 pb-7 sm:px-8 sm:pt-32 sm:pb-11 lg:grid-cols-3">
+        <Container className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 px-4 pt-28 pb-7 sm:px-8 sm:pt-32 sm:pb-11 lg:grid-cols-3">
           <div className="lg:col-span-2">
             <PageHeader
               eyebrow="Resources"
@@ -85,11 +86,14 @@ export default function Resources() {
                 ]
                   .filter((part): part is string => Boolean(part))
                   .map((part, i) => (
-                    // Each part stays on one line when the row wraps.
+                    // Each short part stays on one line when the row wraps; the
+                    // first (the kinds list) is long, so it may wrap itself.
                     <Fragment key={part}>
                       {/* The no-break space keeps the dot at the line's end. */}
                       {i > 0 && "\u00a0· "}
-                      <span className="whitespace-nowrap">{part}</span>
+                      <span className={cn(i > 0 && "whitespace-nowrap")}>
+                        {part}
+                      </span>
                     </Fragment>
                   ))}
               </p>
