@@ -66,26 +66,45 @@ export type TopicGroup = (typeof TOPIC_GROUPS)[number];
 /** Colours from the site tokens (`--site-topic-*` in globals.css). */
 export type TopicHue = "amber" | "blue" | "green" | "violet" | "stone";
 
+/** `about` opens the group's page at /resources/topics/<group>. */
 export const GROUP_INFO: Record<
   TopicGroup,
-  { label: string; heading: string; hue: TopicHue }
+  { label: string; heading: string; hue: TopicHue; about: string }
 > = {
-  llms: { label: "LLMs", heading: "LLMs", hue: "amber" },
-  agents: { label: "Agents", heading: "Agents and AI tools", hue: "blue" },
+  llms: {
+    label: "LLMs",
+    heading: "LLMs",
+    hue: "amber",
+    about:
+      "How large language models work and how they're built, from the Transformer to training one yourself.",
+  },
+  agents: {
+    label: "Agents",
+    heading: "Agents and AI tools",
+    hue: "blue",
+    about:
+      "How agents plan, use tools and run, and how to work with AI tools day to day.",
+  },
   "deep-learning": {
     label: "Deep learning",
     heading: "Deep learning and vision",
     hue: "green",
+    about:
+      "Computer vision, diffusion and other generative models, and how deep learning research gets done.",
   },
   "ml-systems": {
     label: "ML systems",
     heading: "Efficient AI and ML systems",
     hue: "violet",
+    about:
+      "Making models smaller and faster, and the systems, hardware and energy they run on.",
   },
   reliability: {
     label: "Reliability",
     heading: "Reliability and security",
     hue: "stone",
+    about:
+      "Running systems people depend on: SLOs, on-call, incidents, postmortems and security.",
   },
 };
 

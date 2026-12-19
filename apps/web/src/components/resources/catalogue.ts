@@ -188,6 +188,19 @@ export function matches(
   return words.every((w) => all.includes(w));
 }
 
+/** How many entries each topic shows on the index before "All N". */
+export const INDEX_CAP = 4;
+
+/** A topic page's entries, in sections by kind: courses first. */
+export function kindSections<T extends { kind: ResourceKind }>(
+  entries: T[],
+): { kind: ResourceKind; items: T[] }[] {
+  return RESOURCE_KINDS.map((kind) => ({
+    kind,
+    items: entries.filter((e) => e.kind === kind),
+  })).filter((s) => s.items.length > 0);
+}
+
 /** Courses, then books, talks and the rest; the given order within each. */
 function byKind<T extends { kind: ResourceKind }>(entries: T[]): T[] {
   return RESOURCE_KINDS.flatMap((k) => entries.filter((e) => e.kind === k));

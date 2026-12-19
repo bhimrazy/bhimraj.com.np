@@ -8,6 +8,8 @@ import {
 import type { MetadataRoute } from "next";
 import { learnIndexPaths, sitemapPaths } from "@/components/learn/catalog";
 import { courses, rustCourse } from "@/components/learn/courses";
+import { groupsOf } from "@/components/resources/catalogue";
+import { TOPIC_GROUPS } from "@/components/resources/taxonomy";
 import { siteConfig } from "@/config/site";
 import { latestDate } from "@/lib/lastmod";
 
@@ -60,6 +62,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified: new Date(resource.added),
     }));
 
+  const topicUrls = TOPIC_GROUPS.flatMap((group) => {
+    const entries = allResources.filter((r) =>
+      groupsOf(r.topics).includes(group),
+    );
+    if (entries.length === 0) return [];
+    return [
+      {
+        url: `${baseUrl}/resources/topics/${group}`,
+        lastModified: latestDate(entries.map((r) => r.added)),
+      },
+    ];
+  });
+
   const pathUrls = allLearningPaths.map((path) => ({
     url: `${baseUrl}/resources/paths/${path._meta.path}`,
   }));
@@ -77,6 +92,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...postUrls,
     ...projectUrls,
     ...resourceUrls,
+    ...topicUrls,
     ...pathUrls,
     ...courseUrls,
   ];

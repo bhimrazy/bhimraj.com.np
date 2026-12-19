@@ -7,6 +7,7 @@ import {
   groupForAll,
   groupOf,
   groupsOf,
+  kindSections,
   kindSummary,
   matches,
   NO_FILTERS,
@@ -174,6 +175,21 @@ describe("groupForAll", () => {
       "llm",
       "book",
       "talk",
+    ]);
+  });
+});
+
+describe("kindSections", () => {
+  it("splits a topic page by kind, courses first, empty kinds left out", () => {
+    const sections = kindSections([
+      entry("article", { kind: "article" }),
+      entry("course"),
+      entry("book", { kind: "book" }),
+    ]);
+    expect(sections.map((s) => [s.kind, s.items.map((e) => e.slug)])).toEqual([
+      ["course", ["course"]],
+      ["book", ["book"]],
+      ["article", ["article"]],
     ]);
   });
 });
