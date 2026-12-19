@@ -9,6 +9,16 @@ topics: [llms]
 added: 2026-12-17T00:04:30
 video: true
 playlist: PLfrHAQCRxtUs
+# Every title starts "Build A Reasoning Model From Scratch N: ".
+titles:
+  "Kh9mqTzjuEQ": "Motivation and code setup"
+  "BJua0yjO5dk": "Loading a base model, text generation and KV caching"
+  "JQJ_8_jSAoY": "The verifier for evaluation and RL with verifiable rewards"
+  "t5y-kS9nNxU": "Inference scaling 1 (temperature, top-p, self-consistency)"
+  "TVMyOJ_3Gxo": "Inference scaling 2 (logprob scoring, self-refinement)"
+  "237Hf7Q3lgg": "Reinforcement learning 1 (implementing GRPO for RLVR)"
+  "VxfUrUrrczs": "Reinforcement learning 2 (tracking, KL terms and more)"
+  "msp69FR5NZs": "Distillation"
 materials:
   - { kind: code, lecture: 1, url: https://github.com/rasbt/reasoning-from-scratch/tree/main/ch01 }
   - { kind: code, lecture: 2, url: https://github.com/rasbt/reasoning-from-scratch/tree/main/ch02 }
