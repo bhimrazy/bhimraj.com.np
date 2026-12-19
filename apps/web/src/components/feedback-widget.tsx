@@ -25,7 +25,6 @@ import {
 } from "@/lib/feedback-topics";
 import {
   readDraft,
-  readMemory,
   writeDraft,
   writeMemory,
 } from "@/lib/feedback-widget-storage";
@@ -119,16 +118,9 @@ export default function FeedbackWidget() {
     note,
     noteRef,
     hide: hideNudge,
+    shown: fromNote,
   } = useNudge(pathname, () => openRef.current);
   const nudging = note !== null;
-  // Which note led to an open or a dismissal, for the events.
-  const noteNow = useRef(note);
-  noteNow.current = note;
-  const fromNote = () =>
-    noteNow.current && {
-      trigger: noteNow.current.trigger,
-      nth: noteNow.current.nth,
-    };
 
   useEffect(() => {
     if (open) {
@@ -154,7 +146,7 @@ export default function FeedbackWidget() {
       setOpen(true);
       capture("feedback_opened", { from, ...shown });
     },
-    [hideNudge],
+    [hideNudge, fromNote],
   );
 
   // Delegated, so server-rendered CTAs can open the chat without a client wrapper.
@@ -198,7 +190,7 @@ export default function FeedbackWidget() {
     closeNudges("dismissed");
     hideNudge();
     capture("feedback_dismissed", { from: "nudge", ...shown });
-  }, [noteRef, hideNudge]);
+  }, [noteRef, hideNudge, fromNote]);
 
   const dismiss = useCallback(() => {
     closeNudges("dismissed");
