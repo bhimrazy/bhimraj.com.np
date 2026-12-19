@@ -37,7 +37,10 @@ export function getLectures(
   if (!edition.playlist) return [];
   const lectures = (getPlaylist(edition.playlist)?.lectures ?? [])
     .filter((l) => keepVideo(l.rawTitle, edition.hide))
-    .map((l) => ({ ...l, title: dropSeriesPrefix(l.title, l.number) }));
+    .map((l) => ({
+      ...l,
+      title: edition.titles[l.id] ?? dropSeriesPrefix(l.title, l.number),
+    }));
   return edition.playlistOrder === "number" ? byNumber(lectures) : lectures;
 }
 

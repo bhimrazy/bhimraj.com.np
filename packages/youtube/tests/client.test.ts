@@ -92,6 +92,38 @@ describe("fetchPlaylist", () => {
     expect(playlist.lectures.map((l) => l.id)).toEqual(["c", "a"]);
   });
 
+  it("reverses the playlist when asked", async () => {
+    const { impl } = fakeFetch(routes);
+    const playlist = await fetchPlaylist(
+      createClient("k", impl),
+      "PL1",
+      "reverse",
+    );
+    expect(playlist.lectures.map((l) => l.id)).toEqual(["a", "c"]);
+  });
+
+  it("sorts by a class date in the title over the upload date", async () => {
+    const { impl } = fakeFetch({
+      ...routes,
+      // Both uploaded the same day, the later class first.
+      videos: () => ({
+        items: [
+          video("c", "Diffusion - 02182026", "2026-11-30T10:00:00Z"),
+          video("a", "Transformers - 01282026", "2026-11-30T11:00:00Z"),
+        ],
+      }),
+    });
+    const playlist = await fetchPlaylist(
+      createClient("k", impl),
+      "PL1",
+      "published",
+    );
+    expect(playlist.lectures.map((l) => [l.id, l.title])).toEqual([
+      ["a", "Transformers"],
+      ["c", "Diffusion"],
+    ]);
+  });
+
   it("reports errors without the key", async () => {
     const { impl } = fakeFetch(
       {
@@ -141,6 +173,9 @@ describe("course sources", () => {
       toSources("cme", { playlist: "PL1", playlistOrder: "playlist" })[0]
         ?.order,
     ).toBe("playlist");
+    expect(
+      toSources("cme", { playlist: "PL1", playlistOrder: "reverse" })[0]?.order,
+    ).toBe("reverse");
     expect(toSources("book", { title: "SRE" })).toEqual([]);
   });
 

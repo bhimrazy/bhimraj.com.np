@@ -5,8 +5,10 @@ export function frontmatterBlock(text: string): string | null {
   return text.match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1] ?? null;
 }
 
+// "number" is sorted when the page renders, so the sync fetches it as
+// "published".
 const orderOf = (value: unknown): PlaylistOrder =>
-  value === "playlist" ? "playlist" : "published";
+  value === "playlist" || value === "reverse" ? value : "published";
 
 /**
  * The playlists a course file asks for: the top-level `playlist`, and one
