@@ -33,12 +33,15 @@ export type Lecture = z.infer<typeof lectureSchema>;
 export type Playlist = z.infer<typeof playlistSchema>;
 export type YouTubeSnapshot = z.infer<typeof snapshotSchema>;
 
-/** How lectures are ordered on the page. */
-export type PlaylistOrder = "published" | "playlist";
+/**
+ * How lectures are ordered on the page: by upload date, as the playlist
+ * lists them, or the playlist backwards (for ones that list newest first).
+ */
+export type PlaylistOrder = "published" | "playlist" | "reverse";
 
 /** A playlist a course file asks for. */
 export type PlaylistSource = {
-  /** The course file's slug, for log messages. */
+  /** The course file's slug and the edition's term, for log messages. */
   course: string;
   playlist: string;
   order: PlaylistOrder;

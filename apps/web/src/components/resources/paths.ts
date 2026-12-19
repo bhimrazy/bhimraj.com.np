@@ -4,6 +4,7 @@
  */
 
 import type { LearningPath } from "content-collections";
+import { courseCode } from "./catalogue";
 
 type ResolvedStep<R> = { resource: R; why: string };
 
@@ -33,10 +34,15 @@ export function resolveSteps<R>(
   });
 }
 
-/** A course code stands in for its title: "CME 295: Transformers" → "CME 295". */
-export function shortTitle(title: string): string {
-  const colon = title.indexOf(":");
-  return colon > 0 ? title.slice(0, colon) : title;
+/** Steps a path's preview lists before "+N more"; the path page has them all. */
+export const PREVIEW_STEPS = 4;
+
+/**
+ * A step's name in a path preview: the set cover word ("Stripe"), else the
+ * course code ("CME 295"), else the title.
+ */
+export function stepName(entry: { title: string; cover?: string }): string {
+  return entry.cover ?? courseCode(entry.title) ?? entry.title;
 }
 
 /**

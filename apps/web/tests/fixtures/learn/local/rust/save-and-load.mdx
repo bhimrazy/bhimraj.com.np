@@ -1,0 +1,317 @@
+---
+title: Save and load with serde
+stage: 5
+order: 3
+summary: Save the vocabulary to JSON with serde and load it back.
+minutes: 15
+status: draft
+ai: use
+goals:
+  - Check the platform with a real project
+---
+
+
+Add serde to `Cargo.toml`:
+
+<Terminal ignore>
+
+```sh
+cargo add serde@=1.0.228 --features derive
+cargo add serde_json@=1.0.154
+```
+
+</Terminal>
+
+<Files>
+
+```toml title="Cargo.toml" {6-8}
+[package]
+name = "bpe"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+serde = { version = "=1.0.228", features = ["derive"] }
+serde_json = "=1.0.154"
+```
+
+```text title="corpus.txt"
+the cat sat on the mat and the dog sat too
+```
+
+</Files>
+
+Here is `load`; `save` is yours to write. The tests say what it must do:
+
+<Files>
+
+```rust title="src/tokenizer.rs"
+use std::fs;
+
+use serde::{Deserialize, Serialize};
+
+use crate::training::merge;
+use crate::vocab::{DecodeError, Vocab, to_ids};
+
+pub trait Tokenizer {
+    fn encode(&self, text: &str) -> Vec<u32>;
+    fn decode(&self, ids: &[u32]) -> Result<String, DecodeError>;
+}
+
+pub struct ByteTokenizer {
+    vocab: Vocab,
+}
+
+impl ByteTokenizer {
+    pub fn new() -> ByteTokenizer {
+        ByteTokenizer { vocab: Vocab::new() }
+    }
+}
+
+impl Tokenizer for ByteTokenizer {
+    fn encode(&self, text: &str) -> Vec<u32> {
+        to_ids(text)
+    }
+
+    fn decode(&self, ids: &[u32]) -> Result<String, DecodeError> {
+        self.vocab.decode(ids)
+    }
+}
+
+/// What a merges file holds. Loading rebuilds the vocab from it.
+#[derive(Serialize, Deserialize)]
+struct Saved {
+    merges: Vec<(u32, u32)>,
+}
+
+pub struct Bpe {
+    merges: Vec<(u32, u32)>,
+    vocab: Vocab,
+}
+
+impl Bpe {
+    pub fn new(merges: Vec<(u32, u32)>) -> Bpe {
+        let mut vocab = Vocab::new();
+        for pair in &merges {
+            vocab.add_merge(*pair);
+        }
+        Bpe { merges, vocab }
+    }
+
+    pub fn merges(&self) -> &[(u32, u32)] {
+        &self.merges
+    }
+
+    pub fn save(&self, path: &str) {
+        todo!("write the merges to {path} as JSON")
+    }
+
+    pub fn load(path: &str) -> Bpe {
+        let json = fs::read_to_string(path).expect("could not read the merges file");
+        let saved: Saved = serde_json::from_str(&json).expect("not a merges file");
+        Bpe::new(saved.merges)
+    }
+}
+
+impl Tokenizer for Bpe {
+    fn encode(&self, text: &str) -> Vec<u32> {
+        let mut ids = to_ids(text);
+        for (i, pair) in self.merges.iter().enumerate() {
+            ids = merge(&ids, *pair, 256 + i as u32);
+        }
+        ids
+    }
+
+    fn decode(&self, ids: &[u32]) -> Result<String, DecodeError> {
+        self.vocab.decode(ids)
+    }
+}
+```
+
+```rust title="src/main.rs"
+use std::fs;
+
+use bpe::{Bpe, Tokenizer, train};
+
+fn main() {
+    let text = fs::read_to_string("corpus.txt").expect("put corpus.txt next to Cargo.toml");
+    let bpe = Bpe::new(train(&text, 100));
+    bpe.save("merges.json");
+
+    let loaded = Bpe::load("merges.json");
+    println!("{} merges loaded", loaded.merges().len());
+    let ids = loaded.encode("the cat sat on the mat");
+    println!("{ids:?}");
+    println!("{}", loaded.decode(&ids).unwrap());
+}
+```
+
+```rust title="tests/merges.rs"
+use bpe::{Bpe, Tokenizer, train};
+
+const PRIMER: &str = "the cat sat on the mat and the dog sat too";
+
+#[test]
+fn learns_the_primer_merges() {
+    assert_eq!(train(PRIMER, 4), vec![(97, 116), (116, 104), (257, 101), (115, 256)]);
+}
+
+#[test]
+fn encodes_the_primer_sentence() {
+    let bpe = Bpe::new(train(PRIMER, 4));
+    assert_eq!(bpe.encode("the cat"), vec![258, 32, 99, 256]);
+}
+
+#[test]
+fn saves_and_loads_the_same_merges() {
+    let path = std::env::temp_dir().join("bpe-course-merges.json");
+    let path = path.to_str().unwrap();
+    let bpe = Bpe::new(train(PRIMER, 4));
+    bpe.save(path);
+    let loaded = Bpe::load(path);
+    assert_eq!(loaded.merges(), bpe.merges());
+    assert_eq!(loaded.encode("that"), vec![257, 256]);
+}
+```
+
+</Files>
+
+<Terminal exit="101">
+
+```sh
+cargo test --test merges
+```
+
+```text output
+test saves_and_loads_the_same_merges ... FAILED
+not yet implemented: write the merges to [..] as JSON
+```
+
+</Terminal>
+
+<Hints>
+<Hint title="Where to look">`load` does the same steps in the other order.</Hint>
+<Hint title="What to use">`serde_json::to_string` turns `Saved` into a `String`; `fs::write` puts it in the file.</Hint>
+<Hint title="Nearly the code">Build `Saved { merges: self.merges.clone() }`, turn it into JSON, then write it to `path`.</Hint>
+</Hints>
+
+<Files solution>
+
+```rust title="src/tokenizer.rs" {57-61}
+use std::fs;
+
+use serde::{Deserialize, Serialize};
+
+use crate::training::merge;
+use crate::vocab::{DecodeError, Vocab, to_ids};
+
+pub trait Tokenizer {
+    fn encode(&self, text: &str) -> Vec<u32>;
+    fn decode(&self, ids: &[u32]) -> Result<String, DecodeError>;
+}
+
+pub struct ByteTokenizer {
+    vocab: Vocab,
+}
+
+impl ByteTokenizer {
+    pub fn new() -> ByteTokenizer {
+        ByteTokenizer { vocab: Vocab::new() }
+    }
+}
+
+impl Tokenizer for ByteTokenizer {
+    fn encode(&self, text: &str) -> Vec<u32> {
+        to_ids(text)
+    }
+
+    fn decode(&self, ids: &[u32]) -> Result<String, DecodeError> {
+        self.vocab.decode(ids)
+    }
+}
+
+/// What a merges file holds. Loading rebuilds the vocab from it.
+#[derive(Serialize, Deserialize)]
+struct Saved {
+    merges: Vec<(u32, u32)>,
+}
+
+pub struct Bpe {
+    merges: Vec<(u32, u32)>,
+    vocab: Vocab,
+}
+
+impl Bpe {
+    pub fn new(merges: Vec<(u32, u32)>) -> Bpe {
+        let mut vocab = Vocab::new();
+        for pair in &merges {
+            vocab.add_merge(*pair);
+        }
+        Bpe { merges, vocab }
+    }
+
+    pub fn merges(&self) -> &[(u32, u32)] {
+        &self.merges
+    }
+
+    pub fn save(&self, path: &str) {
+        let saved = Saved { merges: self.merges.clone() };
+        let json = serde_json::to_string(&saved).expect("merges always turn into JSON");
+        fs::write(path, json).expect("could not write the merges file");
+    }
+
+    pub fn load(path: &str) -> Bpe {
+        let json = fs::read_to_string(path).expect("could not read the merges file");
+        let saved: Saved = serde_json::from_str(&json).expect("not a merges file");
+        Bpe::new(saved.merges)
+    }
+}
+
+impl Tokenizer for Bpe {
+    fn encode(&self, text: &str) -> Vec<u32> {
+        let mut ids = to_ids(text);
+        for (i, pair) in self.merges.iter().enumerate() {
+            ids = merge(&ids, *pair, 256 + i as u32);
+        }
+        ids
+    }
+
+    fn decode(&self, ids: &[u32]) -> Result<String, DecodeError> {
+        self.vocab.decode(ids)
+    }
+}
+```
+
+</Files>
+
+## Done when
+
+<Terminal>
+
+```sh
+cargo run
+```
+
+```text output
+13 merges loaded
+[258, 32, 260, 32, 259, 32, 261, 32, 258, 32, 262]
+the cat sat on the mat
+```
+
+</Terminal>
+
+<Terminal>
+
+```sh
+cargo test
+```
+
+```text output
+test result: ok. 4 passed; [..]
+test encodes_the_primer_sentence ... ok
+test learns_the_primer_merges ... ok
+test saves_and_loads_the_same_merges ... ok
+test result: ok. 3 passed; [..]
+```
+
+</Terminal>

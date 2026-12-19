@@ -1,4 +1,4 @@
-import type { Resource } from "content-collections";
+import type { Edition } from "./editions";
 import { MATERIAL_LABELS } from "./taxonomy";
 
 export type MaterialLink = { label: string; url: string };
@@ -15,7 +15,7 @@ function sourceLabel(url: string): string | null {
   }
 }
 
-export function materialLabel(m: Resource["materials"][number]): string {
+export function materialLabel(m: Edition["materials"][number]): string {
   if (m.label) return m.label;
   if (m.kind === "reading")
     return sourceLabel(m.url) ?? MATERIAL_LABELS.reading;
@@ -23,7 +23,7 @@ export function materialLabel(m: Resource["materials"][number]): string {
 }
 
 /** Links for each lecture (by 1-based position) and the course-wide rest. */
-export function groupMaterials(materials: Resource["materials"]): {
+export function groupMaterials(materials: Edition["materials"]): {
   byLecture: Map<number, MaterialLink[]>;
   general: MaterialLink[];
 } {

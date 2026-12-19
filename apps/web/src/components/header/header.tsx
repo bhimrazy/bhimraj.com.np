@@ -1,11 +1,11 @@
 import { GitHubLogoIcon } from "@radix-ui/react-icons";
-import Link from "next/link";
 import { Suspense } from "react";
-import { BrandMark, Wordmark } from "@/components/brand-mark";
 import { ModeToggle } from "@/components/mode-toggle";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { siteConfig } from "@/config/site";
+import { cn } from "@/lib/utils";
 import HeaderBackdrop from "./backdrop";
+import { ActiveBrandLink, BrandLink } from "./brand-link";
 import { ActiveMobileMenu, MobileMenu } from "./mobile-menu";
 import { ActiveNavIsland, NavIsland } from "./nav-island";
 
@@ -20,17 +20,9 @@ export default function Header() {
 
       <nav className="relative mx-auto flex h-12 w-full max-w-7xl items-center justify-between px-4 sm:px-6">
         {/* Wordmark */}
-        <Link
-          href="/"
-          aria-label="Bhimraj Yadav, home"
-          className="group flex h-11 items-center gap-2.5 rounded-md font-display font-semibold text-base text-site-text focus-visible:outline-2 focus-visible:outline-site-accent focus-visible:outline-offset-4"
-        >
-          <BrandMark
-            size={28}
-            sunClassName="transition-transform duration-300 [transform-box:fill-box] group-hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:group-hover:translate-y-0"
-          />
-          <Wordmark />
-        </Link>
+        <Suspense fallback={<BrandLink />}>
+          <ActiveBrandLink />
+        </Suspense>
 
         <Suspense fallback={<NavIsland />}>
           <ActiveNavIsland />
@@ -38,21 +30,21 @@ export default function Header() {
 
         {/* Actions */}
         <div className="flex items-center gap-1">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="size-11 md:size-9"
-            asChild
+          <a
+            href={siteConfig.links.github}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="GitHub"
+            className={cn(
+              buttonVariants({
+                variant: "ghost",
+                size: "icon",
+                className: "size-11 md:size-9",
+              }),
+            )}
           >
-            <a
-              href={siteConfig.links.github}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="GitHub"
-            >
-              <GitHubLogoIcon className="h-5 w-5" />
-            </a>
-          </Button>
+            <GitHubLogoIcon className="h-5 w-5" />
+          </a>
           <ModeToggle />
 
           <Suspense fallback={<MobileMenu />}>

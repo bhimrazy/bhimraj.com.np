@@ -1,0 +1,408 @@
+---
+title: Change it through &mut
+stage: 3
+order: 4
+summary: Lend the word table with &mut so a function can merge a pair in every word, and see what the * in the counting line was doing all along.
+minutes: 15
+status: published
+ai: no-ai
+goals:
+  - Lend a value with `&mut` so a function can change it
+  - Read E0594 and say where the `&mut` goes
+  - Say what the `*` in the counting line does
+---
+
+<Warmup>
+
+<Quiz id="w-change-through-a-reference-star" question="`ids` is a `&[u32]`. In `for id in ids`, what is `id`?" choices={["A `u32`, copied out of the list", "A `&u32`, a reference to a number in the list", "A `Vec<u32>`"]} answer={1}>
+
+Looping over a borrowed list gives a reference to each item. To compare or push the number itself, write `*id`.
+
+</Quiz>
+
+<Quiz id="w-change-through-a-reference-merge" question="What does `merge(&[97, 97, 97], (97, 97), 256)` give back?" choices={["`[256, 256]`", "`[256, 97]`", "`[97, 256]`"]} answer={1}>
+
+`merge` reads left to right. The first two 97s become 256. The third 97 then sits after 256, not after a 97, so it stays.
+
+</Quiz>
+
+</Warmup>
+
+## The problem
+
+`merge` works on one word. Training merges the pair in every word of the table, then counts the pairs again. In Python, the primer built a new table each round:
+
+```python
+words = {w: merge(ids, best, new_id) for w, ids in words.items()}
+```
+
+In Rust we change the table where it is. Each row keeps its count and gets new ids. That needs a borrow that allows changes.
+
+You met it in stage 2: `len(&self)` only reads the vocabulary, and `push(&mut self)` changes it. The same goes for any borrow. `&` lends a value to read it, and `&mut` lends it to change it.
+
+## Exercise: merge every word
+
+`merge_all` below takes the table as `&[Word]`, a borrow for reading, and tries to change it. Press **Check** and read the error. The fix takes three small changes. The first error says what is wrong. The next two show their fix.
+
+<Exercise id="change-through-a-reference-merge-all" ai="no-ai" check="tests">
+
+```rust starter compile_fail=E0594
+use std::collections::HashMap;
+
+fn to_ids(word: &str) -> Vec<u32> {
+    let mut ids = Vec::new();
+    for b in word.bytes() {
+        ids.push(b as u32);
+    }
+    ids
+}
+
+#[derive(Debug, PartialEq)]
+enum DecodeError {
+    UnknownId(u32),
+    NotUtf8,
+}
+
+struct Vocab {
+    tokens: Vec<Vec<u8>>,
+}
+
+impl Vocab {
+    fn new() -> Vocab {
+        let mut tokens = Vec::new();
+        for b in 0..256 {
+            tokens.push(vec![b as u8]);
+        }
+        Vocab { tokens }
+    }
+
+    fn len(&self) -> usize {
+        self.tokens.len()
+    }
+
+    fn push(&mut self, token: Vec<u8>) -> u32 {
+        let id = self.tokens.len() as u32;
+        self.tokens.push(token);
+        id
+    }
+
+    fn decode(&self, ids: &[u32]) -> Result<String, DecodeError> {
+        let mut bytes = Vec::new();
+        for id in ids {
+            match self.tokens.get(*id as usize) {
+                Some(token) => bytes.extend(token),
+                None => return Err(DecodeError::UnknownId(*id)),
+            }
+        }
+        match String::from_utf8(bytes) {
+            Ok(text) => Ok(text),
+            Err(_) => Err(DecodeError::NotUtf8),
+        }
+    }
+
+    fn add_merge(&mut self, pair: (u32, u32)) -> u32 {
+        let mut token = self.tokens[pair.0 as usize].clone();
+        token.extend(&self.tokens[pair.1 as usize]);
+        self.push(token)
+    }
+}
+
+fn count_words(text: &str) -> HashMap<&str, i32> {
+    let mut counts = HashMap::new();
+    for word in text.split_whitespace() {
+        *counts.entry(word).or_insert(0) += 1;
+    }
+    counts
+}
+
+struct Word {
+    ids: Vec<u32>,
+    count: i32,
+}
+
+fn word_table(text: &str) -> Vec<Word> {
+    let mut counts = count_words(text);
+    let mut words = Vec::new();
+    for w in text.split_whitespace() {
+        // remove takes the count out, so meeting the word again finds None
+        match counts.remove(w) {
+            Some(count) => words.push(Word { ids: to_ids(w), count }),
+            None => {}
+        }
+    }
+    words
+}
+
+fn count_pairs(words: &[Word]) -> HashMap<(u32, u32), i32> {
+    let mut pairs = HashMap::new();
+    for word in words {
+        let ids = &word.ids;
+        for i in 1..ids.len() {
+            let pair = (ids[i - 1], ids[i]);
+            *pairs.entry(pair).or_insert(0) += word.count;
+        }
+    }
+    pairs
+}
+
+fn merge(ids: &[u32], pair: (u32, u32), new_id: u32) -> Vec<u32> {
+    let mut out = Vec::new();
+    for id in ids {
+        let n = out.len();
+        if n > 0 && out[n - 1] == pair.0 && *id == pair.1 {
+            out[n - 1] = new_id;
+        } else {
+            out.push(*id);
+        }
+    }
+    out
+}
+
+fn merge_all(words: &[Word], pair: (u32, u32), new_id: u32) {
+    for word in words {
+        word.ids = merge(&word.ids, pair, new_id);
+    }
+}
+
+fn main() {
+    let text = "the cat sat on the mat and the dog sat too";
+    let words = word_table(text);
+    println!("a t appears {} times", count_pairs(&words)[&(97, 116)]);
+    let mut vocab = Vocab::new();
+    let at = vocab.add_merge((97, 116));
+    merge_all(&words, (97, 116), at);
+    for word in &words {
+        println!("{:?} x{} {:?}", word.ids, word.count, vocab.decode(&word.ids));
+    }
+    println!("{} tokens in the vocab", vocab.len());
+}
+```
+
+```rust tests
+#[test]
+fn merge_all_changes_every_word() {
+    let mut words = word_table("cat sat");
+    merge_all(&mut words, (97, 116), 256);
+    assert_eq!(words[0].ids, vec![99, 256]);
+    assert_eq!(words[1].ids, vec![115, 256]);
+}
+```
+
+```rust solution
+use std::collections::HashMap;
+
+fn to_ids(word: &str) -> Vec<u32> {
+    let mut ids = Vec::new();
+    for b in word.bytes() {
+        ids.push(b as u32);
+    }
+    ids
+}
+
+#[derive(Debug, PartialEq)]
+enum DecodeError {
+    UnknownId(u32),
+    NotUtf8,
+}
+
+struct Vocab {
+    tokens: Vec<Vec<u8>>,
+}
+
+impl Vocab {
+    fn new() -> Vocab {
+        let mut tokens = Vec::new();
+        for b in 0..256 {
+            tokens.push(vec![b as u8]);
+        }
+        Vocab { tokens }
+    }
+
+    fn len(&self) -> usize {
+        self.tokens.len()
+    }
+
+    fn push(&mut self, token: Vec<u8>) -> u32 {
+        let id = self.tokens.len() as u32;
+        self.tokens.push(token);
+        id
+    }
+
+    fn decode(&self, ids: &[u32]) -> Result<String, DecodeError> {
+        let mut bytes = Vec::new();
+        for id in ids {
+            match self.tokens.get(*id as usize) {
+                Some(token) => bytes.extend(token),
+                None => return Err(DecodeError::UnknownId(*id)),
+            }
+        }
+        match String::from_utf8(bytes) {
+            Ok(text) => Ok(text),
+            Err(_) => Err(DecodeError::NotUtf8),
+        }
+    }
+
+    fn add_merge(&mut self, pair: (u32, u32)) -> u32 {
+        let mut token = self.tokens[pair.0 as usize].clone();
+        token.extend(&self.tokens[pair.1 as usize]);
+        self.push(token)
+    }
+}
+
+fn count_words(text: &str) -> HashMap<&str, i32> {
+    let mut counts = HashMap::new();
+    for word in text.split_whitespace() {
+        *counts.entry(word).or_insert(0) += 1;
+    }
+    counts
+}
+
+struct Word {
+    ids: Vec<u32>,
+    count: i32,
+}
+
+fn word_table(text: &str) -> Vec<Word> {
+    let mut counts = count_words(text);
+    let mut words = Vec::new();
+    for w in text.split_whitespace() {
+        // remove takes the count out, so meeting the word again finds None
+        match counts.remove(w) {
+            Some(count) => words.push(Word { ids: to_ids(w), count }),
+            None => {}
+        }
+    }
+    words
+}
+
+fn count_pairs(words: &[Word]) -> HashMap<(u32, u32), i32> {
+    let mut pairs = HashMap::new();
+    for word in words {
+        let ids = &word.ids;
+        for i in 1..ids.len() {
+            let pair = (ids[i - 1], ids[i]);
+            *pairs.entry(pair).or_insert(0) += word.count;
+        }
+    }
+    pairs
+}
+
+fn merge(ids: &[u32], pair: (u32, u32), new_id: u32) -> Vec<u32> {
+    let mut out = Vec::new();
+    for id in ids {
+        let n = out.len();
+        if n > 0 && out[n - 1] == pair.0 && *id == pair.1 {
+            out[n - 1] = new_id;
+        } else {
+            out.push(*id);
+        }
+    }
+    out
+}
+
+fn merge_all(words: &mut [Word], pair: (u32, u32), new_id: u32) {
+    for word in words {
+        word.ids = merge(&word.ids, pair, new_id);
+    }
+}
+
+fn main() {
+    let text = "the cat sat on the mat and the dog sat too";
+    let mut words = word_table(text);
+    println!("a t appears {} times", count_pairs(&words)[&(97, 116)]);
+    let mut vocab = Vocab::new();
+    let at = vocab.add_merge((97, 116));
+    merge_all(&mut words, (97, 116), at);
+    for word in &words {
+        println!("{:?} x{} {:?}", word.ids, word.count, vocab.decode(&word.ids));
+    }
+    println!("{} tokens in the vocab", vocab.len());
+}
+```
+
+<Hint title="Where to look">
+Start with the first line of `merge_all`. Its parameter says how `words` is borrowed, and the error says that borrow can't be written to.
+</Hint>
+
+<Hint title="What to use">
+`&mut [Word]` in the signature. Then the call in `main` must lend the table with `&mut words`. E0308, `types differ in mutability`, means the call still says `&words`. Last, `words` itself must be changeable: E0596 asks for `let mut words`, as `HashMap` did in stage 1.
+</Hint>
+
+<Hint title="Nearly the code">
+
+```rust ignore
+fn merge_all(words: &mut [Word], pair: (u32, u32), new_id: u32) {
+// and in main:
+    let mut words = word_table(text);
+    merge_all(&mut words, (97, 116), at);
+```
+
+</Hint>
+</Exercise>
+
+When the check passes, press **Run**. The table itself has changed now:
+
+```text
+a t appears 4 times
+[116, 104, 101] x3 Ok("the")
+[99, 256] x1 Ok("cat")
+[115, 256] x2 Ok("sat")
+[111, 110] x1 Ok("on")
+[109, 256] x1 Ok("mat")
+[97, 110, 100] x1 Ok("and")
+[100, 111, 103] x1 Ok("dog")
+[116, 111, 111] x1 Ok("too")
+257 tokens in the vocab
+```
+
+## Read what changed
+
+The error was E0594:
+
+```text
+error[E0594]: cannot assign to `word.ids`, which is behind a `&` reference
+   --> src/main.rs:114:9
+    |
+113 |     for word in words {
+    |                 ----- this iterator yields `&` references
+114 |         word.ids = merge(&word.ids, pair, new_id);
+    |         ^^^^^^^^ `word` is a `&` reference, so it cannot be written to
+```
+
+Its first label says why: a loop over a `&[Word]` gives a `&Word` for each row, and you can't write through a `&`.
+
+`&mut` has to be asked for at each step. The variable is `let mut words`, so it may change. The call lends it with `&mut words`. The parameter `&mut [Word]` accepts that kind of borrow.
+
+Inside, `for word in words` over a `&mut [Word]` gives a `&mut Word` for each row, one row at a time. Each one can change its row, and the table stays with `main`.
+
+In `word.ids = merge(&word.ids, pair, new_id);` the right side runs first. `merge` reads the old ids and builds a new `Vec`. Then the assignment puts the new `Vec` in the row. Nothing owns the old one any more, so Rust frees it there.
+
+## The `*` in the counting line
+
+`word.ids = …` has no `*`, even though `word` is a reference. The `.` follows the reference to the `Word` for you, as method calls do, and then names a field in it. The counting line is different. `or_insert(0)` gives back a reference to the number itself, a `&mut i32`. There is no field or method to name, so `*` says "the number behind this reference".
+
+Here is the counting line in two steps:
+
+<Playground id="change-through-a-reference-slot">
+
+```rust
+use std::collections::HashMap;
+
+fn main() {
+    let mut counts = HashMap::new();
+    for word in "the cat the".split_whitespace() {
+        // a &mut to the number in the map
+        let slot = counts.entry(word).or_insert(0);
+        *slot += 1;
+    }
+    println!("the: {}, cat: {}", counts["the"], counts["cat"]);
+}
+```
+
+</Playground>
+
+It prints `the: 2, cat: 1`. **Break it.** Delete the `*` in `*slot += 1;` and run it. The error is E0368 from lesson 1.2, and now you can read the type it names: `cannot use += on type &mut {integer}`. You can't add 1 to a reference, only to the number behind it. Through `&` the `*` reads a value, through `&mut` it can also write one, and that is the counting line.
+
+**Read more in the Rust Book:**
+
+- [ch. 4.2 References and Borrowing: Mutable References](https://doc.rust-lang.org/book/ch04-02-references-and-borrowing.html#mutable-references)

@@ -46,7 +46,7 @@ function Waves() {
         aria-hidden="true"
         viewBox="0 0 1200 42"
         preserveAspectRatio="none"
-        className="block w-[200%] motion-safe:animate-flow-slow group-data-[paused]/clock:[animation-play-state:paused]"
+        className="block w-[200%] group-data-[paused]/clock:[animation-play-state:paused] motion-safe:animate-flow-slow"
       >
         <path
           d="M0 14 Q75 0 150 14 T300 14 T450 14 T600 14 T750 14 T900 14 T1050 14 T1200 14 V42 H0 Z"
@@ -57,7 +57,7 @@ function Waves() {
         aria-hidden="true"
         viewBox="0 0 1200 28"
         preserveAspectRatio="none"
-        className="absolute bottom-0 left-0 block w-[200%] motion-safe:animate-flow group-data-[paused]/clock:[animation-play-state:paused]"
+        className="absolute bottom-0 left-0 block w-[200%] group-data-[paused]/clock:[animation-play-state:paused] motion-safe:animate-flow"
       >
         <path
           d="M0 10 Q75 0 150 10 T300 10 T450 10 T600 10 T750 10 T900 10 T1050 10 T1200 10 V28 H0 Z"
@@ -82,7 +82,7 @@ export function OffTheClock() {
 
       <FloatingPills items={[...PERSONAL.interests, ...PERSONAL.curiosities]} />
 
-      <p className="relative mt-auto flex items-baseline gap-2 pt-24 text-site-text-secondary text-sm sm:pt-0">
+      <p className="relative mt-auto flex items-baseline gap-2 pt-24 text-sm text-site-text-secondary sm:pt-0">
         <span className="font-mono text-[12px] text-site-text-tertiary">
           Based in
         </span>

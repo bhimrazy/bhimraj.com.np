@@ -1,0 +1,22 @@
+{
+  "capturedAt": "2026-12-11T16:07:06.249Z",
+  "learnerCode": "fn main() {\n    let count = 0;\n    count = count + 1;\n    println!(\"{count}\");\n}",
+  "testsFence": null,
+  "request": {
+    "channel": "stable",
+    "mode": "debug",
+    "edition": "2024",
+    "crateType": "bin",
+    "tests": false,
+    "code": "fn main() {\n    let count = 0;\n    count = count + 1;\n    println!(\"{count}\");\n}",
+    "backtrace": false
+  },
+  "status": 200,
+  "elapsedMs": 1553,
+  "body": {
+    "success": false,
+    "exitDetail": "Exited with status 101",
+    "stdout": "",
+    "stderr": "   Compiling playground v0.0.1 (/playground)\nerror[E0384]: cannot assign twice to immutable variable `count`\n --> src/main.rs:3:5\n  |\n2 |     let count = 0;\n  |         ----- first assignment to `count`\n3 |     count = count + 1;\n  |     ^^^^^^^^^^^^^^^^^ cannot assign twice to immutable variable\n  |\nhelp: consider making this binding mutable\n  |\n2 |     let mut count = 0;\n  |         +++\n\nFor more information about this error, try `rustc --explain E0384`.\nerror: could not compile `playground` (bin \"playground\") due to 1 previous error\n"
+  }
+}

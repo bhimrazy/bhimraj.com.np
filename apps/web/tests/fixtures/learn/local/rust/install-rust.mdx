@@ -1,0 +1,351 @@
+---
+title: Install Rust on your computer
+stage: 5
+order: 1
+summary: Rust on your machine, and the stage 4 tokenizer running in a real project.
+minutes: 15
+status: draft
+ai: use
+goals:
+  - Check the platform with a real project
+---
+
+
+Install rustup from [rustup.rs](https://rustup.rs). Already have it? Update it:
+
+<Terminal ignore>
+
+```sh
+rustup update
+```
+
+</Terminal>
+
+Check that both tools answer:
+
+<Terminal>
+
+```sh
+rustc --version
+cargo --version
+```
+
+```text output
+rustc 1.[..]
+cargo 1.[..]
+```
+
+If you see `command not found`, open a new terminal so it picks up the new `PATH`.
+
+</Terminal>
+
+Make the project and run it:
+
+<Terminal>
+
+```sh
+cargo new bpe
+cd bpe
+cargo run
+```
+
+```text output
+Hello, world!
+```
+
+</Terminal>
+
+`cargo new` wrote `Cargo.toml`, the `pyproject.toml` of Rust. Now replace `src/main.rs` with the tokenizer from stage 4:
+
+<Files>
+
+```toml title="Cargo.toml"
+[package]
+name = "bpe"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+```
+
+```rust title="src/main.rs"
+use std::collections::HashMap;
+
+fn to_ids(word: &str) -> Vec<u32> {
+    word.bytes().map(|b| b as u32).collect()
+}
+
+#[derive(Debug, PartialEq)]
+enum DecodeError {
+    UnknownId(u32),
+    NotUtf8,
+}
+
+struct Vocab {
+    tokens: Vec<Vec<u8>>,
+}
+
+impl Vocab {
+    fn new() -> Vocab {
+        let mut tokens = Vec::new();
+        for b in 0..256 {
+            tokens.push(vec![b as u8]);
+        }
+        Vocab { tokens }
+    }
+
+    fn len(&self) -> usize {
+        self.tokens.len()
+    }
+
+    fn push(&mut self, token: Vec<u8>) -> u32 {
+        let id = self.tokens.len() as u32;
+        self.tokens.push(token);
+        id
+    }
+
+    fn decode(&self, ids: &[u32]) -> Result<String, DecodeError> {
+        let mut bytes = Vec::new();
+        for id in ids {
+            match self.tokens.get(*id as usize) {
+                Some(token) => bytes.extend(token),
+                None => return Err(DecodeError::UnknownId(*id)),
+            }
+        }
+        match String::from_utf8(bytes) {
+            Ok(text) => Ok(text),
+            Err(_) => Err(DecodeError::NotUtf8),
+        }
+    }
+
+    fn add_merge(&mut self, pair: (u32, u32)) -> u32 {
+        let mut token = self.tokens[pair.0 as usize].clone();
+        token.extend(&self.tokens[pair.1 as usize]);
+        self.push(token)
+    }
+}
+
+fn count_words(text: &str) -> HashMap<&str, i32> {
+    let mut counts = HashMap::new();
+    for word in text.split_whitespace() {
+        *counts.entry(word).or_insert(0) += 1;
+    }
+    counts
+}
+
+struct Word {
+    ids: Vec<u32>,
+    count: i32,
+}
+
+fn word_table(text: &str) -> Vec<Word> {
+    let mut counts = count_words(text);
+    let mut words = Vec::new();
+    for w in text.split_whitespace() {
+        // remove takes the count out, so meeting the word again finds None
+        match counts.remove(w) {
+            Some(count) => words.push(Word { ids: to_ids(w), count }),
+            None => {}
+        }
+    }
+    words
+}
+
+fn count_pairs(words: &[Word]) -> HashMap<(u32, u32), i32> {
+    let mut pairs = HashMap::new();
+    for word in words {
+        for w in word.ids.windows(2) {
+            *pairs.entry((w[0], w[1])).or_insert(0) += word.count;
+        }
+    }
+    pairs
+}
+
+fn merge(ids: &[u32], pair: (u32, u32), new_id: u32) -> Vec<u32> {
+    let mut out = Vec::new();
+    for id in ids {
+        let n = out.len();
+        if n > 0 && out[n - 1] == pair.0 && *id == pair.1 {
+            out[n - 1] = new_id;
+        } else {
+            out.push(*id);
+        }
+    }
+    out
+}
+
+fn merge_all(words: &mut [Word], pair: (u32, u32), new_id: u32) {
+    for word in words {
+        word.ids = merge(&word.ids, pair, new_id);
+    }
+}
+
+fn best_pair(words: &[Word], pairs: &HashMap<(u32, u32), i32>) -> Option<(u32, u32)> {
+    let mut best = None;
+    let mut best_count = 0;
+    // a HashMap has no order, so walk the words again: a tie goes to the pair seen first
+    for word in words {
+        for i in 1..word.ids.len() {
+            let pair = (word.ids[i - 1], word.ids[i]);
+            if pairs[&pair] > best_count {
+                best = Some(pair);
+                best_count = pairs[&pair];
+            }
+        }
+    }
+    best
+}
+
+fn train(text: &str, num_merges: usize) -> Vec<(u32, u32)> {
+    let mut words = word_table(text);
+    let mut merges = Vec::new();
+    for _ in 0..num_merges {
+        let pairs = count_pairs(&words);
+        let pair = match best_pair(&words, &pairs) {
+            Some(pair) => pair,
+            None => break,
+        };
+        let new_id = 256 + merges.len() as u32;
+        merge_all(&mut words, pair, new_id);
+        merges.push(pair);
+    }
+    merges
+}
+
+trait Tokenizer {
+    fn encode(&self, text: &str) -> Vec<u32>;
+    fn decode(&self, ids: &[u32]) -> Result<String, DecodeError>;
+}
+
+struct ByteTokenizer {
+    vocab: Vocab,
+}
+
+impl Tokenizer for ByteTokenizer {
+    fn encode(&self, text: &str) -> Vec<u32> {
+        to_ids(text)
+    }
+
+    fn decode(&self, ids: &[u32]) -> Result<String, DecodeError> {
+        self.vocab.decode(ids)
+    }
+}
+
+struct Bpe {
+    merges: Vec<(u32, u32)>,
+    vocab: Vocab,
+}
+
+impl Bpe {
+    fn new(merges: Vec<(u32, u32)>) -> Bpe {
+        let mut vocab = Vocab::new();
+        for pair in &merges {
+            vocab.add_merge(*pair);
+        }
+        Bpe { merges, vocab }
+    }
+}
+
+impl Tokenizer for Bpe {
+    fn encode(&self, text: &str) -> Vec<u32> {
+        let mut ids = to_ids(text);
+        for (i, pair) in self.merges.iter().enumerate() {
+            ids = merge(&ids, *pair, 256 + i as u32);
+        }
+        ids
+    }
+
+    fn decode(&self, ids: &[u32]) -> Result<String, DecodeError> {
+        self.vocab.decode(ids)
+    }
+}
+
+fn round_trips<T: Tokenizer>(tok: &T, text: &str) -> bool {
+    tok.decode(&tok.encode(text)) == Ok(String::from(text))
+}
+
+fn report<T: Tokenizer>(name: &str, tok: &T, text: &str) {
+    println!("{name}: {} tokens", tok.encode(text).len());
+}
+
+fn pieces<T: Tokenizer>(tok: &T, text: &str) -> Vec<String> {
+    tok.encode(text)
+        .iter()
+        .map(|id| tok.decode(&[*id]).unwrap())
+        .collect()
+}
+
+fn main() {
+    let text = "the cat sat on the mat and the dog sat too";
+    let bpe = Bpe::new(train(text, 4));
+    println!("{} tokens in the vocab", bpe.vocab.len());
+    let bytes = ByteTokenizer { vocab: Vocab::new() };
+    report("bytes", &bytes, text);
+    report("bpe", &bpe, text);
+    println!("round trip: {}", round_trips(&bpe, "नमस्ते and the cat"));
+    println!("{:?}", pieces(&bpe, "the cat sat"));
+    println!("{:?}", pieces(&bytes, "hi"));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn bpe_pieces_are_tokens() {
+        let bpe = Bpe::new(train("the cat sat on the mat and the dog sat too", 4));
+        let expected = vec!["the", " ", "c", "at", " ", "sat"];
+        assert_eq!(pieces(&bpe, "the cat sat"), expected);
+    }
+
+    #[test]
+    fn byte_pieces_are_letters() {
+        let bytes = ByteTokenizer { vocab: Vocab::new() };
+        assert_eq!(pieces(&bytes, "hi"), vec!["h", "i"]);
+    }
+
+    #[test]
+    fn no_text_no_pieces() {
+        let bytes = ByteTokenizer { vocab: Vocab::new() };
+        assert_eq!(pieces(&bytes, "").len(), 0);
+    }
+}
+```
+
+</Files>
+
+## Done when
+
+<Terminal>
+
+```sh
+cargo run
+```
+
+```text output
+260 tokens in the vocab
+bytes: 42 tokens
+bpe: 30 tokens
+round trip: true
+["the", " ", "c", "at", " ", "sat"]
+["h", "i"]
+```
+
+</Terminal>
+
+<Terminal>
+
+```sh
+cargo test
+```
+
+```text output
+test tests::bpe_pieces_are_tokens ... ok
+test tests::byte_pieces_are_letters ... ok
+test tests::no_text_no_pieces ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in [..]
+```
+
+If a test fails, copy `src/main.rs` again: a missing line is the usual cause.
+
+</Terminal>

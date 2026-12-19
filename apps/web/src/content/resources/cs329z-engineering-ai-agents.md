@@ -18,7 +18,7 @@ materials:
   - { kind: slides, lecture: 2, url: https://web.stanford.edu/class/cs329z/slides/lecture02.pdf }
   - { kind: reading, lecture: 2, url: https://arxiv.org/abs/1706.03762 }
   - { kind: reading, lecture: 2, url: https://arxiv.org/abs/2006.16236 }
-  - { kind: reading, lecture: 2, url: https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents }
+  - { kind: reading, lecture: 2, url: https://www.anthropic.com/research/effective-context-engineering-for-ai-agents }
   - { kind: slides, lecture: 3, url: https://web.stanford.edu/class/cs329z/slides/lecture03.pdf }
   - { kind: reading, lecture: 3, url: https://arxiv.org/abs/2005.11401 }
   - { kind: reading, lecture: 3, url: https://arxiv.org/abs/2004.04906 }
@@ -34,7 +34,7 @@ materials:
   - { kind: reading, lecture: 5, url: https://arena.ai/blog/coding-agents-harness-tax }
   - { kind: slides, lecture: 6, url: https://web.stanford.edu/class/cs329z/slides/lecture06.pdf }
   - { kind: reading, lecture: 6, url: https://arxiv.org/abs/2210.03629 }
-  - { kind: reading, lecture: 6, url: https://www.anthropic.com/engineering/building-effective-agents }
+  - { kind: reading, lecture: 6, url: https://www.anthropic.com/research/building-effective-agents }
   - { kind: reading, lecture: 6, url: https://www.langchain.com/blog/context-engineering-for-agents }
   - { kind: reading, lecture: 6, url: https://arxiv.org/abs/2303.11366 }
   - { kind: reading, lecture: 6, url: https://arxiv.org/abs/2402.01030 }
@@ -54,6 +54,6 @@ materials:
   - { kind: reading, lecture: 10, url: https://www.tbench.ai/ }
   - { kind: reading, lecture: 10, url: https://arxiv.org/abs/2601.11868 }
   - { kind: code, label: "Assignment 1 code", url: https://github.com/cs329z/assignment1-harness }
-  - { kind: code, label: "Assignment 2 code", url: https://github.com/cs329z/assignment2-harness }
+  - { kind: code, label: "Assignment 2 code", url: https://github.com/cs329z/assignment2-evals }
   - { kind: page, label: "Project", url: https://cs329z.stanford.edu/project.html }
 ---

@@ -18,7 +18,11 @@ describe("tab bar links", () => {
   });
 
   it("puts every other menu link under More, none lost or doubled", () => {
-    expect(MORE_LINKS.map((l) => l.href)).toEqual(["/oss", "/research"]);
+    expect(MORE_LINKS.map((l) => l.href)).toEqual([
+      "/oss",
+      "/research",
+      "/learn/rust",
+    ]);
     expect([...TAB_LINKS, ...MORE_LINKS].map((l) => l.href).sort()).toEqual(
       MENU_LINKS.map((l) => l.href).sort(),
     );
@@ -33,6 +37,10 @@ describe("activeNavHref", () => {
     ["/resources/cs231n", "/resources"],
     ["/resources/paths/ml", "/resources"],
     ["/oss", "/oss"],
+    ["/learn", "/learn/rust"],
+    ["/learn/rust", "/learn/rust"],
+    ["/learn/rust/first-run", "/learn/rust"],
+    ["/learner", null],
     ["/blogger", null],
     ["/nope", null],
   ])("%s -> %s", (pathname, href) => {

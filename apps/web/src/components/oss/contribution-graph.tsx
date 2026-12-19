@@ -26,22 +26,22 @@ export function ContributionGraph({ data }: { data: MonthlyContribution[] }) {
     <div className={cn(surface, "overflow-visible p-6 sm:p-7")}>
       <div className="mb-7 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h3 className="font-display font-semibold text-base text-site-text">
+          <h3 className="font-display text-base font-semibold text-site-text">
             Contribution activity
           </h3>
-          <p className="mt-1 text-site-text-secondary text-sm">
+          <p className="mt-1 text-sm text-site-text-secondary">
             {total.toLocaleString()} commits over the last 12 months
           </p>
         </div>
         {peak && peak.commits > 0 && (
-          <span className="font-mono text-[11px] text-site-text-tertiary uppercase tracking-[0.5px]">
+          <span className="font-mono text-2xs tracking-[0.5px] text-site-text-tertiary uppercase">
             Peak · {peak.label} {peak.year} · {peak.commits}
           </span>
         )}
       </div>
 
       {/* Clip is a backstop: a stray tooltip must never widen the page. */}
-      <div className="flex h-44 items-end gap-1.5 overflow-x-clip sm:gap-2.5">
+      <div className="@container flex h-44 items-end gap-1 overflow-x-clip sm:gap-2.5">
         {data.map((d, i) => {
           const heightPct =
             d.commits > 0 ? Math.max((d.commits / max) * 100, 4) : 2;
@@ -49,24 +49,24 @@ export function ContributionGraph({ data }: { data: MonthlyContribution[] }) {
           return (
             <div
               key={`${d.year}-${d.month}`}
-              className="flex h-full flex-1 flex-col items-center justify-end gap-2"
+              className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-2"
             >
               {/* A button, so the breakdown opens from the keyboard too. */}
               <button
                 type="button"
-                className="group relative flex h-full w-full flex-1 cursor-default items-end justify-center rounded-sm focus-visible:outline-2 focus-visible:outline-site-accent focus-visible:-outline-offset-2"
+                className="group relative flex h-full w-full flex-1 cursor-default items-end justify-center rounded-sm focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-site-accent"
               >
                 <span
                   className={cn(
-                    "pointer-events-none absolute bottom-full z-10 mb-2 block w-44 rounded-lg border border-site-border bg-site-card p-3 text-left opacity-0 shadow-black/10 shadow-xl transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100 dark:border-white/8 dark:bg-site-bg-tertiary",
+                    "pointer-events-none absolute bottom-full z-10 mb-2 block w-44 rounded-lg border border-site-border bg-site-card p-3 text-left opacity-0 shadow-xl shadow-black/10 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100 dark:border-white/8 dark:bg-site-bg-tertiary",
                     tooltipAnchor(i, data.length),
                   )}
                 >
-                  <span className="flex items-baseline justify-between gap-2 border-site-border/60 border-b pb-1.5">
-                    <span className="font-display font-semibold text-site-text text-xs">
+                  <span className="flex items-baseline justify-between gap-2 border-b border-site-border/60 pb-1.5">
+                    <span className="font-display text-xs font-semibold text-site-text">
                       {d.label} {d.year}
                     </span>
-                    <span className="font-mono text-[11px] text-site-accent-text">
+                    <span className="font-mono text-2xs text-site-accent-text">
                       {count}
                     </span>
                   </span>
@@ -75,7 +75,7 @@ export function ContributionGraph({ data }: { data: MonthlyContribution[] }) {
                       {d.byRepo.map((r) => (
                         <span
                           key={r.repo}
-                          className="flex items-center justify-between gap-2 font-mono text-[11px]"
+                          className="flex items-center justify-between gap-2 font-mono text-2xs"
                         >
                           <span className="truncate text-site-text-secondary">
                             {r.name}
@@ -87,7 +87,7 @@ export function ContributionGraph({ data }: { data: MonthlyContribution[] }) {
                       ))}
                     </span>
                   ) : (
-                    <span className="mt-2 block font-mono text-[11px] text-site-text-tertiary">
+                    <span className="mt-2 block font-mono text-2xs text-site-text-tertiary">
                       No contributions
                     </span>
                   )}
@@ -103,8 +103,15 @@ export function ContributionGraph({ data }: { data: MonthlyContribution[] }) {
                   style={{ height: `${heightPct}%` }}
                 />
               </button>
-              <span className="font-mono text-[10px] text-site-text-tertiary">
-                {d.label}
+              {/* Twelve three-letter labels need about 16.5rem; narrower rows
+                  show initials, and the full name stays for screen readers. */}
+              <span className="font-mono text-3xs text-site-text-tertiary">
+                <span aria-hidden className="@min-[16.5rem]:hidden">
+                  {d.label[0]}
+                </span>
+                <span className="sr-only @min-[16.5rem]:not-sr-only">
+                  {d.label}
+                </span>
               </span>
             </div>
           );

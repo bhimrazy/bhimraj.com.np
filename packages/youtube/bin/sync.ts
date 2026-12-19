@@ -3,7 +3,7 @@ import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { createLogger } from "@bhimrazy/utils";
 import { createClient, fetchPlaylist } from "../src/client";
-import { frontmatterBlock, toSource } from "../src/sources";
+import { frontmatterBlock, toSources } from "../src/sources";
 import {
   type Playlist,
   type PlaylistSource,
@@ -47,8 +47,7 @@ function readSources(): PlaylistSource[] {
       const block = frontmatterBlock(readFileSync(CONTENT_DIR + file, "utf8"));
       if (!block) return [];
       const data = Bun.YAML.parse(block) as Record<string, unknown>;
-      const source = toSource(file.replace(/\.md$/, ""), data);
-      return source ? [source] : [];
+      return toSources(file.replace(/\.md$/, ""), data);
     });
 }
 

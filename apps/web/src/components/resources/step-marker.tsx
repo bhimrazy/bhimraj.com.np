@@ -60,7 +60,7 @@ export function StepMarker({
   return (
     <span
       className={cn(
-        "relative flex size-10 shrink-0 items-center justify-center rounded-full border font-medium font-mono text-sm transition-colors",
+        "relative flex size-10 shrink-0 items-center justify-center rounded-full border font-mono text-sm font-medium transition-colors",
         complete
           ? "border-site-accent bg-site-accent text-site-on-accent"
           : "border-site-border bg-site-card text-site-text dark:border-white/10",

@@ -7,5 +7,6 @@ people: [Heather Adkins, Betsy Beyer, Paul Blankinship, Piotr Lewandowski, Ana O
 term: "2020"
 tldr: Designing, building and running systems that stay secure and reliable, through incident response, recovery and the culture that keeps it working. Free online.
 topics: [security, sre]
+cover: BSRS
 added: 2026-10-15
 ---

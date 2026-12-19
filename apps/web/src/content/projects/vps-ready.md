@@ -6,7 +6,6 @@ description: "A Rust CLI that makes a fresh VPS ready and secure: audit, plan, a
 publishedAt: "2026-10-01"
 tags: [Rust, CLI, SSH, Security]
 category: "Developer Tools"
-image: "https://opengraph.githubassets.com/1/bhimrazy/vps-ready"
 githubLink: "https://github.com/bhimrazy/vps-ready"
 liveLink: "https://vps-ready.bhimraj.com.np"
 liveLabel: "Visit the site"

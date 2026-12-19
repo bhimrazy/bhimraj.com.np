@@ -1,0 +1,22 @@
+{
+  "capturedAt": "2026-12-11T16:07:09.276Z",
+  "learnerCode": "fn main() {\n    let unused = 42;\n    println!(\"still runs\");\n}",
+  "testsFence": null,
+  "request": {
+    "channel": "stable",
+    "mode": "debug",
+    "edition": "2024",
+    "crateType": "bin",
+    "tests": false,
+    "code": "fn main() {\n    let unused = 42;\n    println!(\"still runs\");\n}",
+    "backtrace": false
+  },
+  "status": 200,
+  "elapsedMs": 1524,
+  "body": {
+    "success": true,
+    "exitDetail": "Exited with status 0",
+    "stdout": "still runs\n",
+    "stderr": "   Compiling playground v0.0.1 (/playground)\nwarning: unused variable: `unused`\n --> src/main.rs:2:9\n  |\n2 |     let unused = 42;\n  |         ^^^^^^ help: if this is intentional, prefix it with an underscore: `_unused`\n  |\n  = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default\n\nwarning: `playground` (bin \"playground\") generated 1 warning (run `cargo fix --bin \"playground\" -p playground` to apply 1 suggestion)\n    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.52s\n     Running `target/debug/playground`\n"
+  }
+}

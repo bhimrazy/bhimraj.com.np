@@ -73,8 +73,11 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const viewport: Viewport = {
-  // The site defaults to dark whatever the OS says; <Pwa /> follows a toggle.
-  themeColor: BRAND_COLORS.night,
+  // Matches the OS before hydration; <Pwa /> then follows the site's theme.
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: BRAND_COLORS.paper },
+    { media: "(prefers-color-scheme: dark)", color: BRAND_COLORS.night },
+  ],
   // Draw under notches and the home indicator; fixed bars pad with
   // env(safe-area-inset-*).
   viewportFit: "cover",
@@ -84,9 +87,12 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
+    // scroll-pt clears the fixed header (4rem) plus a little air, so anchor
+    // jumps and keyboard focus never land under it. scroll-mt values on
+    // sections and headings add to it.
     <html
       lang="en"
-      className={`${spaceGrotesk.variable} ${dmSans.variable} ${jetbrainsMono.variable}`}
+      className={`${spaceGrotesk.variable} ${dmSans.variable} ${jetbrainsMono.variable} scroll-pt-[calc(4.5rem+env(safe-area-inset-top))]`}
       suppressHydrationWarning
       data-scroll-behavior="smooth"
     >
@@ -109,10 +115,10 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className="flex min-h-dvh flex-col pr-[env(safe-area-inset-right)] installed:pb-[calc(var(--tab-bar-space)+0.5rem)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] antialiased">
+      <body className="flex min-h-dvh flex-col pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] antialiased installed:pb-[calc(var(--tab-bar-space)+0.5rem)]">
         <ThemeProvider
           attribute="class"
-          defaultTheme="dark"
+          defaultTheme="system"
           enableSystem
           disableTransitionOnChange
         >

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanLectureTitle } from "../src/titles";
+import { cleanLectureTitle, titleDate } from "../src/titles";
 
 // Real titles from the course playlists this package syncs.
 const cases: [string, ReturnType<typeof cleanLectureTitle>][] = [
@@ -35,6 +35,34 @@ const cases: [string, ReturnType<typeof cleanLectureTitle>][] = [
     "EfficientML.ai Lecture 18 - Diffusion Model (Part II) (MIT 6.5940 Fall 2026)",
     { title: "Diffusion Model (Part II)", number: 18, speakers: null },
   ],
+  [
+    "CMU Advanced NLP Spring 2026 (10): Akari Asai - Retrieval, RAG, and Deep Research",
+    {
+      title: "Akari Asai - Retrieval, RAG, and Deep Research",
+      number: 10,
+      speakers: null,
+    },
+  ],
+  [
+    "CMU AI Agents 2026: 14. Lessons from Building OpenHands",
+    { title: "Lessons from Building OpenHands", number: 14, speakers: null },
+  ],
+  [
+    "MIT 6.S184: Flow Matching and Diffusion Models - Lecture 03A - Score Functions (2026)",
+    { title: "Score Functions", number: 3, speakers: null },
+  ],
+  [
+    "Lecture-8-Visual-Language Models Introduction Part-IV",
+    {
+      title: "Visual-Language Models Introduction Part-IV",
+      number: 8,
+      speakers: null,
+    },
+  ],
+  [
+    "Paper - VGGT - 04062026",
+    { title: "Paper - VGGT", number: null, speakers: null },
+  ],
 ];
 
 describe("cleanLectureTitle", () => {
@@ -54,5 +82,18 @@ describe("cleanLectureTitle", () => {
       number: null,
       speakers: null,
     });
+  });
+});
+
+describe("titleDate", () => {
+  it("reads a trailing MMDDYYYY class date", () => {
+    expect(titleDate("Transformers - 02042026")).toBe("2026-02-04");
+    expect(titleDate("Paper - Nav WMs - 04222026")).toBe("2026-04-22");
+  });
+
+  it("ignores titles without one, or with an impossible date", () => {
+    expect(titleDate("Lecture 1 - Introduction")).toBeNull();
+    expect(titleDate("Paper - X - 13012026")).toBeNull();
+    expect(titleDate("Let's reproduce GPT-2 (124M)")).toBeNull();
   });
 });

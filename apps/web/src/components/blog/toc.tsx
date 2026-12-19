@@ -57,10 +57,10 @@ export default function Toc({ items }: { items: TocItem[] }) {
 
   return (
     <nav aria-label="Table of contents">
-      <p className="mb-4 font-medium font-mono text-[11px] text-site-text-tertiary uppercase tracking-[1.5px]">
+      <p className="mb-4 font-mono text-2xs font-medium tracking-[1.5px] text-site-text-tertiary uppercase">
         On this page
       </p>
-      <ul className="flex flex-col border-site-border border-l">
+      <ul className="flex flex-col border-l border-site-border">
         {items.map((item) => {
           const isActive = activeId === item.id;
           return (
@@ -69,7 +69,7 @@ export default function Toc({ items }: { items: TocItem[] }) {
                 href={`#${item.id}`}
                 aria-current={isActive ? "location" : undefined}
                 className={cn(
-                  "-ml-px block border-l-2 py-1.5 pr-2 text-[13px] leading-snug transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-site-accent focus-visible:-outline-offset-2 motion-reduce:transition-none",
+                  "-ml-px block border-l-2 py-1.5 pr-2 text-[13px] leading-snug transition-colors duration-150 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-site-accent motion-reduce:transition-none",
                   item.level === 3 ? "pl-7" : "pl-4",
                   isActive
                     ? "border-site-accent font-medium text-site-text"
@@ -84,7 +84,7 @@ export default function Toc({ items }: { items: TocItem[] }) {
       </ul>
       <a
         href="#top"
-        className="mt-6 inline-flex items-center gap-1.5 rounded-sm font-mono text-[11px] text-site-text-secondary uppercase tracking-[1.5px] transition-colors hover:text-site-accent-text focus-visible:outline-2 focus-visible:outline-site-accent focus-visible:outline-offset-2"
+        className="mt-6 inline-flex items-center gap-1.5 rounded-sm font-mono text-2xs tracking-[1.5px] text-site-text-secondary uppercase transition-colors hover:text-site-accent-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-site-accent"
       >
         <ArrowUpIcon className="size-3" />
         Back to top
