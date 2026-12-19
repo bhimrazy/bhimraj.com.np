@@ -74,7 +74,7 @@ export function feedHtml(mdx: string, postPath: string): string {
         ),
       ),
     );
-  return renderToStaticMarkup(
+  const html = renderToStaticMarkup(
     createElement(MDXContent, {
       code: mdx,
       components: {
@@ -113,4 +113,9 @@ export function feedHtml(mdx: string, postPath: string): string {
       },
     }),
   );
+  // Feed readers have no CSS or JS: open every fold (the reference list and
+  // the authored "More detail" ones) and keep only the list's closed label.
+  return html
+    .replace(/<details(?![^>]*\sopen)/g, '<details open=""')
+    .replace(/<span class="ref-more-open">[^<]*<\/span>/g, "");
 }

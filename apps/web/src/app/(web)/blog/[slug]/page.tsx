@@ -8,6 +8,7 @@ import PostCover from "@/components/blog/post-cover";
 import PostEnd from "@/components/blog/post-end";
 import { getPost } from "@/components/blog/posts";
 import ReadingProgress from "@/components/blog/reading-progress";
+import ReferenceBehavior from "@/components/blog/reference-behavior";
 import ShareSidebar from "@/components/blog/share-sidebar";
 import SponsorCard from "@/components/blog/sponsor-card";
 import TitleSection from "@/components/blog/title-section";
@@ -112,6 +113,7 @@ export default async function BlogPostPage({
         ]}
       />
       <ReadingProgress targetId="post-body" />
+      <ReferenceBehavior />
 
       <Container className="px-4 sm:px-8">
         {/* Wide screens: TOC rail | article | share rail. The side rails are

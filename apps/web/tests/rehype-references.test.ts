@@ -254,4 +254,40 @@ describe("references through the real MDX pipeline", () => {
     expect(html.match(/id="references"/g)).toHaveLength(1);
     expect(html).toContain('id="references-1"');
   });
+
+  const cited = (n: number) =>
+    Array.from({ length: n }, (_, i) => `Claim[^r${i}].`).join(" ") +
+    "\n\n" +
+    Array.from({ length: n }, (_, i) => `[^r${i}]: Source ${i}.`).join("\n");
+
+  it("keeps a short list whole, with no control", async () => {
+    const html = await render(cited(4));
+    expect(html).not.toContain("ref-more");
+  });
+
+  it("puts the later entries of a long list behind one control and keeps every id", async () => {
+    const html = await render(cited(12));
+    expect(html).toContain("Show all 12 references");
+    const [before, after] = html.split('class="ref-more"');
+    expect(before.match(/<li /g)).toHaveLength(5);
+    expect(after.match(/<li /g)).toHaveLength(7);
+    for (let i = 0; i < 12; i++) {
+      expect(html).toContain(`id="user-content-fn-r${i}"`);
+    }
+    expect(after).toContain('style="counter-reset:reference 5"');
+  });
+
+  it("gives feed readers the long list already open, with one label", async () => {
+    const html = await render(cited(12));
+    expect(html).toContain('<details open="" class="ref-more"');
+    expect(html).toContain("Show all 12 references");
+    expect(html).not.toContain("Show fewer");
+  });
+
+  it("opens the post's own folds in the feed too", async () => {
+    const html = await render(
+      "<details>\n<summary>More detail</summary>\n\nHidden text.\n\n</details>\n",
+    );
+    expect(html).toContain('<details open=""><summary>More detail</summary>');
+  });
 });
