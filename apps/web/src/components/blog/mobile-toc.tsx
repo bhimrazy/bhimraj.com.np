@@ -32,13 +32,18 @@ export default function MobileToc({
   useEffect(() => {
     const el = card.current;
     if (!el) return;
-    const observer = new IntersectionObserver(([entry]) => {
-      // Only once it has scrolled off the top, not while it is still below.
-      const gone = !entry.isIntersecting && entry.boundingClientRect.top < 0;
-      setCardGone(gone);
-      // The button unmounts with the menu's state; don't reopen it later.
-      if (!gone) setMenuOpen(false);
-    });
+    // The root reaches far below the screen, so the card only counts as gone
+    // once it is above the top. That way a jump straight past it (a deep link)
+    // still crosses an edge and fires.
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        const gone = !entry.isIntersecting;
+        setCardGone(gone);
+        // The button unmounts with the menu's state; don't reopen it later.
+        if (!gone) setMenuOpen(false);
+      },
+      { rootMargin: "0px 0px 100000px 0px" },
+    );
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
