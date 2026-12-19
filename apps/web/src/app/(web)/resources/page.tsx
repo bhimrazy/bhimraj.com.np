@@ -71,7 +71,7 @@ export default function Resources() {
             path: "/resources",
             name: TITLE,
             description: DESCRIPTION,
-            resources: sorted,
+            resources: sorted.map((r) => ({ ...r, slug: r._meta.path })),
           }),
           buildBreadcrumbJsonLd([
             { name: "Home", path: "/" },
