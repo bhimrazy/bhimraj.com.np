@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-17T08:54:01.126Z",
+  "generatedAt": "2026-12-19T10:13:52.122Z",
   "playlists": {
     "PL57nT7tSGAAUDnli1LhTOoCxlEPGS19vH": {
       "id": "PL57nT7tSGAAUDnli1LhTOoCxlEPGS19vH",
@@ -3430,6 +3430,93 @@
           "durationSec": 4663,
           "publishedAt": "2026-12-10T18:00:09Z",
           "embeddable": false
+        }
+      ]
+    },
+    "PLfrHAQCRxtUs": {
+      "id": "PLfrHAQCRxtUs",
+      "title": "Build A Reasoning Model (From Scratch)",
+      "channel": "Sebastian Raschka",
+      "lectures": [
+        {
+          "id": "Kh9mqTzjuEQ",
+          "title": "Build A Reasoning Model From Scratch 1: Motivation & Code Setup",
+          "number": null,
+          "speakers": null,
+          "rawTitle": "Build A Reasoning Model From Scratch 1: Motivation & Code Setup",
+          "durationSec": 2607,
+          "publishedAt": "2026-08-30T11:30:10Z",
+          "embeddable": true
+        },
+        {
+          "id": "BJua0yjO5dk",
+          "title": "Build A Reasoning Model From Scratch 2: Loading a Base Model, Text Generation, and KV Caching",
+          "number": null,
+          "speakers": null,
+          "rawTitle": "Build A Reasoning Model From Scratch 2: Loading a Base Model, Text Generation, and KV Caching",
+          "durationSec": 5802,
+          "publishedAt": "2026-09-06T11:05:33Z",
+          "embeddable": true
+        },
+        {
+          "id": "JQJ_8_jSAoY",
+          "title": "Build A Reasoning Model From Scratch 3: The Verifier for Evaluation and RL with Verifiable Rewards",
+          "number": null,
+          "speakers": null,
+          "rawTitle": "Build A Reasoning Model From Scratch 3: The Verifier for Evaluation and RL with Verifiable Rewards",
+          "durationSec": 5207,
+          "publishedAt": "2026-09-13T20:18:30Z",
+          "embeddable": true
+        },
+        {
+          "id": "t5y-kS9nNxU",
+          "title": "Build A Reasoning Model From Scratch 4: Inference Scaling 1 (Temperature, Top-p, Self-Consistency)",
+          "number": null,
+          "speakers": null,
+          "rawTitle": "Build A Reasoning Model From Scratch 4: Inference Scaling 1 (Temperature, Top-p, Self-Consistency)",
+          "durationSec": 5832,
+          "publishedAt": "2026-09-19T13:16:32Z",
+          "embeddable": true
+        },
+        {
+          "id": "TVMyOJ_3Gxo",
+          "title": "Build A Reasoning Model From Scratch 5: Inference Scaling 2 (Logprob Scoring, Self-Refinement)",
+          "number": null,
+          "speakers": null,
+          "rawTitle": "Build A Reasoning Model From Scratch 5: Inference Scaling 2 (Logprob Scoring, Self-Refinement)",
+          "durationSec": 4120,
+          "publishedAt": "2026-09-26T13:15:07Z",
+          "embeddable": true
+        },
+        {
+          "id": "237Hf7Q3lgg",
+          "title": "Build A Reasoning Model From Scratch 6: Reinforcement Learning 1 (Implementing GRPO for RLVR)",
+          "number": null,
+          "speakers": null,
+          "rawTitle": "Build A Reasoning Model From Scratch 6: Reinforcement Learning 1 (Implementing GRPO for RLVR)",
+          "durationSec": 5214,
+          "publishedAt": "2026-10-03T12:06:29Z",
+          "embeddable": true
+        },
+        {
+          "id": "VxfUrUrrczs",
+          "title": "Build A Reasoning Model From Scratch 7: Reinforcement Learning 2 (Tracking, KL Terms, And More)",
+          "number": null,
+          "speakers": null,
+          "rawTitle": "Build A Reasoning Model From Scratch 7: Reinforcement Learning 2 (Tracking, KL Terms, And More)",
+          "durationSec": 6368,
+          "publishedAt": "2026-10-10T11:45:02Z",
+          "embeddable": true
+        },
+        {
+          "id": "msp69FR5NZs",
+          "title": "Build A Reasoning Model From Scratch 8: Distillation",
+          "number": null,
+          "speakers": null,
+          "rawTitle": "Build A Reasoning Model From Scratch 8: Distillation",
+          "durationSec": 4878,
+          "publishedAt": "2026-10-17T12:00:02Z",
+          "embeddable": true
         }
       ]
     },
