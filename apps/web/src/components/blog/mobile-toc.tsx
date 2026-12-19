@@ -1,6 +1,10 @@
+"use client";
+
 import { ChevronDownIcon } from "@radix-ui/react-icons";
+import { Fragment, useState } from "react";
+import { type TocItem, tocGroups } from "@/lib/toc";
 import { cn } from "@/lib/utils";
-import type { TocItem } from "./toc";
+import { useActiveHeading } from "./toc";
 
 /**
  * Collapsible table of contents for screens without the sticky side rail.
@@ -13,7 +17,24 @@ export default function MobileToc({
   items: TocItem[];
   className?: string;
 }) {
+  const [ids] = useState(() => items.map((item) => item.id));
+  const activeId = useActiveHeading(ids);
+
   if (items.length === 0) return null;
+
+  const link = (item: TocItem) => (
+    <li key={item.id}>
+      <a
+        href={`#${item.id}`}
+        className={cn(
+          "block rounded-sm py-1.5 text-sm leading-snug text-site-text-secondary transition-colors hover:text-site-accent-text focus-visible:outline-2 focus-visible:outline-site-accent",
+          item.level === 3 && "pl-4 text-[13px]",
+        )}
+      >
+        {item.text}
+      </a>
+    </li>
+  );
 
   return (
     <details
@@ -35,18 +56,22 @@ export default function MobileToc({
       </summary>
       <nav aria-label="Table of contents" className="px-4 pb-2">
         <ol className="flex flex-col border-t border-site-border pt-2">
-          {items.map((item) => (
-            <li key={item.id}>
-              <a
-                href={`#${item.id}`}
-                className={cn(
-                  "block rounded-sm py-1.5 text-sm leading-snug text-site-text-secondary transition-colors hover:text-site-accent-text focus-visible:outline-2 focus-visible:outline-site-accent",
-                  item.level === 3 && "pl-4 text-[13px]",
-                )}
-              >
-                {item.text}
-              </a>
-            </li>
+          {tocGroups(items, activeId).map((group, i) => (
+            <Fragment key={group.heading?.id ?? `lead-${i}`}>
+              {group.heading && link(group.heading)}
+              {group.children.length > 0 && (
+                <li
+                  className={cn(
+                    "grid transition-[grid-template-rows] duration-200 motion-reduce:transition-none",
+                    group.open ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
+                  )}
+                >
+                  <ul className="min-h-0 overflow-hidden" inert={!group.open}>
+                    {group.children.map(link)}
+                  </ul>
+                </li>
+              )}
+            </Fragment>
           ))}
         </ol>
       </nav>
