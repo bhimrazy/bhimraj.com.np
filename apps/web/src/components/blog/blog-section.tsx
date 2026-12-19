@@ -3,7 +3,7 @@ import { cacheLife } from "next/cache";
 import Link from "next/link";
 import { cn, formatDate, formatMonthDay } from "@/lib/utils";
 import { featuredLabel } from "./featured-label";
-import { PostCover } from "./post-cover";
+import PostCover from "./post-cover";
 import { type BlogPost, postHref, sortedPosts, tagLabel } from "./posts";
 
 const focusRing =

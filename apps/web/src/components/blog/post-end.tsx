@@ -8,7 +8,7 @@ import Link from "next/link";
 import { XLogoIcon } from "@/components/x-logo-icon";
 import { siteConfig } from "@/config/site";
 import { cn, formatDate } from "@/lib/utils";
-import { PostCover } from "./post-cover";
+import PostCover from "./post-cover";
 import {
   type BlogPost,
   getRelatedPosts,

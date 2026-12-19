@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Comments from "@/components/blog/comments";
 import MobileToc from "@/components/blog/mobile-toc";
-import { PostCover } from "@/components/blog/post-cover";
+import PostCover from "@/components/blog/post-cover";
 import PostEnd from "@/components/blog/post-end";
 import { getPost } from "@/components/blog/posts";
 import ReadingProgress from "@/components/blog/reading-progress";
