@@ -133,8 +133,8 @@ export default async function BlogPostPage({
                 <PostCover
                   post={post}
                   alt={post.title}
-                  width={1920}
-                  height={1080}
+                  width={post.coverSize?.width ?? 1920}
+                  height={post.coverSize?.height ?? 1080}
                   loading="eager"
                   fetchPriority="high"
                   sizes="(min-width: 768px) 640px, 100vw"
