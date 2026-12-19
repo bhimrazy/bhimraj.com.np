@@ -52,3 +52,22 @@ export function tocGroups(
           g.children.some((c) => c.id === activeId))),
   }));
 }
+
+/** Top-level entries, which readers know as chapters. */
+export const chapterCount = (items: TocItem[]) =>
+  items.filter((i) => i.level === 2).length;
+
+/** The h2 the active heading sits in, or null before the first heading. */
+export function currentChapter(
+  items: TocItem[],
+  activeId: string,
+): TocItem | null {
+  return (
+    tocGroups(items, activeId, 0).find(
+      (g) =>
+        g.heading &&
+        (g.heading.id === activeId ||
+          g.children.some((c) => c.id === activeId)),
+    )?.heading ?? null
+  );
+}
