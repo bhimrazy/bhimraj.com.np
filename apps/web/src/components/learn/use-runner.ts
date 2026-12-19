@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { capture } from "@/lib/analytics";
+import { useLesson } from "./lesson-provider";
 import { createRunSession, type RunnerState } from "./run-session";
 
 export type { RunnerState } from "./run-session";
@@ -12,9 +14,20 @@ export function useRunner({ fresh = false }: { fresh?: boolean } = {}) {
     last: null,
     stale: false,
   });
+  const { course, lesson } = useLesson();
+  // A ref, so the one session reports the lesson the block is on now.
+  const where = useRef({ course, lesson });
+  useEffect(() => {
+    where.current = { course, lesson };
+  }, [course, lesson]);
   // One session per block: `fresh` is fixed by the lesson source.
   const [session] = useState(() =>
-    createRunSession({ fresh, onChange: setState }),
+    createRunSession({
+      fresh,
+      onChange: setState,
+      onFailure: (reason) =>
+        capture("playground_failed", { ...where.current, reason }),
+    }),
   );
   useEffect(() => () => session.dispose(), [session]);
 

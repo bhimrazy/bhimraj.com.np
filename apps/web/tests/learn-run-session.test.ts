@@ -157,6 +157,33 @@ describe("createRunSession", () => {
     expect(requests).toHaveLength(0);
   });
 
+  it("reports a run the Playground failed, and only that", async () => {
+    const runners = fakeRunners();
+    const failures: string[] = [];
+    const session = createRunSession({
+      onChange: () => {},
+      onFailure: (reason) => failures.push(reason),
+      makeRunner: runners.makeRunner,
+      online: () => true,
+    });
+    const first = session.run(request, ctx, { mode: "run", code: "a" });
+    runners.requests[0].resolve({
+      kind: "unreachable",
+      reason: "rate-limited",
+    });
+    await first;
+    await vi.runAllTimersAsync();
+    const second = session.run(request, ctx, { mode: "run", code: "b" });
+    await vi.runAllTimersAsync();
+    runners.requests[1].resolve({
+      kind: "compile-error",
+      stdout: "",
+      stderr: "error[E0384]: cannot assign twice",
+    });
+    await second;
+    expect(failures).toEqual(["rate-limited"]);
+  });
+
   it("nothing lands after dispose", async () => {
     const { session, requests, states } = setup();
     const done = session.run(request, ctx, { mode: "run", code: "a" });

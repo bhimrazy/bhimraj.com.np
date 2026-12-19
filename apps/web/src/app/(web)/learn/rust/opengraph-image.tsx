@@ -1,4 +1,4 @@
-import { courseHref, requiredLessons } from "@/components/learn/catalog";
+import { courseHref, courseLength } from "@/components/learn/catalog";
 import { rustCourse as course } from "@/components/learn/courses";
 import { getOutline } from "@/components/learn/lessons";
 import { OG_CONTENT_TYPE, OG_SIZE, ogImage } from "@/lib/og";
@@ -8,10 +8,8 @@ export const size = OG_SIZE;
 export const contentType = OG_CONTENT_TYPE;
 
 export default function Image() {
-  const lessons = getOutline(course).reduce(
-    (sum, stage) => sum + requiredLessons(stage).length,
-    0,
-  );
+  // The same count as the course page's "Free · N lessons".
+  const { lessons } = courseLength(getOutline(course));
   return ogImage({
     kicker: "Course · Rust for Python developers",
     title: course.title,

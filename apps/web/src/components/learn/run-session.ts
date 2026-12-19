@@ -6,6 +6,8 @@ import {
 } from "./run-view";
 import {
   createRunner,
+  type PlaygroundFailure,
+  playgroundFailure,
   type RecordedOutput,
   type RunRequest,
 } from "./runner/playground";
@@ -63,6 +65,8 @@ type Runner = ReturnType<typeof createRunner>;
  * `fresh` is for code whose output changes from run to run (HashMap order):
  * no recorded output and no reuse of the last result.
  *
+ * `onFailure` hears about runs the Playground failed (see `playgroundFailure`).
+ *
  * Every `run()` takes a generation; Stop and dispose bump it, and a run
  * that wakes up from an await under an older generation leaves the state
  * alone. That is what keeps a cancelled run from clearing a newer one.
@@ -70,6 +74,7 @@ type Runner = ReturnType<typeof createRunner>;
 export function createRunSession({
   fresh = false,
   onChange,
+  onFailure,
   makeRunner = createRunner,
   now = Date.now,
   clock = () => performance.now(),
@@ -77,6 +82,7 @@ export function createRunSession({
 }: {
   fresh?: boolean;
   onChange: (state: RunnerState) => void;
+  onFailure?: (reason: PlaygroundFailure) => void;
   makeRunner?: (opts: { cooldownMs: number }) => Runner;
   now?: () => number;
   clock?: () => number;
@@ -149,10 +155,13 @@ export function createRunSession({
         set({ running: null });
         return null;
       }
+      const offline = !online();
+      const failure = playgroundFailure(result, offline);
+      if (failure) onFailure?.(failure);
       const outcome = runOutcome(result, {
         ...full,
         elapsedMs: reused ? undefined : elapsed,
-        offline: !online(),
+        offline,
       });
       // Otherwise a repeat run looks like nothing happened.
       if (outcome && reused)
