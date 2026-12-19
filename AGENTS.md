@@ -19,6 +19,8 @@ Scripts are in the root `package.json`. Worth knowing:
 - GitHub and YouTube data are committed snapshots in `packages/*/data`. Never fetch them at build or request time; use the package accessors.
 - After changing `content-collections.ts`, delete `apps/web/.content-collections` and update `apps/web/src/types/content-collections.d.ts` by hand.
 - Comments: short and plain, only what the code can't say (the why, a constraint). Write them for someone new to the code; no filler.
+- Organise by concern: rules and data in `lib/` (pure, tested), behaviour in a hook, components that render. Remove the old path when adding a new one; no duplicates.
+- Tests cover behaviour someone would ask about: rules, limits, edge cases. Name them so the file reads like the feature's story. Skip markup snapshots, library behaviour and near-copies of an existing test.
 
 ## Styling
 
@@ -28,6 +30,14 @@ Scripts are in the root `package.json`. Worth knowing:
 - Style components with utilities. Keep `globals.css` for tokens and for HTML we don't write by hand (MDX output, Shiki, giscus).
 - Prefer `animate-*` utilities to inline animations; use the `style` prop only for values utilities can't express.
 - Fonts: Space Grotesk (display), DM Sans (body), JetBrains Mono (mono).
+
+## Skills
+
+Before work in these areas, use the skill if it is installed; if not, follow its upstream guidance:
+
+- Next.js and React: `next-best-practices`, `next-cache-components` ([vercel-labs/next-skills](https://github.com/vercel-labs/next-skills)); `vercel-react-best-practices`, `vercel-composition-patterns` ([vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills)); `shadcn` for `components/ui`.
+- UI: `web-design-guidelines` (vercel-labs/agent-skills), `frontend-design` ([anthropics/skills](https://github.com/anthropics/skills)), then a design critique, an accessibility check and a copy review for visible changes.
+- SEO: `seo-audit` ([coreyhaines31/marketingskills](https://github.com/coreyhaines31/marketingskills)) for pages, metadata, structured data and the sitemap. Dates are easy to get wrong: mark up only a page's own date with `<time>`, since Google shows any `<time>` it finds as the page date, and take sitemap `lastmod` from content, never the build time.
 
 ## Pull requests
 
