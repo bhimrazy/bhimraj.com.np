@@ -915,6 +915,23 @@
   color: var(--site-accent);
 }
 
+/* GFM task lists: the checkbox is the marker. */
+.article-prose li.task-list-item {
+  position: relative;
+  padding-left: 1.75rem;
+  list-style: none;
+}
+.article-prose ul.contains-task-list {
+  padding-left: 0;
+}
+.article-prose li.task-list-item input[type="checkbox"] {
+  position: absolute;
+  top: 0.45em;
+  left: 0;
+  margin: 0;
+  accent-color: var(--site-accent);
+}
+
 .article-prose .table-wrap {
   margin-block: 2rem;
   overflow-x: auto;
