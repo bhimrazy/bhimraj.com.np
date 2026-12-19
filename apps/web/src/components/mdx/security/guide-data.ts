@@ -1,7 +1,7 @@
 /**
- * The guide's structure: chapters, levels and one checklist item per fix.
- * Each fix is an H3 in the post with a `<Level>` tag above it; a test keeps
- * this list and the post's headings in step.
+ * The guide's structure: chapters, levels and its fixes. Each fix is an H3
+ * in the post with a `<Level>` tag above it; a test keeps this list and the
+ * post's headings in step.
  */
 
 export type Level = "start" | "level-up" | "advanced";
@@ -70,7 +70,7 @@ export const CHAPTERS: readonly {
 ];
 
 export type Fix = {
-  /** Storage key for the checklist; keep it stable once published. */
+  /** Short name, for picking fixes in the figures below. */
   id: string;
   chapter: ChapterId;
   level: Level;
@@ -458,3 +458,59 @@ export const FEWER_WAYS_IN: readonly Fix[] = [
   "pin-actions",
   "passkeys",
 ].map(fixById);
+
+type TryStep = {
+  title: string;
+  line: string;
+  href: string;
+  command?: string;
+  /** Where the command goes, when it's a config line. */
+  where?: string;
+};
+
+const hrefOf = (id: string) => fixById(id).href;
+
+/** The first three steps, and the project-level ones that come after. */
+export const TRY_IT: { first: TryStep[]; next: TryStep[] } = {
+  first: [
+    {
+      title: "Put a passphrase on your SSH key",
+      line: "A copied key file is then useless on its own.",
+      command: "ssh-keygen -p -f ~/.ssh/id_ed25519",
+      href: hrefOf("ssh-passphrase"),
+    },
+    {
+      title: "Find live secrets on your laptop",
+      line: "Rotate each one at the provider, then delete the local copy.",
+      command: "trufflehog filesystem ~ --results=verified",
+      href: hrefOf("scan-machine"),
+    },
+    {
+      title: "Add a package cooldown",
+      line: "New versions wait a few days before you install them.",
+      command: "min-release-age=3",
+      where: ".npmrc",
+      href: hrefOf("cooldown"),
+    },
+  ],
+  next: [
+    {
+      title: "Pin GitHub Actions to a full commit SHA",
+      line: "A moved tag can't change what your workflow runs.",
+      command: "pinact run",
+      href: hrefOf("pin-actions"),
+    },
+    {
+      title: "Start every workflow with no permissions",
+      line: "Grant each job only what it needs.",
+      command: "permissions: {}",
+      href: hrefOf("no-permissions"),
+    },
+    {
+      title: "Protect production deploys",
+      line: "Only reviewed code on main can use the production secrets.",
+      command: "environment: production",
+      href: hrefOf("prod-gate"),
+    },
+  ],
+};

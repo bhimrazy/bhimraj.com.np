@@ -64,8 +64,8 @@ notations when a post needs them, not before.
   `unet-shapes.ts`, which mirrors the post's PyTorch code (tested).
 - `events/`: `RequestVsEvent` (timelines in `request-flow.ts`) for the
   event-driven architecture post.
-- `security/`: `AttackPath` (laptop to production with real incidents; `active`
-  marks one station), `BlastRadius`, `KeyTheft`, `EnvOnDisk`, `CveByYear`, `CooldownWindow`,
+- `security/`: `AttackPath` (laptop to production with real incidents, one
+  station per chapter), `BlastRadius`, `KeyTheft`, `EnvOnDisk`, `CveByYear`, `CooldownWindow`,
   `TagVsSha` and `LethalTrifecta` for the developer security post (data and
   sources in `field-guide-data.ts`). Static figures built from `kit.tsx` (icons,
   `Card`, `StepBadge`, `Flow`, `Note`):
@@ -83,6 +83,13 @@ notations when a post needs them, not before.
   - `TanStackSequence`: the May 2026 cache-poisoning steps.
   - `PostQuantum`: what is done, what to check, what comes later.
   - `LeakResponse`: the order of steps after a secret leaks.
+
+  The guide's own blocks live in `guide.tsx`, driven by `guide-data.ts` (chapters,
+  fixes and their levels; a test keeps it in step with the post's headings):
+  `Level` (a pill above a fix's H3, outside the heading so ids stay plain),
+  `UseThisGuide`, `ChapterStart` (chapter N of 6, a `PathStrip`, the opening
+  incident and the chapter's Start here fixes) and `TryIt` (three first steps;
+  `next` for the closing version).
 
 After changing `content-collections.ts` or the Shiki transformers, delete
 `apps/web/.content-collections`: its cache is keyed by content, not config.

@@ -11,6 +11,7 @@ import { CompromiseChain } from "./security/compromise-chain";
 import { CooldownWindow } from "./security/cooldown-window";
 import { CveByYear } from "./security/cve-by-year";
 import { EnvOnDisk } from "./security/env-on-disk";
+import { ChapterStart, Level, TryIt, UseThisGuide } from "./security/guide";
 import { KeyTheft } from "./security/key-theft";
 import { LeakResponse } from "./security/leak-response";
 import { LethalTrifecta } from "./security/lethal-trifecta";
@@ -73,4 +74,8 @@ export const mdxComponents = {
   TanStackSequence,
   PostQuantum,
   LeakResponse,
+  Level,
+  UseThisGuide,
+  ChapterStart,
+  TryIt,
 };
