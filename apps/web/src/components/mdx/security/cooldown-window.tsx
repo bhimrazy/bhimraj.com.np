@@ -54,10 +54,11 @@ function Chart({
   narrow?: boolean;
   className?: string;
 }) {
-  const W = narrow ? 300 : 600;
-  const rowH = narrow ? 30 : 27;
-  const L = narrow ? 6 : 128;
-  const R = W - (narrow ? 44 : 64);
+  // 580 wide so 12px labels draw at 12px or more in the desktop column.
+  const W = narrow ? 300 : 580;
+  const rowH = narrow ? 32 : 28;
+  const L = narrow ? 6 : 124;
+  const R = W - (narrow ? 50 : 70);
   const top = 26;
   const H = top + ROWS.length * rowH + 22;
   const plotW = R - L;
@@ -104,7 +105,10 @@ function Chart({
           x={L - 6}
           y={14}
           textAnchor="end"
-          className="fill-site-text font-mono text-3xs"
+          className={cn(
+            "fill-site-text font-mono",
+            narrow ? "text-2xs" : "text-xs",
+          )}
         >
           {days ? `${days}-day cooldown` : ""}
         </text>
@@ -125,7 +129,10 @@ function Chart({
             x={x(t.h)}
             y={H - 8}
             textAnchor="middle"
-            className="fill-site-text-tertiary font-mono text-3xs"
+            className={cn(
+              "fill-site-text-secondary font-mono",
+              narrow ? "text-2xs" : "text-xs",
+            )}
           >
             {t.label}
           </text>
@@ -144,8 +151,8 @@ function Chart({
               textAnchor={narrow ? "start" : "end"}
               className={cn(
                 "font-mono transition-colors duration-500",
-                narrow ? "text-3xs" : "text-2xs",
-                blocked ? "fill-site-text-tertiary" : "fill-site-text",
+                narrow ? "text-2xs" : "text-xs",
+                blocked ? "fill-site-text-secondary" : "fill-site-text",
               )}
             >
               {r.name}
@@ -175,16 +182,20 @@ function Chart({
               />
               <circle cx={end} cy={cy} r={3.5} className="fill-site-accent" />
             </g>
+            {/* A halo in the card colour keeps the label readable where it crosses the cooldown line. */}
             <text
               x={end + 8}
-              y={cy + 3.5}
+              y={cy + 4}
+              strokeWidth={4}
+              strokeLinejoin="round"
               className={cn(
-                "font-mono text-3xs transition-colors duration-500",
-                blocked ? "fill-site-text-tertiary" : "fill-site-accent-text",
+                "stroke-site-card font-mono transition-colors duration-500 [paint-order:stroke]",
+                narrow ? "text-2xs" : "text-xs",
+                blocked ? "fill-site-text-secondary" : "fill-site-accent-text",
               )}
             >
               {r.window}
-              {blocked && <tspan dx={6}>✓ blocked</tspan>}
+              {blocked && <tspan dx={5}>✓</tspan>}
             </text>
           </g>
         );

@@ -111,13 +111,13 @@ export const TRIFECTA: readonly {
   {
     id: "private",
     label: "Private data",
-    examples: "your repo, .env, ~/.ssh",
+    examples: "repo, .env, ~/.ssh",
     off: "The agent can still be tricked and can still send, but there is nothing secret within reach. Run it without your .env, keys or broad tokens mounted.",
   },
   {
     id: "untrusted",
     label: "Untrusted content",
-    examples: "issues, web pages, READMEs",
+    examples: "issues, web pages",
     off: "Nobody can slip the agent instructions. Hard to guarantee in practice: issues, web pages and dependency READMEs are where agents spend their day.",
   },
   {
