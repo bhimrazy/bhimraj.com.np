@@ -84,6 +84,7 @@ jobs:
             --exclude "huggingface.co"
             --exclude "lightning\.ai/[^/]+/(studios|templates)/"
             --exclude "cme295\.stanford\.edu"
+            --exclude "diffusion\.csail\.mit\.edu"
             --exclude "^file://.*/apps/web/public/learn(/|$)"
             "**/*.md"
             "**/*.mdx"
