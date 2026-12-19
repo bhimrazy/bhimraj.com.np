@@ -1,10 +1,10 @@
 import { MDXContent } from "@content-collections/mdx/react";
 import { allBlogPosts } from "content-collections";
 import type { Metadata } from "next";
-import Image from "next/image";
 import { notFound } from "next/navigation";
 import Comments from "@/components/blog/comments";
 import MobileToc from "@/components/blog/mobile-toc";
+import PostCover from "@/components/blog/post-cover";
 import PostEnd from "@/components/blog/post-end";
 import { getPost } from "@/components/blog/posts";
 import ReadingProgress from "@/components/blog/reading-progress";
@@ -130,11 +130,11 @@ export default async function BlogPostPage({
 
             {showCover && (
               <figure className="mb-12 overflow-hidden rounded-xl border border-site-border dark:border-white/6">
-                <Image
-                  src={post.image}
+                <PostCover
+                  post={post}
                   alt={post.title}
-                  width={1920}
-                  height={1080}
+                  width={post.coverSize?.width ?? 1920}
+                  height={post.coverSize?.height ?? 1080}
                   loading="eager"
                   fetchPriority="high"
                   sizes="(min-width: 768px) 640px, 100vw"

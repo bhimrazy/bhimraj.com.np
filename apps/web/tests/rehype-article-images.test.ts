@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { imageSize } from "@/components/blog/image-size";
+import { imageSize, publicImageSize } from "@/components/blog/image-size";
 import rehypeArticle from "@/components/blog/rehype-article";
 
 type El = {
@@ -30,6 +30,20 @@ describe("imageSize", () => {
     ["public/projects/chatterbox-tts/cover.webp", 1600, 900],
   ])("reads %s", (file, width, height) => {
     expect(imageSize(file)).toEqual({ width, height });
+  });
+});
+
+describe("publicImageSize", () => {
+  it("sizes the post cover from its file in public/", () => {
+    expect(
+      publicImageSize("/blog/security/developer-security-field-guide.png"),
+    ).toEqual({ width: 1200, height: 500 });
+  });
+
+  it("reads nothing outside public/ or from another site", () => {
+    expect(publicImageSize("/../package.json")).toBeNull();
+    expect(publicImageSize("//example.com/x.png")).toBeNull();
+    expect(publicImageSize("/blog/missing.png")).toBeNull();
   });
 });
 

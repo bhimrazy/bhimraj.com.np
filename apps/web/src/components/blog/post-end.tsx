@@ -8,6 +8,7 @@ import Link from "next/link";
 import { XLogoIcon } from "@/components/x-logo-icon";
 import { siteConfig } from "@/config/site";
 import { cn, formatDate } from "@/lib/utils";
+import PostCover from "./post-cover";
 import {
   type BlogPost,
   getRelatedPosts,
@@ -199,8 +200,8 @@ function KeepReading({ related }: { related: RelatedPost[] }) {
                   single && "sm:aspect-auto sm:w-2/5 sm:border-r sm:border-b-0",
                 )}
               >
-                <Image
-                  src={post.image}
+                <PostCover
+                  post={post}
                   alt=""
                   fill
                   sizes="(min-width: 640px) 320px, 100vw"

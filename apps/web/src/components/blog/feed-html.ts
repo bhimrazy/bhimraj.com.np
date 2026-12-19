@@ -1,6 +1,13 @@
 import { MDXContent } from "@content-collections/mdx/react";
 import { createElement, Fragment, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import {
+  CHAPTERS,
+  type ChapterId,
+  type Level,
+  levelLabel,
+  TRY_IT,
+} from "@/components/mdx/security/guide-data";
 
 const nothing = () => null;
 
@@ -35,6 +42,38 @@ export function feedHtml(mdx: string, postPath: string): string {
     createElement(Fragment, null, children);
   const step = ({ title, children }: { title: string; children?: ReactNode }) =>
     createElement(Fragment, null, createElement("h4", null, title), children);
+  // The security guide's blocks, reduced to their text.
+  const level = ({ of }: { of: Level }) =>
+    createElement("p", null, createElement("em", null, levelLabel(of)));
+  const chapterStart = ({
+    chapter,
+    children,
+  }: {
+    chapter: ChapterId;
+    children?: ReactNode;
+  }) =>
+    createElement(
+      Fragment,
+      null,
+      children,
+      createElement("p", null, CHAPTERS.find((c) => c.id === chapter)?.doing),
+    );
+  const tryIt = ({ next = false }: { next?: boolean }) =>
+    createElement(
+      "ol",
+      null,
+      (next ? TRY_IT.next : TRY_IT.first).map((s) =>
+        createElement(
+          "li",
+          { key: s.title },
+          createElement("a", { href: `${postPath}${s.href}` }, s.title),
+          `. ${s.line}`,
+          s.command && " ",
+          s.command && createElement("code", null, s.command),
+          s.where && ` in ${s.where}`,
+        ),
+      ),
+    );
   return renderToStaticMarkup(
     createElement(MDXContent, {
       code: mdx,
@@ -54,6 +93,23 @@ export function feedHtml(mdx: string, postPath: string): string {
         CooldownWindow: nothing,
         TagVsSha: nothing,
         LethalTrifecta: nothing,
+        CompromiseChain: nothing,
+        RuleMap: nothing,
+        NetworkFilter: nothing,
+        SecretsLadder: nothing,
+        SecretsManagers: nothing,
+        OffboardingMatrix: nothing,
+        AgentRules: nothing,
+        WorkflowPermissions: nothing,
+        ProdGate: nothing,
+        OidcVsToken: nothing,
+        TanStackSequence: nothing,
+        PostQuantum: nothing,
+        LeakResponse: nothing,
+        Level: level,
+        UseThisGuide: nothing,
+        ChapterStart: chapterStart,
+        TryIt: tryIt,
       },
     }),
   );
