@@ -73,8 +73,11 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const viewport: Viewport = {
-  // The site defaults to dark whatever the OS says; <Pwa /> follows a toggle.
-  themeColor: BRAND_COLORS.night,
+  // Matches the OS before hydration; <Pwa /> then follows the site's theme.
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: BRAND_COLORS.paper },
+    { media: "(prefers-color-scheme: dark)", color: BRAND_COLORS.night },
+  ],
   // Draw under notches and the home indicator; fixed bars pad with
   // env(safe-area-inset-*).
   viewportFit: "cover",
@@ -115,7 +118,7 @@ export default function RootLayout({
       <body className="flex min-h-dvh flex-col pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] antialiased installed:pb-[calc(var(--tab-bar-space)+0.5rem)]">
         <ThemeProvider
           attribute="class"
-          defaultTheme="dark"
+          defaultTheme="system"
           enableSystem
           disableTransitionOnChange
         >

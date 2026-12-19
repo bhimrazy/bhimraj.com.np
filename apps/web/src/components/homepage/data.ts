@@ -108,17 +108,20 @@ export const SELECTED_WORK = [
 /** One entry in a "Currently" row: a short name, an optional note, a link. */
 export type NowItem = { text: string; note?: string; href?: string };
 
-/** Recent launches, shown as chips under the hero buttons. Keep notes to ~5 words. */
+/**
+ * Recent launches, newest first, shown as chips under the hero buttons.
+ * Keep notes to ~5 words. Site paths open in the same tab.
+ */
 export const LATEST = [
+  {
+    text: "Rust course",
+    note: "For Python developers",
+    href: "/learn/rust",
+  },
   {
     text: "vps-ready",
     note: "Harden a fresh VPS, safely",
     href: "https://vps-ready.bhimraj.com.np",
-  },
-  {
-    text: "Receipt OCR",
-    note: "Receipts to structured data",
-    href: "https://receipt-ocr.bhimraj.com.np",
   },
 ] as const satisfies readonly Required<NowItem>[];
 

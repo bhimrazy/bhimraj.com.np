@@ -1,9 +1,13 @@
 import Image from "next/image";
+import Link from "next/link";
 import { Container } from "@/components/container";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import AuroraBg from "./aurora-bg";
 import { LATEST, PERSON } from "./data";
+
+const chip =
+  "group inline-flex items-center gap-2 rounded-full border border-site-border bg-site-card/70 py-1.5 pr-3 pl-3.5 text-[13px] backdrop-blur-sm transition-colors hover:border-site-accent/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-site-accent dark:border-white/8";
 
 /*
  * Identity first: no org or project names in the headline or lede; the
@@ -93,14 +97,10 @@ export default function HeroSection() {
                 New
               </span>
               <ul className="flex flex-wrap gap-2">
-                {LATEST.map((item) => (
-                  <li key={item.href}>
-                    <a
-                      href={item.href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="group inline-flex items-center gap-2 rounded-full border border-site-border bg-site-card/70 py-1.5 pr-3 pl-3.5 text-[13px] backdrop-blur-sm transition-colors hover:border-site-accent/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-site-accent dark:border-white/8"
-                    >
+                {LATEST.map((item) => {
+                  const external = item.href.startsWith("http");
+                  const content = (
+                    <>
                       <span className="font-medium text-site-text">
                         {item.text}
                       </span>
@@ -114,11 +114,29 @@ export default function HeroSection() {
                         aria-hidden
                         className="text-site-accent-text transition-transform group-hover:translate-x-0.5"
                       >
-                        ↗
+                        {external ? "↗" : "→"}
                       </span>
-                    </a>
-                  </li>
-                ))}
+                    </>
+                  );
+                  return (
+                    <li key={item.href}>
+                      {external ? (
+                        <a
+                          href={item.href}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className={chip}
+                        >
+                          {content}
+                        </a>
+                      ) : (
+                        <Link href={item.href} className={chip}>
+                          {content}
+                        </Link>
+                      )}
+                    </li>
+                  );
+                })}
               </ul>
             </div>
           </div>
