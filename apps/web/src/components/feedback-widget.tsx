@@ -14,7 +14,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useNudge } from "@/components/use-nudge";
 import { siteConfig } from "@/config/site";
 import { capture } from "@/lib/analytics";
-import { quietVisit } from "@/lib/feedback-nudge";
+import { closeNudges } from "@/lib/feedback-nudge";
 import {
   COURSE_REASON,
   contextTopic,
@@ -32,12 +32,6 @@ import {
 import { cn } from "@/lib/utils";
 
 type OpenedFrom = "launcher" | "nudge" | "link";
-
-/** A dismissal, or an open, ends the visit's notes and starts their rest. */
-const markClosed = (status: "dismissed" | "seen") => {
-  quietVisit();
-  if (readMemory().status !== "submitted") writeMemory({ status });
-};
 
 /** The panel's first line: about the page when there is one. */
 function greeting(topic: Reason | null): string {
@@ -122,11 +116,19 @@ export default function FeedbackWidget() {
   }, []);
 
   const {
-    line,
+    note,
     noteRef,
     hide: hideNudge,
   } = useNudge(pathname, () => openRef.current);
-  const nudging = line !== null;
+  const nudging = note !== null;
+  // Which note led to an open or a dismissal, for the events.
+  const noteNow = useRef(note);
+  noteNow.current = note;
+  const fromNote = () =>
+    noteNow.current && {
+      trigger: noteNow.current.trigger,
+      nth: noteNow.current.nth,
+    };
 
   useEffect(() => {
     if (open) {
@@ -141,7 +143,8 @@ export default function FeedbackWidget() {
 
   const openManually = useCallback(
     (from: OpenedFrom, preset?: Reason, opener?: HTMLElement) => {
-      markClosed("seen");
+      const shown = from === "nudge" ? fromNote() : null;
+      closeNudges("seen");
       hideNudge();
       openerRef.current = opener ?? null;
       // Only a link that names a topic picks one, and never over the visitor's.
@@ -149,7 +152,7 @@ export default function FeedbackWidget() {
       // Already open: the effect won't rerun, so focus here.
       if (openRef.current) textareaRef.current?.focus();
       setOpen(true);
-      capture("feedback_opened", { from });
+      capture("feedback_opened", { from, ...shown });
     },
     [hideNudge],
   );
@@ -180,7 +183,7 @@ export default function FeedbackWidget() {
     return () => document.removeEventListener("click", onClick);
   }, [openManually]);
 
-  // Only restore focus that was in the panel, so an ignored auto-open moves none.
+  // Only restore focus that was in the panel.
   const close = useCallback(() => {
     restoreFocusRef.current =
       dialogRef.current?.contains(document.activeElement) ?? false;
@@ -191,13 +194,14 @@ export default function FeedbackWidget() {
     // Focus was on the note's X; put it somewhere that still exists.
     if (noteRef.current?.contains(document.activeElement))
       launcherRef.current?.focus();
-    markClosed("dismissed");
+    const shown = fromNote();
+    closeNudges("dismissed");
     hideNudge();
-    capture("feedback_dismissed", { from: "nudge" });
+    capture("feedback_dismissed", { from: "nudge", ...shown });
   }, [noteRef, hideNudge]);
 
   const dismiss = useCallback(() => {
-    markClosed("dismissed");
+    closeNudges("dismissed");
     close();
     capture("feedback_dismissed", { from: "panel" });
   }, [close]);
@@ -207,11 +211,14 @@ export default function FeedbackWidget() {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
       if (open) dismiss();
-      else dismissNudge();
+      // Escape elsewhere (closing a menu, say) only hides the note.
+      else if (noteRef.current?.contains(document.activeElement))
+        dismissNudge();
+      else hideNudge();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open, nudging, dismiss, dismissNudge]);
+  }, [open, nudging, dismiss, dismissNudge, hideNudge, noteRef]);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -436,7 +443,7 @@ export default function FeedbackWidget() {
       ) : (
         <Launcher
           ref={launcherRef}
-          line={line}
+          line={note?.line ?? null}
           noteRef={noteRef}
           onOpen={(from) => openManually(from)}
           onDismissNudge={dismissNudge}
@@ -469,35 +476,33 @@ function Launcher({
       <p aria-live="polite" className="sr-only">
         {line ?? ""}
       </p>
-      <div>
-        {line !== null && (
-          <div
-            ref={noteRef}
-            className="absolute right-0 bottom-full mb-3.5 flex w-max max-w-[min(calc(100vw-2rem),15.5rem)] items-start rounded-xl border border-site-border/70 bg-site-card shadow-xl shadow-black/10 duration-300 animate-in fade-in slide-in-from-bottom-1 motion-reduce:animate-none dark:border-white/10 dark:shadow-black/40"
+      {line !== null && (
+        <div
+          ref={noteRef}
+          className="absolute right-0 bottom-full mb-3.5 flex w-max max-w-[min(calc(100vw-2rem),15.5rem)] items-start rounded-xl border border-site-border/70 bg-site-card shadow-xl shadow-black/10 duration-300 animate-in fade-in slide-in-from-bottom-1 motion-reduce:animate-none dark:border-white/10 dark:shadow-black/40"
+        >
+          <button
+            type="button"
+            onClick={() => onOpen("nudge")}
+            className="min-w-0 rounded-xl py-2.5 pl-3.5 text-left text-sm leading-snug text-pretty text-site-text transition-colors hover:text-site-accent-text focus-visible:outline-2 focus-visible:outline-site-accent"
           >
-            <button
-              type="button"
-              onClick={() => onOpen("nudge")}
-              className="min-w-0 rounded-xl py-2.5 pl-3.5 text-left text-sm leading-snug text-pretty text-site-text transition-colors hover:text-site-accent-text focus-visible:outline-2 focus-visible:outline-site-accent"
-            >
-              {line}
-            </button>
-            <button
-              type="button"
-              onClick={onDismissNudge}
-              aria-label="Dismiss"
-              className="m-1 shrink-0 rounded-lg p-1.5 text-site-text-tertiary transition-colors hover:bg-site-bg-secondary hover:text-site-text focus-visible:outline-2 focus-visible:outline-site-accent max-sm:p-2.5 dark:hover:bg-white/5"
-            >
-              <Cross2Icon className="size-3.5" />
-            </button>
-            {/* The arrow, over the launcher's centre (24px in). */}
-            <span
-              aria-hidden
-              className="absolute right-4.5 -bottom-1.5 size-3 rotate-45 border-r border-b border-site-border/70 bg-site-card dark:border-white/10"
-            />
-          </div>
-        )}
-      </div>
+            {line}
+          </button>
+          <button
+            type="button"
+            onClick={onDismissNudge}
+            aria-label="Dismiss"
+            className="m-1 shrink-0 rounded-lg p-1.5 text-site-text-tertiary transition-colors hover:bg-site-bg-secondary hover:text-site-text focus-visible:outline-2 focus-visible:outline-site-accent max-sm:p-2.5 dark:hover:bg-white/5"
+          >
+            <Cross2Icon className="size-3.5" />
+          </button>
+          {/* The arrow, over the launcher's centre (24px in). */}
+          <span
+            aria-hidden
+            className="absolute right-4.5 -bottom-1.5 size-3 rotate-45 border-r border-b border-site-border/70 bg-site-card dark:border-white/10"
+          />
+        </div>
+      )}
       <button
         ref={ref}
         type="button"

@@ -3,10 +3,11 @@
  * nothing, so it may show on more than one page, but within limits:
  *
  * - a page: after 30 s, or once read to the end (and 15 s have passed);
- * - a visit (tab): three notes at most, each on its own page, two minutes
+ * - a visit (tab): two notes at most, each on its own page, two minutes
  *   apart; dismissing one or opening the chat ends them for the visit;
- * - across visits: three visits with notes, three days apart; two weeks off
- *   after a dismissal or an open; never again after a message was sent.
+ * - across visits: three visits with notes, three days apart, or two weeks
+ *   apart once the visitor has dismissed one or opened the chat; never again
+ *   after a message was sent.
  */
 import { COURSE_PATH, LESSON_PATH } from "@/lib/feedback-topics";
 import {
@@ -24,7 +25,7 @@ export const NUDGE_TIMING = {
   showMs: 8_000,
 };
 
-const PER_VISIT = 3;
+const PER_VISIT = 2;
 const VISIT_GAP_MS = 2 * 60 * 1000;
 const MAX_VISITS = 3;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -59,9 +60,10 @@ export function mayNudge(
 ): boolean {
   if (visit.quiet || visit.pages.length >= PER_VISIT) return false;
   if (visit.pages.includes(pathname)) return false;
-  // The visit's first note decides for the visit.
-  if (visit.pages.length > 0) return mem.status !== "submitted";
-  return shouldNudge(mem, now);
+  if (visit.pages.length === 0) return shouldNudge(mem, now);
+  // Later notes: unless the visitor sent, dismissed or opened since, maybe in another tab.
+  if (mem.status === "submitted") return false;
+  return mem.status === "new" || mem.updatedAt <= visit.last;
 }
 
 /** How long until the next note may show. */
@@ -74,7 +76,8 @@ const VISIT_KEY = "fb_visit";
 export function readVisit(): Visit | null {
   try {
     const raw = window.sessionStorage.getItem(VISIT_KEY);
-    if (raw) return JSON.parse(raw) as Visit;
+    const saved = raw ? (JSON.parse(raw) as Visit) : null;
+    if (Array.isArray(saved?.pages)) return saved;
     const visit: Visit = {
       pages: [],
       last: 0,
@@ -112,8 +115,11 @@ export function recordNudge(pathname: string): number {
   return pages.length;
 }
 
-/** No more notes this visit. */
-export const quietVisit = () => writeVisit({ quiet: true });
+/** A dismissal or an open: no more notes this visit, and the long rest starts. */
+export function closeNudges(status: "dismissed" | "seen"): void {
+  writeVisit({ quiet: true });
+  if (readMemory().status !== "submitted") writeMemory({ status });
+}
 
 export type NudgeTrigger = "time" | "end";
 
@@ -124,15 +130,15 @@ const PAGE_LINES: [RegExp, Lines][] = [
   [
     LESSON_PATH,
     {
-      time: "Stuck on this lesson? Ask me.",
+      time: "Anything unclear so far? Ask me.",
       end: "How did this lesson go? Tell me.",
     },
   ],
   [
     COURSE_PATH,
     {
-      time: "Something broken or missing? Tell me.",
-      end: "Taking this course? Tell me how it goes.",
+      time: "Not sure this course fits? Ask me.",
+      end: "Spot a broken video or link? Tell me.",
     },
   ],
   [
@@ -146,20 +152,20 @@ const PAGE_LINES: [RegExp, Lines][] = [
     /^\/blog\/?$/,
     {
       time: "Looking for a post? Ask me.",
-      end: "Want a post on something? Tell me.",
+      end: "What should I write next? Tell me.",
     },
   ],
   [
     /^\/learn(\/|$)/,
     {
       time: "Questions about the course? Ask me.",
-      end: "Thinking of starting? Ask me anything.",
+      end: "Thinking of starting? Ask me.",
     },
   ],
   [
     /^\/resources\/?$/,
     {
-      time: "Looking for something? Ask me.",
+      time: "Not sure where to start? Ask me.",
       end: "Know a course that belongs here? Tell me.",
     },
   ],
@@ -167,13 +173,13 @@ const PAGE_LINES: [RegExp, Lines][] = [
     /^\/(oss|projects|research)(\/|$)/,
     {
       time: "Questions about my work? Ask me.",
-      end: "Thoughts on any of this? Say hi.",
+      end: "Building something similar? Say hi.",
     },
   ],
 ];
 
 const HOME: Lines = {
-  time: "Hi, I'm Bhimraj. Questions or ideas? Ask me.",
+  time: "Hi, I'm Bhimraj. Got a question? Ask me.",
   end: "Thanks for stopping by. Say hi?",
 };
 
@@ -185,7 +191,6 @@ export function nudgeLine(
 ): string {
   const lines = PAGE_LINES.find(([path]) => path.test(pathname))?.[1];
   if (lines) return lines[trigger];
-  if (returning && trigger === "time")
-    return "Welcome back. Anything I can help with?";
+  if (returning && trigger === "time") return "Good to see you again. Say hi?";
   return HOME[trigger];
 }

@@ -65,9 +65,22 @@ describe("mayNudge (a page in the visit)", () => {
     expect(mayNudge(visit({ pages: ["/"] }), "/", during, now)).toBe(false);
   });
 
-  it("stops at three notes a visit", () => {
-    const pages = ["/", "/blog", "/learn"];
+  it("stops at two notes a visit", () => {
+    const pages = ["/", "/blog"];
     expect(mayNudge(visit({ pages }), "/oss", during, now)).toBe(false);
+  });
+
+  it("stops after a dismissal in another tab", () => {
+    const dismissed = mem({ status: "dismissed", nudges: 1, updatedAt: now });
+    const seen = visit({ pages: ["/"], last: now - MIN });
+    expect(mayNudge(seen, "/blog", dismissed, now)).toBe(false);
+  });
+
+  it("allows the second note after a rest that ended", () => {
+    // An old open, then this visit's first note rewrote the memory.
+    const rested = mem({ status: "seen", nudges: 2, updatedAt: now - MIN });
+    const seen = visit({ pages: ["/"], last: now - MIN });
+    expect(mayNudge(seen, "/blog", rested, now)).toBe(true);
   });
 
   it("stops for the visit after a dismissal or an open", () => {
@@ -92,11 +105,11 @@ describe("nudgeWait", () => {
 
 describe("nudgeLine", () => {
   it.each([
-    ["/learn/rust/ownership", /lesson/],
+    ["/learn/rust/ownership", /unclear/],
     ["/learn/rust", /course/],
     ["/learn", /course/],
-    ["/resources/cs336", /broken or missing/],
-    ["/resources", /Looking for something/],
+    ["/resources/cs336", /this course fits/],
+    ["/resources", /where to start/],
     ["/blog/some-post", /this post/],
     ["/blog", /Looking for a post/],
     ["/projects", /my work/],
@@ -126,7 +139,7 @@ describe("nudgeLine", () => {
   });
 
   it("welcomes a returning visitor on home, and only there", () => {
-    expect(nudgeLine("/", "time", true)).toMatch(/Welcome back/);
+    expect(nudgeLine("/", "time", true)).toMatch(/see you again/);
     expect(nudgeLine("/", "end", true)).toMatch(/stopping by/);
     expect(nudgeLine("/blog/x", "time", true)).toMatch(/this post/);
   });
