@@ -3,6 +3,7 @@ title: "Neural Networks: Zero to Hero"
 url: https://karpathy.ai/zero-to-hero.html
 kind: course
 source: Andrej Karpathy
+cover: Karpathy
 term: 2022–2024
 tldr: Building neural networks in code, from an autograd engine up to a GPT, its tokenizer and a GPT-2 reproduction.
 topics: [llms]

@@ -65,6 +65,8 @@ declare module "content-collections" {
     note?: string;
     video: boolean;
     featured: boolean;
+    /** Cover word when the title has no course code. */
+    cover?: string;
     watched?: number;
     forWho?: string;
     skipIf?: string;

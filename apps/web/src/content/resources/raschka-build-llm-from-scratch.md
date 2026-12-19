@@ -3,6 +3,7 @@ title: Build a Large Language Model (From Scratch)
 url: https://github.com/rasbt/LLMs-from-scratch
 kind: course
 source: Sebastian Raschka
+cover: Raschka
 term: "2025"
 tldr: Coding a GPT-style model step by step, from tokenization and attention to pretraining and finetuning for classification and instructions.
 topics: [llms]

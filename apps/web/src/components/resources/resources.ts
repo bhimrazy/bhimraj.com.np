@@ -5,6 +5,16 @@ import {
   type LearningPath,
   type Resource,
 } from "content-collections";
+import { formatHours } from "@/lib/format";
+import {
+  coverWord,
+  groupOf,
+  isRecommended,
+  kindSummary,
+  sizeLabel,
+  titleWithoutCode,
+} from "./catalogue";
+import type { ProgressCourse } from "./course-progress";
 import {
   byNumber,
   dropSeriesPrefix,
@@ -13,6 +23,7 @@ import {
   keepVideo,
 } from "./editions";
 import { pathVideo, resolveSteps } from "./paths";
+import type { TopicGroup } from "./taxonomy";
 
 /** Featured first, then newest added. */
 export function getSortedResources(): Resource[] {
@@ -51,15 +62,24 @@ export function totalSeconds(lectures: Lecture[]): number {
 /** The fields a card needs; the body and notes stay on the server. */
 export type ResourceCardData = Omit<
   Resource,
-  "_meta" | "content" | "notes" | "prereqs" | "editions"
+  "_meta" | "content" | "notes" | "prereqs" | "editions" | "cover"
 > & {
   slug: string;
   lectureCount: number;
   totalSec: number;
   /** "Earlier: 2024, 2023" for a course with older editions. */
   earlier: string | null;
+  earlierCount: number;
   /** Every edition's term, for search. */
   terms: string[];
+  /** The cover's big word; see `coverWord`. */
+  cover: string;
+  /** The title without the code the cover shows. */
+  shortTitle: string;
+  /** "18 lectures · 23h", "Book". */
+  size: string;
+  group: TopicGroup;
+  recommended: boolean;
 };
 
 export function toCardData(resource: Resource): ResourceCardData {
@@ -69,17 +89,64 @@ export function toCardData(resource: Resource): ResourceCardData {
     notes: _notes,
     prereqs: _prereqs,
     editions,
+    cover: _cover,
     ...rest
   } = resource;
   const lectures = getLectures(resource);
   const terms = editions.map((e) => e.term);
-  return {
+  const cover = coverWord(resource);
+  const card = {
     ...rest,
     slug: _meta.path,
     lectureCount: lectures.length,
     totalSec: totalSeconds(lectures),
     earlier: earlierLine(terms),
+    earlierCount: editions.length - 1,
     terms: terms.filter((t): t is string => Boolean(t)),
+    cover,
+    shortTitle: titleWithoutCode(resource.title),
+    group: groupOf(resource.topics),
+    recommended: isRecommended(resource),
+  };
+  return { ...card, size: sizeLabel(card) };
+}
+
+/**
+ * Courses with synced lectures, with every edition's lecture IDs and titles,
+ * for reading the visitor's progress in the browser.
+ */
+export function getProgressCourses(): ProgressCourse[] {
+  return allResources.flatMap((resource) => {
+    const editions = resource.editions.map((edition) => ({
+      id: edition.id,
+      lectures: getLectures(resource, edition).map(({ id, title }) => ({
+        id,
+        title,
+      })),
+    }));
+    if (!editions.some((e) => e.lectures.length > 0)) return [];
+    return [{ slug: resource._meta.path, code: coverWord(resource), editions }];
+  });
+}
+
+/** The line under the intro: counts, lecture hours and the last addition. */
+export function getCatalogueStats(resources: ResourceCardData[]): {
+  kinds: string;
+  hours: string | null;
+  updated: string | null;
+} {
+  const totalSec = resources.reduce((sum, r) => sum + r.totalSec, 0);
+  const updated =
+    resources
+      .map((r) => r.added)
+      .sort()
+      .at(-1) ?? null;
+  return {
+    kinds: kindSummary(resources.map((r) => r.kind)),
+    hours: totalSec > 0 ? formatHours(totalSec) : null,
+    // The date alone: "2026-12-17T00:04" parses as local time, which the
+    // UTC formatter can turn into the day before.
+    updated: updated?.slice(0, 10) ?? null,
   };
 }
 

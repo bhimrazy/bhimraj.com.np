@@ -3,6 +3,7 @@ title: Build a Reasoning Model (From Scratch)
 url: https://github.com/rasbt/reasoning-from-scratch
 kind: course
 source: Sebastian Raschka
+cover: "Raschka 2"
 term: "2026"
 tldr: Turning a small pretrained LLM into a reasoning model in PyTorch, from a verifier and inference-time scaling to GRPO training and distillation.
 topics: [llms]
