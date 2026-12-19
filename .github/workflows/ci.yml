@@ -83,6 +83,8 @@ jobs:
       # bots, so they are skipped until that settles.
       # cme295.stanford.edu times out from GitHub runners but loads fine
       # elsewhere, so it is skipped too.
+      # theregister.com and sygnia.co answer GitHub runners with 403 but load
+      # in a browser, so they are skipped too.
       # Links to /learn pages are routes, not files in public/; the
       # learn-links test checks them against the lesson files instead.
       - name: Check documentation links
@@ -103,6 +105,8 @@ jobs:
             --exclude "lightning\.ai/[^/]+/(studios|templates)/"
             --exclude "cme295\.stanford\.edu"
             --exclude "diffusion\.csail\.mit\.edu"
+            --exclude "theregister\.com"
+            --exclude "sygnia\.co"
             --exclude "^file://.*/apps/web/public/learn(/|$)"
             "**/*.md"
             "**/*.mdx"
