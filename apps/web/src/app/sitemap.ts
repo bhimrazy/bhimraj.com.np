@@ -14,14 +14,15 @@ import { siteConfig } from "@/config/site";
 import { latestDate } from "@/lib/lastmod";
 
 // lastModified comes from content dates only; `new Date()` would mark every
-// page changed on each build. Pages with no content date (home, /oss,
-// /research, paths) get none.
+// page changed on each build. Pages with no content date (home, /about,
+// /oss, /research, paths) get none.
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = siteConfig.url.replace(/\/$/, "");
 
   const staticUrls = [
     { path: "" },
+    { path: "about" },
     {
       path: "blog",
       lastModified: latestDate(
