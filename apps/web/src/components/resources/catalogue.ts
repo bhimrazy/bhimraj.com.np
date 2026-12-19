@@ -25,6 +25,7 @@ const HUE_CLASSES: Record<TopicHue, { edge: string; dot: string }> = {
   blue: { edge: "border-t-site-topic-blue", dot: "bg-site-topic-blue" },
   green: { edge: "border-t-site-topic-green", dot: "bg-site-topic-green" },
   violet: { edge: "border-t-site-topic-violet", dot: "bg-site-topic-violet" },
+  teal: { edge: "border-t-site-topic-teal", dot: "bg-site-topic-teal" },
   stone: { edge: "border-t-site-topic-stone", dot: "bg-site-topic-stone" },
 };
 
@@ -283,10 +284,7 @@ export function parseFilters(
       : null;
   return {
     topic: group,
-    kind:
-      !group && kinds.includes(kind as ResourceKind)
-        ? (kind as ResourceKind)
-        : null,
+    kind: kinds.includes(kind as ResourceKind) ? (kind as ResourceKind) : null,
     year: year && /^\d{4}$/.test(year) ? Number(year) : null,
     q: params.get("q") ?? "",
   };

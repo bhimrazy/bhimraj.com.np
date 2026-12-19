@@ -55,6 +55,7 @@
   --site-topic-blue: #3a5f95;
   --site-topic-green: #228540;
   --site-topic-violet: #804496;
+  --site-topic-teal: #2a7a74;
   --site-topic-stone: #66605a;
   --site-radius: 12px;
   --site-radius-sm: 8px;
@@ -86,6 +87,7 @@
   --site-topic-blue: #7aa2d6;
   --site-topic-green: #22c55e;
   --site-topic-violet: #bb89d8;
+  --site-topic-teal: #5cb8ad;
   --site-topic-stone: #968e79;
 }
 
@@ -118,6 +120,7 @@
   --color-site-topic-blue: var(--site-topic-blue);
   --color-site-topic-green: var(--site-topic-green);
   --color-site-topic-violet: var(--site-topic-violet);
+  --color-site-topic-teal: var(--site-topic-teal);
   --color-site-topic-stone: var(--site-topic-stone);
 
   /* Animations */

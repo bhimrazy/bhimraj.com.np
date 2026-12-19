@@ -2,7 +2,7 @@ import Link from "next/link";
 import { focusRing, surfaceInteractive } from "@/components/surface";
 import { formatHours } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { shortTitle } from "./paths";
+import { PREVIEW_STEPS } from "./paths";
 import type { ResolvedPath } from "./resources";
 
 /** A path in brief: what it gets you, and its steps in order. */
@@ -30,7 +30,7 @@ export function PathCard({ path }: { path: ResolvedPath }) {
         aria-label="Steps"
         className="mt-4 flex flex-wrap items-center gap-x-1.5 gap-y-1 font-mono text-2xs text-site-text-secondary"
       >
-        {path.steps.map((step, index) => (
+        {path.steps.slice(0, PREVIEW_STEPS).map((step, index) => (
           <li key={step.resource.slug} className="flex items-center gap-1.5">
             {index > 0 && (
               <span aria-hidden className="text-site-text-tertiary">
@@ -38,10 +38,15 @@ export function PathCard({ path }: { path: ResolvedPath }) {
               </span>
             )}
             <span className="rounded-md bg-site-bg-tertiary px-2 py-0.5">
-              {shortTitle(step.resource.title)}
+              {step.resource.stepName}
             </span>
           </li>
         ))}
+        {path.steps.length > PREVIEW_STEPS && (
+          <li className="text-site-text-tertiary">
+            +{path.steps.length - PREVIEW_STEPS} more
+          </li>
+        )}
       </ol>
       <span className="mt-auto inline-flex items-center gap-1.5 pt-5 text-sm font-medium text-site-accent-text">
         View path
