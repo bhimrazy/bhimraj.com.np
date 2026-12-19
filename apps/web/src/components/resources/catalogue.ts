@@ -114,6 +114,8 @@ export type CatalogueEntry = {
   terms: string[];
   cover: string;
   recommended: boolean;
+  /** A blog's start-here posts; search matches their titles. */
+  posts?: { title: string }[];
 };
 
 /**
@@ -166,6 +168,7 @@ export function haystack(r: CatalogueEntry): string {
     r.note,
     KIND_LABELS[r.kind].one,
     ...r.people,
+    ...(r.posts ?? []).map((p) => p.title),
     ...r.topics.map((t) => TOPIC_LABELS[t]),
     ...groupsOf(r.topics).map((g) => GROUP_INFO[g].label),
   ]
