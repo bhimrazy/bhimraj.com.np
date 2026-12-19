@@ -5,12 +5,14 @@ import {
   MagnifyingGlassIcon,
   StarFilledIcon,
 } from "@radix-ui/react-icons";
+import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Container } from "@/components/container";
 import { focusRing } from "@/components/surface";
 import { Button } from "@/components/ui/button";
 import { capture } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
+import { CardGrid } from "./card-grid";
 import {
   countBy,
   type Filters,
@@ -19,6 +21,7 @@ import {
   groupsOf,
   haystack,
   hueOf,
+  INDEX_CAP,
   isFiltered,
   matches,
   NO_FILTERS,
@@ -26,8 +29,6 @@ import {
   recommendedFirst,
   yearsOf,
 } from "./catalogue";
-import { useCourseStatuses } from "./progress-provider";
-import { ResourceCard } from "./resource-card";
 import type { ResourceCardData } from "./resources";
 import {
   GROUP_INFO,
@@ -57,7 +58,6 @@ export function ResourceExplorer({
   const [ready, setReady] = useState(false);
   // The restored state is not a filter action, so it sends no event.
   const isRestore = useRef(true);
-  const statuses = useCourseStatuses();
 
   const kinds = CHIP_KINDS.filter((k) => resources.some((r) => r.kind === k));
   const topics = TOPIC_GROUPS.filter((g) =>
@@ -119,6 +119,11 @@ export function ResourceExplorer({
 
   // Counts follow the search, so each chip shows what clicking it gives.
   const topicCounts = countBy(searched, (r) => groupsOf(r.topics));
+  // What a topic page lists, for its "All N" link.
+  const topicTotals = useMemo(
+    () => countBy(resources, (r) => groupsOf(r.topics)),
+    [resources],
+  );
   const kindCounts = countBy(searched, (r) => [r.kind]);
   // A year's count is what picking it gives under the current chip.
   const yearCounts = countBy(
@@ -249,27 +254,34 @@ export function ResourceExplorer({
             </Button>
           </div>
         ) : filtered ? (
-          <CardGrid
-            items={ordered}
-            statuses={statuses}
-            showStar
-            className="-mt-1"
-          />
+          <CardGrid items={ordered} showStar className="-mt-1" />
         ) : (
-          groupForAll(visible).map((group, i) => (
-            <section
-              key={group.id}
-              aria-labelledby={`group-${group.id}`}
-              className={cn(i > 0 && "pt-8 sm:pt-12")}
-            >
-              <GroupHeading id={group.id} count={group.items.length} />
-              <CardGrid
-                items={group.items}
-                statuses={statuses}
-                showStar={false}
-              />
-            </section>
-          ))
+          groupForAll(visible).map((group, i) => {
+            // Hand-picked entries all show; a topic shows its first few and
+            // links to its page.
+            const total =
+              group.id === "recommended" ? 0 : (topicTotals.get(group.id) ?? 0);
+            const items =
+              group.id === "recommended"
+                ? group.items
+                : group.items.slice(0, INDEX_CAP);
+            return (
+              <section
+                key={group.id}
+                aria-labelledby={`group-${group.id}`}
+                className={cn(i > 0 && "pt-8 sm:pt-12")}
+              >
+                <GroupHeading
+                  id={group.id}
+                  count={group.id === "recommended" ? items.length : total}
+                />
+                <CardGrid items={items} />
+                {group.id !== "recommended" && total > items.length && (
+                  <TopicLink group={group.id} total={total} />
+                )}
+              </section>
+            );
+          })
         )}
       </Container>
     </>
@@ -388,33 +400,17 @@ function GroupHeading({
   );
 }
 
-function CardGrid({
-  items,
-  statuses,
-  showStar,
-  className,
-}: {
-  items: ResourceCardData[];
-  statuses: ReturnType<typeof useCourseStatuses>;
-  showStar: boolean;
-  className?: string;
-}) {
+function TopicLink({ group, total }: { group: TopicGroup; total: number }) {
   return (
-    <ul
+    <Link
+      href={`/resources/topics/${group}`}
       className={cn(
-        "grid grid-cols-1 gap-4 sm:gap-5 md:grid-cols-2",
-        className,
+        "mt-4 inline-flex items-center gap-1.5 rounded-sm py-2 font-mono text-xs text-site-text-secondary transition-colors hover:text-site-accent-text sm:mt-5",
+        focusRing,
       )}
     >
-      {items.map((r) => (
-        <li key={r.slug}>
-          <ResourceCard
-            resource={r}
-            status={statuses?.get(r.slug)}
-            showStar={showStar}
-          />
-        </li>
-      ))}
-    </ul>
+      All {total} in {GROUP_INFO[group].label}
+      <span aria-hidden>→</span>
+    </Link>
   );
 }
