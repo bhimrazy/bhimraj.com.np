@@ -144,9 +144,10 @@ export function LessonEnd({
         <div className="mt-6 border-t border-site-border pt-5 dark:border-white/8">
           <MarkDone stage={stage} />
         </div>
-        {/* Plain <a>: next/link would swallow the chat click. The launcher is hidden on phones. */}
-        <p className="mt-4 text-sm text-site-text-tertiary sm:hidden">
-          Something wrong?{" "}
+        {/* Plain <a>: next/link would swallow the chat click. On phones it is the
+            only way in, since the launcher is hidden on lessons. */}
+        <p className="mt-4 text-sm text-site-text-tertiary">
+          Something unclear or broken?{" "}
           <a
             href="/#contact"
             data-open-chat="This lesson"
@@ -155,7 +156,7 @@ export function LessonEnd({
               focusRing,
             )}
           >
-            Report a problem
+            Tell me about it
           </a>
         </p>
       </section>
