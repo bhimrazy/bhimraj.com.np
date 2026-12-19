@@ -229,7 +229,7 @@ export function ResourceExplorer({
             <section
               key={group.id}
               aria-labelledby={`group-${group.id}`}
-              className={cn(i > 0 && "pt-3 sm:pt-4.5")}
+              className={cn(i > 0 && "pt-3 sm:pt-12")}
             >
               <GroupHeading id={group.id} count={group.items.length} />
               <CardGrid
@@ -297,7 +297,7 @@ function GroupHeading({
   return (
     <h2
       id={`group-${id}`}
-      className="flex items-center gap-2.5 pt-4 pb-1 font-mono text-xs font-medium tracking-[0.06em] text-site-text-secondary uppercase after:h-px after:flex-1 after:bg-site-border sm:pt-6 sm:pb-3"
+      className="flex items-center gap-2.5 pt-4 pb-1 font-mono text-xs font-medium tracking-[0.06em] text-site-text-secondary uppercase after:h-px after:flex-1 after:bg-site-border sm:pt-8 sm:pb-5"
     >
       {id === "recommended" ? (
         <StarFilledIcon aria-hidden className="size-3 text-site-accent-text" />
@@ -331,7 +331,7 @@ function CardGrid({
   return (
     <ul
       className={cn(
-        "grid grid-cols-1 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3",
+        "grid grid-cols-1 sm:grid-cols-2 sm:gap-x-6 sm:gap-y-11 lg:grid-cols-3",
         fourUp && "lg:grid-cols-4",
         className,
       )}

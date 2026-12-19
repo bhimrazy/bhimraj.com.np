@@ -9,10 +9,9 @@ import type { CourseStatus } from "./course-progress";
 import type { ResourceCardData } from "./resources";
 import { GROUP_INFO } from "./taxonomy";
 
-// Plate behind the cover and the phone tile. Only the side and bottom
-// borders change on hover; the top edge keeps the topic colour.
-const plate =
-  "relative overflow-hidden border border-t-3 border-site-border bg-site-bg-secondary transition-colors group-hover/card:border-x-site-border-hover group-hover/card:border-b-site-border-hover dark:border-x-white/6 dark:border-b-white/6 dark:bg-site-card";
+/** A dot grid on the cover, as on a cutting mat. */
+export const dotted =
+  "bg-site-bg-secondary bg-[radial-gradient(circle_at_1px_1px,var(--site-border-hover)_1px,transparent_1.2px)] bg-size-[14px_14px]";
 
 /**
  * A catalogue entry: a cover with the code and three labels, then the
@@ -36,31 +35,43 @@ export function ResourceCard({
       ? `${status.watched} of ${status.total} watched`
       : null;
   const share = status?.total ? status.watched / status.total : 0;
+  // The cover word already names sources like "Andrej Karpathy".
+  const coverSource = r.source.toLowerCase().includes(r.cover.toLowerCase())
+    ? null
+    : r.source;
 
   return (
-    <article className="group/card relative grid h-full grid-cols-[68px_minmax(0,1fr)] grid-rows-[auto_auto_1fr_auto] content-start gap-x-3.5 rounded-xl py-3.5 has-[[data-card-link]:focus-visible]:outline-2 has-[[data-card-link]:focus-visible]:outline-offset-2 has-[[data-card-link]:focus-visible]:outline-site-accent sm:flex sm:flex-col sm:py-0 sm:has-[[data-card-link]:focus-visible]:outline-offset-6">
+    <article className="group/card relative grid h-full grid-cols-[68px_minmax(0,1fr)] grid-rows-[auto_auto_1fr_auto] content-start gap-x-3.5 rounded-xl py-3.5 has-[[data-card-link]:focus-visible]:outline-2 has-[[data-card-link]:focus-visible]:outline-offset-2 has-[[data-card-link]:focus-visible]:outline-site-accent sm:flex sm:flex-col sm:py-0 sm:has-[[data-card-link]:focus-visible]:outline-offset-4">
       <div
         aria-hidden
-        className={cn(plate, hue.edge, "h-22 rounded-xl max-sm:hidden")}
+        className={cn(
+          dotted,
+          "relative h-40 overflow-hidden rounded-xl border border-site-border transition-colors group-hover/card:border-site-border-hover max-sm:hidden dark:border-white/6",
+        )}
       >
-        <span className="absolute top-2 left-3.5 max-w-[62%] truncate font-mono text-xs text-site-text-secondary">
-          {r.sourceLine}
-        </span>
-        <span className="absolute top-2 right-3.5 flex items-center gap-1.5 font-mono text-xs text-site-text-secondary">
+        {coverSource && (
+          <span className="absolute top-2.5 left-3.5 max-w-[60%] truncate font-mono text-xs text-site-text-tertiary">
+            {coverSource}
+          </span>
+        )}
+        <span className="absolute top-2.5 right-3.5 flex items-center gap-1.5 font-mono text-xs text-site-text-secondary">
           <span className={cn("size-1.75 rounded-full", hue.dot)} />
           {topic}
         </span>
         <span
           className={cn(
-            "absolute inset-x-3.5 truncate font-display font-bold tracking-[-0.03em] text-site-text",
-            r.cover.length > 9
-              ? "top-7.5 text-[25px]/none"
-              : "top-7 text-[28px]/none",
+            "absolute inset-x-3.5 bottom-8 truncate font-display font-bold tracking-[-0.03em] text-site-text",
+            r.cover.length > 9 ? "text-[27px]/none" : "text-[32px]/none",
           )}
         >
           {r.cover}
         </span>
-        <span className="absolute bottom-2 left-3.5 font-mono text-xs text-site-text-secondary">
+        <span
+          className={cn(
+            "absolute bottom-2.75 left-3.5 font-mono text-xs",
+            watched ? "text-site-accent-text" : "text-site-text-secondary",
+          )}
+        >
           {watched ?? r.size}
         </span>
         {share > 0 && <ProgressBar share={share} />}
@@ -69,9 +80,8 @@ export function ResourceCard({
       <div
         aria-hidden
         className={cn(
-          plate,
-          hue.edge,
-          "row-span-3 flex size-17 items-end rounded-[10px] px-1.5 pb-1.75 sm:hidden",
+          dotted,
+          "relative row-span-3 flex size-17 items-end overflow-hidden rounded-[10px] border border-site-border px-1.5 pb-1.75 sm:hidden dark:border-white/6",
         )}
       >
         <TileWord word={r.cover} />
@@ -92,7 +102,15 @@ export function ResourceCard({
         {[r.sourceLine, topic, watched ?? r.size].filter(Boolean).join(", ")}
       </p>
 
-      <h3 className="col-start-2 mt-1 font-display text-[17px] leading-[1.3] font-semibold text-pretty text-site-text sm:mt-3">
+      {(r.term || r.earlierCount > 0) && (
+        <p className="mt-3.5 font-mono text-xs text-site-text-tertiary max-sm:hidden">
+          {r.term}
+          {r.term && r.earlierCount > 0 && " · "}
+          {r.earlierCount > 0 && <EarlierLink resource={r} />}
+        </p>
+      )}
+
+      <h3 className="col-start-2 mt-1 font-display text-[17px] leading-[1.3] font-semibold text-pretty text-site-text">
         {showStar && r.recommended && (
           <>
             <StarFilledIcon
@@ -103,12 +121,6 @@ export function ResourceCard({
           </>
         )}
         <TitleLink resource={r} />
-        {r.earlierCount > 0 && (
-          <span className="max-sm:hidden">
-            {" "}
-            <EarlierLink resource={r} />
-          </span>
-        )}
       </h3>
 
       <p className="col-start-2 mt-1 font-mono text-2xs text-site-text-tertiary sm:hidden">
@@ -123,7 +135,7 @@ export function ResourceCard({
         )}
       </p>
 
-      <p className="col-span-2 mt-2 line-clamp-2 text-[13.5px] leading-normal text-pretty text-site-text-secondary sm:mt-1.5 sm:line-clamp-3 sm:text-sm sm:leading-[1.55]">
+      <p className="col-span-2 mt-2 line-clamp-2 text-[13.5px] leading-normal text-pretty text-site-text-secondary sm:mt-1.5 sm:text-sm sm:leading-[1.55]">
         {r.tldr}
       </p>
     </article>
