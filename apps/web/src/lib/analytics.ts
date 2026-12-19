@@ -6,8 +6,8 @@ import { capturePosthog } from "@/lib/posthog-client";
  * small: only events that autocapture can't reconstruct belong here.
  */
 type EventProps = {
-  /** The launcher's nudge showed, after a while or at the end of the page. */
-  feedback_nudged: { trigger: "time" | "end" };
+  /** The launcher's note showed; `nth`: its place in the visit (1-3). */
+  feedback_nudged: { trigger: "time" | "end"; nth: number };
   feedback_opened: { from: "launcher" | "nudge" | "link" };
   feedback_dismissed: { from: "nudge" | "panel" };
   feedback_submitted: { reason: string | null; has_email: boolean };

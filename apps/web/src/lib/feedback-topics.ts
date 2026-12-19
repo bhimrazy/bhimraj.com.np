@@ -17,61 +17,15 @@ export type Reason = (typeof REASONS)[number];
 export const isReason = (value: string | undefined): value is Reason =>
   REASONS.includes(value as Reason);
 
-/** The page-specific topic: a lesson, or a course page (not the /resources index). */
+export const LESSON_PATH = /^\/learn\/[^/]+\/[^/]+\/?$/;
+/** A course page, not the /resources index. */
+export const COURSE_PATH = /^\/resources\/[^/]+\/?$/;
+
+/** The page-specific topic: a lesson or a course page. */
 export function contextTopic(
   pathname: string,
 ): typeof LESSON_REASON | typeof COURSE_REASON | null {
-  if (/^\/learn\/[^/]+\/[^/]+\/?$/.test(pathname)) return LESSON_REASON;
-  if (/^\/resources\/[^/]+\/?$/.test(pathname)) return COURSE_REASON;
+  if (LESSON_PATH.test(pathname)) return LESSON_REASON;
+  if (COURSE_PATH.test(pathname)) return COURSE_REASON;
   return null;
-}
-
-export type NudgeTrigger = "time" | "end";
-
-type Lines = Record<NudgeTrigger, string>;
-
-/**
- * The launcher's nudge: a line for the page, and a different one for a
- * visitor who has read to the end ("end") rather than stayed a while ("time").
- */
-export function nudgeLine(pathname: string, trigger: NudgeTrigger): string {
-  return pageLines(pathname)[trigger];
-}
-
-function pageLines(pathname: string): Lines {
-  const topic = contextTopic(pathname);
-  if (topic === LESSON_REASON)
-    return {
-      time: "Stuck on this lesson? Ask me.",
-      end: "How did this lesson go? Tell me.",
-    };
-  if (topic === COURSE_REASON)
-    return {
-      time: "Something broken or missing? Tell me.",
-      end: "Taking this course? Tell me how it goes.",
-    };
-  if (/^\/blog\/[^/]+\/?$/.test(pathname))
-    return {
-      time: "Questions about this post? Ask me.",
-      end: "Thanks for reading. What did you think?",
-    };
-  if (/^\/learn(\/|$)/.test(pathname))
-    return {
-      time: "Questions about the course? Ask me.",
-      end: "Thinking of starting? Ask me anything.",
-    };
-  if (/^\/resources(\/|$)/.test(pathname))
-    return {
-      time: "Looking for something? Ask me.",
-      end: "Know a course that belongs here? Tell me.",
-    };
-  if (/^\/(oss|projects)(\/|$)/.test(pathname))
-    return {
-      time: "Questions about my work? Ask me.",
-      end: "Thoughts on any of this? Say hi.",
-    };
-  return {
-    time: "Questions or ideas? Ask me.",
-    end: "Thanks for reading this far. Say hi?",
-  };
 }

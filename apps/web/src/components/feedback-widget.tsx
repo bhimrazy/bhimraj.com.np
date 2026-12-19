@@ -11,57 +11,32 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Turnstile, useTurnstile } from "@/components/turnstile";
 import { Textarea } from "@/components/ui/textarea";
+import { useNudge } from "@/components/use-nudge";
 import { siteConfig } from "@/config/site";
 import { capture } from "@/lib/analytics";
+import { quietVisit } from "@/lib/feedback-nudge";
 import {
   COURSE_REASON,
   contextTopic,
   GENERAL_REASONS,
   isReason,
   LESSON_REASON,
-  type NudgeTrigger,
-  nudgeLine,
   type Reason,
 } from "@/lib/feedback-topics";
 import {
-  markNudged,
-  nudgedThisSession,
   readDraft,
   readMemory,
-  shouldNudge,
   writeDraft,
   writeMemory,
 } from "@/lib/feedback-widget-storage";
 import { cn } from "@/lib/utils";
 
-// shouldNudge() decides whether this visitor may be nudged at all; these pick
-// when: after 30 s on a page, or an 85% scroll once 15 s have passed (a quick
-// flick to the bottom isn't reading). A nudge that can't show yet (typing, a
-// background tab, a hidden launcher) tries again after RETRY_MS.
-const NUDGE_MS = 30_000;
-const SCROLL_TRIGGER = 0.85;
-const SCROLL_MIN_MS = 15_000;
-const RETRY_MS = 10_000;
-// The nudge leaves on its own; that doesn't count as a dismissal.
-const NUDGE_SHOW_MS = 8_000;
-
-/** Same rule as the launcher's `max-sm:[body:has([data-no-chat-launcher])_&]:hidden`. */
-const launcherHidden = () =>
-  window.matchMedia("(width < 40rem)").matches &&
-  document.querySelector("[data-no-chat-launcher]") !== null;
-
 type OpenedFrom = "launcher" | "nudge" | "link";
 
-function previewNudge(): NudgeTrigger | null {
-  if (window.location.hostname === new URL(siteConfig.url).hostname)
-    return null;
-  const value = new URLSearchParams(window.location.search).get("nudge");
-  if (value === null) return null;
-  return value === "end" ? "end" : "time";
-}
-
-const markDismissed = () => {
-  if (readMemory().status !== "submitted") writeMemory({ status: "dismissed" });
+/** A dismissal, or an open, ends the visit's notes and starts their rest. */
+const markClosed = (status: "dismissed" | "seen") => {
+  quietVisit();
+  if (readMemory().status !== "submitted") writeMemory({ status });
 };
 
 /** The panel's first line: about the page when there is one. */
@@ -72,12 +47,6 @@ function greeting(topic: Reason | null): string {
     return "Hey 👋 Anything about this course, or something else?";
   return "Hey 👋 What brought you by today?";
 }
-
-/** Text entry has focus; a quiz radio or a button doesn't count. */
-const isTyping = () =>
-  document.activeElement?.matches(
-    "textarea, [contenteditable='true'], input:not([type=radio], [type=checkbox], [type=button], [type=submit], [type=reset], [type=range])",
-  ) ?? false;
 
 /** My reply once a topic is picked, so the panel reads like a conversation. */
 const FOLLOW_UPS: Record<Reason, string> = {
@@ -130,9 +99,6 @@ export default function FeedbackWidget() {
   const pageTopic = contextTopic(pathname);
   const topics = pageTopic ? [pageTopic, ...GENERAL_REASONS] : GENERAL_REASONS;
   const [open, setOpen] = useState(false);
-  // Why the nudge showed, which picks its line; null when it isn't showing.
-  const [nudge, setNudge] = useState<NudgeTrigger | null>(null);
-  const nudging = nudge !== null;
   const [loading, setLoading] = useState(false);
   const [reason, setReason] = useState<Reason | "">("");
   const [message, setMessage] = useState("");
@@ -155,75 +121,12 @@ export default function FeedbackWidget() {
     setMessage(readDraft());
   }, []);
 
-  // Nudge once a visit, after a while on a page or near its end. The timers
-  // restart on each page; the session flag keeps it to one nudge.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: restart per page
-  useEffect(() => {
-    setNudge(null); // a note from the last page doesn't follow the visitor
-    // Off the live site, ?nudge (or ?nudge=end) shows it at once, to review the lines.
-    const preview = previewNudge();
-    if (preview) {
-      const timer = window.setTimeout(() => setNudge(preview), 500);
-      return () => window.clearTimeout(timer);
-    }
-    if (nudgedThisSession() || !shouldNudge(readMemory())) return;
-
-    let timer = 0;
-    const startedAt = Date.now();
-    const arm = (ms: number) => {
-      window.clearTimeout(timer);
-      timer = window.setTimeout(() => fire("time"), ms);
-    };
-    const onScroll = () => {
-      if (Date.now() - startedAt < SCROLL_MIN_MS) return;
-      const max = document.documentElement.scrollHeight - window.innerHeight;
-      // A page barely taller than the window has no end to read to.
-      if (
-        max > window.innerHeight / 2 &&
-        window.scrollY / max >= SCROLL_TRIGGER
-      )
-        fire("end");
-    };
-    const stop = () => {
-      window.clearTimeout(timer);
-      window.removeEventListener("scroll", onScroll);
-    };
-    function fire(trigger: NudgeTrigger) {
-      // The chat is open, another tab nudged, or the visitor opted out meanwhile.
-      if (openRef.current || nudgedThisSession() || !shouldNudge(readMemory()))
-        return stop();
-      if (
-        launcherHidden() ||
-        document.visibilityState !== "visible" ||
-        isTyping()
-      )
-        return arm(RETRY_MS);
-      stop();
-      markNudged();
-      const mem = readMemory();
-      writeMemory({ status: mem.status, nudges: mem.nudges + 1 });
-      setNudge(trigger);
-      capture("feedback_nudged", { trigger });
-    }
-
-    arm(NUDGE_MS);
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return stop;
-  }, [pathname]);
-
-  // Let it go after a while; while the pointer or focus is on it, check again later.
-  const nudgeRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!nudging) return;
-    let timer = 0;
-    const check = () => {
-      if (nudgeRef.current?.matches(":hover, :focus-within"))
-        timer = window.setTimeout(check, 2_000);
-      else setNudge(null);
-    };
-    timer = window.setTimeout(check, NUDGE_SHOW_MS);
-    return () => window.clearTimeout(timer);
-  }, [nudging]);
+  const {
+    line,
+    noteRef,
+    hide: hideNudge,
+  } = useNudge(pathname, () => openRef.current);
+  const nudging = line !== null;
 
   useEffect(() => {
     if (open) {
@@ -238,9 +141,8 @@ export default function FeedbackWidget() {
 
   const openManually = useCallback(
     (from: OpenedFrom, preset?: Reason, opener?: HTMLElement) => {
-      // Opening starts the nudge's two-week rest.
-      if (readMemory().status !== "submitted") writeMemory({ status: "seen" });
-      setNudge(null);
+      markClosed("seen");
+      hideNudge();
       openerRef.current = opener ?? null;
       // Only a link that names a topic picks one, and never over the visitor's.
       if (preset) setReason((current) => current || preset);
@@ -249,7 +151,7 @@ export default function FeedbackWidget() {
       setOpen(true);
       capture("feedback_opened", { from });
     },
-    [],
+    [hideNudge],
   );
 
   // Delegated, so server-rendered CTAs can open the chat without a client wrapper.
@@ -287,15 +189,15 @@ export default function FeedbackWidget() {
 
   const dismissNudge = useCallback(() => {
     // Focus was on the note's X; put it somewhere that still exists.
-    if (nudgeRef.current?.contains(document.activeElement))
+    if (noteRef.current?.contains(document.activeElement))
       launcherRef.current?.focus();
-    markDismissed();
-    setNudge(null);
+    markClosed("dismissed");
+    hideNudge();
     capture("feedback_dismissed", { from: "nudge" });
-  }, []);
+  }, [noteRef, hideNudge]);
 
   const dismiss = useCallback(() => {
-    markDismissed();
+    markClosed("dismissed");
     close();
     capture("feedback_dismissed", { from: "panel" });
   }, [close]);
@@ -534,9 +436,8 @@ export default function FeedbackWidget() {
       ) : (
         <Launcher
           ref={launcherRef}
-          nudging={nudging}
-          line={nudge ? nudgeLine(pathname, nudge) : ""}
-          nudgeRef={nudgeRef}
+          line={line}
+          noteRef={noteRef}
           onOpen={(from) => openManually(from)}
           onDismissNudge={dismissNudge}
         />
@@ -551,16 +452,14 @@ export default function FeedbackWidget() {
  */
 function Launcher({
   ref,
-  nudging,
   line,
-  nudgeRef,
+  noteRef,
   onOpen,
   onDismissNudge,
 }: {
   ref: React.Ref<HTMLButtonElement>;
-  nudging: boolean;
-  line: string;
-  nudgeRef: React.Ref<HTMLDivElement>;
+  line: string | null;
+  noteRef: React.Ref<HTMLDivElement>;
   onOpen: (from: OpenedFrom) => void;
   onDismissNudge: () => void;
 }) {
@@ -568,12 +467,12 @@ function Launcher({
     <div className="relative max-sm:[body:has([data-no-chat-launcher])_&]:hidden">
       {/* Announces only the line, once; the note's buttons stay out of it. */}
       <p aria-live="polite" className="sr-only">
-        {nudging ? line : ""}
+        {line ?? ""}
       </p>
       <div>
-        {nudging && (
+        {line !== null && (
           <div
-            ref={nudgeRef}
+            ref={noteRef}
             className="absolute right-0 bottom-full mb-3.5 flex w-max max-w-[min(calc(100vw-2rem),15.5rem)] items-start rounded-xl border border-site-border/70 bg-site-card shadow-xl shadow-black/10 duration-300 animate-in fade-in slide-in-from-bottom-1 motion-reduce:animate-none dark:border-white/10 dark:shadow-black/40"
           >
             <button
