@@ -9,7 +9,7 @@ const STEPS = [
   {
     when: "Check",
     title: "Old servers and runtimes",
-    text: "Ubuntu 22.04 ships OpenSSH 8.9. Node.js 20 or older. The APIs you call.",
+    text: "Servers older than OpenSSH 8.9. Node.js 20 or older. The APIs you call.",
     highlight: true,
   },
   {

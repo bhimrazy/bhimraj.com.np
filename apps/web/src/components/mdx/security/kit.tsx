@@ -2,7 +2,7 @@ import { Children, Fragment, isValidElement, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 /** 20×20 stroke glyphs shared by the security figures. */
-const ICONS = {
+export const ICONS = {
   shield: "M10 2.5l6 2.5v4.5c0 4-2.6 6.6-6 8-3.4-1.4-6-4-6-8V5z",
   package: "M10 2.5l6.5 3.5v8L10 17.5 3.5 14V6zM3.5 6L10 9.5 16.5 6M10 9.5v8",
   ci: "M15.5 7A6 6 0 1 0 16 12M16 3.5V7h-3.5M8.5 7.5v5l4-2.5z",

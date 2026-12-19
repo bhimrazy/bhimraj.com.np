@@ -53,8 +53,8 @@ export function tocGroups(
   }));
 }
 
-/** Top-level entries, which readers know as chapters. */
-export const chapterCount = (items: TocItem[]) =>
+/** Top-level entries. Called sections, since a post's own chapters may differ. */
+export const sectionCount = (items: TocItem[]) =>
   items.filter((i) => i.level === 2).length;
 
 /** The h2 the active heading sits in, or null before the first heading. */

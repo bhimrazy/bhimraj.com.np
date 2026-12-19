@@ -5,8 +5,6 @@ import { useEffect, useRef, useState } from "react";
 import type { TocItem } from "@/lib/toc";
 import TocList from "./toc-list";
 
-export type { TocItem };
-
 /** Offset below the fixed header at which a heading counts as "current". */
 const ACTIVE_OFFSET = 140;
 
@@ -52,14 +50,27 @@ export default function Toc({ items }: { items: TocItem[] }) {
   const scroller = useRef<HTMLDivElement>(null);
 
   // Keep the current entry visible inside the rail without moving the page.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs when the current entry changes; it reads the DOM, not activeId.
   useEffect(() => {
     const box = scroller.current;
-    const link = box?.querySelector<HTMLElement>("[aria-current]");
-    if (!box || !link) return;
-    const top = link.offsetTop - box.offsetTop;
-    if (top < box.scrollTop) box.scrollTop = top - 8;
-    else if (top + link.offsetHeight > box.scrollTop + box.clientHeight)
-      box.scrollTop = top + link.offsetHeight - box.clientHeight + 8;
+    if (!box) return;
+    const reveal = () => {
+      const link = box.querySelector<HTMLElement>("[aria-current]");
+      if (!link) return;
+      // The box is `relative`, so offsetTop is already measured from it.
+      const top = link.offsetTop;
+      if (top < box.scrollTop) box.scrollTop = top - 8;
+      else if (top + link.offsetHeight > box.scrollTop + box.clientHeight)
+        box.scrollTop = top + link.offsetHeight - box.clientHeight + 8;
+    };
+    // A group opening or closing above the entry moves it once the
+    // transition ends, so measure again then.
+    const onTransitionEnd = (e: TransitionEvent) => {
+      if (e.propertyName === "grid-template-rows") reveal();
+    };
+    reveal();
+    box.addEventListener("transitionend", onTransitionEnd);
+    return () => box.removeEventListener("transitionend", onTransitionEnd);
   }, [activeId]);
 
   if (items.length === 0) return null;
