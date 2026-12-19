@@ -160,6 +160,8 @@ export function buildScholarlyArticleJsonLd(
 }
 
 type ResourceInput = {
+  slug: string;
+  hasPage: boolean;
   title: string;
   url: string;
   kind: string;
@@ -203,11 +205,14 @@ export function buildResourceCollectionJsonLd(input: {
   };
 }
 
+// List items should link to our own pages; the external site goes in sameAs.
 function resourceItem(r: ResourceInput) {
   return {
     "@type": RESOURCE_TYPES[r.kind] ?? "CreativeWork",
     name: r.title,
-    url: r.url,
+    ...(r.hasPage
+      ? { url: absoluteUrl(`/resources/${r.slug}`), sameAs: r.url }
+      : { url: r.url }),
     description: r.tldr,
     ...(r.kind === "course"
       ? { provider: { "@type": "Organization", name: r.source } }

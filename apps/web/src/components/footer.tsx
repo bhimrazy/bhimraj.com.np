@@ -93,11 +93,9 @@ export default async function Footer() {
                 aria-hidden
                 className="size-1.5 rounded-full bg-site-accent/70"
               />
-              <span>
-                GitHub data synced{" "}
-                <time dateTime={generatedAt}>
-                  {formatShortDate(generatedAt)}
-                </time>
+              {/* Sitewide sync date: nosnippet and no <time>, or Google shows it as the page date. */}
+              <span data-nosnippet>
+                GitHub data synced {formatShortDate(generatedAt)}
               </span>
             </span>
             <a
