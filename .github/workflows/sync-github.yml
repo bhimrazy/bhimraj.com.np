@@ -19,14 +19,14 @@ on:
       - "packages/github/**"
       - ".github/workflows/sync-github.yml"
 
-permissions:
-  contents: write
-  pull-requests: write
+permissions: {}
 
 # Skip husky hook installation: the create-pull-request commit must not
 # trigger the lint-staged pre-commit hook (biome errors on snapshot.json).
 env:
   HUSKY: "0"
+  NEXT_TELEMETRY_DISABLED: "1"
+  TURBO_TELEMETRY_DISABLED: "1"
 
 # Keyed by ref so a validation run on a branch never queues behind the daily
 # job. Only validation runs are worth cancelling.
@@ -37,12 +37,17 @@ concurrency:
 jobs:
   sync:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # push the sync branch
+      pull-requests: write # open or update its PR
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup Bun
-        uses: oven-sh/setup-bun@v2
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
@@ -67,7 +72,7 @@ jobs:
       # If the stats are identical, this is a no-op — no branch, no PR.
       - name: Open pull request on change
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-        uses: peter-evans/create-pull-request@v8
+        uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           branch: chore/github-snapshot

@@ -95,7 +95,7 @@ export default function ShareSidebar({
     >
       <p
         className={cn(
-          "font-medium font-mono text-[11px] text-site-text-tertiary uppercase tracking-[1.5px]",
+          "font-mono text-2xs font-medium tracking-[1.5px] text-site-text-tertiary uppercase",
           orientation === "vertical" ? "mb-2" : "mr-2",
         )}
       >

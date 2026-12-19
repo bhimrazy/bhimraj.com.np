@@ -29,12 +29,14 @@ function toRfc822(dateString: string): string {
 
 /**
  * Feed readers resolve relative URLs against their own origin, so make every
- * root-relative `src`/`href` absolute. Heading permalink anchors and the
- * `<link>` tags React hoists mean nothing outside the page, so they go.
+ * root-relative `src`/`href` absolute. Heading permalink anchors, reference
+ * hover previews (readers would show them inline) and the `<link>` tags
+ * React hoists mean nothing outside the page, so they go.
  */
 function absolutizeHtml(html: string, baseUrl: string): string {
   return html
     .replace(/<a class="heading-anchor"[^>]*><\/a>/g, "")
+    .replace(/<span class="ref-preview"[^>]*>[^<]*<\/span>/g, "")
     .replace(/<link\b[^>]*>/g, "")
     .replace(/\b(src|href)="\/(?!\/)/g, `$1="${baseUrl}/`);
 }

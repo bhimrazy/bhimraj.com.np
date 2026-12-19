@@ -113,10 +113,11 @@ export default async function BlogPostPage({
       />
       <ReadingProgress targetId="post-body" />
 
-      <Container className="px-5 sm:px-8">
+      <Container className="px-4 sm:px-8">
         {/* Wide screens: TOC rail | article | share rail. The side rails are
-            equal so the reading column sits on the page's optical centre. */}
-        <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_minmax(0,var(--container-wide))_minmax(0,1fr)] xl:gap-12">
+            equal so the article column sits on the page's centre. Header,
+            text and blocks all fill the column, so they share both edges. */}
+        <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_minmax(0,var(--container-measure))_minmax(0,1fr)] xl:gap-12">
           <aside className="hidden xl:block">
             <div className="sticky top-28 ml-auto max-w-52">
               <Toc items={post.toc} />
@@ -124,7 +125,7 @@ export default async function BlogPostPage({
             </div>
           </aside>
 
-          <article className="mx-auto min-w-0 max-w-wide xl:mx-0">
+          <article className="mx-auto max-w-measure min-w-0 xl:mx-0">
             <TitleSection blog={post} />
 
             {showCover && (
@@ -134,8 +135,9 @@ export default async function BlogPostPage({
                   alt={post.title}
                   width={1920}
                   height={1080}
-                  preload
-                  sizes="(min-width: 768px) 736px, 100vw"
+                  loading="eager"
+                  fetchPriority="high"
+                  sizes="(min-width: 768px) 640px, 100vw"
                   className="h-auto w-full"
                 />
               </figure>
@@ -143,7 +145,7 @@ export default async function BlogPostPage({
 
             <MobileToc items={post.toc} className="xl:hidden" />
 
-            <div id="post-body" className="prose article-prose max-w-none">
+            <div id="post-body" className="article-prose prose max-w-none">
               <MDXContent code={post.mdx} components={mdxComponents} />
             </div>
 

@@ -1,0 +1,22 @@
+{
+  "capturedAt": "2026-12-11T16:07:37.273Z",
+  "learnerCode": "fn main() {\n    let greeting = \"naïve café 世界\"; let n: u32 = greeting;\n    println!(\"{n}\");\n}",
+  "testsFence": null,
+  "request": {
+    "channel": "stable",
+    "mode": "debug",
+    "edition": "2024",
+    "crateType": "bin",
+    "tests": false,
+    "code": "fn main() {\n    let greeting = \"naïve café 世界\"; let n: u32 = greeting;\n    println!(\"{n}\");\n}",
+    "backtrace": false
+  },
+  "status": 200,
+  "elapsedMs": 1584,
+  "body": {
+    "success": false,
+    "exitDetail": "Exited with status 101",
+    "stdout": "",
+    "stderr": "   Compiling playground v0.0.1 (/playground)\nerror[E0308]: mismatched types\n --> src/main.rs:2:50\n  |\n2 |     let greeting = \"naïve café 世界\"; let n: u32 = greeting;\n  |                                              ---   ^^^^^^^^ expected `u32`, found `&str`\n  |                                              |\n  |                                              expected due to this\n\nFor more information about this error, try `rustc --explain E0308`.\nerror: could not compile `playground` (bin \"playground\") due to 1 previous error\n"
+  }
+}

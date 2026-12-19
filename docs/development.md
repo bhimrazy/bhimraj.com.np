@@ -11,7 +11,7 @@ bun dev   # http://localhost:3000
 
 No environment variables are required; features without their keys are switched off. To enable them, copy [`apps/web/.env.example`](../apps/web/.env.example) to `apps/web/.env.local`.
 
-Scripts are in the root `package.json`. Before a PR: `bun lint`, `bun typecheck`, `bun run test`.
+Scripts are in the root `package.json`. Before a PR, run the checks listed in [AGENTS.md](../AGENTS.md).
 
 ## Layout
 

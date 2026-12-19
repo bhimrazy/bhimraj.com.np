@@ -3,12 +3,17 @@ import { allResources } from "content-collections";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Fragment } from "react";
 import Comments from "@/components/blog/comments";
 import { EndMark } from "@/components/blog/post-end";
 import { Chip } from "@/components/chip";
 import { Container } from "@/components/container";
 import { JsonLd } from "@/components/json-ld";
-import { CourseClassroom } from "@/components/resources/course-classroom";
+import {
+  EditionHeader,
+  EditionLectures,
+  EditionText,
+} from "@/components/resources/course-editions";
 import { groupMaterials } from "@/components/resources/materials";
 import {
   getLectures,
@@ -53,6 +58,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     path: `/resources/${resource._meta.path}`,
     keywords: [resource.source, ...resource.topics.map((t) => TOPIC_LABELS[t])],
     ownCard: true,
+    byline: resource.source,
   });
 }
 
@@ -61,21 +67,34 @@ export default async function ResourcePage({ params }: Props) {
   if (!resource?.hasPage) notFound();
 
   const slug = resource._meta.path;
-  const lectures = getLectures(resource);
-  const totalSec = totalSeconds(lectures);
-  const { byLecture, general } = groupMaterials(resource.materials);
+  const editions = resource.editions.map((edition) => {
+    const lectures = getLectures(resource, edition);
+    const { byLecture, general } = groupMaterials(edition.materials);
+    return {
+      edition,
+      lectures,
+      general,
+      byLecture,
+      playlistUrl: edition.playlist
+        ? `https://www.youtube.com/playlist?list=${edition.playlist}`
+        : null,
+    };
+  });
+  const [first] = editions;
+  const defaultLectures = first?.lectures ?? [];
   const inPaths = getPathsWith(slug);
-  const playlistUrl = resource.playlist
-    ? `https://www.youtube.com/playlist?list=${resource.playlist}`
-    : null;
+  const many = resource.editions.length > 1;
+  const peopleVary = resource.editions.some(
+    (e) => e.people.join() !== resource.people.join(),
+  );
 
+  // Kept short so it stays on one line at phone width: the switcher, or the
+  // lecture list's header, carries the lecture count and hours.
   const facts = [
     KIND_LABELS[resource.kind].one,
     resource.source,
-    resource.term,
-    lectures.length > 0 &&
-      `${lectures.length} lectures · ${formatHours(totalSec)}`,
-  ].filter(Boolean);
+    !many && resource.term,
+  ].filter((f): f is string => Boolean(f));
 
   return (
     <main>
@@ -88,8 +107,12 @@ export default async function ResourcePage({ params }: Props) {
             url: resource.url,
             source: resource.source,
             people: resource.people,
-            term: resource.term,
-            totalSec,
+            editions: editions.map(({ edition, lectures }) => ({
+              term: edition.term,
+              url: edition.url,
+              people: edition.people,
+              totalSec: totalSeconds(lectures),
+            })),
           }),
           buildBreadcrumbJsonLd([
             { name: "Home", path: "/" },
@@ -103,7 +126,7 @@ export default async function ResourcePage({ params }: Props) {
         <Link
           href="/resources"
           className={cn(
-            "-my-3.5 inline-flex items-center gap-1 rounded-sm py-3.5 font-mono text-site-text-tertiary text-xs transition-colors hover:text-site-text",
+            "-my-3.5 inline-flex items-center gap-1 rounded-sm py-3.5 font-mono text-xs text-site-text-tertiary transition-colors hover:text-site-text",
             focusRing,
           )}
         >
@@ -112,28 +135,48 @@ export default async function ResourcePage({ params }: Props) {
         </Link>
 
         <header className="mt-6 max-w-3xl">
-          <p className="font-mono text-site-accent-text text-xs uppercase tracking-[1.5px]">
-            {facts.join(" · ")}
+          <p className="font-mono text-xs tracking-[1.5px] text-site-accent-text uppercase">
+            {facts.map((fact, i) => (
+              <Fragment key={fact}>
+                {i > 0 && " · "}
+                <span className="whitespace-nowrap">{fact}</span>
+              </Fragment>
+            ))}
           </p>
-          <h1 className="mt-3 text-balance font-bold font-display text-3xl text-site-text leading-[1.1] tracking-tight sm:text-5xl">
+          <h1 className="mt-3 font-display text-3xl leading-[1.1] font-bold tracking-tight text-balance text-site-text sm:text-5xl">
             {resource.title}
           </h1>
-          {resource.people.length > 0 && (
-            <p className="mt-3 text-site-text-secondary">
-              {resource.people.join(", ")}
-            </p>
+          {peopleVary ? (
+            <EditionText
+              className="mt-3 text-site-text-secondary"
+              editions={editions.map(({ edition }) => ({
+                id: edition.id,
+                playable: Boolean(edition.playlist),
+                text: edition.people.join(", "),
+              }))}
+            />
+          ) : (
+            resource.people.length > 0 && (
+              <p className="mt-3 text-site-text-secondary">
+                {resource.people.join(", ")}
+              </p>
+            )
           )}
-          <p className="mt-5 max-w-2xl text-pretty text-base text-site-text-secondary leading-relaxed sm:text-[17px]">
+          <p className="mt-5 max-w-2xl text-base leading-relaxed text-pretty text-site-text-secondary sm:text-[17px]">
             {resource.tldr}
           </p>
 
           <div className="mt-5 flex flex-wrap items-center gap-2">
             {resource.status && <Chip>{STATUS_LABELS[resource.status]}</Chip>}
-            {resource.watched !== undefined && lectures.length > 0 && (
+            {resource.watched !== undefined && defaultLectures.length > 0 && (
               <Chip>
-                {resource.watched >= lectures.length
+                {resource.watched >= defaultLectures.length
                   ? "I've watched it all"
-                  : `I've watched ${resource.watched} of ${lectures.length}`}
+                  : `I've watched ${resource.watched} of ${defaultLectures.length}`}
+                {/* `watched` counts the default edition. */}
+                {many && first?.edition.term
+                  ? ` in ${first.edition.term}`
+                  : null}
               </Chip>
             )}
             {resource.topics.map((t) => (
@@ -143,24 +186,20 @@ export default async function ResourcePage({ params }: Props) {
             ))}
           </div>
 
-          <ul className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm">
-            <li>
-              <OutLink href={resource.url}>Course site</OutLink>
-            </li>
-            {playlistUrl && (
-              <li>
-                <OutLink href={playlistUrl}>Playlist on YouTube</OutLink>
-              </li>
-            )}
-            {resource.otherTerms.map((t) => (
-              <li key={t.url}>
-                <OutLink href={t.url}>{t.term}</OutLink>
-              </li>
-            ))}
-          </ul>
+          <EditionHeader
+            course={slug}
+            editions={editions.map(({ edition, lectures, playlistUrl }) => ({
+              id: edition.id,
+              term: edition.term,
+              url: edition.url,
+              playlistUrl,
+              playable: Boolean(edition.playlist),
+              lectureIds: lectures.map((l) => l.id),
+            }))}
+          />
 
           {inPaths.length > 0 && (
-            <ul className="mt-4 space-y-1 text-site-text-secondary text-sm">
+            <ul className="mt-5 space-y-1 text-sm text-pretty text-site-text-secondary">
               {inPaths.map(({ path, position }) => (
                 <li key={path.slug}>
                   Step {position} of {path.steps.length} in{" "}
@@ -199,75 +238,45 @@ export default async function ResourcePage({ params }: Props) {
         )}
       </Container>
 
-      {lectures.length > 0 ? (
-        <section aria-label="Lectures" data-no-chat-launcher className="pb-16">
-          <Container className="px-4 sm:px-8">
-            <CourseClassroom
-              course={slug}
-              lectures={lectures.map(
-                ({ id, title, speakers, durationSec, embeddable }, index) => ({
-                  id,
-                  title,
-                  speakers,
-                  durationSec,
-                  embeddable,
-                  materials: byLecture.get(index + 1) ?? [],
-                }),
-              )}
-            />
-          </Container>
-        </section>
-      ) : (
-        playlistUrl && (
-          <Container className="px-4 pb-16 sm:px-8">
-            <p className="max-w-3xl text-site-text-secondary text-sm">
-              The lecture list appears after the next sync. Until then, the{" "}
-              <OutLink href={playlistUrl}>playlist is on YouTube</OutLink>.
-            </p>
-          </Container>
-        )
-      )}
-
-      {general.length > 0 && (
-        <Container className="px-4 pb-16 sm:px-8">
-          <section aria-labelledby="materials-heading" className="max-w-3xl">
-            <h2
-              id="materials-heading"
-              className="font-display font-semibold text-2xl text-site-text tracking-tight"
-            >
-              Course materials
-            </h2>
-            <p className="mt-2 text-site-text-secondary text-sm">
-              Published by the course. These open on its own site.
-            </p>
-            <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm">
-              {general.map((m) => (
-                <li key={m.url}>
-                  <OutLink href={m.url}>{m.label}</OutLink>
-                </li>
-              ))}
-            </ul>
-          </section>
-        </Container>
-      )}
+      <EditionLectures
+        course={slug}
+        editions={editions.map(
+          ({ edition, lectures, general, byLecture, playlistUrl }) => ({
+            id: edition.id,
+            playable: Boolean(edition.playlist),
+            playlistUrl,
+            general,
+            lectures: lectures.map(
+              ({ id, title, speakers, durationSec, embeddable }, index) => ({
+                id,
+                title,
+                speakers,
+                durationSec,
+                embeddable,
+                materials: byLecture.get(index + 1) ?? [],
+              }),
+            ),
+          }),
+        )}
+      />
 
       {(resource.note || resource.notes) && (
         <Container className="px-4 pb-16 sm:px-8">
           <section aria-labelledby="notes-heading" className="max-w-3xl">
             <h2
               id="notes-heading"
-              className="font-display font-semibold text-2xl text-site-text tracking-tight"
+              className="font-display text-2xl font-semibold tracking-tight text-site-text"
             >
               My notes
             </h2>
             {resource.note && (
-              <p className="mt-4 text-pretty border-site-accent/40 border-l-2 pl-4 text-site-text italic leading-relaxed">
+              <p className="mt-4 border-l-2 border-site-accent/40 pl-4 leading-relaxed text-pretty text-site-text italic">
                 {resource.note}
               </p>
             )}
             {resource.notes && (
               <div
-                className="prose dark:prose-invert mt-4 max-w-none prose-headings:font-display prose-a:text-site-accent-text prose-headings:text-site-text prose-li:text-site-text-secondary prose-p:text-site-text-secondary prose-p:leading-relaxed prose-headings:tracking-tight dark:prose-headings:text-site-text dark:prose-li:text-site-text-secondary dark:prose-p:text-site-text-secondary dark:prose-strong:text-site-text"
+                className="prose mt-4 max-w-none dark:prose-invert prose-headings:font-display prose-headings:tracking-tight prose-headings:text-site-text dark:prose-headings:text-site-text prose-p:leading-relaxed prose-p:text-site-text-secondary dark:prose-p:text-site-text-secondary prose-a:text-site-accent-text dark:prose-strong:text-site-text prose-li:text-site-text-secondary dark:prose-li:text-site-text-secondary"
                 // biome-ignore lint/security/noDangerouslySetInnerHtml: compiled from my own markdown at build time
                 dangerouslySetInnerHTML={{ __html: resource.notes }}
               />
@@ -287,29 +296,12 @@ export default async function ResourcePage({ params }: Props) {
 function Fact({ label, children }: { label: string; children: string }) {
   return (
     <div>
-      <dt className="font-mono text-site-text-tertiary text-xs uppercase tracking-wider">
+      <dt className="font-mono text-xs tracking-wider text-site-text-tertiary uppercase">
         {label}
       </dt>
-      <dd className="mt-1 text-pretty text-site-text-secondary leading-relaxed">
+      <dd className="mt-1 leading-relaxed text-pretty text-site-text-secondary">
         {children}
       </dd>
     </div>
-  );
-}
-
-function OutLink({ href, children }: { href: string; children: string }) {
-  return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      className={cn(
-        "inline-flex items-center gap-1 rounded-sm font-medium text-site-accent-text transition-colors hover:text-site-text dark:hover:text-site-accent-hover",
-        focusRing,
-      )}
-    >
-      {children}
-      <span aria-hidden>↗</span>
-    </a>
   );
 }

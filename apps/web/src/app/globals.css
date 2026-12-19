@@ -40,10 +40,23 @@
   /* Amber for small text on light: #d97706 is only ~3:1, and chips sit on a tint. */
   --site-accent-text: #92400e;
   --site-success: #16a34a;
+  /* Errors only (a failed check, the word "error"): 6.2:1 on bg, 6.5:1 on card. */
+  --site-danger: #b91c1c;
+  /* rustc's blue (gutters, secondary labels): 6.5:1 on card, 5.9:1 on bg-secondary. */
+  --site-info: #3a5f95;
   --site-on-accent: #1c1917;
   --site-border: #e7e5e4;
   --site-border-hover: #d6d3d1;
   --site-card-bg: #ffffff;
+  /* Topic colours on /resources (edges and dots, not text). Amber and green
+     are darkened toward the text colour; each is at least 4.2:1 on
+     bg-secondary. Violet is info mixed with danger, so red stays for errors. */
+  --site-topic-amber: #ab611a;
+  --site-topic-blue: #3a5f95;
+  --site-topic-green: #228540;
+  --site-topic-violet: #804496;
+  --site-topic-teal: #2a7a74;
+  --site-topic-stone: #66605a;
   --site-radius: 12px;
   --site-radius-sm: 8px;
 }
@@ -61,10 +74,21 @@
   --site-accent-subtle: rgba(245, 158, 11, 0.1);
   --site-accent-text: #f59e0b;
   --site-success: #22c55e;
+  /* 7.0:1 on bg, 6.6:1 on card. */
+  --site-danger: #f87171;
+  /* 6.9:1 on card. */
+  --site-info: #7aa2d6;
   --site-on-accent: #0f0d0a;
   --site-border: #2a2620;
   --site-border-hover: #3a3530;
   --site-card-bg: #17150f;
+  /* At least 5.6:1 on card. */
+  --site-topic-amber: #f59e0b;
+  --site-topic-blue: #7aa2d6;
+  --site-topic-green: #22c55e;
+  --site-topic-violet: #bb89d8;
+  --site-topic-teal: #5cb8ad;
+  --site-topic-stone: #968e79;
 }
 
 /* ── Tailwind theme ─────────────────────────────────────────────── */
@@ -86,10 +110,18 @@
   --color-site-accent-subtle: var(--site-accent-subtle);
   --color-site-accent-text: var(--site-accent-text);
   --color-site-success: var(--site-success);
+  --color-site-danger: var(--site-danger);
+  --color-site-info: var(--site-info);
   --color-site-on-accent: var(--site-on-accent);
   --color-site-border: var(--site-border);
   --color-site-border-hover: var(--site-border-hover);
   --color-site-card: var(--site-card-bg);
+  --color-site-topic-amber: var(--site-topic-amber);
+  --color-site-topic-blue: var(--site-topic-blue);
+  --color-site-topic-green: var(--site-topic-green);
+  --color-site-topic-violet: var(--site-topic-violet);
+  --color-site-topic-teal: var(--site-topic-teal);
+  --color-site-topic-stone: var(--site-topic-stone);
 
   /* Animations */
   --animate-pulse-dot: pulse-dot 2s ease infinite;
@@ -97,6 +129,8 @@
   --animate-flow-slow: flow 40s linear infinite;
   --animate-accordion-down: accordion-down 0.2s ease-out;
   --animate-accordion-up: accordion-up 0.2s ease-out;
+  /* A run in flight: a bar that slides along the result panel's top edge. */
+  --animate-indeterminate: indeterminate 1.4s ease-in-out infinite;
 
   @keyframes accordion-down {
     from {
@@ -118,6 +152,14 @@
   @keyframes flow {
     to {
       translate: -50% 0;
+    }
+  }
+  @keyframes indeterminate {
+    from {
+      translate: -100% 0;
+    }
+    to {
+      translate: 300% 0;
     }
   }
   @keyframes pulse-dot {
@@ -152,6 +194,18 @@
     line-height: 1.6;
     -webkit-font-smoothing: antialiased;
     overflow-x: hidden;
+  }
+
+  /* JetBrains Mono ligatures turn -> and != into arrows and symbols; code must show what you type. */
+  code,
+  pre,
+  kbd,
+  samp,
+  .font-mono {
+    font-variant-ligatures: none;
+    font-feature-settings:
+      "liga" 0,
+      "calt" 0;
   }
 
   ::selection {
@@ -233,11 +287,18 @@
   color: var(--site-text-tertiary);
 }
 .code-block > .shiki,
-[data-walkthrough] :is(.shiki, .code-block) {
+[data-walkthrough] :is(.shiki, .code-block),
+[data-practice-code] :is(.shiki, .code-block) {
   margin: 0;
   border: 0;
   border-radius: 0;
 }
+/* The last file of a <Files> card ends at the card's rounded corner. */
+[data-files] > [data-practice-code]:last-child :is(.shiki, .code-block) {
+  border-end-start-radius: calc(0.75rem - 1px);
+  border-end-end-radius: calc(0.75rem - 1px);
+}
+
 .shiki span {
   color: var(--shiki-light);
   font-style: var(--shiki-light-font-style);
@@ -259,11 +320,239 @@
   color: #8b949e;
 }
 
+/*
+ * Lesson code blocks (Playground, Exercise). The server renders Shiki's
+ * tokens; CodeMirror takes over with the same metrics from these variables
+ * (its theme lives in components/learn/editor/codemirror.ts), so the swap
+ * doesn't move anything. --code-* is the GitHub palette Shiki uses, for
+ * CodeMirror's highlighter.
+ */
+/* No ligatures: a learner should see the `->` they have to type. */
+.lesson-code {
+  font-variant-ligatures: none;
+  --lc-font-size: 0.8125rem;
+  --lc-line-height: 1.7;
+  --lc-pad-y: 1rem;
+  --lc-pad-x: 1rem;
+  --lc-gutter: 3rem;
+  /* Taller code scrolls inside, so Run stays near it. */
+  --lc-max-height: min(32rem, 60dvh);
+  --code-text: #24292e;
+  --code-keyword: #d73a49;
+  --code-entity: #6f42c1;
+  --code-constant: #005cc5;
+  --code-string: #032f62;
+  --code-comment: #6a737d;
+}
+.dark .lesson-code {
+  --code-text: #e1e4e8;
+  --code-keyword: #f97583;
+  --code-entity: #b392f0;
+  --code-constant: #79b8ff;
+  --code-string: #9ecbff;
+  --code-comment: #8b949e;
+}
+/* 16px stops iOS zooming the page when the editor takes focus. The
+   on-screen keyboard takes about half the screen. */
+@media (pointer: coarse) {
+  .lesson-code {
+    --lc-font-size: 1rem;
+    --lc-max-height: min(24rem, 50dvh);
+  }
+}
+@media (max-width: 639px) {
+  .lesson-code {
+    --lc-gutter: 2.25rem;
+    --lc-pad-x: 0.75rem;
+  }
+}
+/* Also carries .shiki for the token colours; these undo its block look. */
+.lesson-code-static {
+  margin: 0;
+  padding: var(--lc-pad-y) var(--lc-pad-x) var(--lc-pad-y) 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  overflow: auto;
+  max-height: var(--lc-max-height);
+  overscroll-behavior: contain;
+  font-family: var(--font-mono);
+  font-size: var(--lc-font-size);
+  line-height: var(--lc-line-height);
+  color: var(--code-text);
+  white-space: pre;
+}
+/* CodeMirror drops its own outline; the block shows keyboard focus instead. */
+.lesson-code:has(.cm-focused) {
+  outline: 2px solid var(--site-accent);
+  outline-offset: -2px;
+}
+
+/*
+ * Shadows on the top and bottom edges while there is more code that way,
+ * so a cut-off program reads as cut off. Same technique as
+ * .lesson-output-scroll, turned vertical.
+ */
+.lesson-code-static,
+.lesson-code .cm-scroller {
+  --scroll-bg: var(--site-card-bg);
+  --scroll-shadow: color-mix(in oklab, var(--site-text) 18%, transparent);
+  background-image:
+    linear-gradient(var(--scroll-bg) 40%, transparent),
+    linear-gradient(transparent, var(--scroll-bg) 60%),
+    linear-gradient(var(--scroll-shadow), transparent),
+    linear-gradient(transparent, var(--scroll-shadow));
+  background-position:
+    center top,
+    center bottom,
+    center top,
+    center bottom;
+  background-size:
+    100% 2.5rem,
+    100% 2.5rem,
+    100% 0.75rem,
+    100% 0.75rem;
+  background-repeat: no-repeat;
+  background-attachment: local, local, scroll, scroll;
+}
+.lesson-code-static code {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+  font: inherit;
+}
+.lesson-code-static .line {
+  display: inline-block;
+  box-sizing: border-box;
+  min-width: 100%;
+  margin-inline: 0;
+  padding: 0 0 0 var(--lc-gutter);
+}
+.lesson-code-static .line::before {
+  content: attr(data-line);
+  display: inline-block;
+  box-sizing: border-box;
+  width: var(--lc-gutter);
+  margin-left: calc(-1 * var(--lc-gutter));
+  padding-right: var(--lc-pad-x);
+  text-align: right;
+  text-indent: 0;
+  color: var(--site-text-tertiary);
+}
+/* Narrow screens wrap, as the editor does there. */
+@media (max-width: 639px) {
+  .lesson-code-static {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .lesson-code-static code {
+    width: auto;
+  }
+  .lesson-code-static .line {
+    position: relative;
+    /* A blank line keeps its row (and its number) without inline content. */
+    min-height: 1lh;
+    vertical-align: top;
+    width: 100%;
+    /* Wrapped rows continue under the line's indent (hanging-indent.tsx). */
+    padding-left: calc(var(--lc-gutter) + var(--indent, 0) * 1ch);
+    text-indent: calc(var(--indent, 0) * -1ch);
+  }
+  /* Out of the text flow, or the row could break after the number and
+     leave it on a row of its own. */
+  .lesson-code-static .line::before {
+    position: absolute;
+    top: 0;
+    left: 0;
+    margin-left: 0;
+  }
+  .lesson-code-static .lc-indent {
+    white-space: pre;
+  }
+}
+/* Code in a hint sits on a tint, not in a third bordered box. */
+.lesson-hint pre.shiki {
+  --code-px: 0.75rem;
+  margin: 0.5rem 0;
+  padding-block: 0.75rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background-color: var(--site-bg-secondary);
+}
+/* Compiler output keeps rustc's columns: never wrap it. */
+.lesson-output-pre {
+  margin: 0;
+  font-variant-ligatures: none;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  white-space: pre;
+}
+/*
+ * A shadow on the edge that has more to scroll to. The covers move with the
+ * content (local) and hide the shadows (scroll) once an edge is reached.
+ */
+.lesson-output-scroll,
+[data-compare] pre.shiki {
+  --scroll-bg: var(--site-bg-secondary);
+  --scroll-shadow: color-mix(in oklab, var(--site-text) 22%, transparent);
+  background-image:
+    linear-gradient(to right, var(--scroll-bg) 40%, transparent),
+    linear-gradient(to left, var(--scroll-bg) 40%, transparent),
+    linear-gradient(to right, var(--scroll-shadow), transparent),
+    linear-gradient(to left, var(--scroll-shadow), transparent);
+  background-position:
+    left center,
+    right center,
+    left center,
+    right center;
+  background-size:
+    2.5rem 100%,
+    2.5rem 100%,
+    1rem 100%,
+    1rem 100%;
+  background-repeat: no-repeat;
+  background-attachment: local, local, scroll, scroll;
+}
+/* Two panes side by side: less padding, so typical lines fit at 1440; the
+   same top padding as the editor. */
+[data-compare] pre.shiki {
+  --scroll-bg: var(--site-card-bg);
+  --code-px: 1.25rem;
+}
+.article-prose [data-compare] pre.shiki {
+  padding-block: 1rem;
+}
+/* Phones wrap instead of hiding the end of the key line; wrapped rows hang
+   under the line's indent, as in the editor. */
+@media (max-width: 639px) {
+  .article-prose [data-compare] pre.shiki {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  [data-compare] pre.shiki code {
+    width: auto;
+  }
+  [data-compare] pre.shiki .line {
+    box-sizing: border-box;
+    width: calc(100% + 2 * var(--code-px));
+    padding-left: calc(var(--code-px) + var(--indent, 0) * 1ch);
+    text-indent: calc(var(--indent, 0) * -1ch);
+  }
+  [data-compare] .lc-indent {
+    white-space: pre;
+  }
+}
+
 /* ── Blog reading experience ─────────────────────────────────────── */
 @theme {
-  /* Body copy measure (~70 characters) and the wider article column that
-     code blocks, figures and tables are allowed to use. */
-  --container-measure: 38rem;
+  /* The article column. Text, code, figures and tables all fill it, so it
+     doubles as the body measure: about 73 characters a line at 17px. */
+  --container-measure: 40rem;
+
+  /* Lesson pages: the track code, figures and tables use. Lesson code is
+     wider than blog code, and 40rem would make most of it scroll. */
   --container-wide: 46rem;
 
   /* Small mono text in figures. T-shirt names so tailwind-merge in cn()
@@ -306,12 +595,23 @@
   overflow-wrap: break-word;
 }
 
-/* Text sits at the reading measure; code, figures and tables break out. */
-.article-prose > * {
+/* Lessons only: text sits at the reading measure; every block (code, cards,
+   figures, tables, "More detail" boxes) takes the wider lesson track, so
+   there are two right edges at most. */
+.lesson-prose > * {
   max-width: var(--container-measure);
-  margin-inline: auto;
+  margin-inline: 0;
 }
-.article-prose > :is(pre, figure, .table-wrap, .code-block) {
+.lesson-prose
+  > :is(
+    pre,
+    figure,
+    details,
+    .table-wrap,
+    .code-block,
+    [data-practice],
+    [data-project]
+  ) {
   max-width: none;
 }
 
@@ -321,10 +621,14 @@
 
 .article-prose :is(h2, h3, h4) {
   position: relative;
-  scroll-margin-top: 6.5rem;
+  scroll-margin-top: 2rem;
   font-family: var(--font-display);
   letter-spacing: -0.02em;
   text-wrap: balance;
+}
+/* Headings inside a not-prose block (a lesson block's name) keep their own utilities. */
+.article-prose .not-prose :is(h2, h3, h4) {
+  all: revert-layer;
 }
 .article-prose :is(h2, h3, h4) strong {
   font-weight: inherit;
@@ -360,9 +664,11 @@
   content: "#";
 }
 .article-prose :is(h2, h3):hover .heading-anchor,
+/* biome-ignore lint/style/noDescendingSpecificity: the states set different properties, so order does not matter */
 .article-prose .heading-anchor:focus-visible {
   opacity: 1;
 }
+/* biome-ignore lint/style/noDescendingSpecificity: sets only colour, no overlap with the rule above */
 .article-prose .heading-anchor:hover {
   color: var(--site-accent);
 }
@@ -397,6 +703,7 @@
   color: var(--site-accent);
   text-decoration-color: var(--site-accent);
 }
+/* biome-ignore lint/style/noDescendingSpecificity: sets only the outline, no overlap with the hover rule */
 .article-prose a:focus-visible {
   border-radius: 0.125rem;
   outline: 2px solid var(--site-accent);
@@ -435,6 +742,9 @@
 
 .article-prose :not(pre) > code {
   padding: 0.125em 0.375em;
+  /* A chip that wraps keeps its border and padding on both lines. */
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
   border: 1px solid var(--site-border);
   border-radius: 0.375rem;
   background: var(--site-bg-secondary);
@@ -449,6 +759,130 @@
 
 .article-prose > :is(pre.shiki, .code-block) {
   margin-block: 2rem;
+}
+
+/*
+ * Lessons: one left edge. Text keeps the measure; blocks (cards, code,
+ * figures) take the wide column and so break out to the right only. Every
+ * block gets the same vertical rhythm.
+ */
+.lesson-prose > * {
+  margin-inline: 0;
+}
+.lesson-prose > :is(pre.shiki, .code-block, figure, .table-wrap) {
+  margin-block: 2.5rem;
+}
+.dark .lesson-prose > :is(pre.shiki, .code-block, .table-wrap) {
+  border-color: color-mix(in srgb, var(--color-white) 8%, transparent);
+}
+/*
+ * LessonPre wraps each code block so the copy button stays put while the
+ * code scrolls. The wrapper takes the block's place in the column.
+ */
+.lesson-prose > .lesson-pre {
+  max-width: none;
+  margin-block: 2.5rem;
+}
+.lesson-prose > .lesson-pre > pre.shiki {
+  margin: 0;
+}
+.dark .lesson-prose > .lesson-pre > pre.shiki {
+  border-color: color-mix(in srgb, var(--color-white) 8%, transparent);
+}
+/*
+ * The copy button sits over the end of the first line. Room for it there
+ * means a line that reaches the button scrolls (or wraps) into view
+ * instead of ending under it.
+ */
+.lesson-prose pre.shiki > code > .line:first-child {
+  padding-inline-end: 3rem;
+}
+/* Touch shows the button all the time: give it a row above the code. */
+@media (pointer: coarse) {
+  .lesson-prose > :is(.lesson-pre, .code-block > .lesson-pre) > pre.shiki {
+    padding-top: 3rem;
+  }
+}
+
+/*
+ * "More detail" disclosures, authored <details> only (the run panel has its
+ * own summaries): a quiet box on the block track. The summary
+ * is the whole clickable row, with a chevron that turns when open.
+ */
+.lesson-prose > details {
+  margin-block: 1.75rem;
+  border: 1px solid var(--site-border);
+  border-radius: 0.75rem;
+  font-size: 0.9375rem;
+}
+.dark .lesson-prose > details {
+  border-color: color-mix(in srgb, var(--color-white) 8%, transparent);
+}
+/* Block, not flex: flex would split text and code chips into items. */
+.lesson-prose > details > summary {
+  position: relative;
+  display: block;
+  min-height: 2.75rem;
+  padding: 0.6875rem 1rem 0.6875rem 2.375rem;
+  border-radius: calc(0.75rem - 1px);
+  list-style: none;
+  cursor: pointer;
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--site-text);
+}
+.lesson-prose > details > summary::-webkit-details-marker {
+  display: none;
+}
+/* Centred on the first line, so a summary that wraps keeps it at the top. */
+.lesson-prose > details > summary::before {
+  content: "";
+  position: absolute;
+  top: calc(0.6875rem + 0.75em - 0.21875rem);
+  left: 1.125rem;
+  width: 0.4375rem;
+  height: 0.4375rem;
+  border-right: 1.5px solid var(--site-text-tertiary);
+  border-bottom: 1.5px solid var(--site-text-tertiary);
+  rotate: -45deg;
+}
+.lesson-prose > details[open] > summary {
+  border-bottom: 1px solid var(--site-border);
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+}
+.dark .lesson-prose > details[open] > summary {
+  border-bottom-color: color-mix(in srgb, var(--color-white) 8%, transparent);
+}
+.lesson-prose > details[open] > summary::before {
+  rotate: 45deg;
+}
+.lesson-prose > details > summary:hover {
+  background: var(--site-bg-secondary);
+}
+.lesson-prose > details > summary:hover::before {
+  border-color: var(--site-text-secondary);
+}
+.lesson-prose > details > summary:focus-visible {
+  outline: 2px solid var(--site-accent);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lesson-prose > details > summary {
+    transition: background-color 150ms;
+  }
+  .lesson-prose > details > summary::before {
+    transition: rotate 150ms;
+  }
+}
+.lesson-prose > details > :not(summary) {
+  margin-inline: 1rem;
+}
+.lesson-prose > details > summary + * {
+  margin-top: 0.875rem;
+}
+.lesson-prose > details > :last-child:not(summary) {
+  margin-bottom: 1rem;
 }
 
 .article-prose figure {
@@ -498,48 +932,6 @@
   accent-color: var(--site-accent);
 }
 
-/* GFM footnotes: superscript refs in the text, a numbered References list at the end. */
-.article-prose sup:has([data-footnote-ref]) {
-  font-size: 0.7em;
-  line-height: 0;
-}
-.article-prose [data-footnote-ref] {
-  margin-inline: 0.1em;
-  font-family: var(--font-mono);
-  font-weight: 500;
-  color: var(--site-accent);
-  text-decoration: none;
-}
-.article-prose [data-footnote-ref]::before {
-  content: "[";
-}
-.article-prose [data-footnote-ref]::after {
-  content: "]";
-}
-.article-prose section[data-footnotes] {
-  margin-top: 4rem;
-  padding-top: 1.5rem;
-  border-top: 1px solid var(--site-border);
-  font-size: 0.875rem;
-  color: var(--site-text-secondary);
-}
-.article-prose section[data-footnotes] > h2 {
-  margin-top: 0;
-  font-size: 1.25rem;
-  color: var(--site-text);
-}
-.article-prose section[data-footnotes] li {
-  margin-block: 0.375rem;
-}
-.article-prose section[data-footnotes] li :target,
-.article-prose section[data-footnotes] li:target {
-  color: var(--site-text);
-}
-.article-prose [data-footnote-backref] {
-  margin-left: 0.25em;
-  text-decoration: none;
-}
-
 .article-prose .table-wrap {
   margin-block: 2rem;
   overflow-x: auto;
@@ -570,6 +962,88 @@
 .article-prose td {
   padding: 0.75rem 1rem;
 }
+/* In a four-column lesson table the code columns would squeeze the first
+   one (the row's name) to a word or two per line at 768px. Narrower, the
+   table scrolls anyway. */
+@media (min-width: 768px) {
+  .lesson-prose table:has(th:nth-child(4)) :is(th, td) {
+    padding-inline: 0.75rem;
+  }
+  .lesson-prose table:has(th:nth-child(4)) td:first-child {
+    min-width: 10rem;
+  }
+}
+
+/*
+ * Lesson tables with three or more columns (marked `stack-sm` by
+ * rehype-table-labels) stack on phones: each row is a block and each cell
+ * carries its column name above it, taken from `data-label`. The header row
+ * stays in the DOM for screen readers.
+ */
+@media (max-width: 639px) {
+  .lesson-prose table.stack-sm,
+  .lesson-prose table.stack-sm tbody,
+  .lesson-prose table.stack-sm tr,
+  .lesson-prose table.stack-sm td {
+    display: block;
+  }
+  .lesson-prose table.stack-sm thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .lesson-prose table.stack-sm tr {
+    position: relative;
+    padding-block: 0.5rem;
+    border-top: 1px solid var(--site-border);
+  }
+  .lesson-prose table.stack-sm tbody tr:first-child {
+    border-top: 0;
+  }
+  .lesson-prose table.stack-sm td {
+    padding: 0.375rem 1rem;
+    border: 0;
+  }
+  .lesson-prose table.stack-sm td::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 0.125rem;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--site-text-secondary);
+  }
+  /* A label over nothing reads as missing content. */
+  .lesson-prose table.stack-sm td:empty {
+    display: none;
+  }
+  /* "Lesson 2.1" on the row's first line, at the right (rehype-table-labels). */
+  .lesson-prose table.stack-sm td[data-aside] {
+    position: absolute;
+    top: 0.875rem;
+    right: 0;
+    padding-block: 0;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    line-height: inherit;
+    color: var(--site-text-secondary);
+  }
+  .lesson-prose table.stack-sm td[data-aside]::before {
+    display: inline;
+    margin-right: 0.5ch;
+  }
+  /* Error-code links get a touch target their own size. */
+  .lesson-prose table.stack-sm td a {
+    display: inline-flex;
+    min-height: 2rem;
+    align-items: center;
+  }
+}
 
 .article-prose hr {
   margin-block: 3em;
@@ -582,13 +1056,206 @@
   color: var(--site-accent);
 }
 
+/*
+ * References (GFM footnotes, shaped by rehype-references.ts). Markers are
+ * small superscript numbers; the list at the end is a compact caption-sized
+ * block on the article's left edge. Lessons share .article-prose, so they
+ * get the same styles.
+ */
+.article-prose sup:has(> [data-footnote-ref]) {
+  position: relative;
+  /* line-height 0 keeps markers from opening up the line. */
+  line-height: 0;
+  font-size: 0.6875em;
+}
+/* [^a][^b] reads as "1,2", not "12". The plugin adds the class only when the
+   markers touch; prose between them means no comma. */
+.article-prose sup.ref-follows::before {
+  content: ",";
+  color: var(--site-text-tertiary);
+}
+.article-prose a[data-footnote-ref] {
+  position: relative;
+  margin-inline: 0.05em;
+  padding-inline: 0.1em;
+  border-radius: 0.1875rem;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--site-accent-text);
+  text-decoration: none;
+  scroll-margin-top: 2.5rem;
+}
+/* A 24px tap target that doesn't change the line. */
+.article-prose a[data-footnote-ref]::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, 1.5rem);
+  height: 1.5rem;
+  translate: -50% -50%;
+}
+/* A tight ring, so it doesn't cover the full stop before the marker. */
+.article-prose a[data-footnote-ref]:focus-visible {
+  outline-offset: 1px;
+}
+.article-prose a[data-footnote-ref]:hover,
+.article-prose a[data-footnote-ref]:target {
+  background: var(--site-accent-subtle);
+  color: var(--site-accent-text);
+}
+
+/* Hover or keyboard focus shows the source above the marker. Only on
+   pointer devices 1280px and wider, where the text sits far enough from the
+   screen edge for the centred preview; on touch, tapping the marker goes to
+   the list. Hidden previews take no space, so they never widen the page. */
+.article-prose .ref-preview {
+  display: none;
+}
+@media (hover: hover) and (min-width: 1280px) {
+  .article-prose .ref-preview {
+    position: absolute;
+    bottom: calc(100% + 0.9rem);
+    left: 50%;
+    z-index: 20;
+    width: max-content;
+    max-width: min(22rem, calc(100vw - 2rem));
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--site-border);
+    border-radius: var(--site-radius-sm);
+    background: var(--site-card-bg);
+    box-shadow: 0 6px 20px -8px
+      color-mix(in srgb, var(--site-text) 30%, transparent);
+    font-family: var(--font-body);
+    font-size: 0.8125rem;
+    font-weight: 400;
+    line-height: 1.5;
+    text-align: left;
+    color: var(--site-text-secondary);
+    overflow-wrap: anywhere;
+    translate: -50% 0;
+    pointer-events: none;
+    transition: opacity 0.12s 0.15s;
+  }
+  .article-prose
+    a[data-footnote-ref]:is(:hover, :focus-visible)
+    + .ref-preview {
+    display: block;
+    @starting-style {
+      opacity: 0;
+    }
+  }
+}
+
+.article-prose section[data-footnotes] {
+  margin-top: 3.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--site-border);
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  color: var(--site-text-secondary);
+  overflow-wrap: anywhere;
+}
+.article-prose section[data-footnotes] > h2 {
+  margin: 0 0 0.75rem;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--site-text-tertiary);
+}
+.article-prose section[data-footnotes] > ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: reference;
+}
+/* Negative inline margin lets the :target tint bleed past the text while
+   the numbers stay on the article's left edge. */
+.article-prose section[data-footnotes] li {
+  position: relative;
+  margin: 0 -0.5rem;
+  padding: 0.1875rem 0.5rem 0.1875rem 2rem;
+  border-radius: 0.375rem;
+  counter-increment: reference;
+  scroll-margin-top: 2.5rem;
+}
+.article-prose section[data-footnotes] li::before {
+  content: counter(reference);
+  position: absolute;
+  top: 0.1875rem;
+  left: 0.5rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  /* Same line box as the 0.8125rem text, so the number sits on its baseline. */
+  line-height: 1.68;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  color: var(--site-accent-text);
+}
+.article-prose section[data-footnotes] li:target {
+  background: var(--site-accent-subtle);
+  color: var(--site-text);
+}
+.article-prose section[data-footnotes] p {
+  margin: 0;
+}
+.article-prose section[data-footnotes] a:not([data-footnote-backref]) {
+  font-weight: 400;
+  color: inherit;
+  text-decoration-color: var(--site-border-hover);
+}
+.article-prose section[data-footnotes] a:not([data-footnote-backref]):hover {
+  color: var(--site-accent-text);
+  text-decoration-color: var(--site-accent);
+}
+.article-prose .ref-backlinks {
+  /* The space before it separates it from the source, and collapses when
+     the group wraps, so it lines up with the text above. */
+  white-space: nowrap;
+}
+.article-prose a[data-footnote-backref] {
+  position: relative;
+  padding-inline: 0.125em;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--site-text-tertiary);
+  text-decoration: none;
+}
+.article-prose a[data-footnote-backref]::after {
+  content: "";
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: 1.5rem;
+  height: 1.5rem;
+  translate: -50% -50%;
+}
+.article-prose a[data-footnote-backref]:hover {
+  color: var(--site-accent-text);
+}
+.article-prose a[data-footnote-backref] + a[data-footnote-backref] {
+  margin-left: 0.125em;
+}
+.article-prose .ref-backarrow {
+  margin-right: 0.25em;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--site-text-tertiary);
+}
+
 /* Small screens: code runs edge to edge instead of scrolling in a thin box. */
 @media (max-width: 639px) {
   .shiki,
   .code-block {
     --code-px: 1.25rem;
   }
-  .article-prose > :is(pre.shiki, .code-block) {
+  /* Lessons keep them inset like the cards beside them; only their
+     editors run edge to edge. */
+  .article-prose:not(.lesson-prose) > :is(pre.shiki, .code-block) {
     margin-inline: -1.25rem;
     border-inline: 0;
     border-radius: 0;
@@ -596,12 +1263,21 @@
   .article-prose pre.shiki {
     padding-block: 1.25rem;
   }
+  /* The editor's stand-in keeps the editor's padding. */
+  .article-prose pre.lesson-code-static {
+    padding-block: var(--lc-pad-y);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .shiki .line {
     transition: none;
   }
+}
+
+/* The page behind an open drawer (course outline) stays put. */
+html:has(dialog[data-sheet][open]) {
+  overflow: hidden;
 }
 
 /* giscus starts its iframe at the browser default (150px) and grows it once
@@ -614,4 +1290,25 @@ giscus-widget {
 giscus-widget::part(iframe) {
   display: block;
   min-height: 23.25rem;
+}
+
+/*
+ * A long file in <Files>, folded: only lines without data-fold="hide"
+ * (set by the Shiki fold transformer) show. Lines stack as flex items, so
+ * the newline text between them takes no space.
+ */
+[data-files] [data-folded] pre.shiki > code {
+  display: flex;
+  flex-direction: column;
+}
+[data-files] [data-folded] pre.shiki > code > .line {
+  min-height: 1lh;
+}
+[data-files] [data-folded] pre.shiki > code > .line[data-fold="hide"] {
+  display: none;
+}
+[data-files] [data-folded] pre.shiki > code > .line[data-fold="gap"] {
+  margin-top: 0.5rem;
+  border-top: 1px dashed var(--site-border);
+  padding-top: 0.5rem;
 }

@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { defineCollection, defineConfig } from "@content-collections/core";
 import { compileMarkdown } from "@content-collections/markdown";
 import { compileMDX } from "@content-collections/mdx";
@@ -9,7 +10,17 @@ import { z } from "zod";
 import { feedHtml } from "./src/components/blog/feed-html";
 import { postMeta, remarkDropDek } from "./src/components/blog/post-meta";
 import rehypeArticle from "./src/components/blog/rehype-article";
+import { AI_MODES } from "./src/components/learn/catalog";
+import {
+  itemManifest,
+  lessonFiles,
+  parseLessonCode,
+} from "./src/components/learn/lesson-code";
+import { lessonMarkdown } from "./src/components/learn/lesson-markdown";
+import { rehypeTableLabels } from "./src/components/learn/rehype-table-labels";
+import { remarkLessonCode } from "./src/components/learn/remark-lesson-code";
 import { codeTransformers } from "./src/components/mdx/shiki-transformers";
+import { normaliseEditions } from "./src/components/resources/editions";
 import {
   MATERIAL_KINDS,
   RESOURCE_KINDS,
@@ -33,11 +44,12 @@ const rehypePlugins: Pluggable[] = [
 ];
 
 // Blog posts get extra editorial markup (figures, heading anchors); the dek
-// shows under the title, so the body drops it.
-const blogMdxOptions = {
+// shows under the title, so the body drops it. GFM brings `[^id]` footnotes,
+// which rehypeArticle turns into the References list.
+const blogMdxOptions = (cover: string) => ({
   remarkPlugins: [remarkGfm, remarkDropDek],
-  rehypePlugins: [...rehypePlugins, rehypeArticle],
-};
+  rehypePlugins: [...rehypePlugins, [rehypeArticle, { cover }] as Pluggable],
+});
 
 const BlogPost = defineCollection({
   name: "BlogPost",
@@ -57,12 +69,77 @@ const BlogPost = defineCollection({
     featured: z.boolean().default(false),
   }),
   transform: async (document, context) => {
-    const mdx = await compileMDX(context, document, blogMdxOptions);
+    const mdx = await compileMDX(
+      context,
+      document,
+      blogMdxOptions(document.image),
+    );
     return {
       ...document,
       ...postMeta(document.content, document.image),
       mdx,
       feedHtml: feedHtml(mdx, `/blog/${document._meta.path}`),
+    };
+  },
+});
+
+// Lessons keep the editorial markup but have no dek; GFM gives them pipe
+// tables. `remarkLessonCode` hands the code inside lesson components
+// (starters, tests) to them as props.
+const lessonMdxOptions: {
+  remarkPlugins: Pluggable[];
+  rehypePlugins: Pluggable[];
+} = {
+  remarkPlugins: [remarkGfm, remarkLessonCode],
+  rehypePlugins: [...rehypePlugins, rehypeArticle, rehypeTableLabels],
+};
+
+/**
+ * A lesson of one of the site's own courses (`components/learn/courses.ts`).
+ * The directory is the course slug and the file name the lesson slug.
+ * `getLessons()` checks each lesson's stage against the course.
+ */
+const Lesson = defineCollection({
+  name: "Lesson",
+  directory: "src/content/courses",
+  include: "*/*.mdx",
+  schema: z.object({
+    content: z.string(),
+    title: z.string(),
+    /** The stage's `n` in the course definition. */
+    stage: z.number().int().positive(),
+    /** Position within the stage, lowest first. */
+    order: z.number().int().positive(),
+    /** One sentence: what the learner has by the end. */
+    summary: z.string(),
+    /** Honest time including the exercises. */
+    minutes: z.number().int().positive(),
+    status: z.enum(["draft", "published"]),
+    /** How to use an AI assistant in this lesson; see `ai-label.tsx`. */
+    ai: z.enum(AI_MODES),
+    goals: z.array(z.string()).min(1).max(4),
+    /**
+     * Off the main line: listed with an "Optional" marker, never counted
+     * toward the stage, its milestone or Continue.
+     */
+    optional: z.boolean().default(false),
+  }),
+  transform: async (document, context) => {
+    // Parsed from the file itself so problems report its line numbers.
+    // They throw, and a thrown transform fails a production build.
+    const file = `src/content/courses/${document._meta.filePath}`;
+    const { items } = parseLessonCode(await readFile(file, "utf8"), file);
+    const mdx = await compileMDX(context, document, lessonMdxOptions);
+    const { content, ...meta } = document;
+    return {
+      ...meta,
+      course: document._meta.directory,
+      slug: document._meta.fileName.replace(/\.mdx$/, ""),
+      mdx,
+      items: itemManifest(items),
+      files: lessonFiles(items),
+      local: items.some((i) => i.kind === "terminal" || i.kind === "files"),
+      markdown: lessonMarkdown(content, meta),
     };
   },
 });
@@ -81,7 +158,12 @@ const Project = defineCollection({
     publishedAt: z.string(),
     updatedAt: z.string().optional(),
     tags: z.array(z.string()),
-    image: z.string(),
+    /**
+     * `/projects/<slug>/cover.webp`, 1600×900: the page hero. The share card
+     * reads a 1200×675 `cover.jpg` beside it. Without one, both keep the
+     * generated art.
+     */
+    image: z.string().optional(),
     githubLink: z.string().optional(),
     liveLink: z.string().optional(),
     /** CTA text for `liveLink`; see `liveLabel()` for the default. */
@@ -95,10 +177,53 @@ const Project = defineCollection({
     ]),
   }),
   transform: async (document, context) => {
-    const html = await compileMarkdown(context, document, { rehypePlugins });
+    // GFM for tables, which project pages use.
+    const html = await compileMarkdown(context, document, {
+      remarkPlugins: [remarkGfm],
+      rehypePlugins,
+    });
     return { ...document, html };
   },
 });
+
+/**
+ * Links to what the course publishes (slides, readings, labs). Links only,
+ * never copies. `lecture` is the position in the lecture list, counting from
+ * 1; leave it out for course-wide links.
+ */
+const materialsSchema = z
+  .array(
+    z.object({
+      kind: z.enum(MATERIAL_KINDS),
+      url: z.url(),
+      lecture: z.number().int().positive().optional(),
+      /** Defaults to the kind's label; readings fall back to their source. */
+      label: z.string().optional(),
+    }),
+  )
+  .default([]);
+
+/**
+ * "playlist" keeps YouTube's order instead of sorting by upload date;
+ * "reverse" flips it, for playlists that list the newest lecture first;
+ * "number" sorts by the lecture number in each title, untitled extras last,
+ * for playlists that are out of order either way.
+ */
+const playlistOrderSchema = z
+  .enum(["published", "playlist", "reverse", "number"])
+  .default("published");
+
+/**
+ * Leaves out videos whose YouTube title contains any of these, ignoring
+ * case: a second recording of each lecture, say.
+ */
+const hideSchema = z.array(z.string()).default([]);
+
+/**
+ * My titles for videos whose own title doesn't say what the lecture is,
+ * keyed by video ID.
+ */
+const titlesSchema = z.record(z.string(), z.string()).default({});
 
 const Resource = defineCollection({
   name: "Resource",
@@ -107,7 +232,8 @@ const Resource = defineCollection({
   schema: z.object({
     content: z.string(),
     title: z.string(),
-    url: z.url(),
+    /** Optional with `editions`: the first edition's url stands in. */
+    url: z.url().optional(),
     kind: z.enum(RESOURCE_KINDS),
     /** Institution or publisher, e.g. "Stanford". */
     source: z.string(),
@@ -118,52 +244,85 @@ const Resource = defineCollection({
     /** One factual sentence on what it covers. */
     tldr: z.string(),
     topics: z.array(z.enum(RESOURCE_TOPICS)).min(1),
-    /** ISO date it went on the list; newest sort first within a group. */
-    added: z.iso.date(),
+    /**
+     * ISO date it went on the list; newest sort first within a group. An
+     * optional local time orders entries added on the same day.
+     */
+    added: z.union([z.iso.date(), z.iso.datetime({ local: true })]),
     status: z.enum(RESOURCE_STATUSES).optional(),
     /** One line in my own words on why it's here. */
     note: z.string().optional(),
     /** Lecture or talk recordings are public. */
     video: z.boolean().default(false),
     featured: z.boolean().default(false),
+    /**
+     * The big word on the card's cover, for entries whose title doesn't
+     * start with a course code: an acronym ("SRE") or an author's surname.
+     */
+    cover: z.string().optional(),
     // Course pages (/resources/[slug]). An entry gets one when it has a
     // playlist or notes in its body.
     /** YouTube playlist ID; `bun run sync:youtube` fetches its lectures. */
     playlist: z.string().optional(),
-    /** "playlist" keeps YouTube's order instead of sorting by upload date. */
-    playlistOrder: z.enum(["published", "playlist"]).default("published"),
+    playlistOrder: playlistOrderSchema,
+    hide: hideSchema,
+    titles: titlesSchema,
     /** How many lectures I've watched, shown as my progress. */
     watched: z.number().int().nonnegative().optional(),
     /** Who it suits, and when to skip it, in a sentence each. */
     forWho: z.string().optional(),
     skipIf: z.string().optional(),
     prereqs: z.array(z.string()).default([]),
-    /** Earlier offerings, newest first. */
-    otherTerms: z
-      .array(z.object({ term: z.string(), url: z.url() }))
-      .default([]),
+    materials: materialsSchema,
     /**
-     * Links to what the course publishes (slides, readings, labs). Links
-     * only, never copies. `lecture` is the position in the lecture list,
-     * counting from 1; leave it out for course-wide links.
+     * Terms of a course, newest first; the first is the default. Replaces
+     * the top-level `term`, `playlist`, `materials`, `hide` and `titles`.
+     * The page switches between them with `?term=fall-2024`.
      */
-    materials: z
+    editions: z
       .array(
         z.object({
-          kind: z.enum(MATERIAL_KINDS),
+          term: z.string(),
           url: z.url(),
-          lecture: z.number().int().positive().optional(),
-          /** Defaults to the kind's label; readings fall back to their source. */
-          label: z.string().optional(),
+          /** Without one, the edition is a link out to `url`. */
+          playlist: z.string().optional(),
+          playlistOrder: playlistOrderSchema,
+          materials: materialsSchema,
+          /** Only when it differs from the course's `people`. */
+          people: z.array(z.string()).optional(),
+          hide: hideSchema,
+          titles: titlesSchema,
         }),
       )
-      .default([]),
+      .min(1)
+      .optional(),
   }),
   transform: async (document, context) => {
     const notes = document.content.trim()
       ? await compileMarkdown(context, document, { rehypePlugins })
       : null;
-    return { ...document, notes, hasPage: Boolean(document.playlist || notes) };
+    const editions = normaliseEditions(
+      document,
+      `src/content/resources/${document._meta.filePath}`,
+    );
+    const {
+      playlist: _playlist,
+      playlistOrder: _order,
+      materials: _materials,
+      hide: _hide,
+      titles: _titles,
+      ...rest
+    } = document;
+    // The default edition's url and term stand for the course on cards.
+    const [first] = editions;
+    return {
+      ...rest,
+      url: rest.url ?? first.url,
+      term: first.term,
+      editions,
+      notes,
+      hasPage: Boolean(editions.some((e) => e.playlist) || notes),
+    };
   },
 });
 
@@ -203,5 +362,5 @@ const LearningPath = defineCollection({
 });
 
 export default defineConfig({
-  content: [BlogPost, Project, Resource, LearningPath],
+  content: [BlogPost, Project, Resource, LearningPath, Lesson],
 });

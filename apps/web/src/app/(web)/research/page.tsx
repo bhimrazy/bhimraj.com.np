@@ -130,7 +130,7 @@ const READING_LIST = [
 
 function AuthorList({ authors }: { authors: readonly Author[] }) {
   return (
-    <p className="mt-3 text-pretty text-site-text-tertiary text-sm leading-relaxed">
+    <p className="mt-3 text-sm leading-relaxed text-pretty text-site-text-tertiary">
       {authors.map((a, i) => {
         const name = fullName(a);
         return (
@@ -190,34 +190,42 @@ export default function ResearchPage() {
 
           <ul className="flex flex-col gap-4">
             {PUBLICATIONS.map((pub) => (
-              <li key={pub.doi} className={cn(surface, "p-6 sm:p-7")}>
-                <div className="flex flex-wrap gap-2">
-                  <Chip>
-                    {pub.journal} · {pub.year}
-                  </Chip>
-                  <Chip tone="neutral">Journal article</Chip>
+              <li
+                key={pub.doi}
+                className={cn(
+                  surface,
+                  "p-6 sm:p-7 xl:flex xl:items-start xl:justify-between xl:gap-12",
+                )}
+              >
+                <div className="max-w-3xl min-w-0">
+                  <div className="flex flex-wrap gap-2">
+                    <Chip>
+                      {pub.journal} · {pub.year}
+                    </Chip>
+                    <Chip tone="neutral">Journal article</Chip>
+                  </div>
+
+                  <h3 className="mt-4 font-display text-xl leading-snug font-semibold tracking-tight text-balance text-site-text">
+                    {pub.title}
+                  </h3>
+                  <AuthorList authors={pub.authors} />
+                  <p className="mt-1 font-mono text-[12px] text-site-text-tertiary">
+                    {pub.journal}, vol. {pub.volume}, pp. {pub.pages.join("–")},{" "}
+                    {pub.year}
+                  </p>
+
+                  <p className="mt-4 text-sm leading-relaxed text-pretty text-site-text-secondary">
+                    {pub.abstract}
+                  </p>
+
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    {pub.tags.map((tag) => (
+                      <Chip key={tag}>{tag}</Chip>
+                    ))}
+                  </div>
                 </div>
 
-                <h3 className="mt-4 max-w-4xl text-balance font-display font-semibold text-site-text text-xl leading-snug tracking-tight">
-                  {pub.title}
-                </h3>
-                <AuthorList authors={pub.authors} />
-                <p className="mt-1 font-mono text-[12px] text-site-text-tertiary">
-                  {pub.journal}, vol. {pub.volume}, pp. {pub.pages.join("–")},{" "}
-                  {pub.year}
-                </p>
-
-                <p className="mt-4 max-w-3xl text-pretty text-site-text-secondary text-sm leading-relaxed">
-                  {pub.abstract}
-                </p>
-
-                <div className="mt-4 flex flex-wrap gap-2">
-                  {pub.tags.map((tag) => (
-                    <Chip key={tag}>{tag}</Chip>
-                  ))}
-                </div>
-
-                <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
+                <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3 xl:mt-0 xl:shrink-0 xl:flex-col xl:items-end xl:gap-y-4">
                   <CiteButton bibtex={buildBibtex(pub)} />
                   <ArrowLink href={pub.url} external>
                     View on IEEE
@@ -243,7 +251,7 @@ export default function ResearchPage() {
             description="A short list of papers whose ideas I keep coming back to when reasoning about model architecture and training."
           />
 
-          <ol className="grid grid-cols-1 gap-4 md:grid-cols-3">
+          <ol className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
             {READING_LIST.map((paper, i) => (
               <li
                 key={paper.arxiv}
@@ -252,12 +260,12 @@ export default function ResearchPage() {
                 <span className="font-mono text-[12px] text-site-accent-text tabular-nums">
                   {String(i + 1).padStart(2, "0")}
                 </span>
-                <h3 className="mt-3 font-display font-semibold text-lg text-site-text leading-snug tracking-tight">
+                <h3 className="mt-3 font-display text-lg leading-snug font-semibold tracking-tight text-site-text">
                   <a
                     href={`https://arxiv.org/abs/${paper.arxiv}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="rounded-sm underline-offset-4 transition-colors hover:text-site-accent-text hover:underline focus-visible:outline-2 focus-visible:outline-site-accent focus-visible:outline-offset-2"
+                    className="rounded-sm underline-offset-4 transition-colors hover:text-site-accent-text hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-site-accent"
                   >
                     {paper.title}
                   </a>
@@ -265,7 +273,7 @@ export default function ResearchPage() {
                 <p className="mt-2 font-mono text-[12px] text-site-text-tertiary">
                   {paper.authors} · {paper.year}
                 </p>
-                <p className="mt-4 flex-1 text-pretty text-site-text-secondary text-sm leading-relaxed">
+                <p className="mt-4 flex-1 text-sm leading-relaxed text-pretty text-site-text-secondary">
                   {paper.notes}
                 </p>
                 <div className="mt-5 flex flex-wrap gap-2">

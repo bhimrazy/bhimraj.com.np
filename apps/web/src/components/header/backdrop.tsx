@@ -3,7 +3,10 @@
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 
-/** Fades a blurred bar in behind the nav once the page is scrolled. */
+/**
+ * Fades a blurred bar in behind the nav once the page is scrolled. Nearly
+ * opaque, so body text doesn't read through it on dark.
+ */
 export default function HeaderBackdrop() {
   const [scrolled, setScrolled] = useState(false);
 
@@ -19,12 +22,12 @@ export default function HeaderBackdrop() {
       className={cn(
         "pointer-events-none absolute inset-0 transition-all duration-300",
         scrolled
-          ? "border-site-border/50 border-b backdrop-blur-xl dark:border-white/4"
-          : "border-transparent border-b",
+          ? "border-b border-site-border/50 backdrop-blur-xl dark:border-white/4"
+          : "border-b border-transparent",
       )}
       style={{
         background: scrolled
-          ? "color-mix(in srgb, var(--site-bg) 80%, transparent)"
+          ? "color-mix(in srgb, var(--site-bg) 95%, transparent)"
           : "transparent",
       }}
     />

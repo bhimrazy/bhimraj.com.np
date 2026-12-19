@@ -1,102 +1,76 @@
 "use client";
 
-import { MagnifyingGlassIcon, VideoIcon } from "@radix-ui/react-icons";
+import {
+  ChevronDownIcon,
+  MagnifyingGlassIcon,
+  StarFilledIcon,
+} from "@radix-ui/react-icons";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Chip } from "@/components/chip";
-import { focusRing, surface } from "@/components/surface";
+import { Container } from "@/components/container";
+import { focusRing } from "@/components/surface";
+import { Button } from "@/components/ui/button";
 import { capture } from "@/lib/analytics";
-import { formatHours } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { CardGrid } from "./card-grid";
+import {
+  countBy,
+  type Filters,
+  filtersToSearch,
+  groupForAll,
+  groupsOf,
+  haystack,
+  hueOf,
+  INDEX_CAP,
+  isFiltered,
+  matches,
+  NO_FILTERS,
+  parseFilters,
+  recommendedFirst,
+  yearsOf,
+} from "./catalogue";
 import type { ResourceCardData } from "./resources";
 import {
+  GROUP_INFO,
   KIND_LABELS,
   RESOURCE_KINDS,
-  RESOURCE_TOPICS,
-  type ResourceKind,
-  type ResourceTopic,
-  STATUS_LABELS,
-  TOPIC_LABELS,
+  TOPIC_GROUPS,
+  type TopicGroup,
 } from "./taxonomy";
 
-type Filters = {
-  kind: ResourceKind | null;
-  topic: ResourceTopic | null;
-  q: string;
-};
-
-const EMPTY: Filters = { kind: null, topic: null, q: "" };
-
-function haystack(r: ResourceCardData): string {
-  return [
-    r.title,
-    r.source,
-    r.term,
-    r.tldr,
-    r.note,
-    KIND_LABELS[r.kind].one,
-    ...r.people,
-    ...r.topics.map((t) => TOPIC_LABELS[t]),
-  ]
-    .join(" ")
-    .toLowerCase();
-}
-
-/** Every word in the query must appear somewhere in the entry. */
-function matches(r: ResourceCardData, f: Filters, text: string): boolean {
-  if (f.kind && r.kind !== f.kind) return false;
-  if (f.topic && !r.topics.includes(f.topic)) return false;
-  const words = f.q.toLowerCase().split(/\s+/).filter(Boolean);
-  return words.every((w) => text.includes(w));
-}
-
-function readUrl(): Filters {
-  const params = new URLSearchParams(window.location.search);
-  const kind = params.get("kind");
-  const topic = params.get("topic");
-  return {
-    kind: RESOURCE_KINDS.includes(kind as ResourceKind)
-      ? (kind as ResourceKind)
-      : null,
-    topic: RESOURCE_TOPICS.includes(topic as ResourceTopic)
-      ? (topic as ResourceTopic)
-      : null,
-    q: params.get("q") ?? "",
-  };
-}
-
-/** Mirrors filters into the query string so a view can be shared. */
-function writeUrl(f: Filters) {
-  const params = new URLSearchParams();
-  if (f.kind) params.set("kind", f.kind);
-  if (f.topic) params.set("topic", f.topic);
-  if (f.q.trim()) params.set("q", f.q.trim());
-  const search = params.toString();
-  window.history.replaceState(
-    null,
-    "",
-    `${window.location.pathname}${search ? `?${search}` : ""}`,
-  );
-}
+// Courses are most of the list, so "All" stands in for a Courses chip.
+// Kind chips are for phones; wider screens get the Type menu.
+const CHIP_KINDS = RESOURCE_KINDS.filter((k) => k !== "course");
 
 /**
- * The full list renders on the server; filtering happens here, in memory.
- * At this size an index or search library would only add weight.
+ * The toolbar and the grid. The full list renders on the server; filtering
+ * happens here, in memory. At this size an index or search library would
+ * only add weight.
  */
 export function ResourceExplorer({
   resources,
 }: {
   resources: ResourceCardData[];
 }) {
-  const [filters, setFilters] = useState<Filters>(EMPTY);
+  const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   // False until filters are restored from the URL; until then, writing the
-  // URL would wipe them.
+  // URL would wipe them. Read here, not with useSearchParams, so the page
+  // prerenders without a Suspense boundary.
   const [ready, setReady] = useState(false);
   // The restored state is not a filter action, so it sends no event.
   const isRestore = useRef(true);
 
+  const allKinds = RESOURCE_KINDS.filter((k) =>
+    resources.some((r) => r.kind === k),
+  );
+  const kinds = CHIP_KINDS.filter((k) => allKinds.includes(k));
+  const topics = TOPIC_GROUPS.filter((g) =>
+    resources.some((r) => groupsOf(r.topics).includes(g)),
+  );
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs once, on mount
   useEffect(() => {
-    setFilters(readUrl());
+    setFilters(parseFilters(window.location.search, allKinds));
     setReady(true);
   }, []);
 
@@ -104,13 +78,29 @@ export function ResourceExplorer({
     () => new Map(resources.map((r) => [r.slug, haystack(r)])),
     [resources],
   );
-  const visible = resources.filter((r) =>
-    matches(r, filters, texts.get(r.slug) ?? ""),
+  const years = useMemo(
+    () =>
+      [...new Set(resources.flatMap((r) => yearsOf(r.terms)))].sort(
+        (a, b) => b - a,
+      ),
+    [resources],
   );
+  const queried = resources.filter((r) =>
+    matches(r, { ...NO_FILTERS, q: filters.q }, texts.get(r.slug)),
+  );
+  const visible = queried.filter((r) => matches(r, { ...filters, q: "" }));
+  // Each count is what picking that option gives with the other filters kept.
+  const without = (drop: Partial<Filters>) =>
+    queried.filter((r) => matches(r, { ...filters, q: "", ...drop }));
+  const filtered = isFiltered(filters);
 
   useEffect(() => {
     if (!ready) return;
-    writeUrl(filters);
+    window.history.replaceState(
+      null,
+      "",
+      `${window.location.pathname}${filtersToSearch(filters)}`,
+    );
     if (isRestore.current) {
       isRestore.current = false;
       return;
@@ -120,6 +110,7 @@ export function ResourceExplorer({
       capture("resources_filtered", {
         kind: filters.kind,
         topic: filters.topic,
+        year: filters.year,
         query: filters.q.trim().toLowerCase().slice(0, 60) || null,
         results: visible.length,
       });
@@ -127,319 +118,338 @@ export function ResourceExplorer({
     return () => clearTimeout(id);
   }, [ready, filters, visible.length]);
 
-  // Counts ignore their own facet, so each chip shows what clicking it gives.
-  const kindCounts = countBy(
-    resources.filter((r) =>
-      matches(r, { ...filters, kind: null }, texts.get(r.slug) ?? ""),
-    ),
-    (r) => [r.kind],
+  const topicCounts = countBy(without({ topic: null }), (r) =>
+    groupsOf(r.topics),
   );
-  const topicCounts = countBy(
-    resources.filter((r) =>
-      matches(r, { ...filters, topic: null }, texts.get(r.slug) ?? ""),
-    ),
-    (r) => r.topics,
+  // What a topic page lists, for its "All N" link.
+  const topicTotals = useMemo(
+    () => countBy(resources, (r) => groupsOf(r.topics)),
+    [resources],
   );
+  const kindCounts = countBy(without({ kind: null }), (r) => [r.kind]);
+  const yearCounts = countBy(without({ year: null }), (r) => yearsOf(r.terms));
+  const allCount = without({ topic: null, kind: null }).length;
 
-  // Only facets with at least one entry get a chip.
-  const kinds = RESOURCE_KINDS.filter((k) =>
-    resources.some((r) => r.kind === k),
-  );
-  const topics = RESOURCE_TOPICS.filter((t) =>
-    resources.some((r) => r.topics.includes(t)),
-  );
+  const pick = (next: Partial<Filters>) =>
+    setFilters((f) => ({ ...f, ...next }));
 
-  const groups = RESOURCE_KINDS.map((kind) => ({
-    kind,
-    items: visible.filter((r) => r.kind === kind),
-  })).filter((g) => g.items.length > 0);
-
-  const filtered = filters.kind || filters.topic || filters.q.trim();
-  const summary = `${visible.length} of ${resources.length} ${resources.length === 1 ? "resource" : "resources"}`;
+  const q = filters.q.trim();
+  const ordered = recommendedFirst(visible);
+  const noun = filters.kind
+    ? KIND_LABELS[filters.kind][
+        visible.length === 1 ? "one" : "many"
+      ].toLowerCase()
+    : visible.length === 1
+      ? "entry"
+      : "entries";
+  const summary = filtered
+    ? [
+        `${visible.length} ${noun}`,
+        filters.topic && ` in ${GROUP_INFO[filters.topic].label}`,
+        filters.year && ` from ${filters.year}`,
+        q && ` matching “${q}”`,
+        ordered[0]?.recommended && " · recommended first",
+      ]
+        .filter(Boolean)
+        .join("")
+    : `All ${resources.length} entries, grouped by topic`;
 
   return (
-    <div>
-      <div className="mb-10 flex flex-col gap-4">
-        <label className="relative block max-w-md">
-          <span className="sr-only">Search resources</span>
-          <MagnifyingGlassIcon
-            aria-hidden
-            className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-site-text-tertiary"
-          />
-          <input
-            type="search"
-            value={filters.q}
-            onChange={(e) => setFilters((f) => ({ ...f, q: e.target.value }))}
-            aria-label="Search resources"
-            placeholder="Search by title, school, person or topic"
-            className={cn(
-              "h-11 w-full rounded-xl border border-site-border bg-site-card pr-4 pl-10 text-site-text text-sm placeholder:text-site-text-tertiary dark:border-white/8",
-              focusRing,
-            )}
-          />
-        </label>
-
-        <FacetRow
-          legend="Filter by kind"
-          options={kinds.map((k) => ({
-            value: k,
-            label: KIND_LABELS[k].many,
-            count: kindCounts.get(k) ?? 0,
-          }))}
-          active={filters.kind}
-          onChange={(kind) => setFilters((f) => ({ ...f, kind }))}
-        />
-        <FacetRow
-          legend="Filter by topic"
-          options={topics.map((t) => ({
-            value: t,
-            label: TOPIC_LABELS[t],
-            count: topicCounts.get(t) ?? 0,
-          }))}
-          active={filters.topic}
-          onChange={(topic) => setFilters((f) => ({ ...f, topic }))}
-          tone="neutral"
-        />
-      </div>
-
-      <p
-        aria-live="polite"
-        className={cn(
-          "mb-6 font-mono text-[12px] text-site-text-tertiary",
-          !filtered && "sr-only",
-        )}
-      >
-        {summary}
-        {filtered && (
-          <button
-            type="button"
-            onClick={() => setFilters(EMPTY)}
-            className={cn(
-              "ml-3 rounded-sm text-site-accent-text underline-offset-4 hover:underline",
-              focusRing,
-            )}
-          >
-            Clear filters
-          </button>
-        )}
-      </p>
-
-      {groups.length === 0 ? (
-        <div className={cn(surface, "p-8 text-center")}>
-          <p className="text-site-text">Nothing matches that yet.</p>
-          <p className="mt-1 text-site-text-secondary text-sm">
-            Try a broader word, or clear the filters.
-          </p>
-        </div>
-      ) : (
-        <div className="flex flex-col gap-14">
-          {groups.map((group) => (
-            <section key={group.kind} aria-labelledby={`kind-${group.kind}`}>
-              <h2
-                id={`kind-${group.kind}`}
-                className="mb-5 flex items-baseline gap-3 font-display font-semibold text-2xl text-site-text tracking-tight"
-              >
-                {KIND_LABELS[group.kind].many}
-                <span className="font-mono font-normal text-site-text-tertiary text-xs">
-                  {group.items.length}
-                </span>
-              </h2>
-              <ul className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                {group.items.map((r) => (
-                  <li key={r.slug}>
-                    <ResourceCard
-                      resource={r}
-                      onTopic={(topic) => setFilters((f) => ({ ...f, topic }))}
-                    />
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function countBy<T, K>(items: T[], keys: (item: T) => K[]): Map<K, number> {
-  const counts = new Map<K, number>();
-  for (const item of items) {
-    for (const key of keys(item)) counts.set(key, (counts.get(key) ?? 0) + 1);
-  }
-  return counts;
-}
-
-function FacetRow<V extends string>({
-  legend,
-  options,
-  active,
-  onChange,
-  tone = "accent",
-}: {
-  legend: string;
-  options: { value: V; label: string; count: number }[];
-  active: V | null;
-  onChange: (value: V | null) => void;
-  tone?: "accent" | "neutral";
-}) {
-  return (
-    <fieldset className="min-w-0 border-0 p-0">
-      <legend className="sr-only">{legend}</legend>
-      {/* One scrolling row on mobile; py-1 keeps the focus ring unclipped. */}
-      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
-        {options.map((option) => {
-          const isActive = option.value === active;
-          // An empty facet stays visible so the layout doesn't jump, but
-          // can't be picked unless it's the active one.
-          const empty = option.count === 0 && !isActive;
-          return (
-            <button
-              key={option.value}
-              type="button"
-              disabled={empty}
-              aria-pressed={isActive}
-              onClick={() => onChange(isActive ? null : option.value)}
+    <>
+      <div className="sticky top-[calc(4rem+env(safe-area-inset-top))] z-30 border-y border-site-border bg-site-bg/92 backdrop-blur-md max-sm:top-[calc(env(safe-area-inset-top)+0.5rem)]">
+        <Container className="flex items-center gap-3 px-4 py-3 max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:gap-x-2 max-sm:gap-y-0.5 max-sm:pt-2.5 max-sm:pb-1 sm:px-8">
+          <label className="relative block shrink-0 sm:w-44">
+            <span className="sr-only">Search resources</span>
+            <MagnifyingGlassIcon
+              aria-hidden
+              className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-site-text-tertiary"
+            />
+            <input
+              type="search"
+              value={filters.q}
+              onChange={(e) => setFilters((f) => ({ ...f, q: e.target.value }))}
+              placeholder="Search"
+              autoComplete="off"
               className={cn(
-                "inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 font-mono text-[12px] transition-colors disabled:opacity-40",
+                "h-11 w-full rounded-[10px] border border-site-border bg-site-card pr-3 pl-10 text-base text-site-text placeholder:text-site-text-tertiary sm:h-10 sm:text-sm dark:border-white/8",
                 focusRing,
-                isActive
-                  ? tone === "accent"
-                    ? "bg-site-accent text-site-on-accent"
-                    : "bg-site-text text-site-bg"
-                  : "border border-site-border bg-site-card text-site-text-secondary enabled:hover:border-site-border-hover enabled:hover:text-site-text",
               )}
-            >
-              {option.label}
-              <span className={cn(!isActive && "text-site-text-tertiary")}>
-                {option.count}
-              </span>
-            </button>
-          );
-        })}
+            />
+          </label>
+          {/* The scroller clips, so py-1.5 leaves room for the focus ring and
+              each chip's taller tap area. On phones the kind chips come right
+              after All. Below xl the row can overflow, so it fades out at the
+              right edge to show it scrolls. */}
+          <fieldset className="min-w-0 border-0 p-0 max-sm:col-span-2 max-sm:row-start-2">
+            <legend className="sr-only">Filter by topic or kind</legend>
+            <div className="flex min-w-0 [scrollbar-width:none] gap-1.5 overflow-x-auto py-1.5 max-xl:mask-r-from-[calc(100%-3rem)] max-xl:pr-10 max-sm:-mx-4 max-sm:px-4 [&::-webkit-scrollbar]:hidden">
+              <FilterChip
+                label="All"
+                count={allCount}
+                active={!filters.topic && !filters.kind}
+                onClick={() => pick({ topic: null, kind: null })}
+                className="max-sm:order-first"
+              />
+              {topics.map((g) => (
+                <FilterChip
+                  key={g}
+                  label={GROUP_INFO[g].label}
+                  count={topicCounts.get(g) ?? 0}
+                  active={filters.topic === g}
+                  onClick={() =>
+                    pick({ topic: filters.topic === g ? null : g })
+                  }
+                />
+              ))}
+              {kinds.length > 0 && (
+                <span
+                  aria-hidden
+                  className="mx-1 h-5 w-px shrink-0 self-center bg-site-border max-sm:-order-1 sm:hidden"
+                />
+              )}
+              {kinds.map((k) => (
+                <FilterChip
+                  key={k}
+                  label={KIND_LABELS[k].many}
+                  count={kindCounts.get(k) ?? 0}
+                  active={filters.kind === k}
+                  onClick={() => pick({ kind: filters.kind === k ? null : k })}
+                  className="max-sm:-order-2 sm:hidden"
+                />
+              ))}
+            </div>
+          </fieldset>
+          <div className="flex shrink-0 gap-2 max-sm:col-start-2 max-sm:row-start-1 sm:ml-auto">
+            {allKinds.length > 1 && (
+              <PillSelect
+                label="Type"
+                all="Any type"
+                className="max-sm:hidden"
+                value={filters.kind}
+                options={allKinds.map((k) => ({
+                  value: k,
+                  label: KIND_LABELS[k].many,
+                  count: kindCounts.get(k) ?? 0,
+                }))}
+                onChange={(kind) => pick({ kind })}
+              />
+            )}
+            {years.length > 0 && (
+              <PillSelect
+                label="Year"
+                all="Any year"
+                value={filters.year}
+                options={years.map((y) => ({
+                  value: y,
+                  label: String(y),
+                  count: yearCounts.get(y) ?? 0,
+                }))}
+                onChange={(year) => pick({ year })}
+              />
+            )}
+          </div>
+        </Container>
       </div>
-    </fieldset>
+
+      <Container className="px-4 pb-20 sm:px-8 sm:pb-24">
+        <p
+          aria-live="polite"
+          className={cn(
+            "pt-5.5 pb-5 font-mono text-xs text-site-text-tertiary",
+            (!filtered || visible.length === 0) && "sr-only",
+          )}
+        >
+          {summary}
+        </p>
+
+        {visible.length === 0 ? (
+          <div className="max-w-130 pt-12 pb-6">
+            <p className="font-display text-xl font-semibold text-site-text">
+              {q ? `Nothing matches “${q}” yet.` : "Nothing matches that yet."}
+            </p>
+            <p className="mt-1.5 text-sm text-site-text-secondary">
+              Try a broader word, or clear the filters.
+            </p>
+            <Button
+              variant="outline-strong"
+              onClick={() => setFilters(NO_FILTERS)}
+              className="mt-4.5 h-10 px-4"
+            >
+              Clear search and filters
+            </Button>
+          </div>
+        ) : filtered ? (
+          <CardGrid items={ordered} showStar className="-mt-1" />
+        ) : (
+          groupForAll(visible).map((group, i) => {
+            // Hand-picked entries all show; a topic shows its first few and
+            // links to its page.
+            const total =
+              group.id === "recommended" ? 0 : (topicTotals.get(group.id) ?? 0);
+            const items =
+              group.id === "recommended"
+                ? group.items
+                : group.items.slice(0, INDEX_CAP);
+            return (
+              <section
+                key={group.id}
+                aria-labelledby={`group-${group.id}`}
+                className={cn(i > 0 && "pt-8 sm:pt-12")}
+              >
+                <GroupHeading
+                  id={group.id}
+                  count={group.id === "recommended" ? items.length : total}
+                />
+                <CardGrid items={items} />
+                {group.id !== "recommended" && total > items.length && (
+                  <TopicLink group={group.id} total={total} />
+                )}
+              </section>
+            );
+          })
+        )}
+      </Container>
+    </>
   );
 }
 
-function ResourceCard({
-  resource: r,
-  onTopic,
+function FilterChip({
+  label,
+  count,
+  active,
+  onClick,
+  className,
 }: {
-  resource: ResourceCardData;
-  onTopic: (topic: ResourceTopic) => void;
+  label: string;
+  count: number;
+  active: boolean;
+  onClick: () => void;
+  className?: string;
 }) {
+  // An empty chip stays so the row doesn't jump, but can't be picked
+  // unless it's the active one.
+  const empty = count === 0 && !active;
   return (
-    <article
+    <button
+      type="button"
+      disabled={empty}
+      aria-pressed={active}
+      onClick={onClick}
       className={cn(
-        surface,
-        "flex h-full flex-col p-5 transition-colors hover:border-site-border-hover sm:p-6 dark:hover:border-white/10",
+        "relative inline-flex min-h-8.5 shrink-0 items-center gap-1.5 rounded-full border px-3 font-mono text-xs whitespace-nowrap transition-colors after:absolute after:inset-x-0 after:-inset-y-1.5 disabled:opacity-40",
+        focusRing,
+        active
+          ? "border-site-accent bg-site-accent text-site-on-accent"
+          : "border-site-border bg-site-card text-site-text-secondary enabled:hover:border-site-border-hover enabled:hover:text-site-text",
+        className,
       )}
     >
-      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-2xs text-site-text-tertiary">
-        <span className="text-site-text-secondary">{r.source}</span>
-        {r.term && (
-          <>
-            <span aria-hidden>·</span>
-            <span>{r.term}</span>
-          </>
-        )}
-        <span className="ml-auto flex items-center gap-1.5">
-          {r.video && (
-            <Chip tone="neutral" className="gap-1">
-              <VideoIcon aria-hidden className="size-3" />
-              {r.lectureCount > 0
-                ? `${r.lectureCount} lectures · ${formatHours(r.totalSec)}`
-                : "Video"}
-            </Chip>
-          )}
-          {r.status && <Chip>{STATUS_LABELS[r.status]}</Chip>}
-        </span>
-      </p>
-
-      <h3 className="mt-3 text-pretty font-display font-semibold text-lg text-site-text leading-snug tracking-tight">
-        {r.hasPage ? (
-          <Link
-            href={`/resources/${r.slug}`}
-            onClick={() =>
-              capture("resource_opened", { slug: r.slug, kind: r.kind })
-            }
-            className={cn(
-              "group/link rounded-sm transition-colors hover:text-site-accent-text",
-              focusRing,
-            )}
-          >
-            {r.title}
-            <span
-              aria-hidden
-              className="ml-1.5 inline-block text-site-accent-text text-sm transition-transform group-hover/link:translate-x-0.5"
-            >
-              →
-            </span>
-          </Link>
-        ) : (
-          <a
-            href={r.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={() =>
-              capture("resource_opened", { slug: r.slug, kind: r.kind })
-            }
-            className={cn(
-              "group/link rounded-sm transition-colors hover:text-site-accent-text",
-              focusRing,
-            )}
-          >
-            {r.title}
-            <span
-              aria-hidden
-              className="ml-1.5 inline-block text-site-accent-text text-sm transition-transform group-hover/link:translate-x-0.5"
-            >
-              ↗
-            </span>
-            <span className="sr-only"> (opens in a new tab)</span>
-          </a>
-        )}
-      </h3>
-      {r.people.length > 0 && (
-        <p className="mt-1 text-site-text-tertiary text-xs">
-          {formatPeople(r.people)}
-        </p>
-      )}
-
-      <p className="mt-3 text-pretty text-site-text-secondary text-sm leading-relaxed">
-        {r.tldr}
-      </p>
-      {r.note && (
-        <p className="mt-3 text-pretty border-site-accent/40 border-l-2 pl-3 text-site-text text-sm italic leading-relaxed">
-          {r.note}
-        </p>
-      )}
-
-      <ul className="mt-auto flex flex-wrap gap-1.5 pt-5">
-        {r.topics.map((topic) => (
-          <li key={topic}>
-            <button
-              type="button"
-              onClick={() => onTopic(topic)}
-              className={cn("rounded-md", focusRing)}
-            >
-              <Chip
-                tone="neutral"
-                className="transition-colors hover:text-site-text"
-              >
-                {TOPIC_LABELS[topic]}
-              </Chip>
-            </button>
-          </li>
-        ))}
-      </ul>
-    </article>
+      {label}
+      <span className={cn(!active && "text-site-text-tertiary")}>{count}</span>
+    </button>
   );
 }
 
-/** Long author lists (books) collapse to the first two. */
-function formatPeople(people: string[]): string {
-  if (people.length <= 3) return people.join(", ");
-  return `${people.slice(0, 2).join(", ")} and ${people.length - 2} others`;
+/**
+ * A filter as a native select styled like the chips: "Any …", or one option
+ * with its count. Options that would give nothing are disabled.
+ */
+function PillSelect<T extends string | number>({
+  label,
+  all,
+  value,
+  options,
+  onChange,
+  className,
+}: {
+  label: string;
+  all: string;
+  value: T | null;
+  options: { value: T; label: string; count: number }[];
+  onChange: (value: T | null) => void;
+  className?: string;
+}) {
+  return (
+    <label className={cn("relative shrink-0", className)}>
+      <span className="sr-only">{label}</span>
+      <select
+        aria-label={`Filter by ${label.toLowerCase()}`}
+        value={value ?? ""}
+        onChange={(e) =>
+          onChange(
+            options.find((o) => String(o.value) === e.target.value)?.value ??
+              null,
+          )
+        }
+        className={cn(
+          "h-11 appearance-none rounded-full border py-0 pr-8 pl-3.5 font-mono text-xs transition-colors sm:h-8.5",
+          focusRing,
+          value !== null
+            ? "border-site-accent bg-site-accent text-site-on-accent"
+            : "border-site-border bg-site-card text-site-text-secondary hover:border-site-border-hover hover:text-site-text",
+        )}
+      >
+        <option value="">{all}</option>
+        {options.map((o) => (
+          <option
+            key={o.value}
+            value={o.value}
+            disabled={o.count === 0 && o.value !== value}
+          >
+            {o.label} ({o.count})
+          </option>
+        ))}
+      </select>
+      <ChevronDownIcon
+        aria-hidden
+        className={cn(
+          "pointer-events-none absolute top-1/2 right-3 size-3.5 -translate-y-1/2",
+          value !== null ? "text-site-on-accent" : "text-site-text-tertiary",
+        )}
+      />
+    </label>
+  );
+}
+
+function GroupHeading({
+  id,
+  count,
+}: {
+  id: "recommended" | TopicGroup;
+  count: number;
+}) {
+  return (
+    <h2
+      id={`group-${id}`}
+      className="flex items-center gap-2.5 pt-4 pb-4 font-mono text-xs font-medium tracking-[0.06em] text-site-text-secondary uppercase after:h-px after:flex-1 after:bg-site-border sm:pt-8 sm:pb-5"
+    >
+      {id === "recommended" ? (
+        <StarFilledIcon aria-hidden className="size-3 text-site-accent-text" />
+      ) : (
+        <span
+          aria-hidden
+          className={cn("size-1.75 rounded-full", hueOf(id).dot)}
+        />
+      )}
+      <span>
+        {id === "recommended" ? "Recommended" : GROUP_INFO[id].heading}
+        <span className="text-site-text-tertiary"> · {count}</span>
+      </span>
+    </h2>
+  );
+}
+
+function TopicLink({ group, total }: { group: TopicGroup; total: number }) {
+  return (
+    <Link
+      href={`/resources/topics/${group}`}
+      className={cn(
+        "mt-4 inline-flex items-center gap-1.5 rounded-sm py-2 font-mono text-xs text-site-text-secondary transition-colors hover:text-site-accent-text sm:mt-5",
+        focusRing,
+      )}
+    >
+      All {total} in {GROUP_INFO[group].label}
+      <span aria-hidden>→</span>
+    </Link>
+  );
 }

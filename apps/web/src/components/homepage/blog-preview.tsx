@@ -27,7 +27,7 @@ export default function BlogPreview() {
           <li key={post._meta.path}>
             <Link
               href={postHref(post)}
-              className="group flex gap-5 px-6 py-5 transition-colors hover:bg-site-bg-secondary/70 focus-visible:outline-2 focus-visible:outline-site-accent focus-visible:-outline-offset-2 sm:px-7 dark:hover:bg-white/3"
+              className="group flex gap-5 px-6 py-5 transition-colors hover:bg-site-bg-secondary/70 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-site-accent sm:px-7 dark:hover:bg-white/3"
             >
               <time
                 dateTime={post.publishedAt}
@@ -36,13 +36,13 @@ export default function BlogPreview() {
                 {formatShortDate(post.publishedAt)}
               </time>
               <div className="min-w-0 flex-1">
-                <h4 className="text-pretty font-display font-semibold text-base text-site-text leading-snug transition-colors group-hover:text-site-accent-text">
+                <h4 className="font-display text-base leading-snug font-semibold text-pretty text-site-text transition-colors group-hover:text-site-accent-text">
                   {post.title}
                 </h4>
-                <p className="mt-1.5 line-clamp-2 text-site-text-secondary text-sm leading-relaxed">
+                <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-site-text-secondary">
                   {post.description}
                 </p>
-                <p className="mt-2.5 flex flex-wrap items-center gap-x-2 font-mono text-[11px] text-site-text-tertiary">
+                <p className="mt-2.5 flex flex-wrap items-center gap-x-2 font-mono text-2xs text-site-text-tertiary">
                   <time dateTime={post.publishedAt} className="sm:hidden">
                     {formatShortDate(post.publishedAt)}
                   </time>

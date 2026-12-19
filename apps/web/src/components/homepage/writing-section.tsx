@@ -75,13 +75,13 @@ function PlaceRow({ place }: { place: Place }) {
         <span className="block font-display font-semibold text-site-text transition-colors group-hover:text-site-accent-text">
           {place.title}
         </span>
-        <span className="mt-0.5 block text-pretty text-site-text-tertiary text-xs leading-snug">
+        <span className="mt-0.5 block text-xs leading-snug text-pretty text-site-text-tertiary">
           {place.note}
         </span>
       </span>
       <span
         aria-hidden
-        className="text-site-accent-text text-sm transition-transform group-hover:translate-x-0.5"
+        className="text-sm text-site-accent-text transition-transform group-hover:translate-x-0.5"
       >
         {place.external ? "↗" : "→"}
       </span>
@@ -105,7 +105,7 @@ function PlaceRow({ place }: { place: Place }) {
 
 export default function WritingSection() {
   return (
-    <section id="writing" className="scroll-mt-20 py-20 sm:py-24">
+    <section id="writing" className="scroll-mt-2 py-20 sm:py-24">
       <Container className="px-4 sm:px-8">
         <SectionHeading
           index="03"

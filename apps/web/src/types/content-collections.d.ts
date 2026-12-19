@@ -34,7 +34,8 @@ declare module "content-collections" {
     publishedAt: string;
     updatedAt?: string;
     tags: string[];
-    image: string;
+    /** `/projects/<slug>/cover.webp`; see content-collections.ts. */
+    image?: string;
     githubLink?: string;
     liveLink?: string;
     liveLabel?: string;
@@ -55,6 +56,7 @@ declare module "content-collections" {
     kind: import("@/components/resources/taxonomy").ResourceKind;
     source: string;
     people: string[];
+    /** The default edition's term. */
     term?: string;
     tldr: string;
     topics: import("@/components/resources/taxonomy").ResourceTopic[];
@@ -63,19 +65,17 @@ declare module "content-collections" {
     note?: string;
     video: boolean;
     featured: boolean;
-    playlist?: string;
-    playlistOrder: "published" | "playlist";
+    /** Cover word when the title has no course code. */
+    cover?: string;
     watched?: number;
     forWho?: string;
     skipIf?: string;
     prereqs: string[];
-    otherTerms: { term: string; url: string }[];
-    materials: {
-      kind: import("@/components/resources/taxonomy").MaterialKind;
-      url: string;
-      lecture?: number;
-      label?: string;
-    }[];
+    /** Newest first; the first is the default. See `normaliseEditions`. */
+    editions: [
+      import("@/components/resources/editions").Edition,
+      ...import("@/components/resources/editions").Edition[],
+    ];
     /** The body as HTML: my notes on the course, or null when empty. */
     notes: string | null;
     hasPage: boolean;
@@ -93,8 +93,40 @@ declare module "content-collections" {
     intro: string | null;
   }
 
+  export interface Lesson {
+    _meta: ContentMeta;
+    title: string;
+    stage: number;
+    order: number;
+    summary: string;
+    minutes: number;
+    status: "draft" | "published";
+    ai: import("@/components/learn/catalog").AiMode;
+    goals: string[];
+    /** Off the main line: listed, never counted toward the stage. */
+    optional: boolean;
+    /** The course slug: the file's directory. */
+    course: string;
+    /** The file name without `.mdx`. */
+    slug: string;
+    /** Compiled MDX body (rendered with `<MDXContent>`). */
+    mdx: string;
+    /** Exercises and questions that store progress, in lesson order. */
+    items: {
+      id: string;
+      kind: import("@/components/learn/lesson-code").ItemKind;
+    }[];
+    /** Each `<Files>` block's files and each download, in page order; see `lessonFiles`. */
+    files: import("@/components/learn/project").ProjectFile[][];
+    /** Has a `<Terminal>` or `<Files>`: worked on the learner's machine. */
+    local: boolean;
+    /** Plain Markdown of the lesson, without tests, solutions or answers. */
+    markdown: string;
+  }
+
   export const allBlogPosts: BlogPost[];
   export const allProjects: Project[];
   export const allResources: Resource[];
   export const allLearningPaths: LearningPath[];
+  export const allLessons: Lesson[];
 }

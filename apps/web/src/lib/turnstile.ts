@@ -5,8 +5,7 @@ const SITEVERIFY_URL =
 const TIMEOUT_MS = 5_000;
 
 type TurnstileResult =
-  | { ok: true }
-  | { ok: false; reason: "missing" | "rejected" | "unavailable" };
+  { ok: true } | { ok: false; reason: "missing" | "rejected" | "unavailable" };
 
 type TurnstileConfig = { secretKey: string; allowedHostnames: string[] };
 

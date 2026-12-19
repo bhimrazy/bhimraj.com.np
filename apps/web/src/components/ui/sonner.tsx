@@ -17,7 +17,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
             "group toast group-[.toaster]:rounded-xl group-[.toaster]:border group-[.toaster]:border-site-border/60 group-[.toaster]:bg-site-card group-[.toaster]:text-site-text group-[.toaster]:shadow-lg dark:group-[.toaster]:border-white/8",
           description: "group-[.toast]:text-site-text-secondary",
           actionButton:
-            "group-[.toast]:bg-site-accent group-[.toast]:text-white",
+            "group-[.toast]:bg-site-accent group-[.toast]:text-site-on-accent",
           cancelButton:
             "group-[.toast]:bg-site-bg-secondary group-[.toast]:text-site-text-secondary",
           success: "group-[.toast]:text-site-accent-text",

@@ -13,7 +13,7 @@ const contentSecurityPolicy = [
     "https://challenges.cloudflare.com",
   ].join(" "),
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://i.ytimg.com https://i3.ytimg.com https://pbs.twimg.com https://opengraph.githubassets.com https://avatars.githubusercontent.com https://img.shields.io https://www.google-analytics.com https://www.googletagmanager.com",
+  "img-src 'self' data: blob: https://i.ytimg.com https://i3.ytimg.com https://pbs.twimg.com https://avatars.githubusercontent.com https://img.shields.io https://www.google-analytics.com https://www.googletagmanager.com",
   "font-src 'self' data:",
   [
     "connect-src 'self'",
@@ -22,6 +22,8 @@ const contentSecurityPolicy = [
     "https://*.google-analytics.com",
     "https://*.analytics.google.com",
     "https://www.googletagmanager.com",
+    // Lesson code runs on the public Rust Playground.
+    "https://play.rust-lang.org",
   ].join(" "),
   [
     "frame-src https://giscus.app",
@@ -40,6 +42,9 @@ const contentSecurityPolicy = [
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
+  // Keep links prefetching as they did before this option existed; Next 16.5
+  // warns when it's unset alongside cacheComponents.
+  partialPrefetching: false,
   poweredByHeader: false,
   transpilePackages: [
     "@bhimrazy/github",
@@ -71,10 +76,6 @@ const nextConfig: NextConfig = {
       {
         protocol: "https",
         hostname: "pbs.twimg.com",
-      },
-      {
-        protocol: "https",
-        hostname: "opengraph.githubassets.com",
       },
     ],
   },

@@ -205,6 +205,40 @@ async function renderCard({
   );
 }
 
+/**
+ * A project's 16:9 README title card, cropped to 1200×630. The card already
+ * has a title and the author's mark, so nothing is drawn over it. It reads
+ * the JPEG copy of the cover: the renderer can't decode WebP.
+ */
+async function renderCover(slug: string) {
+  const file = await readFile(
+    join(process.cwd(), "public/projects", slug, "cover.jpg"),
+  );
+  return new ImageResponse(
+    <div
+      style={{
+        width: "100%",
+        height: "100%",
+        display: "flex",
+        position: "relative",
+        backgroundColor: C.night,
+      }}
+    >
+      {/* Full width is 675px tall. Bottom-anchored, so the crop takes the top
+          45px: the cards keep the author's mark along the bottom edge. */}
+      {/* biome-ignore lint/performance/noImgElement: ImageResponse renders plain HTML, not next/image. */}
+      <img
+        src={`data:image/jpeg;base64,${file.toString("base64")}`}
+        alt=""
+        width={1200}
+        height={675}
+        style={{ position: "absolute", left: 0, bottom: 0 }}
+      />
+    </div>,
+    OG_SIZE,
+  );
+}
+
 /** Rendered once per card and kept until the next deploy. */
 async function cardPng(card: OgCard): Promise<Uint8Array> {
   "use cache";
@@ -213,8 +247,23 @@ async function cardPng(card: OgCard): Promise<Uint8Array> {
   return new Uint8Array(await image.arrayBuffer());
 }
 
+/** As `cardPng`, for the project with this slug. */
+async function coverPng(slug: string): Promise<Uint8Array> {
+  "use cache";
+  cacheLife("max");
+  const image = await renderCover(slug);
+  return new Uint8Array(await image.arrayBuffer());
+}
+
 export async function ogImage(card: OgCard): Promise<Response> {
-  const png = await cardPng(card);
+  return pngResponse(await cardPng(card));
+}
+
+export async function ogCover(slug: string): Promise<Response> {
+  return pngResponse(await coverPng(slug));
+}
+
+function pngResponse(png: Uint8Array): Response {
   return new Response(new Blob([png as Uint8Array<ArrayBuffer>]), {
     headers: {
       "Content-Type": OG_CONTENT_TYPE,

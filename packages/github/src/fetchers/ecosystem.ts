@@ -34,13 +34,13 @@ export async function getLightningAIEcosystemStats(
 ): Promise<LightningAIEcosystemStats> {
   const fetchTotalPrs = searchMergedPrCount(
     `author:${username} org:Lightning-AI is:pr is:merged`,
-  ).pipe(Effect.catchAll(() => Effect.succeed(208)));
+  ).pipe(Effect.catch(() => Effect.succeed(208)));
 
   const fetchRepoStats = Effect.all(
     LIGHTNING_AI_REPOS.map(({ name, fullName }) =>
       Effect.all([
         githubJson(`${GITHUB_API}/repos/${fullName}`, ecosystemRepoSchema).pipe(
-          Effect.catchAll(() =>
+          Effect.catch(() =>
             Effect.succeed({
               stargazers_count: 0,
               forks_count: 0,
@@ -50,7 +50,7 @@ export async function getLightningAIEcosystemStats(
         ),
         searchMergedPrCount(
           `author:${username} repo:${fullName} is:pr is:merged`,
-        ).pipe(Effect.catchAll(() => Effect.succeed(0))),
+        ).pipe(Effect.catch(() => Effect.succeed(0))),
       ]).pipe(
         Effect.map(([repoData, prs]) => ({
           name,
@@ -107,7 +107,7 @@ export async function getContributedRepos(
                 `${GITHUB_API}/repos/${fullName}`,
                 ecosystemRepoSchema,
               ).pipe(
-                Effect.catchAll(() =>
+                Effect.catch(() =>
                   Effect.succeed({
                     stargazers_count: 0,
                     forks_count: 0,
@@ -119,7 +119,7 @@ export async function getContributedRepos(
             Effect.runPromise(
               searchMergedPrCount(
                 `author:${username} repo:${fullName} is:pr is:merged`,
-              ).pipe(Effect.catchAll(() => Effect.succeed(0))),
+              ).pipe(Effect.catch(() => Effect.succeed(0))),
             ),
             getRepoCommitCount(fullName, username),
           ]);
@@ -181,7 +181,7 @@ export async function getOSSStats(
   ];
 
   const prPrograms = prQueries.map((query) =>
-    searchMergedPrCount(query).pipe(Effect.catchAll(() => Effect.succeed(0))),
+    searchMergedPrCount(query).pipe(Effect.catch(() => Effect.succeed(0))),
   );
 
   const [prCounts, totalCommits] = await Promise.all([

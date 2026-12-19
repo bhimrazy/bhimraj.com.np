@@ -25,6 +25,16 @@ describe("postMeta", () => {
     ]);
   });
 
+  it("lists References last when the text cites a footnote", () => {
+    const meta = postMeta("Intro.[^a]\n\n## Setup\n\n[^a]: Source.\n", "");
+    expect(meta.toc.at(-1)).toEqual({
+      id: "references",
+      text: "References",
+      level: 2,
+    });
+    expect(postMeta("Intro.\n\n[^a]: Unused.\n", "").toc).toEqual([]);
+  });
+
   it("finds headings inside JSX and ignores JS expressions", () => {
     const meta = postMeta(
       'Intro.\n\n<Figure label="x">\n\n## Inside\n\n</Figure>\n\n{1 + 1}\n',
@@ -43,5 +53,15 @@ describe("postMeta", () => {
     const md = "Intro.\n\n![Cover](/blog/cover.png)\n";
     expect(postMeta(md, "/blog/cover.png").coverInBody).toBe(true);
     expect(postMeta(md, "/blog/other.png").coverInBody).toBe(false);
+  });
+});
+
+describe("postMeta with a References heading of its own", () => {
+  it("gives the footnote list the next free id", () => {
+    const meta = postMeta(
+      "Intro.\n\n## References\n\nA[^a].\n\n[^a]: One.\n",
+      "",
+    );
+    expect(meta.toc.map((t) => t.id)).toEqual(["references", "references-1"]);
   });
 });

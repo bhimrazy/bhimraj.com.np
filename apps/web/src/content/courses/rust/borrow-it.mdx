@@ -1,0 +1,367 @@
+---
+title: Lend a value with &
+stage: 3
+order: 2
+summary: Build the table of words that training works on, lend it to functions with &, and count every pair of neighbouring ids.
+minutes: 15
+status: published
+ai: no-ai
+goals:
+  - Lend a value with `&` so the owner keeps it
+  - Read `&[Word]` as a borrowed list and `&str` as borrowed text
+  - Loop over a borrowed list with `for … in &words`
+  - Count the pairs in every word of the table
+---
+
+<Warmup>
+
+<Quiz id="w-borrow-it-move" question="`let ids = vec![99, 97, 116];` then `let copy = ids;`. Which name can you still use?" choices={["Only `ids`", "Both", "Only `copy`"]} answer={2}>
+
+The assignment moves the `Vec` into `copy`. Using `ids` afterwards is E0382, `borrow of moved value`.
+
+</Quiz>
+
+<Quiz id="w-borrow-it-copy" question="Which of these is copied, not moved, by `let b = a;`?" choices={["A `Vec<u32>`", "A pair of ids, `(97, 116)`", "A `HashMap`"]} answer={1}>
+
+A tuple of numbers is `Copy`: it is small and has nothing attached. A `Vec` and a `HashMap` own a separate block of memory, so they move.
+
+</Quiz>
+
+</Warmup>
+
+## The problem
+
+Training works on a table of words. Each different word appears once, with its byte ids and how often it appears in the text:
+
+```text
+[116, 104, 101] x3     the
+[99, 97, 116] x1       cat
+[115, 97, 116] x2      sat
+…
+```
+
+Each training round reads the whole table to count pairs, then changes it to merge one pair. So the table needs one owner that keeps it for the whole of training, and functions that can read it without taking it. That is what `&` does.
+
+## The word table
+
+Each row is a `Word`:
+
+```rust ignore
+struct Word {
+    ids: Vec<u32>,
+    count: i32,
+}
+```
+
+`word_table` builds the rows in the order the words first appear in the text. A `HashMap` has no useful order (lesson 1.3), so it counts the words and then walks the text again. `remove` takes a word's count out of the map and gives back `Some(count)`. The next time, it gives back `None`, so each word gets one row:
+
+```rust ignore
+fn word_table(text: &str) -> Vec<Word> {
+    let mut counts = count_words(text);
+    let mut words = Vec::new();
+    for w in text.split_whitespace() {
+        // remove takes the count out, so meeting the word again finds None
+        match counts.remove(w) {
+            Some(count) => words.push(Word { ids: to_ids(w), count }),
+            None => {}
+        }
+    }
+    words
+}
+```
+
+`None => {}` means "do nothing". This function is given. You will use it, not write it.
+
+## Lend it with &
+
+Now print the table. This loop borrows it with `&words`, and then tries the Python habit `ids = word.ids`. Run it.
+
+<Playground id="borrow-it-print-table" expect="E0507">
+
+```rust
+use std::collections::HashMap;
+
+fn to_ids(word: &str) -> Vec<u32> {
+    let mut ids = Vec::new();
+    for b in word.bytes() {
+        ids.push(b as u32);
+    }
+    ids
+}
+
+fn count_words(text: &str) -> HashMap<&str, i32> {
+    let mut counts = HashMap::new();
+    for word in text.split_whitespace() {
+        *counts.entry(word).or_insert(0) += 1;
+    }
+    counts
+}
+
+struct Word {
+    ids: Vec<u32>,
+    count: i32,
+}
+
+fn word_table(text: &str) -> Vec<Word> {
+    let mut counts = count_words(text);
+    let mut words = Vec::new();
+    for w in text.split_whitespace() {
+        // remove takes the count out, so meeting the word again finds None
+        match counts.remove(w) {
+            Some(count) => words.push(Word { ids: to_ids(w), count }),
+            None => {}
+        }
+    }
+    words
+}
+
+fn main() {
+    let words = word_table("the cat sat on the mat and the dog sat too");
+    for word in &words {
+        let ids = word.ids;
+        println!("{ids:?} x{}", word.count);
+    }
+}
+```
+
+</Playground>
+
+The error is E0507:
+
+```text
+error[E0507]: cannot move out of `word.ids` which is behind a shared reference
+  --> src/main.rs:40:19
+   |
+40 |         let ids = word.ids;
+   |                   ^^^^^^^^ move occurs because `word.ids` has type `Vec<u32>`, which does not implement the `Copy` trait
+   |
+help: consider borrowing here
+   |
+40 |         let ids = &word.ids;
+   |                   +
+```
+
+- `for word in &words` lends the table to the loop. `&words` is a *reference* to `words`: a way to reach the value without owning it. Each `word` is a `&Word`, a reference to one row. `words` still owns the table.
+- `let ids = word.ids;` tries to move the `Vec` out of a row you only borrowed. The owner still needs it, so Rust refuses.
+- `word.count` is fine. An `i32` is `Copy`, so reading it through the reference copies the number.
+
+In Python, `ids = word.ids` gives the list a second name. In Rust, the second name is a borrow: `let ids = &word.ids;`. That is the first help line. Make the change and run it again: the table prints, eight rows, `the` first.
+
+This is also the fix for stage 1's loop. `for (w, n) in counts` took the map. `for (w, n) in &counts` borrows it, and `counts` still works after the loop.
+
+## Functions borrow too
+
+A function that only reads the table should borrow it too:
+
+```rust ignore
+fn count_pairs(words: &[Word])
+    -> HashMap<(u32, u32), i32>
+```
+
+Read `&[Word]` as "a borrowed list of `Word`s". The caller writes `count_pairs(&words)` and still owns `words` afterwards. Rust calls it a slice: a whole `Vec` or a part of one. Where a function asks for a `&[Word]`, `&words` works.
+
+You have used this since stage 1. `count_words(text: &str)` borrows its text: `&str` is borrowed text, and `String` is text you own (lesson 2.4). The caller keeps the text, and `count_words` only reads it.
+
+`&self` is the same borrow: `vocab.len()` lends `vocab` to `len`. And `get` gave you an `Option<&Vec<u8>>` in lesson 2.3: a borrowed token, so the vocabulary kept it.
+
+## Exercise: count the pairs
+
+Write the body of `count_pairs`. For each word, look at each id and the id before it, and add the word's count to that pair. A word that appears 3 times adds 3. Pairs never cross a space, because each word is its own row.
+
+You have seen the loop before. The last program of stage 1 counted letter pairs like this:
+
+```rust ignore
+for i in 1..letters.len() {
+    let pair = (letters[i - 1], letters[i]);
+    // count the pair
+}
+```
+
+The starter compiles with warnings and passes two checks. `words_keep_text_order` tests the given `word_table`, and with no pairs counted, `no_pair_across_a_space` already holds. Until `count_pairs` works, **Run** prints the table and `0 different pairs`, then stops with a panic, `no entry found for key`: `main` reads a pair the map does not have yet.
+
+<Exercise id="borrow-it-count-pairs" ai="no-ai" check="tests">
+
+```rust starter
+use std::collections::HashMap;
+
+fn to_ids(word: &str) -> Vec<u32> {
+    let mut ids = Vec::new();
+    for b in word.bytes() {
+        ids.push(b as u32);
+    }
+    ids
+}
+
+fn count_words(text: &str) -> HashMap<&str, i32> {
+    let mut counts = HashMap::new();
+    for word in text.split_whitespace() {
+        *counts.entry(word).or_insert(0) += 1;
+    }
+    counts
+}
+
+struct Word {
+    ids: Vec<u32>,
+    count: i32,
+}
+
+fn word_table(text: &str) -> Vec<Word> {
+    let mut counts = count_words(text);
+    let mut words = Vec::new();
+    for w in text.split_whitespace() {
+        // remove takes the count out, so meeting the word again finds None
+        match counts.remove(w) {
+            Some(count) => words.push(Word { ids: to_ids(w), count }),
+            None => {}
+        }
+    }
+    words
+}
+
+fn count_pairs(words: &[Word]) -> HashMap<(u32, u32), i32> {
+    let mut pairs = HashMap::new();
+    // for each word, add word.count to each pair of neighbouring ids
+    pairs
+}
+
+fn main() {
+    let text = "the cat sat on the mat and the dog sat too";
+    let words = word_table(text);
+    for word in &words {
+        println!("{:?} x{}", word.ids, word.count);
+    }
+    let pairs = count_pairs(&words);
+    println!("{} different pairs", pairs.len());
+    println!("a t: {}, t h: {}, h e: {}", pairs[&(97, 116)], pairs[&(116, 104)], pairs[&(104, 101)]);
+}
+```
+
+```rust tests
+#[test]
+fn words_keep_text_order() {
+    let words = word_table("b a b");
+    assert_eq!(words.len(), 2);
+    assert_eq!(words[0].ids, vec![98]);
+    assert_eq!(words[0].count, 2);
+    assert_eq!(words[1].ids, vec![97]);
+}
+
+#[test]
+fn counts_pairs_inside_words() {
+    let pairs = count_pairs(&word_table("cat"));
+    assert_eq!(pairs.len(), 2);
+    assert_eq!(pairs[&(99, 97)], 1);
+    assert_eq!(pairs[&(97, 116)], 1);
+}
+
+#[test]
+fn a_word_that_repeats_counts_its_pairs_again() {
+    let pairs = count_pairs(&word_table("the cat sat on the mat and the dog sat too"));
+    assert_eq!(pairs[&(97, 116)], 4);
+    assert_eq!(pairs[&(116, 104)], 3);
+}
+
+#[test]
+fn no_pair_across_a_space() {
+    let pairs = count_pairs(&word_table("a b"));
+    assert_eq!(pairs.len(), 0);
+}
+```
+
+```rust solution
+use std::collections::HashMap;
+
+fn to_ids(word: &str) -> Vec<u32> {
+    let mut ids = Vec::new();
+    for b in word.bytes() {
+        ids.push(b as u32);
+    }
+    ids
+}
+
+fn count_words(text: &str) -> HashMap<&str, i32> {
+    let mut counts = HashMap::new();
+    for word in text.split_whitespace() {
+        *counts.entry(word).or_insert(0) += 1;
+    }
+    counts
+}
+
+struct Word {
+    ids: Vec<u32>,
+    count: i32,
+}
+
+fn word_table(text: &str) -> Vec<Word> {
+    let mut counts = count_words(text);
+    let mut words = Vec::new();
+    for w in text.split_whitespace() {
+        // remove takes the count out, so meeting the word again finds None
+        match counts.remove(w) {
+            Some(count) => words.push(Word { ids: to_ids(w), count }),
+            None => {}
+        }
+    }
+    words
+}
+
+fn count_pairs(words: &[Word]) -> HashMap<(u32, u32), i32> {
+    let mut pairs = HashMap::new();
+    for word in words {
+        let ids = &word.ids;
+        for i in 1..ids.len() {
+            let pair = (ids[i - 1], ids[i]);
+            *pairs.entry(pair).or_insert(0) += word.count;
+        }
+    }
+    pairs
+}
+
+fn main() {
+    let text = "the cat sat on the mat and the dog sat too";
+    let words = word_table(text);
+    for word in &words {
+        println!("{:?} x{}", word.ids, word.count);
+    }
+    let pairs = count_pairs(&words);
+    println!("{} different pairs", pairs.len());
+    println!("a t: {}, t h: {}, h e: {}", pairs[&(97, 116)], pairs[&(116, 104)], pairs[&(104, 101)]);
+}
+```
+
+<Hint title="Where to look">
+Two loops inside `count_pairs`: one over `words`, and inside it one over the positions in `word.ids`, starting at 1. Each position `i` makes the pair of the id before it and the id at `i`.
+</Hint>
+
+<Hint title="What to use">
+`for word in words` already borrows: `words` is a `&[Word]`, so each `word` is a `&Word`. Borrow the ids with `let ids = &word.ids;`. Without the `&` you get this lesson's E0507. The counting line adds `word.count` instead of 1.
+</Hint>
+
+<Hint title="Nearly the code">
+
+```rust ignore
+    for word in words {
+        let ids = &word.ids;
+        for i in 1..ids.len() {
+            let pair = (ids[i - 1], ids[i]);
+            // the counting line, adding word.count
+        }
+    }
+```
+
+</Hint>
+</Exercise>
+
+When all four checks pass, press **Run**. After the table, it prints:
+
+```text
+13 different pairs
+a t: 4, t h: 3, h e: 3
+```
+
+`a t` wins with 4, as in the primer. `pairs[&(97, 116)]` reads one count: the map's `[]` takes a borrowed key, so the pair gets a `&`.
+
+**Read more in the Rust Book:**
+
+- [ch. 4.2 References and Borrowing](https://doc.rust-lang.org/book/ch04-02-references-and-borrowing.html), up to "Mutable References"
+- [ch. 4.3 The Slice Type](https://doc.rust-lang.org/book/ch04-03-slices.html)
