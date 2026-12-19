@@ -417,7 +417,7 @@ function Scenario({
 }) {
   return (
     <div className="flex flex-col">
-      <p className="mb-3 font-mono text-2xs text-site-text-secondary leading-5 sm:min-h-10">
+      <p className="mb-3 font-mono text-2xs leading-5 text-site-text-secondary sm:min-h-10">
         {title}
       </p>
       {children}
@@ -426,13 +426,13 @@ function Scenario({
         <div>
           <p
             className={cn(
-              "font-display font-medium text-base leading-snug",
+              "font-display text-base leading-snug font-medium",
               verdict.safe ? "text-site-text" : "text-site-accent-text",
             )}
           >
             {verdict.title}
           </p>
-          <p className="mt-1 text-site-text-secondary text-xs leading-relaxed">
+          <p className="mt-1 text-xs leading-relaxed text-site-text-secondary">
             {verdict.detail}
           </p>
         </div>

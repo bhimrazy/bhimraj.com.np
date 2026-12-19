@@ -92,7 +92,7 @@ export function BlastRadius() {
           shared ? "border-site-accent" : "border-site-border",
         )}
       >
-        <p className="mb-3 font-mono text-3xs text-site-text-secondary uppercase tracking-widest">
+        <p className="mb-3 font-mono text-3xs tracking-widest text-site-text-secondary uppercase">
           your machine
         </p>
 
@@ -109,7 +109,7 @@ export function BlastRadius() {
                   hit ? "border-site-accent" : "border-site-border",
                 )}
               >
-                <p className="font-mono text-site-text text-xs">
+                <p className="font-mono text-xs text-site-text">
                   {p.infected ? "⚠ " : ""}
                   {p.name}
                 </p>

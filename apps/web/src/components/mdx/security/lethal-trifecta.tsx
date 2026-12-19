@@ -71,7 +71,7 @@ export function LethalTrifecta() {
                 x={l.x}
                 y={l.y}
                 textAnchor={l.anchor}
-                className="fill-site-text font-medium font-mono text-xs"
+                className="fill-site-text font-mono text-xs font-medium"
               >
                 {t.label}
               </text>
@@ -103,7 +103,7 @@ export function LethalTrifecta() {
           y={MID_Y + 3.5}
           textAnchor="middle"
           className={cn(
-            "fill-site-on-accent font-medium font-mono text-3xs",
+            "fill-site-on-accent font-mono text-3xs font-medium",
             FADE,
             !open && "opacity-0",
           )}
@@ -115,7 +115,7 @@ export function LethalTrifecta() {
           y={MID_Y + 4}
           textAnchor="middle"
           className={cn(
-            "fill-site-success font-medium font-mono text-xs",
+            "fill-site-success font-mono text-xs font-medium",
             FADE,
             open && "opacity-0",
           )}

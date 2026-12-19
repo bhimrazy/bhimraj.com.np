@@ -27,8 +27,8 @@ That's the part that stayed with me. These are well-run companies and projects, 
 
 And it wasn't one bad month:
 
-- In October 2026 alone, Wiz listed incidents at 17 AI developer platforms and called it "Black October".[^wiz-oct]
-- In November 2026, attackers used nearly 5,000 stolen GitHub accounts to slip a secret-stealing workflow into tens of thousands of repositories.[^wfx-loot]
+- Over October and early November 2026, Wiz listed incidents at 17 AI developer platforms and called it "Black October".[^wiz-oct]
+- In November 2026, attackers used nearly 5,000 stolen GitHub accounts to reach tens of thousands of repositories, and ran a secret stealer in more than 1,800 of them.[^wfx-loot]
 - In May 2026, attackers published 84 malicious versions of TanStack packages without stealing a single password or npm token. They tricked TanStack's own release workflow into publishing for them.[^tanstack]
 - In November 2025, the Shai-Hulud 2.0 worm spread through about 800 npm packages and dumped stolen secrets into more than 25,000 public repositories.[^shai2]
 
@@ -62,11 +62,11 @@ The CVE Program published 48,150 vulnerability records in 2025. By 22 November 2
   <CveByYear />
 </Figure>
 
-Part of that jump is bookkeeping. GitHub and VulnCheck have been backfilling older bugs into the CVE list.[^first] Part of it is AI. Anthropic reports that its models found 5,087 vulnerabilities in 680 open source projects, and says that's a subset limited by how fast humans can triage them.[^anthropic-cvd] Google's Big Sleep agent found and reproduced 20 flaws in projects like FFmpeg and ImageMagick in 2025.[^bigsleep]
+Part of that jump is bookkeeping. GitHub and VulnCheck have been backfilling older bugs into the CVE list.[^first] Part of it is AI. Anthropic reports that its models found 5,279 vulnerabilities in 718 open source projects, and says that's a subset limited by how fast humans can triage them.[^anthropic-cvd] Google's Big Sleep agent found and reproduced 20 flaws in projects like FFmpeg and ImageMagick in 2025.[^bigsleep]
 
 ### Shorter time to patch
 
-Rapid7 tracked 43 high-severity vulnerabilities in mid-2026. On average, attackers exploited them about three days after disclosure, and 71% within a week.[^rapid7] VulnCheck found that 23% of known-exploited vulnerabilities in early 2026 were attacked on or before the day their CVE was published.[^vulncheck] A monthly patch window now leaves you exposed for most of the month.
+Rapid7 tracked 43 high- and critical-severity vulnerabilities exploited in mid-2026. On average, attackers exploited them about three days after disclosure, and 71% within a week.[^rapid7] VulnCheck found that 23% of known-exploited vulnerabilities in early 2026 were attacked on or before the day their CVE was published.[^vulncheck] A monthly patch window now leaves you exposed for most of the month.
 
 ### Your tools became the target
 
@@ -140,7 +140,7 @@ Turn on disk encryption (FileVault on macOS, LUKS on Linux), automatic OS update
 
 ### Start here: phishing-resistant logins for the accounts that publish
 
-In September 2025, a maintainer of `chalk` and `debug` got an email from `npmjs.help`, a domain registered three days earlier. They entered their credentials and a one-time code. Within hours, malicious versions of 18 packages with more than 2 billion weekly downloads were on npm.[^chalk]
+In September 2025, a maintainer of `chalk` and `debug` got an email from `npmjs.help`, a domain registered three days earlier. It warned that their 2FA settings were out of date, and they followed its link. Within hours, malicious versions of 18 packages with more than 2 billion weekly downloads were on npm.[^chalk]
 
 A one-time code typed into a fake page works for the attacker too. Passkeys and hardware security keys don't, because the browser only uses them on the real domain. Turn them on for GitHub, npm, PyPI, your cloud console and your email. Your email matters because it can reset everything else. A password manager helps here too, because it won't fill your password into a look-alike domain. Register two keys or passkeys per account and save the recovery codes, so losing one device doesn't lock you out.
 
@@ -164,10 +164,10 @@ The strongest fix keeps the private key in hardware, where no file holds it. The
   ssh-keygen -t ed25519-sk -O resident -O verify-required -C "you@yubikey"
   ```
 
-  Older macOS versions ship an OpenSSH without security-key support. If the command fails, install OpenSSH from Homebrew.
+  The OpenSSH that ships with macOS may not support security keys. If the command fails, install OpenSSH from Homebrew.
 
 - **Secretive** on macOS keeps keys in the Secure Enclave and can require Touch ID for each use. Keys can't be exported or backed up, so every Mac gets its own key.[^secretive]
-- **The 1Password SSH agent** keeps keys in your vault and asks for Touch ID before each use. It's the easiest one to use across several machines.[^1p-agent]
+- **The 1Password SSH agent** keeps keys in your vault and asks for Touch ID before it signs, and you choose how long an approval lasts. It's the easiest one to use across several machines.[^1p-agent]
 
 Point SSH at 1Password's agent instead of the keychain setup above:
 
@@ -198,7 +198,7 @@ aws configure sso
 aws sso login --profile dev
 ```
 
-The cached token is still a file on disk, but it stops working within hours. The GitHub CLI stores its token in the system keychain by default.[^gh-auth] Don't pass `--insecure-storage`, and run `gh auth status` to check where your token lives.
+The cached token is still a file on disk, but it stops working when the session ends, after 8 hours by default. The GitHub CLI stores its token in the system keychain by default.[^gh-auth] Don't pass `--insecure-storage`, and run `gh auth status` to check where your token lives.
 
 ### Level up: clean out old tokens
 
@@ -279,7 +279,7 @@ Other tools follow the same pattern. Infisical is open source at its core and yo
 
 ```sh
 infisical login
-infisical init                          # writes .infisical.json, a pointer with no secrets
+infisical init                          # writes .infisical.yaml, a pointer with no secrets
 infisical run --env=dev -- npm run dev
 ```
 
@@ -357,7 +357,7 @@ Simon Willison describes the danger as three capabilities in one agent: access t
 
 ### Level up: sandbox the agent
 
-Run the agent in a sandbox that limits what it can read and where it can connect. Check what your sandbox actually blocks. Claude Code's sandbox, for example, limits writes to the project and routes network traffic through an allowlist. By default it can still read most of your home directory, including `~/.ssh` and `~/.aws/credentials`, unless you add them to `denyRead`.[^cc-sandbox]
+Run the agent in a sandbox that limits what it can read and where it can connect. Check what your sandbox actually blocks. Claude Code's sandbox, for example, limits writes to the project and checks network traffic against an allowlist. It hides `~/.ssh` and `~/.aws` by default, but it can still read other credential files such as `~/.npmrc`, and secrets in your environment variables, unless you deny them in `sandbox.credentials`.[^cc-sandbox]
 
 Start agent sessions without production secrets in the environment, and without broad tokens lying in project files. In April 2026, a coding agent at PocketOS hit a credential error on a staging task, found a Railway API token in an unrelated file, and deleted the production database volume, backups included, in one API call. The token had been created to manage custom domains, but nothing limited it to that.[^pocketos] Nobody attacked anything. The agent used what it could reach. If an agent needs a token, give it a fine-grained token for one repository that expires in a day.
 
@@ -378,7 +378,7 @@ Treat their output as leads, not verdicts, and check each one. They're dependenc
 
 ### Advanced: agents in CI
 
-Agents that triage issues or review pull requests read text from strangers by design. In February 2026, a crafted issue title tricked the AI triage bot in Cline's repository. The attackers used it to steal an npm token, and a malicious `cline` release was live for about eight hours.[^clinejection] In April 2026, Aonan Guan and researchers at Johns Hopkins showed that a crafted pull request title could make the review actions of Claude Code, Gemini CLI and Copilot post their own API keys as comments.[^comment-control] Give an agent that reads public input only the tokens it needs. Require a human approval before any privileged step.
+Agents that triage issues or review pull requests read text from strangers by design. In February 2026, a crafted issue title tricked the AI triage bot in Cline's repository. The attackers used it to steal an npm token, and a malicious `cline` release was live for about eight hours.[^clinejection] In April 2026, Aonan Guan and researchers at Johns Hopkins showed that a crafted pull request title, issue comment or hidden comment in an issue could make the GitHub agents of Claude Code, Gemini CLI and Copilot leak their own API keys or tokens.[^comment-control] Give an agent that reads public input only the tokens it needs. Require a human approval before any privileged step.
 
 ## 4. Dependencies
 
@@ -388,13 +388,13 @@ Agents that triage issues or review pull requests read text from strangers by de
 
 When you run `npm install` or `pip install`, you run code written by thousands of people you've never met, with your permissions. Most of the time that's fine. When a maintainer's account is taken over, it isn't.
 
-The good news is that the community catches most malicious releases fast. The poisoned `chalk` and `debug` versions were live for a few hours. The Nx versions lasted about four hours.[^cooldowns] Most of the damage happens to people who install in that window.
+The good news is that the community catches most malicious releases fast. The poisoned `chalk` and `debug` versions were live for about seven hours.[^chalk] The Nx versions lasted about four hours.[^cooldowns] Most of the damage happens to people who install in that window.
 
 ### Start here: wait a few days before installing new versions
 
 A dependency cooldown tells your package manager to ignore any version younger than a set age. William Woodruff looked at ten recent supply-chain attacks. Eight of them were removed within a week, and a seven-day cooldown would have skipped every one of those eight.[^cooldowns]
 
-<Figure label="Cooldown vs time to removal" caption="How long each malicious release stayed live before removal, on a log scale. Releases that were removed inside the cooldown window never reach you. Data from William Woodruff, plus three 2026 cases: axios, TanStack and LiteLLM's October release.">
+<Figure label="Cooldown vs time to removal" caption="How long each malicious release stayed live before removal, on a log scale. Releases that were removed inside the cooldown window never reach you. Nine cases from William Woodruff's list, plus three 2026 cases: axios, TanStack and LiteLLM's October release.">
   <CooldownWindow />
 </Figure>
 
@@ -403,7 +403,7 @@ Most package managers support a cooldown now. Watch the units, because the same 
 | Tool | Setting | Units | Example: 3 days |
 | --- | --- | --- | --- |
 | pnpm | `minimumReleaseAge` in `pnpm-workspace.yaml` | minutes | `4320` |
-| Bun | `minimumReleaseAge` in `bunfig.toml` | seconds | `259200` |
+| Bun | `minimumReleaseAge` in `bunfig.toml` | seconds, or a unit like `"3d"` from 1.5 | `259200` |
 | npm | `min-release-age` in `.npmrc` | days | `3` |
 | Yarn | `npmMinimalAgeGate` in `.yarnrc.yml` | duration | `"3d"` |
 | uv | `exclude-newer` | duration | `"3 days"` |
@@ -454,7 +454,7 @@ uv run --only-group lint --locked ruff check
 
 ### Level up: don't run install scripts you didn't approve
 
-Most npm malware runs from a `postinstall` or `preinstall` script. Shai-Hulud 2.0 moved its payload into `preinstall` and spread to about 800 packages.[^shai2] Bun and recent pnpm block dependency install scripts by default and make you allow each one. Bun still runs scripts for a built-in list of popular packages, and `trustedDependencies` replaces that list. pnpm calls its allowlist `allowBuilds` from version 10.26 and `onlyBuiltDependencies` before that. In npm, set `ignore-scripts=true` in `.npmrc`.
+Most npm malware runs from a `postinstall` or `preinstall` script. Shai-Hulud 2.0 moved its payload into `preinstall` and spread to about 800 packages.[^shai2] Bun and recent pnpm block dependency install scripts by default and make you allow each one. Bun still runs scripts for a built-in list of popular packages, and `trustedDependencies` replaces that list. pnpm calls its allowlist `allowBuilds` from version 10.26 and `onlyBuiltDependencies` before that, which pnpm 11 removed. In npm, set `ignore-scripts=true` in `.npmrc`.
 
 Scripts can also arrive through a side door. The TanStack payload added an optional dependency that pointed at a commit on GitHub, and npm ran that commit's `prepare` script.[^tanstack-ghsa] npm 12 refuses Git dependencies by default, and on npm 11.10 or later you can set `allow-git=none` in `.npmrc` yourself.[^npm-staged] Python has the same problem with source distributions, because building one runs its code. If all your dependencies ship wheels, `no-build = true` under `[tool.uv]` turns sdist builds off.[^astral]
 
@@ -519,7 +519,7 @@ jobs:
 More defaults to change:
 
 - Set `persist-credentials: false` on `actions/checkout`. Otherwise the token stays on disk for every later step.[^checkout]
-- Require review for changes to `.github/workflows/` with a `CODEOWNERS` entry and branch protection. GhostAction used stolen accounts to push a new workflow that sent every secret to the attacker.[^ghostaction]
+- Require review for changes to `.github/workflows/` with a `CODEOWNERS` entry and branch protection. GhostAction used stolen accounts to push a new workflow that sent the repository's secrets to the attacker.[^ghostaction]
 - Don't use self-hosted runners on public repositories. Anyone who opens a pull request can run code on them.[^secure-use]
 - Never put `${{ github.event.pull_request.title }}` or similar values straight into a `run:` script. A pull request titled with shell code runs as shell code. The Nx compromise started exactly this way.[^nx] Pass the value through an environment variable instead.
 
@@ -529,7 +529,7 @@ More defaults to change:
 
 ### Level up: put a gate in front of deploys and releases
 
-In November 2026, attackers logged in to 4,837 stolen GitHub accounts and pushed a secret-stealing workflow to 61,764 repositories, often on a throwaway branch, then deleted the run and its logs. It ran in more than 1,800 of them.[^wfx-loot] Branch protection on `main` doesn't stop that. A workflow on any branch can read every repository secret, so anyone with write access, or their stolen token, can read them all.
+In November 2026, attackers used 4,837 stolen GitHub accounts to open probe pull requests in 61,764 repositories, then pushed a secret-stealing workflow, often on a throwaway branch, and deleted the run and its logs. It ran in more than 1,800 of them.[^wfx-loot] Branch protection on `main` doesn't stop that. A workflow on any branch can read every repository secret, so anyone with write access, or their stolen token, can read them all.
 
 GitHub environments fix that. Create one called `production` under **Settings → Environments**, move your deploy and publish secrets into it, and set it up like this:[^gh-env]
 
@@ -565,7 +565,7 @@ Then protect the refs that environment trusts. A ruleset (**Settings → Rules �
 - Block force pushes and restrict deletions on `main` and on your release tags, so nobody can move `v1.2.0` after it ships.
 - Restrict creations and updates on `v*` tags, and put only your release maintainers on the bypass list.
 
-Rulesets and environments need a paid plan for private repositories: environments come with Pro or Team, and required reviewers on private repositories need Enterprise.[^gh-env] On public repositories they're free.
+Rulesets and environments need a paid plan for private repositories: environments come with Pro or Team, and required reviewers and wait timers on private repositories need Enterprise.[^gh-env] On public repositories they're free.
 
 ### Level up: OIDC instead of stored cloud keys
 
@@ -658,7 +658,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: zizmorcore/zizmor-action@45d7276c9ca790aabd705e31ca99c6185c3e76dd # v0.8.1
+      - uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
 ```
 
 | Tool | What it checks | Run it with |
@@ -675,7 +675,7 @@ If you publish packages, use trusted publishing. npm and PyPI accept an OIDC tok
 
 Scope it tightly. Grant `id-token: write` only to the publish job, from one workflow, and name the environment from the previous section in the trusted publisher settings on npm or PyPI, so only an approved job can publish.
 
-That alone wouldn't have saved TanStack, and their postmortem is worth reading for why. They already had trusted publishing, provenance, lockfiles and 2FA. The fork's code from the pwn request wrote a poisoned pnpm store into the shared Actions cache. Hours later, the normal release workflow on `main` restored that cache. The attacker's code then read the OIDC token from the runner's memory and published straight to npm, even though the workflow's own publish step had been skipped. The 84 versions carried valid provenance, because they really did come from TanStack's pipeline.[^tanstack][^tanstack-ghsa] TanStack's fixes: no caches in release workflows, no `pull_request_target`, every action pinned to a SHA.[^tanstack-hardening]
+That alone wouldn't have saved TanStack, and their postmortem is worth reading for why. They already had trusted publishing and lockfiles. The fork's code from the pwn request wrote a poisoned pnpm store into the shared Actions cache. Hours later, the normal release workflow on `main` restored that cache. The attacker's code then read the OIDC token from the runner's memory and published straight to npm, even though the workflow's own publish step had been skipped. The 84 versions carried valid provenance, because they really did come from TanStack's pipeline.[^tanstack][^tanstack-ghsa] TanStack's fixes: no caches in release workflows, no `pull_request_target`, every action pinned to a SHA.[^tanstack-hardening]
 
 Two habits follow.
 
@@ -697,10 +697,10 @@ If you deploy to a VPS of your own, those steps are yours. A fresh server gives 
 
 I built [vps-ready](https://vps-ready.bhimraj.com.np/) for this. It's an open source tool for Debian and Ubuntu that audits the server, shows you a plan of every change before it writes anything, and applies it. If a change could lock you out, like SSH or firewall settings, a timer rolls it back unless you confirm from a new SSH login within five minutes. It's in beta, so expect rough edges, but it covers the common setup for a single server.[^vps-ready]
 
-Install it the way its README asks: download the script, read it, then run it. The script checks the release checksum and signature.
+Install it the way its README asks: download the script, read it, then run it. The script checks the release checksum, and the signature if `cosign` or a logged-in `gh` is installed.
 
 ```sh
-curl -fsSLO https://github.com/bhimrazy/vps-ready/releases/download/v0.7.0/install.sh
+curl -fsSLO https://github.com/bhimrazy/vps-ready/releases/download/v0.8.0/install.sh
 less install.sh
 sudo sh install.sh
 sudo vps-ready audit     # what fails, and why it matters
@@ -823,12 +823,12 @@ This guide is for individual developers and small teams. It skips company contro
 
 If you spot something wrong or out of date, tell me in the comments below and I'll fix it.
 
-[^binance]: BleepingComputer, [Binance links $6.3 billion crypto theft to compromised DevOps laptop](https://bleepingcomputer.com/news/security/binance-links-63-billion-crypto-theft-to-compromised-devops-laptop), October 2026. Cognition's [practical guide to security in November 2026](https://cognition.com/blog/practical-guide-to-security-november-2026) covers the Binance breach and that month's other incidents.
+[^binance]: BleepingComputer, [Binance links $6.3 billion crypto theft to compromised DevOps laptop](https://www.bleepingcomputer.com/news/security/binance-links-63-billion-crypto-theft-to-compromised-devops-laptop/), 30 October 2026. Cognition's [practical guide to security in November 2026](https://cognition.com/blog/practical-guide-to-security-november-2026) covers the Binance breach and that month's other incidents.
 [^litellm-oct]: Help Net Security, [LiteLLM compromised in supply chain attack via PyPI and Docker](https://www.helpnetsecurity.com/2026/10/22/litellm-compromised-supply-chain-attack-pypi-docker/), 22 October 2026.
-[^wiz-oct]: Wiz, ["Black October" for AI developer platforms](https://www.wiz.io/blog/black-october-for-ai-developer-platforms), 2026.
+[^wiz-oct]: Wiz, ["Black October" for AI developer platforms](https://www.wiz.io/blog/black-october-for-ai-developer-platforms), 30 October 2026, with updates into November.
 [^cve-data]: [cve.icu yearly summary](https://cve.icu/data/yearly_summary.json), built from CVE Program data, fetched 22 November 2026. Cross-checked against [cve.0xosprey.com](https://cve.0xosprey.com/), which agrees within 1%.
 [^first]: Help Net Security, [FIRST's 2026 CVE forecast](https://www.helpnetsecurity.com/2026/06/15/first-2026-cve-forecast/), 15 June 2026.
-[^anthropic-cvd]: Anthropic, [Coordinated vulnerability disclosure dashboard](https://red.anthropic.com/2026/cvd/), as of 2 November 2026.
+[^anthropic-cvd]: Anthropic, [Coordinated vulnerability disclosure dashboard](https://red.anthropic.com/2026/cvd/), as of 5 December 2026.
 [^bigsleep]: TechCrunch, [Google says its AI-based bug hunter found 20 security vulnerabilities](https://techcrunch.com/2025/08/04/google-says-its-ai-based-bug-hunter-found-20-security-vulnerabilities/), 4 August 2025.
 [^rapid7]: Rapid7, [Q3 2026 threat update: attackers exploiting vulnerabilities within 3 days](https://www.rapid7.com/blog/post/tr-q3-2026-threat-update-attackers-exploiting-vulnerabilities-within-3-days/), 21 October 2026. The sample is 43 vulnerabilities.
 [^vulncheck]: VulnCheck, [State of exploitation 1H 2026](https://www.vulncheck.com/blog/state-of-exploitation-1h-2026), 28 July 2026.
@@ -836,7 +836,7 @@ If you spot something wrong or out of date, tell me in the comments below and I'
 [^ssh-keygen]: OpenBSD manual, [ssh-keygen(1)](https://man.openbsd.org/ssh-keygen).
 [^ssh-add]: OpenBSD manual, [ssh-add(1)](https://man.openbsd.org/ssh-add).
 [^apple-tn]: Apple, [Technical Note TN2449: OpenSSH updates in macOS 10.12.2](https://developer.apple.com/library/archive/technotes/tn2449/_index.html).
-[^chalk]: Aikido, [npm debug and chalk packages compromised](https://www.aikido.dev/blog/npm-debug-and-chalk-packages-compromised), 8 September 2025.
+[^chalk]: Aikido, [npm debug and chalk packages compromised](https://www.aikido.dev/blog/npm-debug-and-chalk-packages-compromised), 8 September 2025, and Sygnia, [npm supply chain attack, September 2025](https://www.sygnia.co/threat-reports-and-advisories/npm-supply-chain-attack-september-2025/), for the timeline.
 [^cursor-ext]: Cursor, [Claude Code extension security notice](https://cursor.com/blog/claude-code-extension-security-notice), 29 and 30 October 2026, and BleepingComputer, [Malicious Claude Code extension on Cursor planted SSH backdoors](https://www.bleepingcomputer.com/news/security/malicious-claude-code-extension-on-cursor-planted-ssh-backdoors/).
 [^glassworm]: Veracode, [GlassWorm: a VS Code extension worm](https://www.veracode.com/blog/glassworm-vs-code-extension), October 2025.
 [^yubico]: Yubico, [Securing SSH with FIDO2](https://developers.yubico.com/SSH/Securing_SSH_with_FIDO2.html).
@@ -857,8 +857,8 @@ If you spot something wrong or out of date, tell me in the comments below and I'
 [^copilot-cve]: Embrace The Red, [GitHub Copilot remote code execution via prompt injection (CVE-2025-53773)](https://embracethered.com/blog/posts/2025/github-copilot-remote-code-execution-via-prompt-injection), August 2025.
 [^postmark]: The Register, [postmark-mcp server code hijacked](https://www.theregister.com/2025/09/29/postmark_mcp_server_code_hijacked/), 29 September 2025.
 [^trifecta]: Simon Willison, [The lethal trifecta for AI agents](https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/), 16 June 2025.
-[^cc-sandbox]: Anthropic, [Claude Code sandboxing](https://code.claude.com/docs/en/sandboxing).
-[^comment-control]: VentureBeat, [Comment and Control: prompt injection in AI agent actions](https://venturebeat.com/security/ai-agent-runtime-security-system-card-audit-comment-and-control-2026), April 2026.
+[^cc-sandbox]: Anthropic, [Claude Code sandboxing](https://code.claude.com/docs/en/sandboxing) and [sandboxing reference](https://code.claude.com/docs/en/sandbox-reference).
+[^comment-control]: VentureBeat, [Comment and Control: prompt injection in AI agent actions](https://venturebeat.com/security/ai-agent-runtime-security-system-card-audit-comment-and-control-2026), April 2026, and Cloud Security Alliance, [research note on prompt injection in AI coding agents in CI](https://labs.cloudsecurityalliance.org/research/csa-research-note-ai-coding-agent-ci-prompt-injection-202608/), for how each agent was hit.
 [^trivy]: Aqua Security, [GHSA-69fq-xp46-6x23: Trivy release and trivy-action tags compromised](https://github.com/aquasecurity/trivy/security/advisories/GHSA-69fq-xp46-6x23), March 2026.
 [^litellm-mar]: Snyk, [How a poisoned security scanner backdoored LiteLLM](https://snyk.io/articles/poisoned-security-scanner-backdooring-litellm), March 2026.
 [^mcpoison]: Check Point Research, [MCPoison: Cursor vulnerability (CVE-2025-54136)](https://research.checkpoint.com/2025/cursor-vulnerability-mcpoison/), August 2025.
@@ -869,7 +869,7 @@ If you spot something wrong or out of date, tell me in the comments below and I'
 [^shai2]: Wiz, [Shai-Hulud 2.0: ongoing supply chain attack](https://www.wiz.io/blog/shai-hulud-2-0-ongoing-supply-chain-attack), November 2025, and GitLab, [GitLab discovers widespread npm supply chain attack](https://about.gitlab.com/blog/gitlab-discovers-widespread-npm-supply-chain-attack/), 24 November 2025, on the data-destruction fallback.
 [^slopsquat]: The Register, [AI code suggestions sabotage the software supply chain](https://www.theregister.com/2025/04/12/ai_code_suggestions_sabotage_supply_chain/), 12 April 2025.
 [^dep-review]: GitHub, [dependency-review-action](https://github.com/actions/dependency-review-action).
-[^tj-actions]: CISA, [Supply chain compromise of third-party GitHub Action (CVE-2025-30066)](https://www.cisa.gov/news-events/alerts/2025/03/18/supply-chain-compromise-third-party-github-action-cve-2025-30066), and Wiz, [reviewdog/action-setup compromise](https://www.wiz.io/blog/new-github-action-supply-chain-attack-reviewdog-action-setup), March 2025.
+[^tj-actions]: CISA, [Supply chain compromise of third-party GitHub Action (CVE-2025-30066)](https://www.cisa.gov/news-events/alerts/2025/03/18/supply-chain-compromise-third-party-github-action-cve-2025-30066), GitHub Advisory [GHSA-mrrh-fwg8-r2c3](https://github.com/advisories/GHSA-mrrh-fwg8-r2c3) on the 23,000 repositories, and Wiz, [reviewdog/action-setup compromise](https://www.wiz.io/blog/new-github-action-supply-chain-attack-reviewdog-action-setup), March 2025.
 [^pinact]: [pinact](https://github.com/suzuki-shunsuke/pinact).
 [^sha-policy]: GitHub changelog, [Actions policy now supports blocking and SHA pinning](https://github.blog/changelog/2025-08-15-github-actions-policy-now-supports-blocking-and-sha-pinning-actions/), 15 August 2025.
 [^lockfiles]: GitHub changelog, [Workflow lockfiles are generally available](https://github.blog/changelog/2026-10-28-github-actions-workflow-lockfiles-are-generally-available), 28 October 2026, and [Lock workflow dependencies](https://docs.github.com/en/actions/how-tos/secure-your-work/lock-workflow-dependencies).
@@ -878,7 +878,7 @@ If you spot something wrong or out of date, tell me in the comments below and I'
 [^tanstack-ghsa]: TanStack, [GHSA-g7cv-rxg3-hmpx: malware in 42 @tanstack packages](https://github.com/TanStack/router/security/advisories/GHSA-g7cv-rxg3-hmpx) (CVE-2026-45321), 11 May 2026.
 [^tanstack-hardening]: TanStack, [Hardening TanStack after the npm compromise](https://tanstack.com/blog/incident-followup), 12 May 2026.
 [^nx-console]: Nx, [GHSA-c9j4-9m59-847w: malicious Nx Console 18.95.0](https://github.com/nrwl/nx-console/security/advisories/GHSA-c9j4-9m59-847w), 18 May 2026.
-[^github-breach]: GitHub, [Investigating unauthorized access to GitHub's internal repositories](https://github.blog/security/investigating-unauthorized-access-to-githubs-internal-repositories/), 20 May 2026, and BleepingComputer, [GitHub links repo breach to TanStack npm supply chain attack](https://bleepingcomputer.com/news/security/github-links-repo-breach-to-tanstack-npm-supply-chain-attack), 21 May 2026.
+[^github-breach]: GitHub, [Investigating unauthorized access to GitHub's internal repositories](https://github.blog/security/investigating-unauthorized-access-to-githubs-internal-repositories/), 20 May 2026, and BleepingComputer, [GitHub links repo breach to TanStack npm supply chain attack](https://www.bleepingcomputer.com/news/security/github-links-repo-breach-to-tanstack-npm-supply-chain-attack/), 21 May 2026.
 [^axios]: Jason Saayman, [Post mortem: axios npm supply chain compromise](https://github.com/axios/axios/issues/10636), 2 April 2026.
 [^wfx-loot]: Aikido, [wfx-loot campaign pushes CI secret stealer to tens of thousands of repositories](https://www.aikido.dev/blog/compromised-github-accounts-push-ci-secret-stealer-to-tens-of-thousands-of-repositories), 12 November 2026, and Help Net Security, [A secret stealer hit tens of thousands of GitHub repos](https://www.helpnetsecurity.com/2026/11/12/wfx-loot-github-actions-secret-stealer/), 12 November 2026.
 [^gh-env]: GitHub Docs, [Deployments and environments](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments) and [Managing environments for deployment](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments).
@@ -897,7 +897,7 @@ If you spot something wrong or out of date, tell me in the comments below and I'
 [^oidc-aws]: GitHub Docs, [Configuring OpenID Connect in AWS](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws).
 [^zizmor]: zizmor, [usage](https://docs.zizmor.sh/usage/), [audits](https://docs.zizmor.sh/audits) and [integrations](https://docs.zizmor.sh/integrations/).
 [^npm-trusted]: npm Docs, [Trusted publishing](https://docs.npmjs.com/trusted-publishers).
-[^vps-ready]: [vps-ready](https://github.com/bhimrazy/vps-ready), v0.7, for Debian 12 and 13 and Ubuntu 22.04 and 24.04.
+[^vps-ready]: [vps-ready](https://github.com/bhimrazy/vps-ready), v0.8, for Debian 12 and 13 and Ubuntu 22.04, 24.04 and 26.04.
 [^sshd]: OpenBSD manual, [sshd_config(5)](https://man.openbsd.org/sshd_config).
 [^unattended]: Ubuntu Server docs, [Automatic updates](https://ubuntu.com/server/docs/how-to/software/automatic-updates/).
 [^tailscale]: Tailscale, [Tailscale SSH](https://tailscale.com/kb/1193/tailscale-ssh), and Cloudflare, [SSH with Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/use-cases/ssh/).

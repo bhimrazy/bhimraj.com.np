@@ -193,7 +193,7 @@ function Row({
     >
       <div className="min-w-0">
         <p className="font-mono text-2xs text-site-text-secondary">{label}</p>
-        <p className="mt-1 break-words font-mono text-site-text text-sm">
+        <p className="mt-1 font-mono text-sm break-words text-site-text">
           {code}
         </p>
       </div>

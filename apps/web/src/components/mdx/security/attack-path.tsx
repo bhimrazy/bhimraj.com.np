@@ -223,7 +223,7 @@ function Horizontal({ active }: { active?: StationId }) {
               y={NODE + 22}
               textAnchor="middle"
               className={cn(
-                "font-display font-medium text-sm",
+                "font-display text-sm font-medium",
                 on ? "fill-site-accent-text" : "fill-site-text",
               )}
             >
@@ -309,7 +309,7 @@ function Vertical({ active }: { active?: StationId }) {
               x={TEXT_X}
               y={top + 15}
               className={cn(
-                "font-display font-medium text-sm",
+                "font-display text-sm font-medium",
                 on ? "fill-site-accent-text" : "fill-site-text",
               )}
             >

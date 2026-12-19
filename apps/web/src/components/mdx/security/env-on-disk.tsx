@@ -41,7 +41,7 @@ const STORY: Record<Mode, ReactNode> = {
       The file only holds op:// paths, which resolve to nothing without your
       unlocked vault. The real values still exist in the process's environment
       while{" "}
-      <code className="whitespace-nowrap font-mono text-xs">
+      <code className="font-mono text-xs whitespace-nowrap">
         op run -- npm run dev
       </code>{" "}
       is running.
@@ -126,11 +126,11 @@ export function EnvOnDisk() {
 
       <div className="grid items-start gap-3 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:gap-4">
         <div>
-          <p className="mb-2 font-mono text-2xs text-site-text-secondary leading-5 sm:min-h-10">
+          <p className="mb-2 font-mono text-2xs leading-5 text-site-text-secondary sm:min-h-10">
             On disk
           </p>
           <div className="overflow-hidden rounded-lg border border-site-border bg-site-bg-secondary">
-            <p className="border-site-border border-b px-3 py-1.5 font-mono text-3xs text-site-text-tertiary">
+            <p className="border-b border-site-border px-3 py-1.5 font-mono text-3xs text-site-text-tertiary">
               ~/code/app/.env
             </p>
             <div className="space-y-2 px-3 py-3 font-mono text-2xs leading-relaxed">
@@ -178,7 +178,7 @@ export function EnvOnDisk() {
         </div>
 
         <div>
-          <p className="mb-2 font-mono text-2xs text-site-text-secondary leading-5 sm:min-h-10">
+          <p className="mb-2 font-mono text-2xs leading-5 text-site-text-secondary sm:min-h-10">
             What a stealer that globs **/.env takes away
           </p>
           <ul className="space-y-3 rounded-lg border border-site-border px-3 py-3">
@@ -189,7 +189,7 @@ export function EnvOnDisk() {
                   mode={mode}
                   plain={
                     <span className="block">
-                      <span className="block font-medium text-site-accent-text text-sm">
+                      <span className="block text-sm font-medium text-site-accent-text">
                         {e.what}
                       </span>
                       <span className="block font-mono text-3xs text-site-text-secondary">
@@ -199,7 +199,7 @@ export function EnvOnDisk() {
                   }
                   refs={
                     <span className="block">
-                      <span className="block break-all font-mono text-2xs text-site-text-secondary">
+                      <span className="block font-mono text-2xs break-all text-site-text-secondary">
                         {e.ref}
                       </span>
                       <span className="block font-mono text-3xs text-site-text-tertiary">
@@ -213,7 +213,7 @@ export function EnvOnDisk() {
           </ul>
           <p
             className={cn(
-              "mt-3 font-display font-medium text-base",
+              "mt-3 font-display text-base font-medium",
               live ? "text-site-accent-text" : "text-site-text",
             )}
           >
