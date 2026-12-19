@@ -1,9 +1,15 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { Container } from "@/components/container";
 import { JsonLd } from "@/components/json-ld";
 import { AiModes } from "@/components/learn/ai-label";
-import { courseHref, courseTeaches } from "@/components/learn/catalog";
+import {
+  courseHref,
+  courseTeaches,
+  lessonHref,
+  locate,
+} from "@/components/learn/catalog";
 import { kicker } from "@/components/learn/chrome";
 import {
   ProgressTools,
@@ -15,6 +21,7 @@ import { HeroDemo } from "@/components/learn/hero-demo";
 import { DraftNote, WhatsNext } from "@/components/learn/lesson-parts";
 import { CourseProgressProvider } from "@/components/learn/lesson-provider";
 import { getOutline } from "@/components/learn/lessons";
+import { focusRing } from "@/components/surface";
 import { pageMetadata } from "@/lib/metadata";
 import {
   buildBreadcrumbJsonLd,
@@ -51,6 +58,8 @@ export default function RustCoursePage() {
     (s) => s.where === "browser" && !s.optional,
   ).length;
   const upcoming = stages.find((s) => s.planned && !s.optional);
+  // The lesson the timing claim below comes from.
+  const timings = locate(stages, "same-ids-faster")?.lesson;
 
   return (
     <CourseProgressProvider course={course.id}>
@@ -101,15 +110,34 @@ export default function RustCoursePage() {
           </div>
 
           {/* Before the stages, so phones see what's needed before the lesson list. */}
-          <dl className="mt-14 grid gap-6 border-t border-site-border pt-6 text-sm sm:grid-cols-2 sm:gap-x-16 lg:mt-16 dark:border-white/8">
+          <dl className="mt-14 grid gap-6 border-t border-site-border pt-6 text-sm sm:grid-cols-2 sm:gap-x-16 lg:mt-16 lg:grid-cols-3 dark:border-white/8">
             <Fact label="Good for">{course.forWho}</Fact>
             <Fact label="You'll need">
               A browser for stages 1 to {browserStages}. The later stages run on
               your own machine, with Rust installed.
               <span className="mt-1.5 block text-site-text-tertiary">
-                Any recent stable Rust (written against {course.rustVersion})
+                Rust 1.88 or newer (written against {course.rustVersion})
               </span>
             </Fact>
+            {timings && (
+              <Fact label="Where you end up">
+                Your Rust tokenizer, imported from Python. It gives the same ids
+                as the pure-Python version, and on my machine trains about 8×
+                faster and encodes about 80× faster.
+                <span className="mt-1.5 block text-site-text-tertiary">
+                  <Link
+                    href={lessonHref(course, timings.slug)}
+                    className={cn(
+                      "rounded-sm underline underline-offset-4 transition-colors hover:text-site-text",
+                      focusRing,
+                    )}
+                  >
+                    Lesson {timings.number}
+                  </Link>{" "}
+                  says what those numbers compare.
+                </span>
+              </Fact>
+            )}
           </dl>
 
           <div className="mt-20 hidden lg:block">

@@ -26,7 +26,7 @@ Every step from now on has two parts: files to paste, and a command to run with 
 - **Linux:** you need a C linker. On Debian or Ubuntu that is `sudo apt install build-essential curl` (the install command needs `curl`).
 - **Windows:** download `rustup-init.exe` from the page and run it. If it says the Visual C++ prerequisites are missing, choose option 1, the quick install. That download is the slow part of this lesson. WSL works too: follow the Linux steps inside it.
 
-Already have Rust? Update it instead. Any recent stable Rust works. The course was written against 1.100.
+Already have Rust? Update it instead. Any stable Rust from 1.88 on works. The course was written against 1.100.
 
 <Terminal ignore>
 
@@ -53,6 +53,8 @@ cargo 1.[..]
 ```
 
 If you see `command not found` (or `not recognized` on Windows), close the terminal and open a new one. The installer adds Rust to your `PATH` only for terminals opened after it.
+
+If `rustc --version` shows a version older than 1.88, run `rustup update`. The course needs 1.88 or newer: the 2024 edition came in 1.85, and the property tests in 5.5 use a crate that needs 1.88. If `rustup` itself is `command not found`, your Rust came from Homebrew or apt, which often lag behind. Remove it with `brew uninstall rust` or `sudo apt remove rustc cargo`, then install rustup as above.
 
 </Terminal>
 
@@ -388,6 +390,8 @@ test tests::byte_pieces_are_letters ... ok
 test tests::no_text_no_pieces ... ok
 test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in [..]
 ```
+
+If you see ``feature `edition2024` is required``, your Rust is older than the course needs. Check it with `rustc --version` and update it as in [Check it](#check-it).
 
 </Terminal>
 

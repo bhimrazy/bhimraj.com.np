@@ -53,6 +53,15 @@ type EventProps = {
     hints?: number;
     revealed?: boolean;
   };
+  /**
+   * A run the Rust Playground failed (network, timeout, rate limit, error
+   * status), not the learner's code. Never the code or its output.
+   */
+  playground_failed: {
+    course: string;
+    lesson: string;
+    reason: "network" | "timeout" | "rate-limited" | "server";
+  };
   /** Debounced; `query` is trimmed, lowercased and capped at 60 chars. */
   resources_filtered: {
     kind: string | null;

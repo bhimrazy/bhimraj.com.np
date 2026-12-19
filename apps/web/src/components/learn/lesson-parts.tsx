@@ -201,6 +201,9 @@ export function LessonEnd({
       {place.closesStage && place.endsMainLine && place.upcoming && (
         <WhatsNext stage={place.upcoming} className="mt-10" />
       )}
+      {!place.next && place.endsMainLine && !place.upcoming && (
+        <CourseFinished className="mt-10" />
+      )}
     </footer>
   );
 }
@@ -300,6 +303,55 @@ export function WhatsNext({
       </h2>
       <p className="mt-1 mb-4 text-sm leading-relaxed text-pretty text-site-text-secondary">
         {`${stage.can} Subscribe to the newsletter to hear when it's out.`}
+      </p>
+      <SubscribeForm />
+    </section>
+  );
+}
+
+/** After the last lesson: share your timings, and hear about the Extras. */
+function CourseFinished({ className }: { className?: string }) {
+  const link = cn(
+    "rounded-sm font-medium text-site-accent-text underline decoration-site-accent/50 underline-offset-4 hover:decoration-site-accent",
+    focusRing,
+  );
+  return (
+    <section
+      aria-labelledby="course-finished-heading"
+      className={cn(
+        "rounded-xl border border-site-border bg-site-bg-secondary/50 p-5 sm:p-6 dark:border-white/8 dark:bg-site-card",
+        className,
+      )}
+    >
+      <p className={cn(kicker, "text-site-text-tertiary")}>
+        You finished the course
+      </p>
+      <h2
+        id="course-finished-heading"
+        className="mt-2 font-display text-lg font-semibold text-site-text"
+      >
+        Share your numbers
+      </h2>
+      <p className="mt-1 text-sm leading-relaxed text-pretty text-site-text-secondary">
+        Post what{" "}
+        <code className="rounded-md border border-site-border bg-site-bg-secondary px-1.5 py-0.5 font-mono text-[0.85em] font-medium">
+          compare.py
+        </code>{" "}
+        printed, and the machine you ran it on,{" "}
+        <a href="#comments-heading" className={link}>
+          in the comments below
+        </a>
+        . Or{" "}
+        {/* Plain <a>, as above: next/link would swallow the chat click. */}
+        <a href="/#contact" data-open-chat="This lesson" className={link}>
+          send them to me
+        </a>{" "}
+        if you'd rather not post.
+      </p>
+      <p className="mt-3 mb-4 text-sm leading-relaxed text-pretty text-site-text-secondary">
+        The Extras are planned: a command-line tool for your tokenizer, and
+        matching GPT-2's tokenizer id for id. Subscribe to the newsletter to
+        hear when they're out.
       </p>
       <SubscribeForm />
     </section>

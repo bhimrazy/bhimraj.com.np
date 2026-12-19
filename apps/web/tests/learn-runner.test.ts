@@ -22,6 +22,7 @@ import {
   codeHash,
   createRunner,
   PLAYGROUND_RUN_ENABLED,
+  playgroundFailure,
   playgroundUrl,
   type RunResult,
   runRust,
@@ -127,6 +128,41 @@ describe("classifyResponse", () => {
       kind: "unreachable",
       reason: "server",
     });
+  });
+});
+
+describe("playgroundFailure", () => {
+  const unreachable = (
+    reason: Extract<RunResult, { kind: "unreachable" }>["reason"],
+  ): RunResult => ({ kind: "unreachable", reason });
+
+  it("names the Playground's failures", () => {
+    expect(playgroundFailure(unreachable("network"), false)).toBe("network");
+    expect(playgroundFailure(unreachable("client-timeout"), false)).toBe(
+      "timeout",
+    );
+    expect(playgroundFailure(unreachable("rate-limited"), false)).toBe(
+      "rate-limited",
+    );
+    expect(playgroundFailure(unreachable("server"), false)).toBe("server");
+  });
+
+  it("leaves out the learner's own results", () => {
+    // A program that runs too long is usually a loop that never ends.
+    expect(playgroundFailure({ kind: "timeout" }, false)).toBeNull();
+    expect(
+      playgroundFailure(
+        { kind: "compile-error", stdout: "", stderr: "" },
+        false,
+      ),
+    ).toBeNull();
+    expect(playgroundFailure({ kind: "output-limit" }, false)).toBeNull();
+    expect(playgroundFailure({ kind: "cancelled" }, false)).toBeNull();
+  });
+
+  it("leaves out an offline browser and runs switched off", () => {
+    expect(playgroundFailure(unreachable("network"), true)).toBeNull();
+    expect(playgroundFailure(unreachable("disabled"), false)).toBeNull();
   });
 });
 

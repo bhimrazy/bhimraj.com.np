@@ -131,6 +131,34 @@ export async function runRust({
   }
 }
 
+/** Why a run failed on the Playground's side, for the `playground_failed` event. */
+export type PlaygroundFailure =
+  "network" | "timeout" | "rate-limited" | "server";
+
+/**
+ * The Playground's part in a failed run, or null when the result came from
+ * the learner's code. Not the program's own timeout (usually a loop that
+ * never ends), not runs switched off on purpose, and not a network error
+ * while the browser is offline.
+ */
+export function playgroundFailure(
+  result: RunResult,
+  offline: boolean,
+): PlaygroundFailure | null {
+  if (result.kind !== "unreachable") return null;
+  switch (result.reason) {
+    case "network":
+      return offline ? null : "network";
+    case "client-timeout":
+      return "timeout";
+    case "rate-limited":
+    case "server":
+      return result.reason;
+    case "disabled":
+      return null;
+  }
+}
+
 /**
  * Results that depend only on the code, so they can be reused for unchanged
  * code. Not a timeout: under load the Playground can time out a program that
