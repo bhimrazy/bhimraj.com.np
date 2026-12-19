@@ -201,7 +201,7 @@ function KeepReading({ related }: { related: RelatedPost[] }) {
                 )}
               >
                 <PostCover
-                  src={post.image}
+                  post={post}
                   alt=""
                   fill
                   sizes="(min-width: 640px) 320px, 100vw"

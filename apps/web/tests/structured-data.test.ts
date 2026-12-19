@@ -227,6 +227,12 @@ describe("buildResourceCollectionJsonLd", () => {
     });
   });
 
+  it("types a blog as Blog", () => {
+    expect(list({ kind: "blog", slug: "b", hasPage: false })).toMatchObject({
+      "@type": "Blog",
+    });
+  });
+
   it("keeps the external URL when there is no page", () => {
     const item = list({ slug: "x", hasPage: false });
     expect(item.url).toBe(base.url);

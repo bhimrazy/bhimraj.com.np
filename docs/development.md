@@ -24,7 +24,7 @@ Scripts are in the root `package.json`. Before a PR, run the checks listed in [A
 
 Posts, projects and resources are Markdown/MDX files in `apps/web/src/content`. A file that breaks its schema fails the build. After changing a schema, delete `apps/web/.content-collections`.
 
-A post cover (`image:`) needs a phone copy next to it, 828 px wide, named `<name>-828.avif`; phones load it instead of the full cover (`src/lib/post-cover.ts`), and `tests/post-cover.test.ts` fails without it. The existing ones were made from the original PNG with macOS `sips` and `avifenc` 1.4.2:
+A post cover (`image:`) needs a phone copy next to it, 828 px wide, named `<name>-828.avif`; phones load it instead of the full cover (`src/lib/post-cover.ts`), and `tests/post-cover.test.ts` fails without it. A dark cover (`imageDark:`) needs its own. The existing ones were made from the original PNG with macOS `sips` and `avifenc` 1.4.2:
 
 ```sh
 sips --resampleWidth 828 cover.png --out /tmp/cover-828.png

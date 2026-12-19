@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
+  coverSources,
   PHONE_COVER_WIDTH,
   phoneCoverSrc,
   phoneCoverSrcSet,
@@ -14,8 +15,10 @@ const covers = readdirSync(blogDir)
   .filter((file) => file.endsWith(".mdx"))
   .flatMap((file) => {
     const source = readFileSync(new URL(file, blogDir), "utf8");
-    const image = source.match(/^image:\s*"([^"]+)"/m)?.[1];
-    return image ? [{ slug: file.replace(/\.mdx$/, ""), image }] : [];
+    const slug = file.replace(/\.mdx$/, "");
+    return [...source.matchAll(/^(image|imageDark):\s*"([^"]+)"/gm)].map(
+      ([, field, image]) => ({ slug, field, image }),
+    );
   });
 
 /** Width and height of an AVIF, from its `ispe` box. */
@@ -45,12 +48,41 @@ describe("phone copies of post covers", () => {
     );
   });
 
-  it("finds the posts that have a cover", () => {
-    expect(covers.length).toBeGreaterThanOrEqual(2);
+  it("declare the full cover's real width when it is known", () => {
+    expect(phoneCoverSrcSet("/blog/a.png", 1200)).toBe(
+      "/blog/a-828.avif 828w, /blog/a.png 1200w",
+    );
   });
 
-  it.each(covers)("$slug ships its phone copy, 828 px wide", ({ image }) => {
-    const file = readFileSync(`${publicDir}${phoneCoverSrc(image)}`);
-    expect(avifSize(file)[0]).toBe(PHONE_COVER_WIDTH);
+  it("finds the posts that have a cover, and a dark one", () => {
+    expect(covers.length).toBeGreaterThanOrEqual(3);
+    expect(covers.some((c) => c.field === "imageDark")).toBe(true);
+  });
+
+  it.each(covers)(
+    "$slug ships a phone copy of its $field, 828 px wide",
+    ({ image }) => {
+      const file = readFileSync(`${publicDir}${phoneCoverSrc(image)}`);
+      expect(avifSize(file)[0]).toBe(PHONE_COVER_WIDTH);
+    },
+  );
+});
+
+describe("light and dark covers", () => {
+  it("give a cover without a dark version only the phone source", () => {
+    expect(coverSources("/blog/a.png")).toEqual([
+      { media: "(max-width: 767px)", srcSet: phoneCoverSrcSet("/blog/a.png") },
+    ]);
+  });
+
+  it("show the other cover, phone copy included, when the OS is dark", () => {
+    expect(coverSources("/blog/a.png", "/blog/a-dark.png")).toEqual([
+      {
+        media: "(max-width: 767px) and (prefers-color-scheme: dark)",
+        srcSet: phoneCoverSrcSet("/blog/a-dark.png"),
+      },
+      { media: "(prefers-color-scheme: dark)", srcSet: "/blog/a-dark.png" },
+      { media: "(max-width: 767px)", srcSet: phoneCoverSrcSet("/blog/a.png") },
+    ]);
   });
 });

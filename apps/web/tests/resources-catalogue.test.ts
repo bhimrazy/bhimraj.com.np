@@ -185,10 +185,12 @@ describe("kindSections", () => {
       entry("article", { kind: "article" }),
       entry("course"),
       entry("book", { kind: "book" }),
+      entry("blog", { kind: "blog" }),
     ]);
     expect(sections.map((s) => [s.kind, s.items.map((e) => e.slug)])).toEqual([
       ["course", ["course"]],
       ["book", ["book"]],
+      ["blog", ["blog"]],
       ["article", ["article"]],
     ]);
   });
@@ -210,6 +212,15 @@ describe("filters", () => {
   it("needs every word of the query", () => {
     expect(matches(r, { ...NO_FILTERS, q: "yang agents" })).toBe(true);
     expect(matches(r, { ...NO_FILTERS, q: "yang quantum" })).toBe(false);
+  });
+
+  it("finds a blog by the title of one of its posts", () => {
+    const blog = entry("blog", {
+      kind: "blog",
+      posts: [{ title: "Inside vLLM" }],
+    });
+    expect(matches(blog, { ...NO_FILTERS, q: "vllm" })).toBe(true);
+    expect(matches(blog, { ...NO_FILTERS, q: "tpu" })).toBe(false);
   });
 
   it("reads a group, or a topic as its group, from the URL", () => {

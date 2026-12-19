@@ -7,9 +7,11 @@ export const PHONE_COVER_WIDTH = 828;
  */
 export const PHONE_COVER_MEDIA = "(max-width: 767px)";
 
+const DARK_MEDIA = "(prefers-color-scheme: dark)";
+
 /**
- * Width to declare for the full cover in the phone srcset. Covers are made at
- * up to 1920 px; the value only tells the browser the full file is the bigger
+ * Width to declare for the full cover in the phone srcset when its real width
+ * is unknown. The value only tells the browser the full file is the bigger
  * choice, for high-density phones. CSS sets the rendered size.
  */
 const FULL_COVER_WIDTH = 1920;
@@ -26,6 +28,35 @@ export function phoneCoverSrc(src: string): string {
 }
 
 /** The srcset for phones: the phone copy, and the full cover for dense screens. */
-export function phoneCoverSrcSet(src: string): string {
-  return `${phoneCoverSrc(src)} ${PHONE_COVER_WIDTH}w, ${src} ${FULL_COVER_WIDTH}w`;
+export function phoneCoverSrcSet(
+  src: string,
+  fullWidth = FULL_COVER_WIDTH,
+): string {
+  return `${phoneCoverSrc(src)} ${PHONE_COVER_WIDTH}w, ${src} ${fullWidth}w`;
+}
+
+export type CoverSource = { media: string; srcSet: string };
+
+/**
+ * `<source>`s for a cover's `<picture>`, first match wins; the `<img>` holds
+ * `main`. With `other`, screens whose OS colour scheme is dark get `other`.
+ */
+export function coverSources(
+  main: string,
+  other?: string,
+  fullWidth?: number,
+): CoverSource[] {
+  const phone = {
+    media: PHONE_COVER_MEDIA,
+    srcSet: phoneCoverSrcSet(main, fullWidth),
+  };
+  if (!other) return [phone];
+  return [
+    {
+      media: `${PHONE_COVER_MEDIA} and ${DARK_MEDIA}`,
+      srcSet: phoneCoverSrcSet(other, fullWidth),
+    },
+    { media: DARK_MEDIA, srcSet: other },
+    phone,
+  ];
 }

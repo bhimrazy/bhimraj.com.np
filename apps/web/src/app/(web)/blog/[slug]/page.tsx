@@ -131,10 +131,10 @@ export default async function BlogPostPage({
             {showCover && (
               <figure className="mb-12 overflow-hidden rounded-xl border border-site-border dark:border-white/6">
                 <PostCover
-                  src={post.image}
+                  post={post}
                   alt={post.title}
-                  width={1920}
-                  height={1080}
+                  width={post.coverSize?.width ?? 1920}
+                  height={post.coverSize?.height ?? 1080}
                   loading="eager"
                   fetchPriority="high"
                   sizes="(min-width: 768px) 640px, 100vw"
