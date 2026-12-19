@@ -13,6 +13,7 @@ declare module "content-collections" {
     updatedAt?: string;
     tags: string[];
     image: string;
+    imageDark?: string;
     featured: boolean;
     /** Compiled MDX body (rendered with `<MDXContent>`). */
     mdx: string;

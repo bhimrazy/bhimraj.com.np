@@ -66,6 +66,8 @@ const BlogPost = defineCollection({
     updatedAt: z.string(),
     tags: z.array(z.string()),
     image: z.string(),
+    /** Cover for the dark theme; `image` stays the default and the social image. */
+    imageDark: z.string().optional(),
     featured: z.boolean().default(false),
   }),
   transform: async (document, context) => {
