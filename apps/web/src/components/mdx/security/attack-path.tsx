@@ -29,6 +29,7 @@ const STATIONS: Station[] = [
     name: "Source",
     parts: ["git, GitHub"],
     incidents: [
+      { name: ["1Password", "GitHub account"], date: "Nov 2026" },
       { name: ["GhostAction"], date: "Sep 2025" },
       { name: ["Copilot prompt", "injection"], date: "Aug 2025" },
     ],
@@ -49,6 +50,7 @@ const STATIONS: Station[] = [
     name: "CI/CD",
     parts: ["GitHub Actions"],
     incidents: [
+      { name: ["wfx-loot"], date: "Nov 2026" },
       { name: ["tj-actions"], date: "Mar 2025" },
       { name: ["Trivy action", "tags"], date: "Mar 2026" },
       { name: ["TanStack", "pwn request"], date: "May 2026" },

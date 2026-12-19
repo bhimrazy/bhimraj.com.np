@@ -1,7 +1,7 @@
 /**
  * Published CVE records per year.
  * Source: https://cve.icu/ (yearly_summary.json, CVE Program data), fetched
- * 2026-11-22; within ~1% of https://cve.0xosprey.com/.
+ * 2026-12-19; within ~1% of https://cve.0xosprey.com/.
  */
 export const CVE_BY_YEAR = [
   { year: 2015, count: 6494 },
@@ -14,12 +14,26 @@ export const CVE_BY_YEAR = [
   { year: 2022, count: 25073 },
   { year: 2023, count: 28816 },
   { year: 2024, count: 39953 },
-  { year: 2025, count: 48150 },
-  { year: 2026, count: 102419 },
+  { year: 2025, count: 48149 },
+  { year: 2026, count: 121778 },
 ] as const;
 
 /** The last year is year to date. */
-export const CVE_PARTIAL = { year: 2026, through: "22 Nov" } as const;
+export const CVE_PARTIAL = { year: 2026, through: "19 Dec" } as const;
+
+/**
+ * Well-known vulnerabilities, drawn as chips on the CVE chart. Each one is a
+ * critical, remotely reachable bug or backdoor; sources are in the post's
+ * `[^cve-chips]` footnote.
+ */
+export const CVE_CHIPS = [
+  { name: "Log4Shell", year: 2021 },
+  { name: "XZ backdoor", year: 2024 },
+  { name: "React2Shell", year: 2025 },
+  { name: "PHP2Shell", year: 2026 },
+  { name: "NGINX2Root", year: 2026 },
+  { name: "Linux TCP", year: 2026 },
+] as const;
 
 export interface Incident {
   name: string;
@@ -37,6 +51,7 @@ export interface Incident {
  * axios (npm, Mar 2026): maintainer post mortem, axios/axios#10636.
  * TanStack (npm, May 2026): TanStack postmortem; tarballs removed 2h53m to
  * 4h35m after the first publish.
+ * chalk (npm, Sep 2025): Sygnia; published 13:12 UTC, all removed 19:59 UTC.
  */
 export const INCIDENTS: readonly Incident[] = [
   { name: "rspack", hours: 1, window: "1h" },
@@ -47,8 +62,7 @@ export const INCIDENTS: readonly Incident[] = [
   // Last tarball removed 4h35m after the first publish.
   { name: "TanStack", hours: 4.6, window: "<5h" },
   { name: "web3.js", hours: 5, window: "5h" },
-  // Source says "<12h"; plotted at the bound.
-  { name: "chalk", hours: 12, window: "<12h" },
+  { name: "chalk", hours: 7, window: "~7h" },
   { name: "Ultralytics (1)", hours: 12, window: "12h" },
   { name: "tj-actions", hours: 3 * 24, window: "3d" },
   { name: "Kong Ingress", hours: 10 * 24, window: "~10d" },
@@ -113,3 +127,30 @@ export const TRIFECTA: readonly {
     off: "The agent can still be tricked, but it has nowhere to send what it reads. Sandboxed network access does this.",
   },
 ];
+
+export const ENVS = ["dev", "staging", "prod"] as const;
+export type Env = (typeof ENVS)[number];
+
+/** How a team hands out secrets, for the offboarding figure. */
+export type Sharing = "pasted" | "manager";
+
+export const TEAM: readonly {
+  name: string;
+  role: string;
+  /** Environments this person can read through the manager. */
+  envs: readonly Env[];
+  leaving?: boolean;
+}[] = [
+  { name: "Ana", role: "Lead", envs: ["dev", "staging", "prod"] },
+  { name: "Ravi", role: "Developer", envs: ["dev", "staging"] },
+  { name: "Sam", role: "Leaving", envs: ["dev", "staging"], leaving: true },
+];
+
+/**
+ * What to rotate when someone leaves. With pasted .env files nobody knows who
+ * holds which values, so every environment has to be treated as seen.
+ */
+export function toRotate(sharing: Sharing): readonly Env[] {
+  if (sharing === "pasted") return ENVS;
+  return TEAM.find((p) => p.leaving)?.envs ?? [];
+}
