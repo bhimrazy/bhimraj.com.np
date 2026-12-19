@@ -144,7 +144,9 @@ export function getCatalogueStats(resources: ResourceCardData[]): {
   return {
     kinds: kindSummary(resources.map((r) => r.kind)),
     hours: totalSec > 0 ? formatHours(totalSec) : null,
-    updated,
+    // The date alone: "2026-12-17T00:04" parses as local time, which the
+    // UTC formatter can turn into the day before.
+    updated: updated?.slice(0, 10) ?? null,
   };
 }
 

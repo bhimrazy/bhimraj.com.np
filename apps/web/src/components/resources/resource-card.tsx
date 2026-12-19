@@ -131,7 +131,7 @@ export function ResourceCard({
   );
 }
 
-/** Lectures and hours (or progress), and a status such as "Draft". */
+/** Lectures and hours (or progress), else "Book" or "Course site"; and a status. */
 function SizeChips({
   resource: r,
   watched,
@@ -141,18 +141,15 @@ function SizeChips({
   watched: string | null;
   className?: string;
 }) {
-  if (!r.video && !r.status) return null;
   return (
     <span className={cn("flex items-center gap-1.5 font-mono", className)}>
-      {r.video && (
-        <Chip
-          tone="neutral"
-          className={cn("gap-1", watched && "text-site-accent-text")}
-        >
-          <VideoIcon aria-hidden className="size-3" />
-          {watched ?? (r.lectureCount > 0 ? r.size : "Video")}
-        </Chip>
-      )}
+      <Chip
+        tone="neutral"
+        className={cn("gap-1", watched && "text-site-accent-text")}
+      >
+        {r.video && <VideoIcon aria-hidden className="size-3" />}
+        {watched ?? (r.video && r.lectureCount === 0 ? "Video" : r.size)}
+      </Chip>
       {r.status && <Chip>{STATUS_LABELS[r.status]}</Chip>}
     </span>
   );
