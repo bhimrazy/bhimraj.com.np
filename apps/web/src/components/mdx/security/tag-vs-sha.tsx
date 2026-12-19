@@ -49,7 +49,7 @@ function Graph({ moved }: { moved: boolean }) {
             x={c.x}
             y={NODE_Y + 22}
             textAnchor="middle"
-            className="fill-site-text-secondary font-mono text-2xs"
+            className="fill-site-text-secondary font-mono text-xs"
           >
             {c.sha}
           </text>
@@ -83,7 +83,7 @@ function Graph({ moved }: { moved: boolean }) {
           x={X.bad}
           y={NODE_Y + 22}
           textAnchor="middle"
-          className="fill-site-accent-text font-mono text-2xs"
+          className="fill-site-accent-text font-mono text-xs"
         >
           {ACTION.bad}
         </text>
@@ -91,7 +91,7 @@ function Graph({ moved }: { moved: boolean }) {
           x={X.bad}
           y={NODE_Y + 36}
           textAnchor="middle"
-          className="fill-site-accent-text font-mono text-3xs"
+          className="fill-site-accent-text font-mono text-xs"
         >
           malicious
         </text>

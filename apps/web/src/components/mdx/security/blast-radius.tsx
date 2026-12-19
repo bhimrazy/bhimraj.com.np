@@ -34,10 +34,12 @@ const PROJECTS = [
 
 /** Credentials that live in your home directory, not in any one project. */
 const SHARED = [
-  "~/.aws credentials",
+  "~/.ssh/id_ed25519",
+  "~/.aws/credentials",
   "~/.npmrc token",
   "GitHub CLI token",
   "browser sessions",
+  "AI tool logins",
 ];
 
 const projectSecrets = PROJECTS.flatMap((p) => p.secrets).length;
@@ -47,7 +49,7 @@ const ownSecrets = PROJECTS.filter((p) => p.infected).flatMap(
 
 const STORY: Record<Mode, string> = {
   shared: `One bad package in side-project runs as you, so it reads every project's .env and every login in your home directory: ${projectSecrets + SHARED.length} credentials across ${PROJECTS.length} projects, including a client's production database.`,
-  isolated: `The same package now runs in side-project's own container with its own scoped key. It reaches ${ownSecrets} credential, and the shared logins are short-lived and scoped per project, so the client's systems stay out of reach.`,
+  isolated: `The same package now runs in side-project's own container with its own scoped key. It reaches ${ownSecrets} credential. Your home directory isn't mounted there, and the logins you do share are short-lived and scoped per project.`,
 };
 
 const fade =
@@ -57,7 +59,7 @@ function Chip({ hit, children }: { hit: boolean; children: string }) {
   return (
     <li
       className={cn(
-        "rounded-md border px-2 py-1 font-mono text-2xs",
+        "rounded-md border px-2 py-1 font-mono text-xs",
         fade,
         hit
           ? "border-site-accent bg-site-accent-subtle text-site-accent-text"
@@ -92,7 +94,7 @@ export function BlastRadius() {
           shared ? "border-site-accent" : "border-site-border",
         )}
       >
-        <p className="mb-3 font-mono text-3xs tracking-widest text-site-text-secondary uppercase">
+        <p className="mb-3 font-mono text-xs tracking-widest text-site-text-secondary uppercase">
           your machine
         </p>
 
@@ -113,7 +115,7 @@ export function BlastRadius() {
                   {p.infected ? "⚠ " : ""}
                   {p.name}
                 </p>
-                <p className="mt-0.5 mb-2 text-2xs text-site-text-secondary">
+                <p className="mt-0.5 mb-2 text-xs text-site-text-secondary">
                   {p.kind}
                 </p>
                 <ul className="flex flex-wrap gap-1.5">
@@ -129,10 +131,10 @@ export function BlastRadius() {
         </div>
 
         <div className="mt-3 rounded-lg border border-site-border p-3">
-          <p className="mb-2 text-2xs text-site-text-secondary">
+          <p className="mb-2 text-xs text-site-text-secondary">
             {shared
               ? "in your home directory, shared by every project"
-              : "short-lived, scoped per project"}
+              : "not mounted in the container, or short-lived and scoped"}
           </p>
           <ul className="flex flex-wrap gap-1.5">
             {SHARED.map((s) => (

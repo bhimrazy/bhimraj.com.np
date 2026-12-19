@@ -8,6 +8,7 @@ import remarkGfm from "remark-gfm";
 import type { Pluggable } from "unified";
 import { z } from "zod";
 import { feedHtml } from "./src/components/blog/feed-html";
+import { publicImageSize } from "./src/components/blog/image-size";
 import { postMeta, remarkDropDek } from "./src/components/blog/post-meta";
 import rehypeArticle from "./src/components/blog/rehype-article";
 import { AI_MODES } from "./src/components/learn/catalog";
@@ -66,6 +67,8 @@ const BlogPost = defineCollection({
     updatedAt: z.string(),
     tags: z.array(z.string()),
     image: z.string(),
+    /** Cover for the dark theme; `image` stays the default and the social image. */
+    imageDark: z.string().optional(),
     featured: z.boolean().default(false),
   }),
   transform: async (document, context) => {
@@ -77,6 +80,8 @@ const BlogPost = defineCollection({
     return {
       ...document,
       ...postMeta(document.content, document.image),
+      // Light and dark covers share one size.
+      coverSize: publicImageSize(document.image),
       mdx,
       feedHtml: feedHtml(mdx, `/blog/${document._meta.path}`),
     };
