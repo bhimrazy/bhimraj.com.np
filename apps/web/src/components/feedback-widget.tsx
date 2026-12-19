@@ -35,10 +35,10 @@ import {
 import { cn } from "@/lib/utils";
 
 // shouldNudge() decides whether this visitor may be nudged at all; these pick
-// when: after 45 s on a page, or an 85% scroll once 15 s have passed (a quick
+// when: after 30 s on a page, or an 85% scroll once 15 s have passed (a quick
 // flick to the bottom isn't reading). A nudge that can't show yet (typing, a
 // background tab, a hidden launcher) tries again after RETRY_MS.
-const NUDGE_MS = 45_000;
+const NUDGE_MS = 30_000;
 const SCROLL_TRIGGER = 0.85;
 const SCROLL_MIN_MS = 15_000;
 const RETRY_MS = 10_000;
