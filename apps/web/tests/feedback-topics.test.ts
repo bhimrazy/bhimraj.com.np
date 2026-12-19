@@ -2,8 +2,12 @@ import { describe, expect, it } from "vitest";
 import { contextTopic, isReason } from "@/lib/feedback-topics";
 
 describe("contextTopic", () => {
-  it("returns the lesson topic under /learn/", () => {
+  it("returns the lesson topic on a lesson, not the course overview", () => {
     expect(contextTopic("/learn/rust/ownership")).toBe("This lesson");
+    expect(contextTopic("/learn/rust")).toBeNull();
+    expect(contextTopic("/learn")).toBeNull();
+    expect(contextTopic("/learn/rust/ownership/")).toBe("This lesson");
+    expect(contextTopic("/learn/rust/ownership/extra")).toBeNull();
   });
 
   it("returns the course topic on a course page only", () => {

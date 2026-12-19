@@ -6,9 +6,19 @@ import { capturePosthog } from "@/lib/posthog-client";
  * small: only events that autocapture can't reconstruct belong here.
  */
 type EventProps = {
-  feedback_auto_opened: undefined;
-  feedback_opened: undefined;
-  feedback_dismissed: undefined;
+  /** The launcher's note showed; `nth`: its place in the visit (1 or 2). */
+  feedback_nudged: { trigger: "time" | "end"; nth: number };
+  /** From a note, `trigger` and `nth` say which one. */
+  feedback_opened: {
+    from: "launcher" | "nudge" | "link";
+    trigger?: "time" | "end";
+    nth?: number;
+  };
+  feedback_dismissed: {
+    from: "nudge" | "panel";
+    trigger?: "time" | "end";
+    nth?: number;
+  };
   feedback_submitted: { reason: string | null; has_email: boolean };
   newsletter_submitted: { result: "success" | "error" };
   code_copied: { slug: string };

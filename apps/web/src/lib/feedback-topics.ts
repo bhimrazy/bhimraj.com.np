@@ -11,21 +11,21 @@ export const GENERAL_REASONS = [
   "Just curious",
 ] as const;
 
-export const REASONS = [
-  LESSON_REASON,
-  COURSE_REASON,
-  ...GENERAL_REASONS,
-] as const;
+const REASONS = [LESSON_REASON, COURSE_REASON, ...GENERAL_REASONS] as const;
 export type Reason = (typeof REASONS)[number];
 
 export const isReason = (value: string | undefined): value is Reason =>
   REASONS.includes(value as Reason);
 
-/** The page-specific topic: a lesson, or a course page (not the /resources index). */
+export const LESSON_PATH = /^\/learn\/[^/]+\/[^/]+\/?$/;
+/** A course page, not the /resources index. */
+export const COURSE_PATH = /^\/resources\/[^/]+\/?$/;
+
+/** The page-specific topic: a lesson or a course page. */
 export function contextTopic(
   pathname: string,
 ): typeof LESSON_REASON | typeof COURSE_REASON | null {
-  if (pathname.startsWith("/learn/")) return LESSON_REASON;
-  if (/^\/resources\/[^/]+\/?$/.test(pathname)) return COURSE_REASON;
+  if (LESSON_PATH.test(pathname)) return LESSON_REASON;
+  if (COURSE_PATH.test(pathname)) return COURSE_REASON;
   return null;
 }
