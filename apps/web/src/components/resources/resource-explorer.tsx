@@ -373,6 +373,7 @@ function PillSelect<T extends string | number>({
     <label className={cn("relative shrink-0", className)}>
       <span className="sr-only">{label}</span>
       <select
+        aria-label={`Filter by ${label.toLowerCase()}`}
         value={value ?? ""}
         onChange={(e) =>
           onChange(
