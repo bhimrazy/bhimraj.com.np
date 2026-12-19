@@ -13,6 +13,7 @@ declare module "content-collections" {
     updatedAt?: string;
     tags: string[];
     image: string;
+    imageDark?: string;
     featured: boolean;
     /** Compiled MDX body (rendered with `<MDXContent>`). */
     mdx: string;
@@ -21,6 +22,8 @@ declare module "content-collections" {
     toc: { id: string; text: string; level: number }[];
     readingTime: string;
     coverInBody: boolean;
+    /** From the cover file in `public/`; null when it can't be read. */
+    coverSize: { width: number; height: number } | null;
     /** Body as static HTML for the RSS feed; figures link to the post. */
     feedHtml: string;
   }

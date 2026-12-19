@@ -1,9 +1,9 @@
 import { ArrowRightIcon } from "@radix-ui/react-icons";
 import { cacheLife } from "next/cache";
-import Image from "next/image";
 import Link from "next/link";
 import { cn, formatDate, formatMonthDay } from "@/lib/utils";
 import { featuredLabel } from "./featured-label";
+import PostCover from "./post-cover";
 import { type BlogPost, postHref, sortedPosts, tagLabel } from "./posts";
 
 const focusRing =
@@ -76,11 +76,12 @@ function FeaturedPost({
 }) {
   return (
     <article className="group relative grid overflow-hidden rounded-2xl border border-site-border bg-site-card transition-colors duration-200 hover:border-site-border-hover md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] dark:border-white/6 dark:bg-linear-to-br dark:from-site-card dark:to-site-bg-secondary dark:hover:border-white/12">
-      <div className="relative aspect-video overflow-hidden border-b border-site-border bg-site-bg-secondary md:aspect-auto md:min-h-88 md:border-r md:border-b-0 dark:border-white/6">
+      <div className="relative aspect-video overflow-hidden border-b border-site-border bg-site-bg md:aspect-auto md:min-h-88 md:border-r md:border-b-0 dark:border-white/6">
         {/* From md the column's shape follows the text beside it, so contain
-            keeps covers with text in them whole. */}
-        <Image
-          src={post.image}
+            keeps covers with text in them whole. Covers are drawn on the site
+            background, so the space contain leaves blends in. */}
+        <PostCover
+          post={post}
           alt=""
           fill
           loading="eager"
@@ -162,8 +163,8 @@ function ArchiveRow({ post }: { post: BlogPost }) {
         <TagList tags={post.tags} className="mt-4" />
       </div>
       <div className="relative hidden aspect-video overflow-hidden rounded-lg border border-site-border bg-site-bg-secondary sm:block dark:border-white/6">
-        <Image
-          src={post.image}
+        <PostCover
+          post={post}
           alt=""
           fill
           sizes="176px"
