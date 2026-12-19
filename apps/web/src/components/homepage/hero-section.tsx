@@ -3,7 +3,9 @@ import { Container } from "@/components/container";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import AuroraBg from "./aurora-bg";
-import { LATEST, PERSON } from "./data";
+import { HERO_CHIPS, PERSON } from "./data";
+import { HeroChip } from "./hero-chip";
+import { RotatingChip } from "./rotating-chip";
 
 /*
  * Identity first: no org or project names in the headline or lede; the
@@ -93,32 +95,12 @@ export default function HeroSection() {
                 New
               </span>
               <ul className="flex flex-wrap gap-2">
-                {LATEST.map((item) => (
-                  <li key={item.href}>
-                    <a
-                      href={item.href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="group inline-flex items-center gap-2 rounded-full border border-site-border bg-site-card/70 py-1.5 pr-3 pl-3.5 text-[13px] backdrop-blur-sm transition-colors hover:border-site-accent/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-site-accent dark:border-white/8"
-                    >
-                      <span className="font-medium text-site-text">
-                        {item.text}
-                      </span>
-                      <span aria-hidden className="text-site-text-tertiary">
-                        ·
-                      </span>
-                      <span className="text-site-text-secondary">
-                        {item.note}
-                      </span>
-                      <span
-                        aria-hidden
-                        className="text-site-accent-text transition-transform group-hover:translate-x-0.5"
-                      >
-                        ↗
-                      </span>
-                    </a>
-                  </li>
-                ))}
+                <li>
+                  <HeroChip item={HERO_CHIPS.fixed} />
+                </li>
+                <li>
+                  <RotatingChip items={HERO_CHIPS.inTurn} />
+                </li>
               </ul>
             </div>
           </div>

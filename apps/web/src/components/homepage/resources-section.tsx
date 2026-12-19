@@ -1,15 +1,19 @@
 import { Container } from "@/components/container";
+import { liveCourses } from "@/components/learn/catalog";
+import { courses } from "@/components/learn/courses";
 import { PathCard } from "@/components/resources/path-card";
 import { getPaths } from "@/components/resources/resources";
 import { SectionHeading } from "@/components/section-heading";
+import { CourseCard } from "./course-card";
 
 /**
- * A teaser for /resources built only from the paths, so it needs no upkeep
- * and can't go stale. Renders nothing if every path is removed.
+ * A teaser for /resources built only from his live courses and the paths,
+ * so it needs no upkeep and can't go stale. Renders nothing if both are empty.
  */
 export default function ResourcesSection({ index }: { index: string }) {
+  const own = liveCourses(courses);
   const paths = getPaths();
-  if (paths.length === 0) return null;
+  if (own.length === 0 && paths.length === 0) return null;
 
   return (
     <section id="resources" className="scroll-mt-2 py-20 sm:py-24">
@@ -22,6 +26,11 @@ export default function ResourcesSection({ index }: { index: string }) {
           action={{ href: "/resources", label: "Browse all resources" }}
         />
         <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:gap-5">
+          {own.map((course) => (
+            <li key={course.id} className="md:col-span-2">
+              <CourseCard course={course} />
+            </li>
+          ))}
           {paths.map((path) => (
             <li key={path.slug}>
               <PathCard path={path} />
