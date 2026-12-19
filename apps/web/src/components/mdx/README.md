@@ -67,7 +67,22 @@ notations when a post needs them, not before.
 - `security/`: `AttackPath` (laptop to production with real incidents; `active`
   marks one station), `BlastRadius`, `KeyTheft`, `EnvOnDisk`, `CveByYear`, `CooldownWindow`,
   `TagVsSha` and `LethalTrifecta` for the developer security post (data and
-  sources in `field-guide-data.ts`).
+  sources in `field-guide-data.ts`). Static figures built from `kit.tsx` (icons,
+  `Card`, `StepBadge`, `Flow`, `Note`):
+  - `CompromiseChain`: the March and May 2026 chains, hop by hop.
+  - `RuleMap`: the guide's rule, its three habits and their fixes (`guide-data.ts`).
+  - `NetworkFilter`: a per-app connection prompt with one unknown program.
+  - `SecretsLadder`: five ways to store secrets, simplest to safest.
+  - `SecretsManagers`: self-hosted, hosted and in-repo managers with their trade-offs.
+  - `OffboardingMatrix` (interactive): who can read which environment, and what
+    to rotate when Sam leaves (`toRotate`).
+  - `AgentRules`: a starter safety section for `AGENTS.md`.
+  - `WorkflowPermissions`: `write-all` vs no permissions plus one grant per job.
+  - `ProdGate`: review, protected `main` and a production environment.
+  - `OidcVsToken`: a stored CI token vs a per-job OIDC token.
+  - `TanStackSequence`: the May 2026 cache-poisoning steps.
+  - `PostQuantum`: what is done, what to check, what comes later.
+  - `LeakResponse`: the order of steps after a secret leaks.
 
 After changing `content-collections.ts` or the Shiki transformers, delete
 `apps/web/.content-collections`: its cache is keyed by content, not config.
