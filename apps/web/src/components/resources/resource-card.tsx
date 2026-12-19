@@ -170,12 +170,10 @@ function PostList({ resource: r }: { resource: ResourceCardData }) {
                   </span>
                   <span className="sr-only"> (opens in a new tab)</span>
                 </span>
-                <time
-                  dateTime={post.date}
-                  className="shrink-0 font-mono text-2xs text-site-text-tertiary"
-                >
+                {/* Not <time>: search engines may take any <time> as this page's date. */}
+                <span className="shrink-0 font-mono text-2xs text-site-text-tertiary">
                   {postDate.format(new Date(post.date))}
-                </time>
+                </span>
               </span>
               <span className="mt-1 block text-xs leading-relaxed text-pretty text-site-text-secondary">
                 {post.tldr}
