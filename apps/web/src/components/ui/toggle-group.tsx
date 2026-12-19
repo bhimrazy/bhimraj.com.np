@@ -15,7 +15,7 @@ function ToggleGroup<Value extends string>({
   return (
     <ToggleGroupPrimitive
       className={cn(
-        "inline-flex h-8 items-center rounded-md border border-site-border p-0.5 max-sm:h-11",
+        "inline-flex h-8 items-center rounded-md border border-site-border p-0.5",
         className,
       )}
       {...props}
@@ -28,10 +28,11 @@ function ToggleGroupItem<Value extends string>({
   ...props
 }: Omit<TogglePrimitive.Props<Value>, "className"> & { className?: string }) {
   return (
-    // Phones get a 44px-tall group; on wider screens the pseudo-element stretches the tap area to about 40px.
+    // The group stays h-8 so it lines up with other controls. The
+    // pseudo-element reaches past it to make the tap area 42px, 44px on phones.
     <TogglePrimitive
       className={cn(
-        "relative h-full rounded-sm px-2.5 font-mono text-2xs text-site-text-secondary transition-colors after:absolute after:inset-x-0 after:-inset-y-2 hover:text-site-text focus-visible:ring-2 focus-visible:ring-site-accent focus-visible:outline-none data-pressed:bg-site-bg-tertiary data-pressed:text-site-text max-sm:text-xs",
+        "relative h-full rounded-sm px-2.5 font-mono text-2xs text-site-text-secondary transition-colors after:absolute after:inset-x-0 after:-inset-y-2 hover:text-site-text focus-visible:ring-2 focus-visible:ring-site-accent focus-visible:outline-none data-pressed:bg-site-bg-tertiary data-pressed:text-site-text max-sm:text-xs max-sm:after:-inset-y-2.25",
         className,
       )}
       {...props}
