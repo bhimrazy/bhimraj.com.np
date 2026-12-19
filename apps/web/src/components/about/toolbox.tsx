@@ -13,7 +13,7 @@ export function Toolbox() {
     >
       {TOOLBOX.map(({ group, items }) => (
         <div key={group} className="p-6">
-          <h3 className="font-mono text-[11px] text-site-text-secondary uppercase tracking-[1.2px]">
+          <h3 className="font-mono text-[11px] tracking-[1.2px] text-site-text-secondary uppercase">
             {group}
           </h3>
           <ul className="mt-4 flex flex-wrap gap-2">

@@ -30,6 +30,9 @@ export function PathTimeline() {
       {earlier.length > 0 && (
         <JourneyReveal
           label={`Show ${earlier.at(-1)?.year}–${earlier[0].year} · ${moments} more moments`}
+          // From lg the entries rail starts after the 260px year column and its gap.
+          railClassName="lg:ml-77"
+          buttonClassName="ml-6"
         >
           <ol className="flex flex-col">
             {earlier.map((chapter) => (
@@ -44,21 +47,21 @@ export function PathTimeline() {
 
 function ChapterItem({ chapter }: { chapter: Chapter }) {
   return (
-    <li className="grid grid-cols-1 gap-x-12 border-site-border border-t py-10 lg:grid-cols-[260px_1fr] dark:border-white/5">
+    <li className="grid grid-cols-1 gap-x-12 border-t border-site-border py-10 lg:grid-cols-[260px_1fr] dark:border-white/5">
       <div className="lg:sticky lg:top-28 lg:self-start">
         <p
           aria-hidden
-          className="about-outline-numeral font-bold font-display text-6xl leading-none tracking-tighter sm:text-7xl"
+          className="font-display text-6xl leading-none font-bold tracking-tighter text-outline-accent sm:text-7xl"
         >
           {chapter.year}
         </p>
-        <h3 className="mt-3 font-display font-semibold text-lg text-site-text">
+        <h3 className="mt-3 font-display text-lg font-semibold text-site-text">
           <span className="sr-only">{chapter.year}: </span>
           {chapter.heading}
         </h3>
       </div>
 
-      <ul className="mt-6 flex flex-col gap-6 border-site-border border-l pl-6 lg:mt-1 dark:border-white/8">
+      <ul className="mt-6 flex flex-col gap-6 border-l border-site-border pl-6 lg:mt-1 dark:border-white/8">
         {chapter.entries.map((entry) => (
           <li key={entry.title} className="relative">
             <span
@@ -67,15 +70,15 @@ function ChapterItem({ chapter }: { chapter: Chapter }) {
             />
             {/* A bare year would repeat the chapter numeral. */}
             {entry.date !== chapter.year && (
-              <p className="font-medium font-mono text-[11px] text-site-accent-text uppercase tracking-[1px]">
+              <p className="font-mono text-[11px] font-medium tracking-[1px] text-site-accent-text uppercase">
                 {entry.date}
               </p>
             )}
-            <p className="mt-1 font-display font-semibold text-base text-site-text">
+            <p className="mt-1 font-display text-base font-semibold text-site-text">
               {entry.title}
             </p>
             {entry.body && (
-              <p className="mt-1 max-w-xl text-pretty text-site-text-secondary text-sm leading-relaxed">
+              <p className="mt-1 max-w-xl text-sm leading-relaxed text-pretty text-site-text-secondary">
                 {entry.body}
               </p>
             )}

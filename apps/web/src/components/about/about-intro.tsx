@@ -9,11 +9,11 @@ export function AboutIntro() {
       <Container className="px-4 sm:px-8">
         <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_268px] lg:gap-12">
           <PageHeader eyebrow="About" title="Hi, I'm Bhimraj.">
-            <p className="mt-5 text-pretty font-display text-site-text text-xl leading-snug sm:text-2xl">
+            <p className="mt-5 font-display text-xl leading-snug text-pretty text-site-text sm:text-2xl">
               I build products and help maintain the open-source tools teams use
               to train and serve models.
             </p>
-            <div className="mt-6 space-y-4 text-pretty text-site-text-secondary leading-relaxed sm:text-[17px]">
+            <div className="mt-6 max-w-2xl space-y-4 leading-relaxed text-pretty text-site-text-secondary sm:text-[17px]">
               <p>
                 I&apos;m a software engineer from Lahan, based in Kathmandu,
                 Nepal. Since 2022 I&apos;ve been at{" "}

@@ -28,12 +28,12 @@ export function KindWords() {
       >
         <span
           aria-hidden
-          className="pointer-events-none absolute top-4 right-7 select-none font-bold font-display text-[120px] text-site-accent leading-[0.8] opacity-15"
+          className="pointer-events-none absolute top-4 right-7 font-display text-[120px] leading-[0.8] font-bold text-site-accent opacity-15 select-none"
         >
           &ldquo;
         </span>
         <blockquote className="relative max-w-4xl lg:pr-10">
-          <p className="text-pretty font-display text-site-text text-xl leading-snug sm:text-2xl">
+          <p className="font-display text-xl leading-snug text-pretty text-site-text sm:text-2xl">
             &ldquo;{featured.text}&rdquo;
           </p>
         </blockquote>
@@ -48,7 +48,7 @@ export function KindWords() {
             className={cn(surface, "mb-4 break-inside-avoid p-6")}
           >
             <blockquote>
-              <p className="text-[15px] text-site-text leading-relaxed">
+              <p className="text-[15px] leading-relaxed text-site-text">
                 &ldquo;{quote.text}&rdquo;
               </p>
             </blockquote>
@@ -69,7 +69,7 @@ function QuoteCaption({
 }) {
   return (
     <figcaption className={cn("relative", className)}>
-      <span className="block font-medium text-site-text text-sm">
+      <span className="block text-sm font-medium text-site-text">
         {quote.author}
         <span className="font-normal text-site-text-secondary">
           {" "}
@@ -83,9 +83,10 @@ function QuoteCaption({
             target: "_blank",
             rel: "noopener noreferrer",
           })}
-          className="mt-0.5 inline-block rounded-sm font-mono text-[11px] text-site-text-secondary transition-colors hover:text-site-accent-text focus-visible:outline-2 focus-visible:outline-site-accent focus-visible:outline-offset-2"
+          className="mt-0.5 inline-block rounded-sm font-mono text-[11px] text-site-text-secondary transition-colors hover:text-site-accent-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-site-accent"
         >
-          {quote.context} {quote.href.startsWith("/") ? "→" : "↗"}
+          {quote.context}{" "}
+          <span aria-hidden>{quote.href.startsWith("/") ? "→" : "↗"}</span>
         </a>
       ) : (
         quote.context && (

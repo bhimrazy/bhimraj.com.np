@@ -14,10 +14,10 @@ export function Education() {
             </span>
             {item.current && <Chip>In progress</Chip>}
           </div>
-          <h3 className="mt-3 text-balance font-display font-semibold text-lg text-site-text leading-snug">
+          <h3 className="mt-3 font-display text-lg leading-snug font-semibold text-balance text-site-text">
             {item.degree}
           </h3>
-          <p className="mt-1 text-site-text-secondary text-sm leading-relaxed">
+          <p className="mt-1 text-sm leading-relaxed text-site-text-secondary">
             {item.school}
             {item.via && (
               <span className="text-site-text-tertiary"> · {item.via}</span>

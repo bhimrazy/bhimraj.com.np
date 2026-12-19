@@ -173,6 +173,12 @@
   }
 }
 
+/* Outlined display numerals, e.g. the year chapters on /about. */
+@utility text-outline-accent {
+  color: transparent;
+  -webkit-text-stroke: 1.5px var(--site-accent-text);
+}
+
 @layer base {
   *,
   ::after,

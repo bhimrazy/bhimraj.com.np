@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Container } from "@/components/container";
 
-/** A top-level page section; `id` is its anchor, offset for the fixed header. */
+/** A top-level page section; `id` is its anchor. */
 export function PageSection({
   id,
   children,
@@ -10,7 +10,7 @@ export function PageSection({
   children: ReactNode;
 }) {
   return (
-    <section id={id} className="scroll-mt-20 py-20 sm:py-24">
+    <section id={id} className="scroll-mt-2 py-20 sm:py-24">
       <Container className="px-4 sm:px-8">{children}</Container>
     </section>
   );
