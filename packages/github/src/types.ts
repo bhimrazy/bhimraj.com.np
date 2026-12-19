@@ -8,10 +8,7 @@ import type {
 } from "./fetchers/ecosystem";
 import type { FeaturedRepoStats } from "./fetchers/stars";
 
-export type {
-  OSSActivity,
-  OSSActivityMetric,
-} from "./activity-queries";
+export type { OSSActivity, OSSActivityMetric } from "./activity-queries";
 export type {
   MonthlyContribution,
   MonthlyRepoContribution,

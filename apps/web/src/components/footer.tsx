@@ -20,7 +20,7 @@ const linkClass =
 
 function ColumnLabel({ children }: { children: string }) {
   return (
-    <p className="mb-1 font-medium font-mono text-[11px] text-site-text-tertiary uppercase tracking-widest">
+    <p className="mb-1 font-mono text-2xs font-medium tracking-widest text-site-text-tertiary uppercase">
       {children}
     </p>
   );
@@ -34,25 +34,27 @@ export default async function Footer() {
   const { generatedAt } = getSnapshotMeta();
 
   return (
-    <footer className="mt-auto border-site-border/60 border-t dark:border-white/4">
-      <Container className="py-14">
+    <footer className="mt-auto border-t border-site-border/60 dark:border-white/4">
+      {/* Phones: room so the chat launcher clears the last line. */}
+      <Container className="pt-14 pb-24 sm:pb-14">
         <div className="grid grid-cols-2 gap-x-8 gap-y-10 md:grid-cols-[1.6fr_1fr_1fr]">
           {/* Brand + contact */}
           <div className="col-span-2 max-w-sm md:col-span-1">
-            <p className="font-display font-semibold text-lg text-site-text">
+            <p className="font-display text-lg font-semibold text-site-text">
               Bhimraj Yadav
             </p>
-            <p className="mt-2 text-pretty text-site-text-secondary text-sm leading-relaxed">
+            <p className="mt-2 text-sm leading-relaxed text-pretty text-site-text-secondary">
               Software engineer based in Kathmandu, Nepal. Products, open
               source, infrastructure, and research.
             </p>
-            <Link
+            {/* Plain <a>: next/link would swallow the chat click. */}
+            <a
               href="/#contact"
-              data-open-chat="Hiring / collab"
-              className="mt-5 inline-flex items-center gap-1.5 rounded-sm font-medium text-site-accent text-sm transition-colors hover:text-site-accent-hover focus-visible:outline-2 focus-visible:outline-site-accent focus-visible:outline-offset-2"
+              data-open-chat=""
+              className="mt-5 inline-flex items-center gap-1.5 rounded-sm text-sm font-medium text-site-accent-text underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-site-accent"
             >
               Get in touch <span aria-hidden>→</span>
-            </Link>
+            </a>
           </div>
 
           <nav aria-label="Footer" className="flex flex-col gap-2.5">
@@ -83,7 +85,7 @@ export default async function Footer() {
           </div>
         </div>
 
-        <div className="mt-12 flex flex-col gap-3 border-site-border/60 border-t pt-6 text-site-text-secondary text-xs sm:flex-row sm:items-center sm:justify-between dark:border-white/4">
+        <div className="mt-12 flex flex-col gap-3 border-t border-site-border/60 pt-6 text-xs text-site-text-secondary sm:flex-row sm:items-center sm:justify-between dark:border-white/4">
           <span>© {year} Bhimraj Yadav</span>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <span className="inline-flex items-center gap-1.5">
@@ -91,18 +93,16 @@ export default async function Footer() {
                 aria-hidden
                 className="size-1.5 rounded-full bg-site-accent/70"
               />
-              <span>
-                GitHub data synced{" "}
-                <time dateTime={generatedAt}>
-                  {formatShortDate(generatedAt)}
-                </time>
+              {/* Sitewide sync date: nosnippet and no <time>, or Google shows it as the page date. */}
+              <span data-nosnippet>
+                GitHub data synced {formatShortDate(generatedAt)}
               </span>
             </span>
             <a
               href={REPO_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="rounded-sm transition-colors hover:text-site-text focus-visible:outline-2 focus-visible:outline-site-accent focus-visible:outline-offset-2"
+              className="rounded-sm transition-colors hover:text-site-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-site-accent"
             >
               Source on GitHub ↗
             </a>

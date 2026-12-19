@@ -1,15 +1,48 @@
-import { allBlogPosts, allProjects } from "content-collections";
+import {
+  allBlogPosts,
+  allLearningPaths,
+  allLessons,
+  allProjects,
+  allResources,
+} from "content-collections";
 import type { MetadataRoute } from "next";
+import { learnIndexPaths, sitemapPaths } from "@/components/learn/catalog";
+import { courses, rustCourse } from "@/components/learn/courses";
+import { groupsOf } from "@/components/resources/catalogue";
+import { TOPIC_GROUPS } from "@/components/resources/taxonomy";
 import { siteConfig } from "@/config/site";
+import { latestDate } from "@/lib/lastmod";
 
-// No lastModified: `new Date()` would mark every page changed on each build.
-const STATIC_PAGES = ["", "about", "blog", "projects", "oss", "research"];
+// lastModified comes from content dates only; `new Date()` would mark every
+// page changed on each build. Pages with no content date (home, /oss,
+// /research, paths) get none.
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = siteConfig.url.replace(/\/$/, "");
 
-  const staticUrls = STATIC_PAGES.map((path) => ({
+  const staticUrls = [
+    { path: "" },
+    {
+      path: "blog",
+      lastModified: latestDate(
+        allBlogPosts.map((p) => p.updatedAt || p.publishedAt),
+      ),
+    },
+    {
+      path: "projects",
+      lastModified: latestDate(
+        allProjects.map((p) => p.updatedAt || p.publishedAt),
+      ),
+    },
+    { path: "oss" },
+    { path: "research" },
+    {
+      path: "resources",
+      lastModified: latestDate(allResources.map((r) => r.added)),
+    },
+  ].map(({ path, lastModified }) => ({
     url: `${baseUrl}/${path}`,
+    ...(lastModified && { lastModified }),
   }));
 
   const postUrls = allBlogPosts.map((post) => ({
@@ -22,5 +55,45 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     lastModified: new Date(project.updatedAt || project.publishedAt),
   }));
 
-  return [...staticUrls, ...postUrls, ...projectUrls];
+  const resourceUrls = allResources
+    .filter((resource) => resource.hasPage)
+    .map((resource) => ({
+      url: `${baseUrl}/resources/${resource._meta.path}`,
+      lastModified: new Date(resource.added),
+    }));
+
+  const topicUrls = TOPIC_GROUPS.flatMap((group) => {
+    const entries = allResources.filter((r) =>
+      groupsOf(r.topics).includes(group),
+    );
+    if (entries.length === 0) return [];
+    return [
+      {
+        url: `${baseUrl}/resources/topics/${group}`,
+        lastModified: latestDate(entries.map((r) => r.added)),
+      },
+    ];
+  });
+
+  const pathUrls = allLearningPaths.map((path) => ({
+    url: `${baseUrl}/resources/paths/${path._meta.path}`,
+  }));
+
+  // Empty while the course is a draft.
+  const courseUrls = [
+    ...learnIndexPaths(courses),
+    ...sitemapPaths(rustCourse, allLessons),
+  ].map((path) => ({
+    url: `${baseUrl}${path}`,
+  }));
+
+  return [
+    ...staticUrls,
+    ...postUrls,
+    ...projectUrls,
+    ...resourceUrls,
+    ...topicUrls,
+    ...pathUrls,
+    ...courseUrls,
+  ];
 }

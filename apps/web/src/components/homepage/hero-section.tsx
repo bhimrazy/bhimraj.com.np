@@ -1,8 +1,11 @@
 import Image from "next/image";
 import { Container } from "@/components/container";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import AuroraBg from "./aurora-bg";
-import { LATEST, PERSON } from "./data";
+import { HERO_CHIPS, PERSON } from "./data";
+import { HeroChip } from "./hero-chip";
+import { RotatingChip } from "./rotating-chip";
 
 /*
  * Identity first: no org or project names in the headline or lede; the
@@ -11,14 +14,14 @@ import { LATEST, PERSON } from "./data";
  */
 export default function HeroSection() {
   return (
-    <section className="relative overflow-hidden pt-24 pb-20 sm:pt-36 sm:pb-24 lg:pt-40 lg:pb-28">
+    <section className="relative overflow-hidden pt-24 pb-20 sm:pt-36 sm:pb-24 lg:flex lg:min-h-[min(100svh,56rem)] lg:items-center lg:pt-36 lg:pb-20">
       {/* Backdrop: a warm glow, and the slow aurora waves (they fade out at the bottom). */}
       <div aria-hidden className="pointer-events-none absolute inset-0">
         <div className="absolute inset-0 bg-radial-[ellipse_at_80%_0%] from-site-accent-subtle via-transparent to-transparent" />
         <AuroraBg />
       </div>
 
-      <Container className="relative px-4 sm:px-8">
+      <Container className="relative w-full px-4 sm:px-8">
         <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-[1fr_280px] lg:gap-16">
           <div>
             {/* Mobile identity: small avatar instead of the portrait */}
@@ -35,20 +38,20 @@ export default function HeroSection() {
                 <p className="font-display font-semibold text-site-text">
                   {PERSON.name}
                 </p>
-                <p className="mt-0.5 font-mono text-site-text-tertiary text-xs">
+                <p className="mt-0.5 font-mono text-xs text-site-text-tertiary">
                   {PERSON.role} · {PERSON.city}
                 </p>
               </div>
             </div>
 
-            <h1 className="mb-6 text-balance font-bold font-display text-[34px] text-site-text leading-[1.08] tracking-tight sm:text-5xl sm:leading-[1.05] lg:text-[50px] xl:text-[54px]">
+            <h1 className="mb-6 font-display text-[34px] leading-[1.08] font-bold tracking-tight text-balance text-site-text sm:text-5xl sm:leading-[1.05] lg:text-[50px] xl:text-[54px]">
               I build products,{" "}
               <span className="text-site-text-secondary xl:block">
                 and the tools developers use to build them.
               </span>
             </h1>
 
-            <p className="mb-8 max-w-2xl text-pretty text-base text-site-text-secondary leading-relaxed sm:mb-9 sm:text-[17px]">
+            <p className="mb-8 max-w-2xl text-base leading-relaxed text-pretty text-site-text-secondary sm:mb-9 sm:text-[17px]">
               I&apos;m a software engineer based in Kathmandu, Nepal. Most days
               I&apos;m designing systems and shipping features with my team,
               contributing to open source, or experimenting with LLMs and
@@ -56,28 +59,35 @@ export default function HeroSection() {
             </p>
 
             <div className="flex flex-wrap items-center gap-3">
-              <Button
-                asChild
-                className="h-10 rounded-lg border-0 bg-site-accent px-4 font-semibold text-site-on-accent hover:bg-site-accent/85 focus-visible:ring-2 focus-visible:ring-site-accent focus-visible:ring-offset-2 focus-visible:ring-offset-site-bg sm:px-6"
+              <a
+                href="#experience"
+                className={cn(
+                  buttonVariants({
+                    className:
+                      "h-10 rounded-lg border-0 bg-site-accent px-4 font-semibold text-site-on-accent hover:bg-site-accent/85 focus-visible:ring-2 focus-visible:ring-site-accent focus-visible:ring-offset-2 focus-visible:ring-offset-site-bg sm:px-6",
+                  }),
+                )}
               >
-                <a href="#experience">
-                  What I&apos;m working on
-                  <span aria-hidden>↓</span>
-                </a>
-              </Button>
-              <Button
-                asChild
-                variant="outline"
-                className="h-10 rounded-lg px-4 font-semibold text-site-text focus-visible:ring-2 focus-visible:ring-site-accent sm:px-6"
+                What I&apos;m working on
+                <span aria-hidden>↓</span>
+              </a>
+              <a
+                href="#contact"
+                data-open-chat=""
+                className={cn(
+                  buttonVariants({
+                    variant: "outline",
+                    className:
+                      "h-10 rounded-lg px-4 font-semibold text-site-text focus-visible:ring-2 focus-visible:ring-site-accent sm:px-6",
+                  }),
+                )}
               >
-                <a href="#contact" data-open-chat="Hiring / collab">
-                  Get in touch
-                </a>
-              </Button>
+                Get in touch
+              </a>
             </div>
 
             <div className="mt-10 flex flex-wrap items-center gap-2.5">
-              <span className="flex items-center gap-2 font-mono text-[11px] text-site-text-tertiary uppercase tracking-[1.2px]">
+              <span className="flex items-center gap-2 font-mono text-2xs tracking-[1.2px] text-site-text-tertiary uppercase">
                 <span
                   aria-hidden
                   className="size-1.5 rounded-full bg-site-success motion-safe:animate-pulse-dot"
@@ -85,32 +95,12 @@ export default function HeroSection() {
                 New
               </span>
               <ul className="flex flex-wrap gap-2">
-                {LATEST.map((item) => (
-                  <li key={item.href}>
-                    <a
-                      href={item.href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="group inline-flex items-center gap-2 rounded-full border border-site-border bg-site-card/70 py-1.5 pr-3 pl-3.5 text-[13px] backdrop-blur-sm transition-colors hover:border-site-accent/40 focus-visible:outline-2 focus-visible:outline-site-accent focus-visible:outline-offset-2 dark:border-white/8"
-                    >
-                      <span className="font-medium text-site-text">
-                        {item.text}
-                      </span>
-                      <span aria-hidden className="text-site-text-tertiary">
-                        ·
-                      </span>
-                      <span className="text-site-text-secondary">
-                        {item.note}
-                      </span>
-                      <span
-                        aria-hidden
-                        className="text-site-accent transition-transform group-hover:translate-x-0.5"
-                      >
-                        ↗
-                      </span>
-                    </a>
-                  </li>
-                ))}
+                <li>
+                  <HeroChip item={HERO_CHIPS.fixed} />
+                </li>
+                <li>
+                  <RotatingChip items={HERO_CHIPS.inTurn} />
+                </li>
               </ul>
             </div>
           </div>
@@ -137,13 +127,13 @@ export default function HeroSection() {
                 className="absolute inset-x-0 bottom-0 h-2/5 bg-linear-to-b from-transparent to-site-bg opacity-50"
               />
             </div>
-            <div className="absolute -right-4 -bottom-4 rounded-xl border border-site-border bg-site-card/90 px-4 py-3 backdrop-blur-md">
-              <p className="font-display font-semibold text-[15px] text-site-text leading-tight">
+            <div className="absolute -bottom-4 -left-4 rounded-xl border border-site-border bg-site-card/90 px-4 py-3 backdrop-blur-md">
+              <p className="font-display text-[15px] leading-tight font-semibold text-site-text">
                 {PERSON.name}
               </p>
-              <p className="mt-1 font-mono text-[11px] text-site-text-tertiary">
+              <p className="mt-1 font-mono text-2xs text-site-text-tertiary">
                 From Lahan · based in{" "}
-                <span className="font-semibold text-site-accent">
+                <span className="font-semibold text-site-accent-text">
                   Kathmandu
                 </span>
                 , Nepal

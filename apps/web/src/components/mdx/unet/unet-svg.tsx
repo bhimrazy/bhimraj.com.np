@@ -233,7 +233,7 @@ export function UNetSvg({
                 "transition-[x,y,width,height,fill,stroke] duration-300 ease-out motion-reduce:transition-none",
                 squareColors(failed, unknown, on),
                 onSelect &&
-                  "group-hover:stroke-site-text-secondary group-focus-visible:fill-site-accent/15 group-focus-visible:stroke-2 group-focus-visible:stroke-site-accent",
+                  "group-hover:stroke-site-text-secondary group-focus-visible:fill-site-accent/15 group-focus-visible:stroke-site-accent group-focus-visible:stroke-2",
               )}
             />
             {failed && (

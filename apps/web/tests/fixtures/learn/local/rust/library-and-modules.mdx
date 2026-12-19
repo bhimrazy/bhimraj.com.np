@@ -1,0 +1,403 @@
+---
+title: Split it into a library
+stage: 5
+order: 2
+summary: The tokenizer as a library crate with modules, and tests that use it from outside.
+minutes: 15
+status: draft
+ai: use
+goals:
+  - Check the platform with a real project
+---
+
+
+A file is a module. Replace `src/main.rs` and add the library files:
+
+<Files>
+
+```rust title="src/lib.rs"
+mod tokenizer;
+mod training;
+mod vocab;
+
+pub use tokenizer::{Bpe, ByteTokenizer, Tokenizer};
+pub use training::train;
+pub use vocab::DecodeError;
+```
+
+```rust title="src/vocab.rs"
+#[derive(Debug, PartialEq)]
+pub enum DecodeError {
+    UnknownId(u32),
+    NotUtf8,
+}
+
+pub fn to_ids(text: &str) -> Vec<u32> {
+    text.bytes().map(|b| b as u32).collect()
+}
+
+pub struct Vocab {
+    tokens: Vec<Vec<u8>>,
+}
+
+impl Vocab {
+    pub fn new() -> Vocab {
+        let mut tokens = Vec::new();
+        for b in 0..256 {
+            tokens.push(vec![b as u8]);
+        }
+        Vocab { tokens }
+    }
+
+    fn push(&mut self, token: Vec<u8>) -> u32 {
+        let id = self.tokens.len() as u32;
+        self.tokens.push(token);
+        id
+    }
+
+    pub fn add_merge(&mut self, pair: (u32, u32)) -> u32 {
+        let mut token = self.tokens[pair.0 as usize].clone();
+        token.extend(&self.tokens[pair.1 as usize]);
+        self.push(token)
+    }
+
+    pub fn decode(&self, ids: &[u32]) -> Result<String, DecodeError> {
+        let mut bytes = Vec::new();
+        for id in ids {
+            match self.tokens.get(*id as usize) {
+                Some(token) => bytes.extend(token),
+                None => return Err(DecodeError::UnknownId(*id)),
+            }
+        }
+        match String::from_utf8(bytes) {
+            Ok(text) => Ok(text),
+            Err(_) => Err(DecodeError::NotUtf8),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn decodes_text() {
+        assert_eq!(Vocab::new().decode(&to_ids("नमस्ते")), Ok(String::from("नमस्ते")));
+    }
+
+    #[test]
+    fn reports_an_unknown_id() {
+        assert_eq!(Vocab::new().decode(&[104, 999]), Err(DecodeError::UnknownId(999)));
+    }
+}
+```
+
+```rust title="src/training.rs"
+use std::collections::HashMap;
+
+use crate::vocab::to_ids;
+
+fn count_words(text: &str) -> HashMap<&str, i32> {
+    let mut counts = HashMap::new();
+    for word in text.split_whitespace() {
+        *counts.entry(word).or_insert(0) += 1;
+    }
+    counts
+}
+
+struct Word {
+    ids: Vec<u32>,
+    count: i32,
+}
+
+fn word_table(text: &str) -> Vec<Word> {
+    let mut counts = count_words(text);
+    let mut words = Vec::new();
+    for w in text.split_whitespace() {
+        // remove takes the count out, so meeting the word again finds None
+        match counts.remove(w) {
+            Some(count) => words.push(Word { ids: to_ids(w), count }),
+            None => {}
+        }
+    }
+    words
+}
+
+fn count_pairs(words: &[Word]) -> HashMap<(u32, u32), i32> {
+    let mut pairs = HashMap::new();
+    for word in words {
+        for w in word.ids.windows(2) {
+            *pairs.entry((w[0], w[1])).or_insert(0) += word.count;
+        }
+    }
+    pairs
+}
+
+pub fn merge(ids: &[u32], pair: (u32, u32), new_id: u32) -> Vec<u32> {
+    let mut out = Vec::new();
+    for id in ids {
+        let n = out.len();
+        if n > 0 && out[n - 1] == pair.0 && *id == pair.1 {
+            out[n - 1] = new_id;
+        } else {
+            out.push(*id);
+        }
+    }
+    out
+}
+
+fn merge_all(words: &mut [Word], pair: (u32, u32), new_id: u32) {
+    for word in words {
+        word.ids = merge(&word.ids, pair, new_id);
+    }
+}
+
+fn best_pair(words: &[Word], pairs: &HashMap<(u32, u32), i32>) -> Option<(u32, u32)> {
+    let mut best = None;
+    let mut best_count = 0;
+    // a HashMap has no order, so walk the words again: a tie goes to the pair seen first
+    for word in words {
+        for w in word.ids.windows(2) {
+            let pair = (w[0], w[1]);
+            if pairs[&pair] > best_count {
+                best = Some(pair);
+                best_count = pairs[&pair];
+            }
+        }
+    }
+    best
+}
+
+pub fn train(text: &str, num_merges: usize) -> Vec<(u32, u32)> {
+    let mut words = word_table(text);
+    let mut merges = Vec::new();
+    for _ in 0..num_merges {
+        let pairs = count_pairs(&words);
+        let pair = match best_pair(&words, &pairs) {
+            Some(pair) => pair,
+            None => break,
+        };
+        let new_id = 256 + merges.len() as u32;
+        merge_all(&mut words, pair, new_id);
+        merges.push(pair);
+    }
+    merges
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn merge_reads_left_to_right() {
+        assert_eq!(merge(&[97, 97, 97], (97, 97), 256), vec![256, 97]);
+    }
+
+    #[test]
+    fn a_tie_goes_to_the_pair_seen_first() {
+        assert_eq!(train("ab ba", 1), vec![(97, 98)]);
+    }
+}
+```
+
+```rust title="src/tokenizer.rs"
+use crate::training::merge;
+use crate::vocab::{DecodeError, Vocab, to_ids};
+
+pub trait Tokenizer {
+    fn encode(&self, text: &str) -> Vec<u32>;
+    fn decode(&self, ids: &[u32]) -> Result<String, DecodeError>;
+}
+
+pub struct ByteTokenizer {
+    vocab: Vocab,
+}
+
+impl ByteTokenizer {
+    pub fn new() -> ByteTokenizer {
+        ByteTokenizer { vocab: Vocab::new() }
+    }
+}
+
+impl Tokenizer for ByteTokenizer {
+    fn encode(&self, text: &str) -> Vec<u32> {
+        to_ids(text)
+    }
+
+    fn decode(&self, ids: &[u32]) -> Result<String, DecodeError> {
+        self.vocab.decode(ids)
+    }
+}
+
+pub struct Bpe {
+    merges: Vec<(u32, u32)>,
+    vocab: Vocab,
+}
+
+impl Bpe {
+    pub fn new(merges: Vec<(u32, u32)>) -> Bpe {
+        let mut vocab = Vocab::new();
+        for pair in &merges {
+            vocab.add_merge(*pair);
+        }
+        Bpe { merges, vocab }
+    }
+
+    pub fn merges(&self) -> &[(u32, u32)] {
+        &self.merges
+    }
+}
+
+impl Tokenizer for Bpe {
+    fn encode(&self, text: &str) -> Vec<u32> {
+        let mut ids = to_ids(text);
+        for (i, pair) in self.merges.iter().enumerate() {
+            ids = merge(&ids, *pair, 256 + i as u32);
+        }
+        ids
+    }
+
+    fn decode(&self, ids: &[u32]) -> Result<String, DecodeError> {
+        self.vocab.decode(ids)
+    }
+}
+```
+
+```rust title="src/main.rs"
+use bpe::{Bpe, ByteTokenizer, Tokenizer, train};
+
+fn pieces<T: Tokenizer>(tok: &T, text: &str) -> Vec<String> {
+    tok.encode(text)
+        .iter()
+        .map(|id| tok.decode(&[*id]).unwrap())
+        .collect()
+}
+
+fn main() {
+    let text = "the cat sat on the mat and the dog sat too";
+    let bpe = Bpe::new(train(text, 4));
+    let bytes = ByteTokenizer::new();
+    println!("bytes: {} tokens", bytes.encode(text).len());
+    println!("bpe: {} tokens", bpe.encode(text).len());
+    println!("{:?}", pieces(&bpe, "the cat sat"));
+}
+```
+
+```rust title="tests/merges.rs"
+use bpe::{Bpe, Tokenizer, train};
+
+const PRIMER: &str = "the cat sat on the mat and the dog sat too";
+
+#[test]
+fn learns_the_primer_merges() {
+    assert_eq!(train(PRIMER, 4), vec![(97, 116), (116, 104), (257, 101), (115, 256)]);
+}
+
+#[test]
+fn encodes_the_primer_sentence() {
+    let bpe = Bpe::new(train(PRIMER, 4));
+    assert_eq!(bpe.encode("the cat"), vec![258, 32, 99, 256]);
+}
+```
+
+</Files>
+
+Try to reach into a private module from `main.rs`:
+
+<Files>
+
+```rust title="src/main.rs" {17}
+use bpe::{Bpe, ByteTokenizer, Tokenizer, train};
+
+fn pieces<T: Tokenizer>(tok: &T, text: &str) -> Vec<String> {
+    tok.encode(text)
+        .iter()
+        .map(|id| tok.decode(&[*id]).unwrap())
+        .collect()
+}
+
+fn main() {
+    let text = "the cat sat on the mat and the dog sat too";
+    let bpe = Bpe::new(train(text, 4));
+    let bytes = ByteTokenizer::new();
+    println!("bytes: {} tokens", bytes.encode(text).len());
+    println!("bpe: {} tokens", bpe.encode(text).len());
+    println!("{:?}", pieces(&bpe, "the cat sat"));
+    println!("{:?}", bpe::training::merge(&[97, 97], (97, 97), 256));
+}
+```
+
+</Files>
+
+<Terminal expect="E0603">
+
+```sh
+cargo build
+```
+
+```text output
+error[E0603]: module `training` is private
+```
+
+</Terminal>
+
+Put `main.rs` back:
+
+<Files>
+
+```rust title="src/main.rs"
+use bpe::{Bpe, ByteTokenizer, Tokenizer, train};
+
+fn pieces<T: Tokenizer>(tok: &T, text: &str) -> Vec<String> {
+    tok.encode(text)
+        .iter()
+        .map(|id| tok.decode(&[*id]).unwrap())
+        .collect()
+}
+
+fn main() {
+    let text = "the cat sat on the mat and the dog sat too";
+    let bpe = Bpe::new(train(text, 4));
+    let bytes = ByteTokenizer::new();
+    println!("bytes: {} tokens", bytes.encode(text).len());
+    println!("bpe: {} tokens", bpe.encode(text).len());
+    println!("{:?}", pieces(&bpe, "the cat sat"));
+}
+```
+
+</Files>
+
+## Done when
+
+<Terminal>
+
+```sh
+cargo run
+```
+
+```text output
+bytes: 42 tokens
+bpe: 30 tokens
+["the", " ", "c", "at", " ", "sat"]
+```
+
+</Terminal>
+
+<Terminal>
+
+```sh
+cargo test
+```
+
+```text output
+test training::tests::a_tie_goes_to_the_pair_seen_first ... ok
+test training::tests::merge_reads_left_to_right ... ok
+test vocab::tests::decodes_text ... ok
+test vocab::tests::reports_an_unknown_id ... ok
+test result: ok. 4 passed; [..]
+test encodes_the_primer_sentence ... ok
+test learns_the_primer_merges ... ok
+test result: ok. 2 passed; [..]
+```
+
+</Terminal>

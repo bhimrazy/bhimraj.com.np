@@ -1,8 +1,12 @@
-import { GoogleAnalytics } from "@next/third-parties/google";
 import type { Metadata, Viewport } from "next";
 import { DM_Sans, JetBrains_Mono, Space_Grotesk } from "next/font/google";
+import { Suspense } from "react";
+import { ActiveTabBar, TabBar } from "@/components/header/tab-bar";
+import { Pwa } from "@/components/pwa";
 import { ThemeProvider } from "@/components/theme-provider";
 import { siteConfig } from "@/config/site";
+import { BRAND_COLORS } from "@/lib/brand";
+import { startupImages } from "@/lib/ios-splash";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -32,6 +36,14 @@ export const metadata: Metadata = {
     description: siteConfig.description,
     siteName: siteConfig.name,
   },
+  appleWebApp: {
+    capable: true,
+    title: "bhimraj",
+    statusBarStyle: "default",
+    startupImage: startupImages,
+  },
+  // Next only emits the unprefixed tag; iOS ignores startup images without this one.
+  other: { "apple-mobile-web-app-capable": "yes" },
   twitter: {
     card: "summary_large_image",
     title: siteConfig.name,
@@ -61,19 +73,26 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const viewport: Viewport = {
+  // Matches the OS before hydration; <Pwa /> then follows the site's theme.
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#fafaf9" },
-    { media: "(prefers-color-scheme: dark)", color: "#0f0d0a" },
+    { media: "(prefers-color-scheme: light)", color: BRAND_COLORS.paper },
+    { media: "(prefers-color-scheme: dark)", color: BRAND_COLORS.night },
   ],
+  // Draw under notches and the home indicator; fixed bars pad with
+  // env(safe-area-inset-*).
+  viewportFit: "cover",
 };
 
 export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
+    // scroll-pt clears the fixed header (4rem) plus a little air, so anchor
+    // jumps and keyboard focus never land under it. scroll-mt values on
+    // sections and headings add to it.
     <html
       lang="en"
-      className={`${spaceGrotesk.variable} ${dmSans.variable} ${jetbrainsMono.variable}`}
+      className={`${spaceGrotesk.variable} ${dmSans.variable} ${jetbrainsMono.variable} scroll-pt-[calc(4.5rem+env(safe-area-inset-top))]`}
       suppressHydrationWarning
       data-scroll-behavior="smooth"
     >
@@ -86,20 +105,30 @@ export default function RootLayout({
           title={`${siteConfig.name} — RSS Feed`}
           href="/feed.xml"
         />
+        {/* Older iOS home-screen apps don't match display-mode: standalone;
+            flag them before paint for the `installed` CSS variant. */}
+        <script
+          // biome-ignore lint/security/noDangerouslySetInnerHtml: static string
+          dangerouslySetInnerHTML={{
+            __html:
+              'if(navigator.standalone)document.documentElement.dataset.standalone=""',
+          }}
+        />
       </head>
-      <body className="flex min-h-dvh flex-col antialiased">
+      <body className="flex min-h-dvh flex-col pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] antialiased installed:pb-[calc(var(--tab-bar-space)+0.5rem)]">
         <ThemeProvider
           attribute="class"
-          defaultTheme="dark"
+          defaultTheme="system"
           enableSystem
           disableTransitionOnChange
         >
           {children}
+          <Suspense fallback={<TabBar />}>
+            <ActiveTabBar />
+          </Suspense>
+          <Pwa />
         </ThemeProvider>
       </body>
-      {process.env.NEXT_PUBLIC_GOOGLE_ANALYTICS && (
-        <GoogleAnalytics gaId={process.env.NEXT_PUBLIC_GOOGLE_ANALYTICS} />
-      )}
     </html>
   );
 }

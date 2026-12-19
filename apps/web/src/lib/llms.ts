@@ -2,6 +2,22 @@ import { siteConfig } from "@/config/site";
 
 export type LlmsPost = { title: string; description: string; slug: string };
 export type LlmsProject = { title: string; description: string; slug: string };
+export type LlmsPath = {
+  title: string;
+  promise: string;
+  slug: string;
+  /** Step titles, in order. */
+  steps: string[];
+};
+
+export type LlmsCourse = {
+  title: string;
+  promise: string;
+  /** Path of the course home, e.g. "/learn/rust". */
+  path: string;
+  /** Lesson titles, in order. */
+  lessons: string[];
+};
 
 /**
  * Plain-text index of who Bhimraj is and where to find key pages, posts
@@ -10,6 +26,9 @@ export type LlmsProject = { title: string; description: string; slug: string };
 export function buildLlmsTxt(input: {
   posts: LlmsPost[];
   projects: LlmsProject[];
+  paths: LlmsPath[];
+  /** Live courses only; drafts stay out. */
+  courses: LlmsCourse[];
 }): string {
   const baseUrl = siteConfig.url.replace(/\/$/, "");
 
@@ -28,6 +47,7 @@ export function buildLlmsTxt(input: {
     `- [Projects](${baseUrl}/projects): Open-source AI projects — multimodal LLMs, model serving, computer vision, dev tools.`,
     `- [Blog](${baseUrl}/blog): Writing on engineering, open source, and AI.`,
     `- [Research](${baseUrl}/research): An IEEE Access paper and a reading list.`,
+    `- [Resources](${baseUrl}/resources): Free courses, books and talks on LLMs, agents, efficient AI, ML systems and SRE, each with a one-line summary.`,
     `- [RSS Feed](${baseUrl}/feed.xml)`,
   ];
 
@@ -36,6 +56,29 @@ export function buildLlmsTxt(input: {
     for (const post of input.posts) {
       lines.push(
         `- [${post.title}](${baseUrl}/blog/${post.slug}): ${post.description}`,
+      );
+    }
+  }
+
+  if (input.paths.length > 0) {
+    lines.push("", "## Learning paths", "");
+    for (const path of input.paths) {
+      lines.push(
+        `- [${path.title}](${baseUrl}/resources/paths/${path.slug}): ${path.promise} Steps: ${path.steps.join(" → ")}.`,
+      );
+    }
+  }
+
+  if (input.courses.length > 0) {
+    lines.push(
+      "",
+      "## Courses",
+      "",
+      `- [All courses](${baseUrl}/learn): The site's own courses, with your progress kept in your browser.`,
+    );
+    for (const course of input.courses) {
+      lines.push(
+        `- [${course.title}](${baseUrl}${course.path}): ${course.promise} Lessons: ${course.lessons.join(" → ")}.`,
       );
     }
   }

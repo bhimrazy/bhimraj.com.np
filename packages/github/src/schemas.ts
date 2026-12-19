@@ -37,4 +37,10 @@ export const featuredRepoSchema = z.object({
   html_url: z.string(),
 });
 
-export const stargazersSchema = z.array(z.object({ starred_at: z.string() }));
+export const starHistorySchema = z.array(
+  z.object({
+    week: z.number().int().nonnegative(),
+    total: z.number().int().nonnegative(),
+    days: z.array(z.number().int().nonnegative()).length(7),
+  }),
+);

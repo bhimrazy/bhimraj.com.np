@@ -30,10 +30,10 @@ function MetaRow({ label, value }: { label: string; value?: string }) {
   if (!value) return null;
   return (
     <Row>
-      <Column className="w-[84px] py-1.5 align-top text-[12px] text-warm-muted">
+      <Column className="text-warm-muted w-[84px] py-1.5 align-top text-[12px]">
         {label}
       </Column>
-      <Column className="break-words py-1.5 text-[13px] text-warm-text">
+      <Column className="text-warm-text py-1.5 text-[13px] break-words">
         {value}
       </Column>
     </Row>
@@ -47,49 +47,49 @@ export function FeedbackEmail(props: FeedbackEmailProps) {
       <Tailwind config={emailTailwindConfig}>
         <Head />
         <Preview>{`New site feedback from ${who}`}</Preview>
-        <Body className="bg-warm-page p-6 font-sans text-warm-text">
-          <Container className="mx-auto max-w-[540px] rounded-2xl border border-warm-border bg-warm-card">
+        <Body className="bg-warm-page text-warm-text p-6 font-sans">
+          <Container className="border-warm-border bg-warm-card mx-auto max-w-[540px] rounded-2xl border">
             <Section className="px-9 pt-9 pb-8">
-              <Text className="m-0 mb-3 font-semibold text-[12px] text-warm-accent uppercase tracking-[1.5px]">
+              <Text className="text-warm-accent m-0 mb-3 text-[12px] font-semibold tracking-[1.5px] uppercase">
                 New feedback
               </Text>
-              <Heading className="m-0 font-display font-bold text-[22px] text-warm-text">
+              <Heading className="font-display text-warm-text m-0 text-[22px] font-bold">
                 {who}
               </Heading>
               {props.email ? (
-                <Text className="m-0 mt-1 text-[14px] text-warm-muted">
+                <Text className="text-warm-muted m-0 mt-1 text-[14px]">
                   Reply to{" "}
                   <Link
                     href={`mailto:${props.email}`}
-                    className="font-medium text-warm-accent no-underline"
+                    className="text-warm-accent font-medium no-underline"
                   >
                     {props.email}
                   </Link>
                 </Text>
               ) : (
-                <Text className="m-0 mt-1 text-[14px] text-warm-muted">
+                <Text className="text-warm-muted m-0 mt-1 text-[14px]">
                   No email — anonymous
                 </Text>
               )}
 
               {props.reason ? (
-                <Text className="m-0 mt-5 mb-0 inline-block rounded-full border border-warm-border bg-warm-bg px-3 py-1.5 text-[12px] text-warm-muted">
+                <Text className="border-warm-border bg-warm-bg text-warm-muted m-0 mt-5 mb-0 inline-block rounded-full border px-3 py-1.5 text-[12px]">
                   Looking for{" "}
-                  <span className="font-semibold text-warm-text">
+                  <span className="text-warm-text font-semibold">
                     {props.reason}
                   </span>
                 </Text>
               ) : null}
 
-              <Section className="mt-5 rounded-xl border border-warm-border bg-warm-bg px-5 py-4">
-                <Text className="m-0 whitespace-pre-wrap text-[15px] text-warm-text leading-[1.65]">
+              <Section className="border-warm-border bg-warm-bg mt-5 rounded-xl border px-5 py-4">
+                <Text className="text-warm-text m-0 text-[15px] leading-[1.65] whitespace-pre-wrap">
                   {props.message}
                 </Text>
               </Section>
 
-              <Hr className="my-7 border-warm-border" />
+              <Hr className="border-warm-border my-7" />
 
-              <Text className="m-0 mb-2 font-semibold text-[11px] text-warm-muted uppercase tracking-[0.8px]">
+              <Text className="text-warm-muted m-0 mb-2 text-[11px] font-semibold tracking-[0.8px] uppercase">
                 Context
               </Text>
               <Section>
@@ -100,7 +100,7 @@ export function FeedbackEmail(props: FeedbackEmailProps) {
               </Section>
             </Section>
           </Container>
-          <Text className="mx-auto mt-5 max-w-[540px] text-center text-[12px] text-warm-muted tracking-[0.3px]">
+          <Text className="text-warm-muted mx-auto mt-5 max-w-[540px] text-center text-[12px] tracking-[0.3px]">
             Sent from the feedback widget at bhimraj.com.np
           </Text>
         </Body>

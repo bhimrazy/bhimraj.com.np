@@ -39,7 +39,7 @@ export function CompanyLogo({
         width={160}
         height={32}
         className={cn(
-          "filter-[brightness(0)] dark:filter-[brightness(0)_invert(1)] w-auto opacity-90",
+          "w-auto opacity-90 filter-[brightness(0)] dark:filter-[brightness(0)_invert(1)]",
           className,
         )}
       />

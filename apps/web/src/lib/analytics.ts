@@ -1,4 +1,4 @@
-import posthog from "posthog-js";
+import { capturePosthog } from "@/lib/posthog-client";
 
 /**
  * Named events worth capturing explicitly — everything else (pageviews,
@@ -6,22 +6,78 @@ import posthog from "posthog-js";
  * small: only events that autocapture can't reconstruct belong here.
  */
 type EventProps = {
-  feedback_auto_opened: undefined;
-  feedback_opened: undefined;
-  feedback_dismissed: undefined;
+  /** The launcher's note showed; `nth`: its place in the visit (1 or 2). */
+  feedback_nudged: { trigger: "time" | "end"; nth: number };
+  /** From a note, `trigger` and `nth` say which one. */
+  feedback_opened: {
+    from: "launcher" | "nudge" | "link";
+    trigger?: "time" | "end";
+    nth?: number;
+  };
+  feedback_dismissed: {
+    from: "nudge" | "panel";
+    trigger?: "time" | "end";
+    nth?: number;
+  };
   feedback_submitted: { reason: string | null; has_email: boolean };
   newsletter_submitted: { result: "success" | "error" };
   code_copied: { slug: string };
   blog_link_copied: { slug: string };
+  resource_opened: { slug: string; kind: string };
+  /** Course pages; `course` is the resource slug, `video` the YouTube ID. */
+  course_started: { course: string };
+  lecture_played: {
+    course: string;
+    video: string;
+    index: number;
+    /** False when the lecture opened on YouTube instead. */
+    embedded: boolean;
+  };
+  lecture_completed: { course: string; video: string };
+  /** `items`: lessons and answers from the site's own courses. */
+  progress_exported: { lectures: number; items: number };
+  progress_imported: { lectures: number; items: number };
+  progress_reset: { course: string };
+  /** The site's own courses; `course` is e.g. "learn/rust", `lesson` the slug. */
+  lesson_started: { course: string; lesson: string };
+  lesson_completed: { course: string; lesson: string };
+  /**
+   * First try at a question, prediction or exercise. `revealed`: the answer
+   * was shown without a guess. Never the learner's text.
+   */
+  course_answer: {
+    course: string;
+    item: string;
+    kind: "quiz" | "predict" | "exercise";
+    correct: boolean;
+    hints?: number;
+    revealed?: boolean;
+  };
+  /**
+   * A run the Rust Playground failed (network, timeout, rate limit, error
+   * status), not the learner's code. Never the code or its output.
+   */
+  playground_failed: {
+    course: string;
+    lesson: string;
+    reason: "network" | "timeout" | "rate-limited" | "server";
+  };
+  /** Debounced; `query` is trimmed, lowercased and capped at 60 chars. */
+  resources_filtered: {
+    kind: string | null;
+    topic: string | null;
+    year: number | null;
+    query: string | null;
+    results: number;
+  };
 };
 
-/** Thin, typed wrapper over posthog.capture — no-ops if PostHog isn't loaded. */
+/** Typed posthog.capture; events before PostHog loads are queued (max 50). */
 export function capture<K extends keyof EventProps>(
   ...args: EventProps[K] extends undefined
     ? [event: K]
     : [event: K, props: EventProps[K]]
 ): void {
-  if (!posthog.__loaded) return;
   const [event, props] = args;
-  posthog.capture(event, props);
+  capturePosthog(event, props);
 }

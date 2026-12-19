@@ -16,10 +16,10 @@ const CURRENTLY = [
 /** The person behind the work: what he's on right now, and off the clock. */
 export default function BeyondSection() {
   return (
-    <section id="beyond" className="scroll-mt-20 pt-4 pb-20 sm:pb-24">
+    <section id="beyond" className="scroll-mt-2 py-20 sm:py-24">
       <Container className="px-4 sm:px-8">
         <SectionHeading
-          index="04"
+          index="05"
           eyebrow="Beyond code"
           title="A little more about me"
           description={PERSONAL.voiceLine}
@@ -42,7 +42,7 @@ export default function BeyondSection() {
                   <dt className="pt-0.5 font-mono text-[12px] text-site-text-tertiary">
                     {label}
                   </dt>
-                  <dd className="text-pretty text-site-text text-sm leading-relaxed">
+                  <dd className="text-sm leading-relaxed text-pretty text-site-text">
                     <NowItems items={value} />
                   </dd>
                 </div>

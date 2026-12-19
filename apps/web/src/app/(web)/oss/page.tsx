@@ -10,6 +10,7 @@ import {
 } from "@bhimrazy/github";
 import { GitHubLogoIcon } from "@radix-ui/react-icons";
 import type { Metadata } from "next";
+import type { ReactNode } from "react";
 import { Chip } from "@/components/chip";
 import { Container } from "@/components/container";
 import ContactSection from "@/components/homepage/contact-section";
@@ -17,7 +18,6 @@ import { ActivityBreakdown } from "@/components/oss/activity-breakdown";
 import { ContributionGraph } from "@/components/oss/contribution-graph";
 import { OSS_START_LABEL } from "@/components/oss/start-date";
 import { Timeline } from "@/components/oss/timeline";
-import { PageSection } from "@/components/page-section";
 import { PageHeader, SectionHeading } from "@/components/section-heading";
 import { SectionSeparator } from "@/components/section-separator";
 import { surface } from "@/components/surface";
@@ -69,6 +69,14 @@ function monthsBetween(fromISO: string, toISO: string): number {
   );
 }
 
+function Section({ id, children }: { id: string; children: ReactNode }) {
+  return (
+    <section id={id} className="scroll-mt-2 py-20 sm:py-24">
+      <Container className="px-4 sm:px-8">{children}</Container>
+    </section>
+  );
+}
+
 export default async function OSSPage() {
   const contributions = getContributedRepos();
   const oss = getOSSStats();
@@ -103,7 +111,7 @@ export default async function OSSPage() {
 
   return (
     <main>
-      <section className="pt-28 pb-20 sm:pb-24">
+      <section className="pt-28 pb-20 sm:pt-32 sm:pb-24">
         <Container className="px-4 sm:px-8">
           <PageHeader
             eyebrow="Open source"
@@ -124,16 +132,19 @@ export default async function OSSPage() {
                   i === 2 && "sm:border-l",
                 )}
               >
-                <dt className="mt-1.5 text-site-text-secondary text-sm">
+                <dt className="mt-1.5 text-sm text-site-text-secondary">
                   {stat.label}
                 </dt>
-                <dd className="whitespace-nowrap font-bold font-display text-[28px] text-site-text tabular-nums tracking-tight sm:text-[34px]">
+                <dd className="font-display text-[28px] font-bold tracking-tight whitespace-nowrap text-site-text tabular-nums sm:text-[34px]">
                   {stat.value}
                 </dd>
               </div>
             ))}
           </dl>
-          <p className="mt-3 text-right font-mono text-[11px] text-site-text-tertiary">
+          <p
+            data-nosnippet
+            className="mt-3 text-right font-mono text-2xs text-site-text-tertiary"
+          >
             Synced from GitHub {formatShortDate(generatedAt)}
           </p>
         </Container>
@@ -142,7 +153,7 @@ export default async function OSSPage() {
       {hasActivity && (
         <>
           <SectionSeparator />
-          <PageSection id="beyond">
+          <Section id="beyond">
             <SectionHeading
               index={index("beyond")}
               eyebrow="Maintainer work"
@@ -150,22 +161,22 @@ export default async function OSSPage() {
               description="Reviews, resolved issues, and support threads across the same repos — each number links to the GitHub search behind it."
             />
             <ActivityBreakdown />
-          </PageSection>
+          </Section>
         </>
       )}
 
       <SectionSeparator />
-      <PageSection id="activity">
+      <Section id="activity">
         <SectionHeading
           index={index("activity")}
           eyebrow="Activity"
           title="Month by month"
         />
         <ContributionGraph data={monthly} />
-      </PageSection>
+      </Section>
 
       <SectionSeparator />
-      <PageSection id="contributions">
+      <Section id="contributions">
         <SectionHeading
           index={index("contributions")}
           eyebrow="Repositories"
@@ -184,7 +195,7 @@ export default async function OSSPage() {
               href={repoUrl(c.fullName, c.org)}
               target="_blank"
               rel="nofollow noopener noreferrer"
-              className="group relative isolate flex flex-col gap-1.5 overflow-hidden px-4 py-3 focus-visible:outline-2 focus-visible:outline-site-accent focus-visible:-outline-offset-2 sm:flex-row sm:items-center sm:gap-4 sm:px-5"
+              className="group relative isolate flex flex-col gap-1.5 overflow-hidden px-4 py-3 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-site-accent sm:flex-row sm:items-center sm:gap-4 sm:px-5"
               title={c.fullName}
             >
               {/* Bar width ranks repos by commit volume at a glance. */}
@@ -198,10 +209,10 @@ export default async function OSSPage() {
 
               <div className="flex min-w-0 items-center gap-2 sm:w-72 sm:shrink-0 lg:w-80">
                 <GitHubLogoIcon className="h-3.5 w-3.5 shrink-0 text-site-text-tertiary transition-colors group-hover:text-site-accent" />
-                <h3 className="min-w-0 truncate font-display font-semibold text-[15px] text-site-text">
+                <h3 className="min-w-0 truncate font-display text-[15px] font-semibold text-site-text">
                   {c.name}
                 </h3>
-                <Chip className="ml-auto shrink-0 font-mono text-[10px] sm:ml-0">
+                <Chip className="ml-auto shrink-0 font-mono text-3xs sm:ml-0">
                   {c.org}
                 </Chip>
               </div>
@@ -215,7 +226,7 @@ export default async function OSSPage() {
                 </p>
               )}
 
-              <div className="grid shrink-0 grid-cols-2 gap-x-3 gap-y-0.5 font-mono text-[11px] text-site-text-tertiary sm:ml-auto sm:flex sm:items-center">
+              <div className="grid shrink-0 grid-cols-2 gap-x-3 gap-y-0.5 font-mono text-2xs text-site-text-tertiary sm:ml-auto sm:flex sm:items-center">
                 <span className="text-site-accent-text">
                   {atLeast(c.commits, 5)} commits
                 </span>
@@ -227,17 +238,17 @@ export default async function OSSPage() {
             </a>
           ))}
         </div>
-      </PageSection>
+      </Section>
 
       <SectionSeparator />
-      <PageSection id="journey">
+      <Section id="journey">
         <SectionHeading
           index={index("journey")}
           eyebrow="Journey"
           title="How I got here"
         />
         <Timeline />
-      </PageSection>
+      </Section>
 
       <ContactSection index={String(sections.length + 1).padStart(2, "0")} />
     </main>

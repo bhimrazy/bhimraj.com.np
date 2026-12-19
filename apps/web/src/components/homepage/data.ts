@@ -108,19 +108,33 @@ export const SELECTED_WORK = [
 /** One entry in a "Currently" row: a short name, an optional note, a link. */
 export type NowItem = { text: string; note?: string; href?: string };
 
-/** Recent launches, shown as chips under the hero buttons. Keep notes to ~5 words. */
-export const LATEST = [
-  {
-    text: "vps-ready",
-    note: "Harden a fresh VPS, safely",
-    href: "https://vps-ready.bhimraj.com.np",
-  },
-  {
+/**
+ * Chips under the hero buttons. The first always shows; the rest take turns,
+ * one per visit, starting with the first of them. Keep notes to ~5 words.
+ * Site paths open in the same tab.
+ */
+export const HERO_CHIPS = {
+  fixed: {
     text: "Receipt OCR",
     note: "Receipts to structured data",
     href: "https://receipt-ocr.bhimraj.com.np",
   },
-] as const satisfies readonly Required<NowItem>[];
+  inTurn: [
+    {
+      text: "Rust course",
+      note: "For Python developers",
+      href: "/learn/rust",
+    },
+    {
+      text: "vps-ready",
+      note: "Harden a fresh VPS, safely",
+      href: "https://vps-ready.bhimraj.com.np",
+    },
+  ],
+} as const satisfies {
+  fixed: Required<NowItem>;
+  inTurn: readonly Required<NowItem>[];
+};
 
 export const PERSONAL = {
   interests: ["Travelling", "Exploring new things", "Working out", "Music"],

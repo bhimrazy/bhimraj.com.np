@@ -1,0 +1,438 @@
+---
+title: Read through a reference with *
+stage: 3
+order: 3
+summary: Use * to read the number behind a reference, let the decode method borrow its ids, and write merge, the function that joins a pair into one token.
+minutes: 16
+status: published
+ai: no-ai
+goals:
+  - Say why looping over `&[u32]` gives `&u32`, not `u32`
+  - Read the value behind a reference with `*`
+  - Write `merge` from the primer's Python
+---
+
+<Warmup>
+
+<Quiz id="w-read-through-a-reference-e0507" question="Inside `for word in &words`, the line `let ids = word.ids;` fails with E0507. What is the usual fix?" choices={["`let ids = &word.ids;`", "`let mut ids = word.ids;`", "`for word in words`"]} answer={0}>
+
+`word` is borrowed, so its `Vec` can't be moved out. `&word.ids` borrows the ids too. `mut` changes nothing here, and `for word in words` would use up the table.
+
+</Quiz>
+
+<Quiz id="w-read-through-a-reference-count" question="`the` appears 3 times in the text. How much does `count_pairs` add for its pair `t h`?" choices={["1", "It depends on the order of the map", "3"]} answer={2}>
+
+Each row of the table is one different word, with its count. The counting line adds `word.count`, so `t h` gets 3 from `the`.
+
+</Quiz>
+
+</Warmup>
+
+## The problem
+
+`count_pairs` found the top pair, `a t`. The next step is to merge it in every word: `c a t` becomes `c at`, that is `[99, 97, 116]` becomes `[99, 256]`. The primer did this with a short Python function, `merge`. Before you write it in Rust, one thing about loops over borrowed lists.
+
+## What the loop gives you
+
+This function counts how often one id appears in a borrowed list. Run it.
+
+<Playground id="read-through-a-reference-count-of" expect="E0277">
+
+```rust
+fn count_of(ids: &[u32], target: u32) -> i32 {
+    let mut n = 0;
+    for id in ids {
+        if id == target {
+            n += 1;
+        }
+    }
+    n
+}
+
+fn main() {
+    let ids = vec![97, 116, 97];
+    println!("{}", count_of(&ids, 97));
+}
+```
+
+</Playground>
+
+The error is E0277, `can't compare &u32 with u32`.
+
+`ids` is a borrowed list, so the loop does not copy the numbers out of it. Each `id` is a `&u32`, a reference to a number in the list. `target` is a `u32`, the number itself. Rust does not compare a reference with a number.
+
+`*` reads the value behind a reference. `*id` is the `u32` that `id` points at. That is the help line: `if *id == target`. Make the change and run it: it prints `2`.
+
+Python has no `*` of this kind, because every name is a reference and reading it is automatic. In Rust you write it when you need the value itself: to compare it, to convert it with `as`, or to store it. Method calls and `[]` follow a reference for you, so `ids.len()` and `ids[0]` need no `*`.
+
+## `decode` borrows its ids
+
+In lesson 3.1, rustc suggested that `decode` borrow its ids instead of owning them. Here is that change:
+
+```rust ignore
+fn decode(&self, ids: &[u32])
+    -> Result<String, DecodeError> {
+    let mut bytes = Vec::new();
+    for id in ids {
+        match self.tokens.get(*id as usize) {
+            Some(token) => bytes.extend(token),
+            None => return Err(DecodeError::UnknownId(*id)),
+        }
+    }
+    match String::from_utf8(bytes) {
+        Ok(text) => Ok(text),
+        Err(_) => Err(DecodeError::NotUtf8),
+    }
+}
+```
+
+Three lines changed. The parameter is `&[u32]`, so each `id` is a `&u32`, and both uses need the number: `*id as usize` and `UnknownId(*id)`. Without the first `*`, the error is E0606, `casting &u32 as usize is invalid`, and its help line adds the `*`. Callers now lend their ids, `vocab.decode(&ids)`, and keep them. No `.clone()`.
+
+`add_merge` loses a clone for the same reason. `extend` can read bytes from a borrowed token, so the right half no longer needs a copy:
+
+```rust ignore
+fn add_merge(&mut self, pair: (u32, u32)) -> u32 {
+    let mut token = self.tokens[pair.0 as usize].clone();
+    token.extend(&self.tokens[pair.1 as usize]);
+    self.push(token)
+}
+```
+
+The first `.clone()` stays. The new token must own its bytes, because it goes into the vocabulary.
+
+## Exercise: merge a pair
+
+Here is `merge` from the primer, [BPE in five minutes](/learn/rust/bpe-in-five-minutes):
+
+```python
+def merge(ids, pair, new_id):
+    out = []
+    for i in ids:
+        if out and (out[-1], i) == pair:
+            out[-1] = new_id
+        else:
+            out.append(i)
+    return out
+```
+
+It reads the ids left to right. When the last id in `out` and the current id make the pair, it replaces that last id with the new one. Otherwise it adds the current id.
+
+Write it in Rust. The rest of the program is from the lessons so far, with the new `decode` and `add_merge`. The starter compiles with warnings and fails all four checks.
+
+<Exercise id="read-through-a-reference-merge" ai="no-ai" check="tests">
+
+```rust starter
+use std::collections::HashMap;
+
+fn to_ids(word: &str) -> Vec<u32> {
+    let mut ids = Vec::new();
+    for b in word.bytes() {
+        ids.push(b as u32);
+    }
+    ids
+}
+
+#[derive(Debug, PartialEq)]
+enum DecodeError {
+    UnknownId(u32),
+    NotUtf8,
+}
+
+struct Vocab {
+    tokens: Vec<Vec<u8>>,
+}
+
+impl Vocab {
+    fn new() -> Vocab {
+        let mut tokens = Vec::new();
+        for b in 0..256 {
+            tokens.push(vec![b as u8]);
+        }
+        Vocab { tokens }
+    }
+
+    fn len(&self) -> usize {
+        self.tokens.len()
+    }
+
+    fn push(&mut self, token: Vec<u8>) -> u32 {
+        let id = self.tokens.len() as u32;
+        self.tokens.push(token);
+        id
+    }
+
+    fn decode(&self, ids: &[u32]) -> Result<String, DecodeError> {
+        let mut bytes = Vec::new();
+        for id in ids {
+            match self.tokens.get(*id as usize) {
+                Some(token) => bytes.extend(token),
+                None => return Err(DecodeError::UnknownId(*id)),
+            }
+        }
+        match String::from_utf8(bytes) {
+            Ok(text) => Ok(text),
+            Err(_) => Err(DecodeError::NotUtf8),
+        }
+    }
+
+    fn add_merge(&mut self, pair: (u32, u32)) -> u32 {
+        let mut token = self.tokens[pair.0 as usize].clone();
+        token.extend(&self.tokens[pair.1 as usize]);
+        self.push(token)
+    }
+}
+
+fn count_words(text: &str) -> HashMap<&str, i32> {
+    let mut counts = HashMap::new();
+    for word in text.split_whitespace() {
+        *counts.entry(word).or_insert(0) += 1;
+    }
+    counts
+}
+
+struct Word {
+    ids: Vec<u32>,
+    count: i32,
+}
+
+fn word_table(text: &str) -> Vec<Word> {
+    let mut counts = count_words(text);
+    let mut words = Vec::new();
+    for w in text.split_whitespace() {
+        // remove takes the count out, so meeting the word again finds None
+        match counts.remove(w) {
+            Some(count) => words.push(Word { ids: to_ids(w), count }),
+            None => {}
+        }
+    }
+    words
+}
+
+fn count_pairs(words: &[Word]) -> HashMap<(u32, u32), i32> {
+    let mut pairs = HashMap::new();
+    for word in words {
+        let ids = &word.ids;
+        for i in 1..ids.len() {
+            let pair = (ids[i - 1], ids[i]);
+            *pairs.entry(pair).or_insert(0) += word.count;
+        }
+    }
+    pairs
+}
+
+fn merge(ids: &[u32], pair: (u32, u32), new_id: u32) -> Vec<u32> {
+    let mut out = Vec::new();
+    for id in ids {
+        // if the last id in out and id make the pair, replace that last id with new_id
+        // otherwise add id to out
+    }
+    out
+}
+
+fn main() {
+    let text = "the cat sat on the mat and the dog sat too";
+    let words = word_table(text);
+    println!("a t appears {} times", count_pairs(&words)[&(97, 116)]);
+    let mut vocab = Vocab::new();
+    let at = vocab.add_merge((97, 116));
+    for word in &words {
+        let merged = merge(&word.ids, (97, 116), at);
+        println!("{:?} -> {:?} {:?}", word.ids, merged, vocab.decode(&merged));
+    }
+    println!("{} tokens in the vocab", vocab.len());
+}
+```
+
+```rust tests
+#[test]
+fn merges_a_pair() {
+    assert_eq!(merge(&[99, 97, 116], (97, 116), 256), vec![99, 256]);
+}
+
+#[test]
+fn merges_every_place_it_appears() {
+    assert_eq!(merge(&[97, 98, 97, 98], (97, 98), 256), vec![256, 256]);
+}
+
+#[test]
+fn reads_left_to_right() {
+    assert_eq!(merge(&[97, 97, 97], (97, 97), 256), vec![256, 97]);
+}
+
+#[test]
+fn leaves_other_pairs_alone() {
+    assert_eq!(merge(&[116, 97], (97, 116), 256), vec![116, 97]);
+}
+```
+
+```rust solution
+use std::collections::HashMap;
+
+fn to_ids(word: &str) -> Vec<u32> {
+    let mut ids = Vec::new();
+    for b in word.bytes() {
+        ids.push(b as u32);
+    }
+    ids
+}
+
+#[derive(Debug, PartialEq)]
+enum DecodeError {
+    UnknownId(u32),
+    NotUtf8,
+}
+
+struct Vocab {
+    tokens: Vec<Vec<u8>>,
+}
+
+impl Vocab {
+    fn new() -> Vocab {
+        let mut tokens = Vec::new();
+        for b in 0..256 {
+            tokens.push(vec![b as u8]);
+        }
+        Vocab { tokens }
+    }
+
+    fn len(&self) -> usize {
+        self.tokens.len()
+    }
+
+    fn push(&mut self, token: Vec<u8>) -> u32 {
+        let id = self.tokens.len() as u32;
+        self.tokens.push(token);
+        id
+    }
+
+    fn decode(&self, ids: &[u32]) -> Result<String, DecodeError> {
+        let mut bytes = Vec::new();
+        for id in ids {
+            match self.tokens.get(*id as usize) {
+                Some(token) => bytes.extend(token),
+                None => return Err(DecodeError::UnknownId(*id)),
+            }
+        }
+        match String::from_utf8(bytes) {
+            Ok(text) => Ok(text),
+            Err(_) => Err(DecodeError::NotUtf8),
+        }
+    }
+
+    fn add_merge(&mut self, pair: (u32, u32)) -> u32 {
+        let mut token = self.tokens[pair.0 as usize].clone();
+        token.extend(&self.tokens[pair.1 as usize]);
+        self.push(token)
+    }
+}
+
+fn count_words(text: &str) -> HashMap<&str, i32> {
+    let mut counts = HashMap::new();
+    for word in text.split_whitespace() {
+        *counts.entry(word).or_insert(0) += 1;
+    }
+    counts
+}
+
+struct Word {
+    ids: Vec<u32>,
+    count: i32,
+}
+
+fn word_table(text: &str) -> Vec<Word> {
+    let mut counts = count_words(text);
+    let mut words = Vec::new();
+    for w in text.split_whitespace() {
+        // remove takes the count out, so meeting the word again finds None
+        match counts.remove(w) {
+            Some(count) => words.push(Word { ids: to_ids(w), count }),
+            None => {}
+        }
+    }
+    words
+}
+
+fn count_pairs(words: &[Word]) -> HashMap<(u32, u32), i32> {
+    let mut pairs = HashMap::new();
+    for word in words {
+        let ids = &word.ids;
+        for i in 1..ids.len() {
+            let pair = (ids[i - 1], ids[i]);
+            *pairs.entry(pair).or_insert(0) += word.count;
+        }
+    }
+    pairs
+}
+
+fn merge(ids: &[u32], pair: (u32, u32), new_id: u32) -> Vec<u32> {
+    let mut out = Vec::new();
+    for id in ids {
+        let n = out.len();
+        if n > 0 && out[n - 1] == pair.0 && *id == pair.1 {
+            out[n - 1] = new_id;
+        } else {
+            out.push(*id);
+        }
+    }
+    out
+}
+
+fn main() {
+    let text = "the cat sat on the mat and the dog sat too";
+    let words = word_table(text);
+    println!("a t appears {} times", count_pairs(&words)[&(97, 116)]);
+    let mut vocab = Vocab::new();
+    let at = vocab.add_merge((97, 116));
+    for word in &words {
+        let merged = merge(&word.ids, (97, 116), at);
+        println!("{:?} -> {:?} {:?}", word.ids, merged, vocab.decode(&merged));
+    }
+    println!("{} tokens in the vocab", vocab.len());
+}
+```
+
+<Hint title="Where to look">
+Python's `if out` means "`out` is not empty". In Rust, keep `let n = out.len();` and test `n > 0`. Rust has no `out[-1]`: the last item is `out[n - 1]`. Compare it with `pair.0`, and the current id with `pair.1`.
+</Hint>
+
+<Hint title="What to use">
+`if … && … && … { … } else { … }`. `&&` stops at the first false, like Python's `and`, so `out[n - 1]` is never read when `out` is empty. `id` is a `&u32`, so compare and push `*id`. If the compiler says E0308, `expected u32, found &u32`, on `out.push(id)`, that is the missing `*`.
+</Hint>
+
+<Hint title="Nearly the code">
+
+```rust ignore
+    for id in ids {
+        let n = out.len();
+        if n > 0 && out[n - 1] == pair.0 && *id == pair.1 {
+            // replace the last id in out
+        } else {
+            // add the number behind id
+        }
+    }
+```
+
+</Hint>
+</Exercise>
+
+When all four checks pass, press **Run**:
+
+```text
+a t appears 4 times
+[116, 104, 101] -> [116, 104, 101] Ok("the")
+[99, 97, 116] -> [99, 256] Ok("cat")
+[115, 97, 116] -> [115, 256] Ok("sat")
+[111, 110] -> [111, 110] Ok("on")
+[109, 97, 116] -> [109, 256] Ok("mat")
+[97, 110, 100] -> [97, 110, 100] Ok("and")
+[100, 111, 103] -> [100, 111, 103] Ok("dog")
+[116, 111, 111] -> [116, 111, 111] Ok("too")
+257 tokens in the vocab
+```
+
+Every word with `a t` now holds 256, and each still decodes to the same text. But `main` only printed the merged ids. The table itself still holds the old ones. To change it, a function needs to borrow the table in a way that allows changes. That is the next lesson.
+
+**Read more in the Rust Book:**
+
+- [ch. 4.2 References and Borrowing](https://doc.rust-lang.org/book/ch04-02-references-and-borrowing.html), up to "Mutable References"
+- [ch. 4.3 The Slice Type](https://doc.rust-lang.org/book/ch04-03-slices.html), for `&[u32]`

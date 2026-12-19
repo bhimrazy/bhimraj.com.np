@@ -1,10 +1,11 @@
 "use client";
 
+import { HomeIcon } from "@radix-ui/react-icons";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
-import { activeNavHref, NAV_LINKS } from "./nav-links";
+import { activeNavHref, CROWDED, MENU_LINKS } from "./nav-links";
 
 /**
  * Reads the URL, so it only resolves at request time — render it inside a
@@ -31,7 +32,8 @@ export function NavIsland({
 
   const moveIndicator = useCallback((href: string | null, animate = true) => {
     const el = href ? itemRefs.current[href] : null;
-    if (el) {
+    // A hidden item (the crowded Home icon) has no width to point at.
+    if (el?.offsetWidth) {
       setIndicator({
         left: el.offsetLeft,
         width: el.offsetWidth,
@@ -75,25 +77,38 @@ export function NavIsland({
         }}
       />
 
-      {NAV_LINKS.map((link) => (
+      {MENU_LINKS.map((link) => (
         <li
           key={link.href}
           ref={(el) => {
             itemRefs.current[link.href] = el;
           }}
           onMouseEnter={() => moveIndicator(link.href)}
+          className={cn(CROWDED && link.href === "/" && "max-lg:hidden")}
         >
           <Link
             href={link.href}
             aria-current={link.href === activeHref ? "page" : undefined}
+            aria-label={link.href === "/" ? link.label : undefined}
             className={cn(
-              "relative block rounded-full px-4 py-1.5 font-body font-medium text-sm transition-colors duration-200",
+              "relative block rounded-full py-1.5 font-body text-sm font-medium transition-colors duration-200",
+              // Home is an icon, so the pill keeps its width. Tighter below lg
+              // so the one-line island clears the logo at 768px.
+              link.href === "/"
+                ? "px-2.5 lg:px-3"
+                : CROWDED
+                  ? "px-2.5 lg:px-4"
+                  : "px-3 lg:px-4",
               link.href === activeHref
                 ? "text-site-text"
                 : "text-site-text-secondary hover:text-site-text",
             )}
           >
-            {link.label}
+            {link.href === "/" ? (
+              <HomeIcon aria-hidden className="my-0.5 size-4" />
+            ) : (
+              link.label
+            )}
           </Link>
         </li>
       ))}

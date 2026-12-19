@@ -1,0 +1,22 @@
+{
+  "capturedAt": "2026-12-11T16:07:12.294Z",
+  "learnerCode": "fn count_words(text: &str) -> usize {\n    text.split_whitespace().count()\n}\n\nfn main() {\n    println!(\"{}\", count_words(\"the cat sat\"));\n}",
+  "testsFence": "#[test]\nfn counts_three_words() {\n    assert_eq!(count_words(\"the cat sat\"), 3);\n}\n\n#[test]\nfn empty_text_has_no_words() {\n    assert_eq!(count_words(\"\"), 0);\n}",
+  "request": {
+    "channel": "stable",
+    "mode": "debug",
+    "edition": "2024",
+    "crateType": "bin",
+    "tests": true,
+    "code": "fn count_words(text: &str) -> usize {\n    text.split_whitespace().count()\n}\n\nfn main() {\n    println!(\"{}\", count_words(\"the cat sat\"));\n}\n\n#[cfg(test)]\n#[allow(unused_imports)]\nmod __checks {\nuse super::*;\n\n#[test]\nfn counts_three_words() {\n    assert_eq!(count_words(\"the cat sat\"), 3);\n}\n\n#[test]\nfn empty_text_has_no_words() {\n    assert_eq!(count_words(\"\"), 0);\n}\n}\n",
+    "backtrace": false
+  },
+  "status": 200,
+  "elapsedMs": 1512,
+  "body": {
+    "success": true,
+    "exitDetail": "Exited with status 0",
+    "stdout": "\nrunning 2 tests\ntest __checks::empty_text_has_no_words ... ok\ntest __checks::counts_three_words ... ok\n\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n",
+    "stderr": "   Compiling playground v0.0.1 (/playground)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.54s\n     Running unittests src/main.rs (target/debug/build/playground/21318ea7c341435d/out/playground-21318ea7c341435d)\n"
+  }
+}

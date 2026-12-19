@@ -95,7 +95,7 @@ export default function ShareSidebar({
     >
       <p
         className={cn(
-          "font-medium font-mono text-[11px] text-site-text-tertiary uppercase tracking-[1.5px]",
+          "font-mono text-2xs font-medium tracking-[1.5px] text-site-text-tertiary uppercase",
           orientation === "vertical" ? "mb-2" : "mr-2",
         )}
       >
@@ -132,7 +132,7 @@ export default function ShareSidebar({
           buttonClass,
           "cursor-pointer",
           copied
-            ? "border-site-accent bg-site-accent-subtle text-site-accent"
+            ? "border-site-accent bg-site-accent-subtle text-site-accent-text"
             : "border-site-border bg-site-card text-site-text-secondary hover:border-site-border-hover hover:text-site-text",
         )}
       >
