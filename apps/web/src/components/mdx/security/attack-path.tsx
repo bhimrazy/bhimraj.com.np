@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { ICONS } from "./kit";
 
 export type StationId = "device" | "deps" | "ci" | "prod";
 
@@ -7,6 +8,8 @@ type Incident = { name: string[]; date: string };
 type Station = {
   id: StationId;
   name: string;
+  /** For the chapter strip on phones, where full names run together. */
+  short: string;
   chapter: number;
   /** What lives here; one line each on desktop, joined on phones. */
   parts: string[];
@@ -18,6 +21,7 @@ const STATIONS: Station[] = [
   {
     id: "device",
     name: "Your device",
+    short: "Device",
     chapter: 1,
     parts: ["editor, terminal,", "AI agents"],
     incidents: [
@@ -30,18 +34,20 @@ const STATIONS: Station[] = [
   {
     id: "deps",
     name: "Dependencies",
+    short: "Deps",
     chapter: 4,
     parts: ["npm, PyPI,", "extensions"],
     incidents: [
       { name: ["axios"], date: "Mar 2026" },
       { name: ["chalk, debug"], date: "Sep 2025" },
-      { name: ["Shai-Hulud"], date: "Nov 2025" },
+      { name: ["Shai-Hulud 2.0"], date: "Nov 2025" },
       { name: ["postmark-mcp"], date: "Sep 2025" },
     ],
   },
   {
     id: "ci",
     name: "GitHub and CI",
+    short: "CI",
     chapter: 5,
     parts: ["accounts,", "Actions"],
     incidents: [
@@ -54,6 +60,7 @@ const STATIONS: Station[] = [
   {
     id: "prod",
     name: "Production",
+    short: "Prod",
     chapter: 6,
     parts: ["servers,", "platforms"],
     incidents: [
@@ -65,10 +72,10 @@ const STATIONS: Station[] = [
 
 /** 20×20 stroke glyphs, one per station. */
 const ICON: Record<StationId, string> = {
-  device: "M4 4.5h12v8H4zM1.5 15.5h17",
-  deps: "M10 2.5l6.5 3.5v8L10 17.5 3.5 14V6zM3.5 6L10 9.5 16.5 6M10 9.5v8",
-  ci: "M15.5 7A6 6 0 1 0 16 12M16 3.5V7h-3.5M8.5 7.5v5l4-2.5z",
-  prod: "M3 3.5h14v5H3zM3 11.5h14v5H3zM6 6h.01M6 14h.01",
+  device: ICONS.laptop,
+  deps: ICONS.package,
+  ci: ICONS.ci,
+  prod: ICONS.server,
 };
 
 const EVERYWHERE =
@@ -406,7 +413,8 @@ export function PathStrip({ lit }: { lit: StationId | "all" }) {
                 on ? "text-site-accent-text" : "text-site-text-tertiary",
               )}
             >
-              {s.name}
+              <span className="sm:hidden">{s.short}</span>
+              <span className="max-sm:hidden">{s.name}</span>
             </span>
           </li>
         );
