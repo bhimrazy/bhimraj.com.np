@@ -52,6 +52,14 @@ const launcherHidden = () =>
 
 type OpenedFrom = "launcher" | "nudge" | "link";
 
+function previewNudge(): NudgeTrigger | null {
+  if (window.location.hostname === new URL(siteConfig.url).hostname)
+    return null;
+  const value = new URLSearchParams(window.location.search).get("nudge");
+  if (value === null) return null;
+  return value === "end" ? "end" : "time";
+}
+
 const markDismissed = () => {
   if (readMemory().status !== "submitted") writeMemory({ status: "dismissed" });
 };
@@ -152,6 +160,12 @@ export default function FeedbackWidget() {
   // biome-ignore lint/correctness/useExhaustiveDependencies: restart per page
   useEffect(() => {
     setNudge(null); // a note from the last page doesn't follow the visitor
+    // Off the live site, ?nudge (or ?nudge=end) shows it at once, to review the lines.
+    const preview = previewNudge();
+    if (preview) {
+      const timer = window.setTimeout(() => setNudge(preview), 500);
+      return () => window.clearTimeout(timer);
+    }
     if (nudgedThisSession() || !shouldNudge(readMemory())) return;
 
     let timer = 0;
