@@ -32,7 +32,7 @@ export function feedHtml(mdx: string, postPath: string): string {
     createElement(Fragment, null, children);
   const step = ({ title, children }: { title: string; children?: ReactNode }) =>
     createElement(Fragment, null, createElement("h4", null, title), children);
-  return renderToStaticMarkup(
+  const html = renderToStaticMarkup(
     createElement(MDXContent, {
       code: mdx,
       components: {
@@ -45,5 +45,10 @@ export function feedHtml(mdx: string, postPath: string): string {
         RequestVsEvent: nothing,
       },
     }),
+  );
+  // Readers differ on closed <details>; give them the whole reference list.
+  return html.replace(
+    '<details class="ref-more"',
+    '<details class="ref-more" open=""',
   );
 }

@@ -5,6 +5,7 @@ import Image from "next/image";
 import { notFound } from "next/navigation";
 import Comments from "@/components/blog/comments";
 import MobileToc from "@/components/blog/mobile-toc";
+import OpenReferenceOnHash from "@/components/blog/open-reference-on-hash";
 import PostEnd from "@/components/blog/post-end";
 import { getPost } from "@/components/blog/posts";
 import ReadingProgress from "@/components/blog/reading-progress";
@@ -112,6 +113,7 @@ export default async function BlogPostPage({
         ]}
       />
       <ReadingProgress targetId="post-body" />
+      <OpenReferenceOnHash />
 
       <Container className="px-4 sm:px-8">
         {/* Wide screens: TOC rail | article | share rail. The side rails are
