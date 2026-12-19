@@ -47,6 +47,7 @@ type EventProps = {
   resources_filtered: {
     kind: string | null;
     topic: string | null;
+    year: number | null;
     query: string | null;
     results: number;
   };

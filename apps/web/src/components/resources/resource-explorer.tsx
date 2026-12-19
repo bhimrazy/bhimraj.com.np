@@ -1,6 +1,10 @@
 "use client";
 
-import { MagnifyingGlassIcon, StarFilledIcon } from "@radix-ui/react-icons";
+import {
+  ChevronDownIcon,
+  MagnifyingGlassIcon,
+  StarFilledIcon,
+} from "@radix-ui/react-icons";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Container } from "@/components/container";
 import { focusRing } from "@/components/surface";
@@ -20,6 +24,7 @@ import {
   NO_FILTERS,
   parseFilters,
   recommendedFirst,
+  yearsOf,
 } from "./catalogue";
 import { useCourseStatuses } from "./progress-provider";
 import { ResourceCard } from "./resource-card";
@@ -69,10 +74,23 @@ export function ResourceExplorer({
     () => new Map(resources.map((r) => [r.slug, haystack(r)])),
     [resources],
   );
-  const searched = resources.filter((r) =>
+  const years = useMemo(
+    () =>
+      [...new Set(resources.flatMap((r) => yearsOf(r.terms)))].sort(
+        (a, b) => b - a,
+      ),
+    [resources],
+  );
+  // The search and the year narrow the list before the chips do.
+  const queried = resources.filter((r) =>
     matches(r, { ...NO_FILTERS, q: filters.q }, texts.get(r.slug)),
   );
-  const visible = searched.filter((r) => matches(r, { ...filters, q: "" }));
+  const searched = queried.filter((r) =>
+    matches(r, { ...NO_FILTERS, year: filters.year }),
+  );
+  const visible = searched.filter((r) =>
+    matches(r, { ...filters, year: null, q: "" }),
+  );
   const filtered = isFiltered(filters);
 
   useEffect(() => {
@@ -91,6 +109,7 @@ export function ResourceExplorer({
       capture("resources_filtered", {
         kind: filters.kind,
         topic: filters.topic,
+        year: filters.year,
         query: filters.q.trim().toLowerCase().slice(0, 60) || null,
         results: visible.length,
       });
@@ -101,6 +120,11 @@ export function ResourceExplorer({
   // Counts follow the search, so each chip shows what clicking it gives.
   const topicCounts = countBy(searched, (r) => groupsOf(r.topics));
   const kindCounts = countBy(searched, (r) => [r.kind]);
+  // A year's count is what picking it gives under the current chip.
+  const yearCounts = countBy(
+    queried.filter((r) => matches(r, { ...filters, year: null, q: "" })),
+    (r) => yearsOf(r.terms),
+  );
 
   const pick = (next: Partial<Filters>) =>
     setFilters((f) => ({ ...f, topic: null, kind: null, ...next }));
@@ -116,6 +140,7 @@ export function ResourceExplorer({
     ? [
         `${visible.length} ${visible.length === 1 ? "entry" : "entries"}`,
         label && ` in ${label}`,
+        filters.year && ` from ${filters.year}`,
         q && ` matching “${q}”`,
         ordered[0]?.recommended && " · recommended first",
       ]
@@ -126,7 +151,7 @@ export function ResourceExplorer({
   return (
     <>
       <div className="sticky top-[calc(4rem+env(safe-area-inset-top))] z-30 border-y border-site-border bg-site-bg/92 backdrop-blur-md max-sm:top-[calc(env(safe-area-inset-top)+0.5rem)]">
-        <Container className="flex items-center gap-4 px-4 py-3 max-sm:flex-col max-sm:items-stretch max-sm:gap-0.5 max-sm:pt-2.5 max-sm:pb-1 sm:px-8">
+        <Container className="flex items-center gap-4 px-4 py-3 max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:gap-x-2 max-sm:gap-y-0.5 max-sm:pt-2.5 max-sm:pb-1 sm:px-8">
           <label className="relative block shrink-0 sm:w-55">
             <span className="sr-only">Search resources</span>
             <MagnifyingGlassIcon
@@ -148,7 +173,7 @@ export function ResourceExplorer({
           {/* The scroller clips, so py-1.5 leaves room for the focus ring and
               each chip's taller tap area. On phones Books and Talks come
               right after All, and the row fades out at the right edge. */}
-          <fieldset className="min-w-0 border-0 p-0">
+          <fieldset className="min-w-0 border-0 p-0 max-sm:col-span-2 max-sm:row-start-2">
             <legend className="sr-only">Filter by topic or kind</legend>
             <div className="flex min-w-0 [scrollbar-width:none] gap-2 overflow-x-auto py-1.5 max-sm:-mx-4 max-sm:mask-r-from-[calc(100%-3rem)] max-sm:px-4 max-sm:pr-10 [&::-webkit-scrollbar]:hidden">
               <FilterChip
@@ -187,6 +212,12 @@ export function ResourceExplorer({
               ))}
             </div>
           </fieldset>
+          <YearSelect
+            years={years}
+            counts={yearCounts}
+            value={filters.year}
+            onChange={(year) => setFilters((f) => ({ ...f, year }))}
+          />
         </Container>
       </div>
 
@@ -284,6 +315,53 @@ function FilterChip({
       {label}
       <span className={cn(!active && "text-site-text-tertiary")}>{count}</span>
     </button>
+  );
+}
+
+/** Any year, or one: entries with an edition that ran that year. */
+function YearSelect({
+  years,
+  counts,
+  value,
+  onChange,
+}: {
+  years: number[];
+  counts: Map<number, number>;
+  value: number | null;
+  onChange: (year: number | null) => void;
+}) {
+  if (years.length === 0) return null;
+  return (
+    <label className="relative shrink-0 max-sm:col-start-2 max-sm:row-start-1 sm:ml-auto">
+      <span className="sr-only">Year</span>
+      <select
+        value={value ?? ""}
+        onChange={(e) =>
+          onChange(e.target.value ? Number(e.target.value) : null)
+        }
+        className={cn(
+          "h-11 appearance-none rounded-full border py-0 pr-8 pl-3.5 font-mono text-xs transition-colors sm:h-8.5",
+          focusRing,
+          value
+            ? "border-site-accent bg-site-accent text-site-on-accent"
+            : "border-site-border bg-site-card text-site-text-secondary hover:border-site-border-hover hover:text-site-text",
+        )}
+      >
+        <option value="">Any year</option>
+        {years.map((y) => (
+          <option key={y} value={y} disabled={!counts.get(y) && y !== value}>
+            {y} ({counts.get(y) ?? 0})
+          </option>
+        ))}
+      </select>
+      <ChevronDownIcon
+        aria-hidden
+        className={cn(
+          "pointer-events-none absolute top-1/2 right-3 size-3.5 -translate-y-1/2",
+          value ? "text-site-on-accent" : "text-site-text-tertiary",
+        )}
+      />
+    </label>
   );
 }
 

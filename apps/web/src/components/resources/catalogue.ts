@@ -128,17 +128,44 @@ export type CatalogueEntry = {
   recommended: boolean;
 };
 
-/** One chip at a time: a topic group, a kind, or neither (All). */
+/**
+ * One chip at a time: a topic group, a kind, or neither (All). The year and
+ * the search narrow the list under whichever chip is on.
+ */
 export type Filters = {
   topic: TopicGroup | null;
   kind: ResourceKind | null;
+  year: number | null;
   q: string;
 };
 
-export const NO_FILTERS: Filters = { topic: null, kind: null, q: "" };
+export const NO_FILTERS: Filters = {
+  topic: null,
+  kind: null,
+  year: null,
+  q: "",
+};
 
 export function isFiltered(f: Filters): boolean {
-  return Boolean(f.topic || f.kind || f.q.trim());
+  return Boolean(f.topic || f.kind || f.year || f.q.trim());
+}
+
+/**
+ * The years an entry ran, from every edition's term: "Fall 2024" → 2024,
+ * "2022–2024" → 2022, 2023 and 2024. Newest first.
+ */
+export function yearsOf(terms: readonly string[]): number[] {
+  const years = new Set<number>();
+  for (const term of terms) {
+    for (const [, from, to] of term.matchAll(
+      /(\d{4})(?:\s*[–-]\s*(\d{4}))?/g,
+    )) {
+      const start = Number(from);
+      const end = to ? Number(to) : start;
+      for (let y = start; y <= end && y - start < 50; y++) years.add(y);
+    }
+  }
+  return [...years].sort((a, b) => b - a);
 }
 
 export function haystack(r: CatalogueEntry): string {
@@ -167,6 +194,7 @@ export function matches(
 ): boolean {
   if (f.kind && r.kind !== f.kind) return false;
   if (f.topic && !groupsOf(r.topics).includes(f.topic)) return false;
+  if (f.year && !yearsOf(r.terms).includes(f.year)) return false;
   const words = f.q.toLowerCase().split(/\s+/).filter(Boolean);
   if (words.length === 0) return true;
   const all = text ?? haystack(r);
@@ -247,6 +275,7 @@ export function parseFilters(
   const params = new URLSearchParams(search);
   const topic = params.get("topic");
   const kind = params.get("kind");
+  const year = params.get("year");
   const group = TOPIC_GROUPS.includes(topic as TopicGroup)
     ? (topic as TopicGroup)
     : topic && Object.hasOwn(TOPIC_GROUP, topic)
@@ -258,6 +287,7 @@ export function parseFilters(
       !group && kinds.includes(kind as ResourceKind)
         ? (kind as ResourceKind)
         : null,
+    year: year && /^\d{4}$/.test(year) ? Number(year) : null,
     q: params.get("q") ?? "",
   };
 }
@@ -266,6 +296,7 @@ export function filtersToSearch(f: Filters): string {
   const params = new URLSearchParams();
   if (f.topic) params.set("topic", f.topic);
   if (f.kind) params.set("kind", f.kind);
+  if (f.year) params.set("year", String(f.year));
   if (f.q.trim()) params.set("q", f.q.trim());
   const search = params.toString();
   return search ? `?${search}` : "";

@@ -35,8 +35,11 @@ export function ResourceCard({
       ? `${status.watched} of ${status.total} watched`
       : null;
   const share = status?.total ? status.watched / status.total : 0;
-  // The cover word already names sources like "Andrej Karpathy".
-  const coverSource = r.source.toLowerCase().includes(r.cover.toLowerCase())
+  // The cover word already names sources like "Andrej Karpathy"; its first
+  // word is enough, so "Raschka 2" counts too.
+  const coverSource = r.source
+    .toLowerCase()
+    .includes(r.cover.split(" ")[0]?.toLowerCase() ?? r.cover)
     ? null
     : r.source;
 

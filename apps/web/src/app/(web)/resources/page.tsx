@@ -2,7 +2,10 @@ import type { Metadata } from "next";
 import { Fragment } from "react";
 import { Container } from "@/components/container";
 import { JsonLd } from "@/components/json-ld";
-import { ContinuePanel } from "@/components/resources/next-step-panel";
+import {
+  NextStepPanel,
+  type PathSummary,
+} from "@/components/resources/next-step-panel";
 import { ProgressProvider } from "@/components/resources/progress-provider";
 import { ResourceExplorer } from "@/components/resources/resource-explorer";
 import {
@@ -12,8 +15,6 @@ import {
   getSortedResources,
   toCardData,
 } from "@/components/resources/resources";
-import { type PathSummary, StartHere } from "@/components/resources/start-here";
-import { KIND_LABELS } from "@/components/resources/taxonomy";
 import { PageHeader } from "@/components/section-heading";
 import { formatHours, formatShortDate } from "@/lib/format";
 import { pageMetadata } from "@/lib/metadata";
@@ -46,7 +47,7 @@ export default function Resources() {
   const resources = sorted.map(toCardData);
   const stats = getCatalogueStats(resources);
   // A set `cover` names the entry as well as a course code does; a derived
-  // surname ("Robinson") does not, so those steps show their kind.
+  // surname ("Robinson") does not.
   const coverSet = new Set(
     sorted.filter((r) => r.cover).map((r) => r._meta.path),
   );
@@ -57,9 +58,8 @@ export default function Resources() {
       s.resource.shortTitle !== s.resource.title ||
       coverSet.has(s.resource.slug)
         ? s.resource.cover
-        : KIND_LABELS[s.resource.kind].one,
+        : s.resource.title,
     ),
-    stepCount: path.steps.length,
     hours: path.totalSec > 0 ? formatHours(path.totalSec) : null,
   }));
 
@@ -80,8 +80,8 @@ export default function Resources() {
         ]}
       />
       <ProgressProvider courses={getProgressCourses()}>
-        <Container className="grid items-start gap-8 px-4 pt-28 pb-10 sm:px-8 sm:pt-32 sm:pb-14 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-12">
-          <div>
+        <Container className="grid items-start gap-6 px-4 pt-28 pb-7 sm:px-8 sm:pt-32 sm:pb-11 lg:grid-cols-3">
+          <div className="lg:col-span-2">
             <PageHeader
               eyebrow="Resources"
               title="Courses, books and talks I keep coming back to"
@@ -105,13 +105,8 @@ export default function Resources() {
               </p>
             </PageHeader>
           </div>
-          <ContinuePanel />
+          {paths.length > 0 && <NextStepPanel paths={paths} />}
         </Container>
-        {paths.length > 0 && (
-          <Container className="px-4 pb-14 sm:px-8 sm:pb-20">
-            <StartHere paths={paths} />
-          </Container>
-        )}
         <section aria-label="All resources">
           <ResourceExplorer resources={resources} />
         </section>

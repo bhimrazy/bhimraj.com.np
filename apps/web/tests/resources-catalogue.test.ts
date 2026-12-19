@@ -15,6 +15,7 @@ import {
   sizeLabel,
   sourceLine,
   titleWithoutCode,
+  yearsOf,
 } from "@/components/resources/catalogue";
 import {
   continueHref,
@@ -218,6 +219,7 @@ describe("filters", () => {
     expect(parseFilters("?topic=agents&q=dspy", ["book"])).toEqual({
       topic: "agents",
       kind: null,
+      year: null,
       q: "dspy",
     });
     expect(parseFilters("?topic=sre", ["book"]).topic).toBe("reliability");
@@ -232,9 +234,40 @@ describe("filters", () => {
 
   it("writes only what is set", () => {
     expect(filtersToSearch(NO_FILTERS)).toBe("");
-    expect(filtersToSearch({ topic: "llms", kind: null, q: " gpu " })).toBe(
-      "?topic=llms&q=gpu",
-    );
+    expect(
+      filtersToSearch({ topic: "llms", kind: null, year: null, q: " gpu " }),
+    ).toBe("?topic=llms&q=gpu");
+    expect(filtersToSearch({ ...NO_FILTERS, year: 2026 })).toBe("?year=2026");
+  });
+
+  it("reads a four-digit year and ignores anything else", () => {
+    expect(parseFilters("?year=2026", ["book"]).year).toBe(2026);
+    expect(parseFilters("?year=26", ["book"]).year).toBeNull();
+    expect(parseFilters("?year=2026x", ["book"]).year).toBeNull();
+  });
+});
+
+describe("yearsOf", () => {
+  it("takes every year from every term, newest first", () => {
+    expect(yearsOf(["Spring 2026", "Fall 2024", "2024"])).toEqual([2026, 2024]);
+  });
+
+  it("expands ranges written with a dash or an en dash", () => {
+    expect(yearsOf(["2022–2024"])).toEqual([2024, 2023, 2022]);
+    expect(yearsOf(["2019-2020"])).toEqual([2020, 2019]);
+  });
+
+  it("has no years for undated entries", () => {
+    expect(yearsOf([])).toEqual([]);
+    expect(yearsOf(["V5"])).toEqual([]);
+  });
+});
+
+describe("matches by year", () => {
+  const multi = entry("multi", { terms: ["Spring 2026", "Fall 2024"] });
+  it("keeps an entry when any of its editions ran that year", () => {
+    expect(matches(multi, { ...NO_FILTERS, year: 2024 })).toBe(true);
+    expect(matches(multi, { ...NO_FILTERS, year: 2025 })).toBe(false);
   });
 });
 
