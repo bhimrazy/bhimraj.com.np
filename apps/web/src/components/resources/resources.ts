@@ -22,7 +22,7 @@ import {
   earlierLine,
   keepVideo,
 } from "./editions";
-import { pathVideo, resolveSteps } from "./paths";
+import { pathVideo, resolveSteps, stepName } from "./paths";
 import type { TopicGroup } from "./taxonomy";
 
 /** Featured first, then newest added. */
@@ -76,6 +76,8 @@ export type ResourceCardData = Omit<
   cover: string;
   /** The title without the code the cover shows. */
   shortTitle: string;
+  /** Its name in a path preview; see `stepName`. */
+  stepName: string;
   /** "18 lectures · 23h", "Book". */
   size: string;
   group: TopicGroup;
@@ -105,6 +107,7 @@ export function toCardData(resource: Resource): ResourceCardData {
     terms: terms.filter((t): t is string => Boolean(t)),
     cover,
     shortTitle: titleWithoutCode(resource.title),
+    stepName: stepName(resource),
     group: groupOf(resource.topics),
     recommended: isRecommended(resource),
   };

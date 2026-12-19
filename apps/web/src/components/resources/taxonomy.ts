@@ -31,6 +31,7 @@ export const RESOURCE_TOPICS = [
   "generative-models",
   "research-skills",
   "dev-workflow",
+  "system-design",
   "sre",
   "security",
 ] as const;
@@ -45,6 +46,7 @@ export const TOPIC_LABELS: Record<ResourceTopic, string> = {
   "generative-models": "Generative models",
   "research-skills": "Research skills",
   "dev-workflow": "Dev workflow",
+  "system-design": "System design",
   sre: "SRE",
   security: "Security",
 };
@@ -59,12 +61,13 @@ export const TOPIC_GROUPS = [
   "agents",
   "deep-learning",
   "ml-systems",
+  "system-design",
   "reliability",
 ] as const;
 export type TopicGroup = (typeof TOPIC_GROUPS)[number];
 
 /** Colours from the site tokens (`--site-topic-*` in globals.css). */
-export type TopicHue = "amber" | "blue" | "green" | "violet" | "stone";
+export type TopicHue = "amber" | "blue" | "green" | "violet" | "teal" | "stone";
 
 /** `about` opens the group's page at /resources/topics/<group>. */
 export const GROUP_INFO: Record<
@@ -99,6 +102,13 @@ export const GROUP_INFO: Record<
     about:
       "Making models smaller and faster, and the systems, hardware and energy they run on.",
   },
+  "system-design": {
+    label: "System design",
+    heading: "System design in practice",
+    hue: "teal",
+    about:
+      "How real teams designed, scaled and changed their systems, and the trade-offs they accepted.",
+  },
   reliability: {
     label: "Reliability",
     heading: "Reliability and security",
@@ -118,6 +128,7 @@ export const TOPIC_GROUP: Record<ResourceTopic, TopicGroup> = {
   "computer-vision": "deep-learning",
   "generative-models": "deep-learning",
   "research-skills": "deep-learning",
+  "system-design": "system-design",
   sre: "reliability",
   security: "reliability",
 };

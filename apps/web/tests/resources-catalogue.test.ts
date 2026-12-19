@@ -226,7 +226,7 @@ describe("filters", () => {
   it("takes one chip: a kind only without a topic, and only one with a chip", () => {
     expect(parseFilters("?kind=book", ["book"]).kind).toBe("book");
     expect(parseFilters("?kind=course", ["book"]).kind).toBeNull();
-    expect(parseFilters("?topic=llms&kind=book", ["book"]).kind).toBeNull();
+    expect(parseFilters("?topic=llms&kind=book", ["book"]).kind).toBe("book");
   });
 
   it("writes only what is set", () => {

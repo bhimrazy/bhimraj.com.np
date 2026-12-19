@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   pathVideo,
   resolveSteps,
-  shortTitle,
+  stepName,
 } from "@/components/resources/paths";
 
 describe("resolveSteps", () => {
@@ -67,15 +67,14 @@ describe("pathVideo", () => {
   });
 });
 
-describe("shortTitle", () => {
-  it("uses the course code before a colon", () => {
-    expect(shortTitle("CME 295: Transformers & Large Language Models")).toBe(
-      "CME 295",
+describe("stepName", () => {
+  it("prefers a set cover word, then a course code, then the title", () => {
+    expect(stepName({ title: "Designing robust APIs", cover: "Stripe" })).toBe(
+      "Stripe",
     );
-  });
-  it("keeps titles without one", () => {
-    expect(shortTitle("Site Reliability Engineering")).toBe(
-      "Site Reliability Engineering",
+    expect(stepName({ title: "CME 295: Transformers & LLMs" })).toBe("CME 295");
+    expect(stepName({ title: "How always-on agents work" })).toBe(
+      "How always-on agents work",
     );
   });
 });

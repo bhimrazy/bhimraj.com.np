@@ -39,6 +39,7 @@ import {
 } from "./taxonomy";
 
 // Courses are most of the list, so "All" stands in for a Courses chip.
+// Kind chips are for phones; wider screens get the Type menu.
 const CHIP_KINDS = RESOURCE_KINDS.filter((k) => k !== "course");
 
 /**
@@ -59,14 +60,17 @@ export function ResourceExplorer({
   // The restored state is not a filter action, so it sends no event.
   const isRestore = useRef(true);
 
-  const kinds = CHIP_KINDS.filter((k) => resources.some((r) => r.kind === k));
+  const allKinds = RESOURCE_KINDS.filter((k) =>
+    resources.some((r) => r.kind === k),
+  );
+  const kinds = CHIP_KINDS.filter((k) => allKinds.includes(k));
   const topics = TOPIC_GROUPS.filter((g) =>
     resources.some((r) => groupsOf(r.topics).includes(g)),
   );
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs once, on mount
   useEffect(() => {
-    setFilters(parseFilters(window.location.search, kinds));
+    setFilters(parseFilters(window.location.search, allKinds));
     setReady(true);
   }, []);
 
@@ -81,16 +85,13 @@ export function ResourceExplorer({
       ),
     [resources],
   );
-  // The search and the year narrow the list before the chips do.
   const queried = resources.filter((r) =>
     matches(r, { ...NO_FILTERS, q: filters.q }, texts.get(r.slug)),
   );
-  const searched = queried.filter((r) =>
-    matches(r, { ...NO_FILTERS, year: filters.year }),
-  );
-  const visible = searched.filter((r) =>
-    matches(r, { ...filters, year: null, q: "" }),
-  );
+  const visible = queried.filter((r) => matches(r, { ...filters, q: "" }));
+  // Each count is what picking that option gives with the other filters kept.
+  const without = (drop: Partial<Filters>) =>
+    queried.filter((r) => matches(r, { ...filters, q: "", ...drop }));
   const filtered = isFiltered(filters);
 
   useEffect(() => {
@@ -117,34 +118,34 @@ export function ResourceExplorer({
     return () => clearTimeout(id);
   }, [ready, filters, visible.length]);
 
-  // Counts follow the search, so each chip shows what clicking it gives.
-  const topicCounts = countBy(searched, (r) => groupsOf(r.topics));
+  const topicCounts = countBy(without({ topic: null }), (r) =>
+    groupsOf(r.topics),
+  );
   // What a topic page lists, for its "All N" link.
   const topicTotals = useMemo(
     () => countBy(resources, (r) => groupsOf(r.topics)),
     [resources],
   );
-  const kindCounts = countBy(searched, (r) => [r.kind]);
-  // A year's count is what picking it gives under the current chip.
-  const yearCounts = countBy(
-    queried.filter((r) => matches(r, { ...filters, year: null, q: "" })),
-    (r) => yearsOf(r.terms),
-  );
+  const kindCounts = countBy(without({ kind: null }), (r) => [r.kind]);
+  const yearCounts = countBy(without({ year: null }), (r) => yearsOf(r.terms));
+  const allCount = without({ topic: null, kind: null }).length;
 
   const pick = (next: Partial<Filters>) =>
-    setFilters((f) => ({ ...f, topic: null, kind: null, ...next }));
+    setFilters((f) => ({ ...f, ...next }));
 
-  const label = filters.topic
-    ? GROUP_INFO[filters.topic].label
-    : filters.kind
-      ? KIND_LABELS[filters.kind].many
-      : null;
   const q = filters.q.trim();
   const ordered = recommendedFirst(visible);
+  const noun = filters.kind
+    ? KIND_LABELS[filters.kind][
+        visible.length === 1 ? "one" : "many"
+      ].toLowerCase()
+    : visible.length === 1
+      ? "entry"
+      : "entries";
   const summary = filtered
     ? [
-        `${visible.length} ${visible.length === 1 ? "entry" : "entries"}`,
-        label && ` in ${label}`,
+        `${visible.length} ${noun}`,
+        filters.topic && ` in ${GROUP_INFO[filters.topic].label}`,
         filters.year && ` from ${filters.year}`,
         q && ` matching “${q}”`,
         ordered[0]?.recommended && " · recommended first",
@@ -156,8 +157,8 @@ export function ResourceExplorer({
   return (
     <>
       <div className="sticky top-[calc(4rem+env(safe-area-inset-top))] z-30 border-y border-site-border bg-site-bg/92 backdrop-blur-md max-sm:top-[calc(env(safe-area-inset-top)+0.5rem)]">
-        <Container className="flex items-center gap-4 px-4 py-3 max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:gap-x-2 max-sm:gap-y-0.5 max-sm:pt-2.5 max-sm:pb-1 sm:px-8">
-          <label className="relative block shrink-0 sm:w-55">
+        <Container className="flex items-center gap-3 px-4 py-3 max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:gap-x-2 max-sm:gap-y-0.5 max-sm:pt-2.5 max-sm:pb-1 sm:px-8">
+          <label className="relative block shrink-0 sm:w-44">
             <span className="sr-only">Search resources</span>
             <MagnifyingGlassIcon
               aria-hidden
@@ -176,16 +177,17 @@ export function ResourceExplorer({
             />
           </label>
           {/* The scroller clips, so py-1.5 leaves room for the focus ring and
-              each chip's taller tap area. On phones Books and Talks come
-              right after All, and the row fades out at the right edge. */}
+              each chip's taller tap area. On phones the kind chips come right
+              after All. Below xl the row can overflow, so it fades out at the
+              right edge to show it scrolls. */}
           <fieldset className="min-w-0 border-0 p-0 max-sm:col-span-2 max-sm:row-start-2">
             <legend className="sr-only">Filter by topic or kind</legend>
-            <div className="flex min-w-0 [scrollbar-width:none] gap-2 overflow-x-auto py-1.5 max-sm:-mx-4 max-sm:mask-r-from-[calc(100%-3rem)] max-sm:px-4 max-sm:pr-10 [&::-webkit-scrollbar]:hidden">
+            <div className="flex min-w-0 [scrollbar-width:none] gap-1.5 overflow-x-auto py-1.5 max-xl:mask-r-from-[calc(100%-3rem)] max-xl:pr-10 max-sm:-mx-4 max-sm:px-4 [&::-webkit-scrollbar]:hidden">
               <FilterChip
                 label="All"
-                count={searched.length}
+                count={allCount}
                 active={!filters.topic && !filters.kind}
-                onClick={() => pick({})}
+                onClick={() => pick({ topic: null, kind: null })}
                 className="max-sm:order-first"
               />
               {topics.map((g) => (
@@ -202,7 +204,7 @@ export function ResourceExplorer({
               {kinds.length > 0 && (
                 <span
                   aria-hidden
-                  className="mx-1 h-5 w-px shrink-0 self-center bg-site-border max-sm:-order-1"
+                  className="mx-1 h-5 w-px shrink-0 self-center bg-site-border max-sm:-order-1 sm:hidden"
                 />
               )}
               {kinds.map((k) => (
@@ -212,17 +214,40 @@ export function ResourceExplorer({
                   count={kindCounts.get(k) ?? 0}
                   active={filters.kind === k}
                   onClick={() => pick({ kind: filters.kind === k ? null : k })}
-                  className="max-sm:-order-2"
+                  className="max-sm:-order-2 sm:hidden"
                 />
               ))}
             </div>
           </fieldset>
-          <YearSelect
-            years={years}
-            counts={yearCounts}
-            value={filters.year}
-            onChange={(year) => setFilters((f) => ({ ...f, year }))}
-          />
+          <div className="flex shrink-0 gap-2 max-sm:col-start-2 max-sm:row-start-1 sm:ml-auto">
+            {allKinds.length > 1 && (
+              <PillSelect
+                label="Type"
+                all="Any type"
+                className="max-sm:hidden"
+                value={filters.kind}
+                options={allKinds.map((k) => ({
+                  value: k,
+                  label: KIND_LABELS[k].many,
+                  count: kindCounts.get(k) ?? 0,
+                }))}
+                onChange={(kind) => pick({ kind })}
+              />
+            )}
+            {years.length > 0 && (
+              <PillSelect
+                label="Year"
+                all="Any year"
+                value={filters.year}
+                options={years.map((y) => ({
+                  value: y,
+                  label: String(y),
+                  count: yearCounts.get(y) ?? 0,
+                }))}
+                onChange={(year) => pick({ year })}
+              />
+            )}
+          </div>
         </Container>
       </div>
 
@@ -311,7 +336,7 @@ function FilterChip({
       aria-pressed={active}
       onClick={onClick}
       className={cn(
-        "relative inline-flex min-h-8.5 shrink-0 items-center gap-1.5 rounded-full border px-3.5 font-mono text-xs whitespace-nowrap transition-colors after:absolute after:inset-x-0 after:-inset-y-1.5 disabled:opacity-40",
+        "relative inline-flex min-h-8.5 shrink-0 items-center gap-1.5 rounded-full border px-3 font-mono text-xs whitespace-nowrap transition-colors after:absolute after:inset-x-0 after:-inset-y-1.5 disabled:opacity-40",
         focusRing,
         active
           ? "border-site-accent bg-site-accent text-site-on-accent"
@@ -325,39 +350,52 @@ function FilterChip({
   );
 }
 
-/** Any year, or one: entries with an edition that ran that year. */
-function YearSelect({
-  years,
-  counts,
+/**
+ * A filter as a native select styled like the chips: "Any …", or one option
+ * with its count. Options that would give nothing are disabled.
+ */
+function PillSelect<T extends string | number>({
+  label,
+  all,
   value,
+  options,
   onChange,
+  className,
 }: {
-  years: number[];
-  counts: Map<number, number>;
-  value: number | null;
-  onChange: (year: number | null) => void;
+  label: string;
+  all: string;
+  value: T | null;
+  options: { value: T; label: string; count: number }[];
+  onChange: (value: T | null) => void;
+  className?: string;
 }) {
-  if (years.length === 0) return null;
   return (
-    <label className="relative shrink-0 max-sm:col-start-2 max-sm:row-start-1 sm:ml-auto">
-      <span className="sr-only">Year</span>
+    <label className={cn("relative shrink-0", className)}>
+      <span className="sr-only">{label}</span>
       <select
         value={value ?? ""}
         onChange={(e) =>
-          onChange(e.target.value ? Number(e.target.value) : null)
+          onChange(
+            options.find((o) => String(o.value) === e.target.value)?.value ??
+              null,
+          )
         }
         className={cn(
           "h-11 appearance-none rounded-full border py-0 pr-8 pl-3.5 font-mono text-xs transition-colors sm:h-8.5",
           focusRing,
-          value
+          value !== null
             ? "border-site-accent bg-site-accent text-site-on-accent"
             : "border-site-border bg-site-card text-site-text-secondary hover:border-site-border-hover hover:text-site-text",
         )}
       >
-        <option value="">Any year</option>
-        {years.map((y) => (
-          <option key={y} value={y} disabled={!counts.get(y) && y !== value}>
-            {y} ({counts.get(y) ?? 0})
+        <option value="">{all}</option>
+        {options.map((o) => (
+          <option
+            key={o.value}
+            value={o.value}
+            disabled={o.count === 0 && o.value !== value}
+          >
+            {o.label} ({o.count})
           </option>
         ))}
       </select>
@@ -365,7 +403,7 @@ function YearSelect({
         aria-hidden
         className={cn(
           "pointer-events-none absolute top-1/2 right-3 size-3.5 -translate-y-1/2",
-          value ? "text-site-on-accent" : "text-site-text-tertiary",
+          value !== null ? "text-site-on-accent" : "text-site-text-tertiary",
         )}
       />
     </label>

@@ -46,20 +46,10 @@ export default function Resources() {
   const sorted = getSortedResources();
   const resources = sorted.map(toCardData);
   const stats = getCatalogueStats(resources);
-  // A set `cover` names the entry as well as a course code does; a derived
-  // surname ("Robinson") does not.
-  const coverSet = new Set(
-    sorted.filter((r) => r.cover).map((r) => r._meta.path),
-  );
   const paths: PathSummary[] = getPaths().map((path) => ({
     slug: path.slug,
     title: path.title,
-    steps: path.steps.map((s) =>
-      s.resource.shortTitle !== s.resource.title ||
-      coverSet.has(s.resource.slug)
-        ? s.resource.cover
-        : s.resource.title,
-    ),
+    steps: path.steps.map((s) => s.resource.stepName),
     hours: path.totalSec > 0 ? formatHours(path.totalSec) : null,
   }));
 

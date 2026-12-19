@@ -6,6 +6,7 @@ import { focusRing, surface } from "@/components/surface";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import { type CourseStatus, continueHref, inProgress } from "./course-progress";
+import { PREVIEW_STEPS } from "./paths";
 import { useCourseStatuses } from "./progress-provider";
 
 export type PathSummary = {
@@ -189,7 +190,7 @@ function PathRows({ paths }: { paths: PathSummary[] }) {
             <span className="flex min-w-0 flex-1 flex-col gap-0.75">
               <span className={rowTitle}>{path.title}</span>
               <span className="flex flex-wrap gap-x-1.5 gap-y-0.5 font-mono text-2xs text-site-text-secondary">
-                {path.steps.map((step, i) => (
+                {path.steps.slice(0, PREVIEW_STEPS).map((step, i) => (
                   <span key={step} className="flex gap-1.5">
                     {i > 0 && (
                       <span aria-hidden className="text-site-text-tertiary">
@@ -199,6 +200,11 @@ function PathRows({ paths }: { paths: PathSummary[] }) {
                     {step}
                   </span>
                 ))}
+                {path.steps.length > PREVIEW_STEPS && (
+                  <span className="text-site-text-tertiary">
+                    +{path.steps.length - PREVIEW_STEPS} more
+                  </span>
+                )}
               </span>
             </span>
             {path.hours && (
