@@ -47,20 +47,20 @@ function pageLines(pathname: string): Lines {
     };
   if (topic === COURSE_REASON)
     return {
-      time: "A broken video or link? Tell me.",
+      time: "Something broken or missing? Tell me.",
       end: "Taking this course? Tell me how it goes.",
     };
   if (/^\/blog\/[^/]+\/?$/.test(pathname))
     return {
       time: "Questions about this post? Ask me.",
-      end: "Made it to the end? Tell me what you think.",
+      end: "Thanks for reading. What did you think?",
     };
-  if (pathname.startsWith("/learn"))
+  if (/^\/learn(\/|$)/.test(pathname))
     return {
       time: "Questions about the course? Ask me.",
       end: "Thinking of starting? Ask me anything.",
     };
-  if (pathname.startsWith("/resources"))
+  if (/^\/resources(\/|$)/.test(pathname))
     return {
       time: "Looking for something? Ask me.",
       end: "Know a course that belongs here? Tell me.",
@@ -68,7 +68,7 @@ function pageLines(pathname: string): Lines {
   if (/^\/(oss|projects)(\/|$)/.test(pathname))
     return {
       time: "Questions about my work? Ask me.",
-      end: "Want to build something together? Say hi.",
+      end: "Thoughts on any of this? Say hi.",
     };
   return {
     time: "Questions or ideas? Ask me.",

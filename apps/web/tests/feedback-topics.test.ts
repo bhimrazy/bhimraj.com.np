@@ -6,6 +6,8 @@ describe("contextTopic", () => {
     expect(contextTopic("/learn/rust/ownership")).toBe("This lesson");
     expect(contextTopic("/learn/rust")).toBeNull();
     expect(contextTopic("/learn")).toBeNull();
+    expect(contextTopic("/learn/rust/ownership/")).toBe("This lesson");
+    expect(contextTopic("/learn/rust/ownership/extra")).toBeNull();
   });
 
   it("returns the course topic on a course page only", () => {
@@ -35,17 +37,31 @@ describe("isReason", () => {
 });
 
 describe("nudgeLine", () => {
-  it("fits the page", () => {
-    expect(nudgeLine("/learn/rust/ownership", "time")).toMatch(/lesson/);
-    expect(nudgeLine("/learn/rust", "time")).toMatch(/course/);
-    expect(nudgeLine("/resources/cs336", "time")).toMatch(/video or link/);
-    expect(nudgeLine("/blog/some-post", "time")).toMatch(/post/);
-    expect(nudgeLine("/projects", "time")).toMatch(/my work/);
-    expect(nudgeLine("/", "time")).toMatch(/Questions or ideas/);
+  it.each([
+    ["/learn/rust/ownership", /lesson/],
+    ["/learn/rust", /course/],
+    ["/learn", /course/],
+    ["/resources/cs336", /broken or missing/],
+    ["/resources", /Looking for something/],
+    ["/blog/some-post", /post/],
+    ["/projects", /my work/],
+    ["/oss", /my work/],
+    ["/blog", /Questions or ideas/],
+    ["/learnings", /Questions or ideas/],
+    ["/", /Questions or ideas/],
+  ])("fits %s", (path, line) => {
+    expect(nudgeLine(path, "time")).toMatch(line);
   });
 
-  it("says something else to someone who read to the end", () => {
-    for (const path of ["/", "/blog/x", "/learn/rust/ownership", "/resources"])
-      expect(nudgeLine(path, "end")).not.toBe(nudgeLine(path, "time"));
+  it.each([
+    "/",
+    "/blog/x",
+    "/learn",
+    "/learn/rust/ownership",
+    "/resources",
+    "/resources/cs336",
+    "/projects",
+  ])("says something else at the end of %s", (path) => {
+    expect(nudgeLine(path, "end")).not.toBe(nudgeLine(path, "time"));
   });
 });

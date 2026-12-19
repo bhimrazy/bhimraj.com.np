@@ -25,7 +25,9 @@ export function readMemory(): WidgetMemory {
     const parsed = JSON.parse(raw) as Partial<WidgetMemory>;
     return {
       status: parsed.status ?? "new",
-      nudges: parsed.nudges ?? 0,
+      // Auto-opens, from before the nudge, count toward the same cap.
+      nudges:
+        parsed.nudges ?? (parsed as { autoOpens?: number }).autoOpens ?? 0,
       updatedAt: parsed.updatedAt ?? 0,
     };
   } catch {

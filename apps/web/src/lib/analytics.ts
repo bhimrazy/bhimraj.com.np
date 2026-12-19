@@ -8,8 +8,8 @@ import { capturePosthog } from "@/lib/posthog-client";
 type EventProps = {
   /** The launcher's nudge showed, after a while or at the end of the page. */
   feedback_nudged: { trigger: "time" | "end" };
-  feedback_opened: undefined;
-  feedback_dismissed: undefined;
+  feedback_opened: { from: "launcher" | "nudge" | "link" };
+  feedback_dismissed: { from: "nudge" | "panel" };
   feedback_submitted: { reason: string | null; has_email: boolean };
   newsletter_submitted: { result: "success" | "error" };
   code_copied: { slug: string };
