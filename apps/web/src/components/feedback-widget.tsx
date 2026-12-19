@@ -19,27 +19,48 @@ import {
   GENERAL_REASONS,
   isReason,
   LESSON_REASON,
+  type NudgeTrigger,
+  nudgeLine,
   type Reason,
 } from "@/lib/feedback-topics";
 import {
+  markNudged,
+  nudgedThisSession,
   readDraft,
   readMemory,
-  shouldAutoOpen,
+  shouldNudge,
   writeDraft,
   writeMemory,
 } from "@/lib/feedback-widget-storage";
 import { cn } from "@/lib/utils";
 
-// Eligibility is gated by shouldAutoOpen() — skips dismissed/submitted
-// visitors and caps lifetime auto-opens. These two just pick when to fire:
-const AUTO_OPEN_MS = 60_000; // fire after a minute on the page…
-const SCROLL_TRIGGER = 0.8; // …or after scrolling 80% down, once past SCROLL_MIN_MS
-const SCROLL_MIN_MS = 20_000; // so a quick scroll to the bottom doesn't count as reading
+// shouldNudge() decides whether this visitor may be nudged at all; these pick
+// when: after 45 s on a page, or a 70% scroll once 15 s have passed (a quick
+// flick to the bottom isn't reading).
+const NUDGE_MS = 45_000;
+const SCROLL_TRIGGER = 0.7;
+const SCROLL_MIN_MS = 15_000;
+// The nudge leaves on its own; that doesn't count as a dismissal.
+const NUDGE_SHOW_MS = 8_000;
 
 /** Same rule as the launcher's `max-sm:[body:has([data-no-chat-launcher])_&]:hidden`. */
 const launcherHidden = () =>
   window.matchMedia("(width < 40rem)").matches &&
   document.querySelector("[data-no-chat-launcher]") !== null;
+
+/** The panel's first line: about the page when there is one. */
+function greeting(topic: Reason | null): string {
+  if (topic === LESSON_REASON)
+    return "Hey 👋 Anything about this lesson, or something else?";
+  if (topic === COURSE_REASON)
+    return "Hey 👋 Anything about this course, or something else?";
+  return "Hey 👋 What brought you by today?";
+}
+
+const typing = () =>
+  document.activeElement?.matches(
+    "input, textarea, select, [contenteditable='true']",
+  ) ?? false;
 
 /** My reply once a topic is picked, so the panel reads like a conversation. */
 const FOLLOW_UPS: Record<Reason, string> = {
@@ -87,11 +108,14 @@ function InlineField({
  * the launcher and stops the auto-open.
  */
 export default function FeedbackWidget() {
-  // On a lesson or course page, its topic comes first and is picked when the panel opens.
-  const pageTopic = contextTopic(usePathname());
-  const onLesson = pageTopic === LESSON_REASON;
+  // On a lesson or course page, its topic is offered first.
+  const pathname = usePathname();
+  const pageTopic = contextTopic(pathname);
   const topics = pageTopic ? [pageTopic, ...GENERAL_REASONS] : GENERAL_REASONS;
   const [open, setOpen] = useState(false);
+  // Why the nudge showed, which picks its line; null when it isn't showing.
+  const [nudge, setNudge] = useState<NudgeTrigger | null>(null);
+  const nudging = nudge !== null;
   const [loading, setLoading] = useState(false);
   const [reason, setReason] = useState<Reason | "">("");
   const [message, setMessage] = useState("");
@@ -104,7 +128,6 @@ export default function FeedbackWidget() {
   const launcherRef = useRef<HTMLButtonElement>(null);
   // Where focus goes back on close; null falls back to the launcher.
   const openerRef = useRef<HTMLElement | null>(null);
-  const autoOpenedRef = useRef(false);
   const restoreFocusRef = useRef(false);
   const fieldId = useId();
   const openRef = useRef(open);
@@ -115,9 +138,9 @@ export default function FeedbackWidget() {
     setMessage(readDraft());
   }, []);
 
-  // Auto-expand once for engaged visitors, respecting prior interactions.
+  // Nudge once a visit, for visitors who have been reading a while.
   useEffect(() => {
-    if (!shouldAutoOpen(readMemory())) return;
+    if (nudgedThisSession() || !shouldNudge(readMemory())) return;
 
     let fired = false;
     let timer = 0;
@@ -125,28 +148,30 @@ export default function FeedbackWidget() {
     const onScroll = () => {
       if (Date.now() - startedAt < SCROLL_MIN_MS) return;
       const max = document.documentElement.scrollHeight - window.innerHeight;
-      if (max > 0 && window.scrollY / max >= SCROLL_TRIGGER) tryAutoOpen();
+      if (max > 0 && window.scrollY / max >= SCROLL_TRIGGER) fire("end");
     };
-    function tryAutoOpen() {
-      // The launcher is hidden on this page. Skip without using up the one-time
-      // auto-open, so a page that shows the launcher can still open it.
-      if (launcherHidden()) return;
-      if (fired) return;
+    function fire(trigger: NudgeTrigger) {
+      // Hidden launcher: wait for a page that shows it, without using up the nudge.
+      if (launcherHidden() || fired) return;
       fired = true;
       window.clearTimeout(timer);
       window.removeEventListener("scroll", onScroll);
-      // Re-check at fire time: the visitor may have opened or dismissed the
-      // widget while the timer/scroll was pending — don't reopen or waste a nudge.
-      if (openRef.current || !shouldAutoOpen(readMemory())) return;
+      // The visitor may have opened or dismissed the chat meanwhile.
+      if (openRef.current || !shouldNudge(readMemory())) return;
+      // Not while they type somewhere else; try again on the next scroll.
+      if (typing()) {
+        fired = false;
+        window.addEventListener("scroll", onScroll, { passive: true });
+        return;
+      }
+      markNudged();
       const mem = readMemory();
-      writeMemory({ status: "seen", autoOpens: mem.autoOpens + 1 });
-      autoOpenedRef.current = true;
-      openerRef.current = null;
-      setOpen(true);
-      capture("feedback_auto_opened");
+      writeMemory({ status: mem.status, nudges: mem.nudges + 1 });
+      setNudge(trigger);
+      capture("feedback_nudged", { trigger });
     }
 
-    timer = window.setTimeout(tryAutoOpen, AUTO_OPEN_MS);
+    timer = window.setTimeout(() => fire("time"), NUDGE_MS);
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => {
       window.clearTimeout(timer);
@@ -154,10 +179,23 @@ export default function FeedbackWidget() {
     };
   }, []);
 
+  // Let it go after a while; while the pointer or focus is on it, check again later.
+  const nudgeRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!nudging) return;
+    let timer = 0;
+    const check = () => {
+      if (nudgeRef.current?.matches(":hover, :focus-within"))
+        timer = window.setTimeout(check, 2_000);
+      else setNudge(null);
+    };
+    timer = window.setTimeout(check, NUDGE_SHOW_MS);
+    return () => window.clearTimeout(timer);
+  }, [nudging]);
+
   useEffect(() => {
     if (open) {
-      // An auto-open must not pull focus (or the phone keyboard) from the page.
-      if (!autoOpenedRef.current) textareaRef.current?.focus();
+      textareaRef.current?.focus();
       return;
     }
     if (!restoreFocusRef.current) return;
@@ -166,22 +204,20 @@ export default function FeedbackWidget() {
     (opener?.isConnected ? opener : launcherRef.current)?.focus();
   }, [open]);
 
-  const openManually = useCallback(
-    (preset?: Reason, opener?: HTMLElement) => {
-      if (readMemory().status === "new") writeMemory({ status: "seen" });
-      autoOpenedRef.current = false;
-      openerRef.current = opener ?? null;
-      // Don't overwrite a topic the visitor already picked.
-      // Only the launcher defaults to the page topic; a CTA like "Get in touch" is not about it.
-      const first = preset ?? (!opener ? (pageTopic ?? undefined) : undefined);
-      if (first) setReason((current) => current || first);
-      // Already open (e.g. auto-opened): the effect won't rerun, so focus here.
-      if (openRef.current) textareaRef.current?.focus();
-      setOpen(true);
-      capture("feedback_opened");
-    },
-    [pageTopic],
-  );
+  const openManually = useCallback((preset?: Reason, opener?: HTMLElement) => {
+    // Opening starts the nudge's two-week rest.
+    if (readMemory().status !== "submitted") writeMemory({ status: "seen" });
+    setNudge(null);
+    openerRef.current = opener ?? null;
+    // Only a link that names a topic (a lesson's "Tell me about it") picks one; the
+    // launcher offers the page's topic first but leaves the choice open.
+    // Never overwrite a topic the visitor already picked.
+    if (preset) setReason((current) => current || preset);
+    // Already open: the effect won't rerun, so focus here.
+    if (openRef.current) textareaRef.current?.focus();
+    setOpen(true);
+    capture("feedback_opened");
+  }, []);
 
   // Delegated, so server-rendered CTAs can open the chat without a client wrapper.
   // Their href is the no-JS fallback.
@@ -214,6 +250,13 @@ export default function FeedbackWidget() {
     restoreFocusRef.current =
       dialogRef.current?.contains(document.activeElement) ?? false;
     setOpen(false);
+  }, []);
+
+  const dismissNudge = useCallback(() => {
+    if (readMemory().status !== "submitted")
+      writeMemory({ status: "dismissed" });
+    setNudge(null);
+    capture("feedback_dismissed");
   }, []);
 
   const dismiss = useCallback(() => {
@@ -330,11 +373,7 @@ export default function FeedbackWidget() {
 
           <form onSubmit={submit}>
             <div className="space-y-2.5 px-4 pb-4">
-              <p className={bubble}>
-                {onLesson
-                  ? "Hey 👋 Found a problem in this lesson?"
-                  : "Hey 👋 What brought you by today?"}
-              </p>
+              <p className={bubble}>{greeting(pageTopic)}</p>
 
               {reason ? (
                 <>
@@ -457,16 +496,87 @@ export default function FeedbackWidget() {
           </form>
         </div>
       ) : (
-        <button
+        <Launcher
           ref={launcherRef}
-          type="button"
-          onClick={() => openManually()}
-          aria-label="Message Bhimraj"
-          className="flex size-12 cursor-pointer items-center justify-center rounded-full bg-site-accent text-site-on-accent shadow-lg shadow-site-accent/25 transition-transform hover:scale-105 hover:bg-site-accent/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-site-accent motion-reduce:hover:scale-100 max-sm:[body:has([data-no-chat-launcher])_&]:hidden"
-        >
-          <ChatBubbleIcon className="size-5" />
-        </button>
+          nudging={nudging}
+          line={nudge ? nudgeLine(pathname, nudge) : ""}
+          nudgeRef={nudgeRef}
+          onOpen={() => openManually()}
+          onDismissNudge={dismissNudge}
+        />
       )}
+    </div>
+  );
+}
+
+/**
+ * My photo as the button, and its nudge: a short note above it, pointing at
+ * it, that leaves on its own. It never takes focus; screen readers hear it once.
+ */
+function Launcher({
+  ref,
+  nudging,
+  line,
+  nudgeRef,
+  onOpen,
+  onDismissNudge,
+}: {
+  ref: React.Ref<HTMLButtonElement>;
+  nudging: boolean;
+  line: string;
+  nudgeRef: React.Ref<HTMLDivElement>;
+  onOpen: () => void;
+  onDismissNudge: () => void;
+}) {
+  return (
+    <div className="relative max-sm:[body:has([data-no-chat-launcher])_&]:hidden">
+      <div aria-live="polite">
+        {nudging && (
+          <div
+            ref={nudgeRef}
+            className="absolute right-0 bottom-full mb-3.5 flex w-max max-w-[min(calc(100vw-2rem),15.5rem)] items-start rounded-xl border border-site-border/70 bg-site-card shadow-xl shadow-black/10 duration-300 animate-in fade-in slide-in-from-bottom-1 motion-reduce:animate-none dark:border-white/10 dark:shadow-black/40"
+          >
+            <button
+              type="button"
+              onClick={onOpen}
+              className="min-w-0 rounded-xl py-2.5 pl-3.5 text-left text-sm leading-snug text-pretty text-site-text transition-colors hover:text-site-accent-text focus-visible:outline-2 focus-visible:outline-site-accent"
+            >
+              {line}
+            </button>
+            <button
+              type="button"
+              onClick={onDismissNudge}
+              aria-label="Dismiss"
+              className="m-1 shrink-0 rounded-lg p-1.5 text-site-text-tertiary transition-colors hover:bg-site-bg-secondary hover:text-site-text focus-visible:outline-2 focus-visible:outline-site-accent dark:hover:bg-white/5"
+            >
+              <Cross2Icon className="size-3.5" />
+            </button>
+            {/* The arrow, over the launcher's centre (24px in). */}
+            <span
+              aria-hidden
+              className="absolute right-4.5 -bottom-1.5 size-3 rotate-45 border-r border-b border-site-border/70 bg-site-card dark:border-white/10"
+            />
+          </div>
+        )}
+      </div>
+      <button
+        ref={ref}
+        type="button"
+        onClick={onOpen}
+        aria-label="Message Bhimraj"
+        className="relative flex size-12 cursor-pointer rounded-full shadow-lg shadow-black/20 transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-site-accent motion-reduce:hover:scale-100"
+      >
+        <Image
+          src={siteConfig.author.avatar}
+          alt=""
+          width={48}
+          height={48}
+          className="size-12 rounded-full border-2 border-site-accent object-cover"
+        />
+        <span className="absolute -right-0.5 -bottom-0.5 flex size-5 items-center justify-center rounded-full bg-site-accent text-site-on-accent ring-2 ring-site-bg">
+          <ChatBubbleIcon aria-hidden className="size-2.5" />
+        </span>
+      </button>
     </div>
   );
 }

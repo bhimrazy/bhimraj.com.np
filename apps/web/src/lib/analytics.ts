@@ -6,7 +6,8 @@ import { capturePosthog } from "@/lib/posthog-client";
  * small: only events that autocapture can't reconstruct belong here.
  */
 type EventProps = {
-  feedback_auto_opened: undefined;
+  /** The launcher's nudge showed, after a while or at the end of the page. */
+  feedback_nudged: { trigger: "time" | "end" };
   feedback_opened: undefined;
   feedback_dismissed: undefined;
   feedback_submitted: { reason: string | null; has_email: boolean };
