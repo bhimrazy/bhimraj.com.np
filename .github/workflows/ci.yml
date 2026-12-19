@@ -9,6 +9,14 @@ on:
     # Link check daily, code checks still run on push/PR
     - cron: "0 0 * * *"
 
+permissions:
+  contents: read
+
+# A new push to a PR cancels its older run; main and scheduled runs finish.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 # Opt out of Next.js and Turborepo telemetry on CI runners.
 env:
   NEXT_TELEMETRY_DISABLED: "1"
@@ -19,13 +27,21 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup Bun
-        uses: oven-sh/setup-bun@v2
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          # Matches packageManager in the root package.json.
+          bun-version: 1.4.5
+          no-cache: true
 
+      # CI publishes nothing (Vercel builds deploys itself), so a poisoned
+      # cache can't reach production.
       - name: Cache dependencies
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0 # zizmor: ignore[cache-poisoning]
         with:
           path: ~/.bun/install/cache
           key: ${{ runner.os }}-bun-${{ hashFiles('**/bun.lock') }}
@@ -57,7 +73,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       # 429 (rate limited) and 503 (temporarily down) say nothing about
       # whether a link is broken, so they don't fail the build; 404s still do.
@@ -68,7 +86,7 @@ jobs:
       # Links to /learn pages are routes, not files in public/; the
       # learn-links test checks them against the lesson files instead.
       - name: Check documentation links
-        uses: lycheeverse/lychee-action@v2
+        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
         with:
           args: |
             --verbose
