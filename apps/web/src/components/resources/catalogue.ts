@@ -64,19 +64,6 @@ export function coverWord(entry: {
   return entry.cover ?? courseCode(entry.title) ?? surname ?? entry.source;
 }
 
-/**
- * "Stanford · Autumn 2026". The source is left out when the cover word
- * already names it, as "Karpathy" does for "Andrej Karpathy".
- */
-export function sourceLine(
-  entry: { source: string; term?: string },
-  word: string,
-): string {
-  const named = entry.source.toLowerCase().includes(word.toLowerCase());
-  if (named && entry.term) return entry.term;
-  return [entry.source, entry.term].filter(Boolean).join(" · ");
-}
-
 /** What the entry amounts to: "18 lectures · 23h", "Book", "Course site". */
 export function sizeLabel(entry: {
   kind: ResourceKind;

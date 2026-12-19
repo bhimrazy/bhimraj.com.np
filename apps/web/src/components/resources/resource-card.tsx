@@ -1,21 +1,21 @@
-import { StarFilledIcon } from "@radix-ui/react-icons";
+import { StarFilledIcon, VideoIcon } from "@radix-ui/react-icons";
 import Link from "next/link";
-import { Fragment } from "react";
-import { focusRing } from "@/components/surface";
+import { Chip } from "@/components/chip";
+import { focusRing, surface } from "@/components/surface";
 import { capture } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
 import { hueOf } from "./catalogue";
 import type { CourseStatus } from "./course-progress";
 import type { ResourceCardData } from "./resources";
-import { GROUP_INFO } from "./taxonomy";
+import { STATUS_LABELS, TOPIC_LABELS } from "./taxonomy";
 
-/** A dot grid on the cover, as on a cutting mat. */
-export const dotted =
-  "bg-site-bg-secondary bg-[radial-gradient(circle_at_1px_1px,var(--site-border-hover)_1px,transparent_1.2px)] bg-size-[14px_14px]";
+/** A dot grid, as on a cutting mat. */
+const dots =
+  "bg-[radial-gradient(circle_at_1px_1px,var(--site-border-hover)_1px,transparent_1.2px)] bg-size-[14px_14px]";
 
 /**
- * A catalogue entry: a cover with the code and three labels, then the
- * title and summary. On phones it becomes a row with a small tile.
+ * A catalogue entry: source and term, the title, who teaches it, a summary
+ * and its topics, on a dotted card.
  */
 export function ResourceCard({
   resource: r,
@@ -29,184 +29,143 @@ export function ResourceCard({
   showStar: boolean;
 }) {
   const hue = hueOf(r.group);
-  const topic = GROUP_INFO[r.group].label;
   const watched =
     status && status.watched > 0
       ? `${status.watched} of ${status.total} watched`
       : null;
   const share = status?.total ? status.watched / status.total : 0;
-  // The cover word already names sources like "Andrej Karpathy"; its first
-  // word is enough, so "Raschka 2" counts too.
-  const coverSource = r.source
-    .toLowerCase()
-    .includes(r.cover.split(" ")[0]?.toLowerCase() ?? r.cover)
-    ? null
-    : r.source;
+
+  const meta = (
+    <p className="flex min-h-6 flex-wrap items-center gap-x-2 gap-y-1 font-mono text-2xs text-site-text-tertiary">
+      <span className="text-site-text-secondary">{r.source}</span>
+      {r.term && (
+        <>
+          <span aria-hidden>·</span>
+          <span>{r.term}</span>
+        </>
+      )}
+      <SizeChips
+        resource={r}
+        watched={watched}
+        className="ml-auto max-sm:hidden"
+      />
+    </p>
+  );
 
   return (
-    <article className="group/card relative grid h-full grid-cols-[68px_minmax(0,1fr)] grid-rows-[auto_auto_1fr_auto] content-start gap-x-3.5 rounded-xl py-3.5 has-[[data-card-link]:focus-visible]:outline-2 has-[[data-card-link]:focus-visible]:outline-offset-2 has-[[data-card-link]:focus-visible]:outline-site-accent sm:flex sm:flex-col sm:py-0 sm:has-[[data-card-link]:focus-visible]:outline-offset-4">
-      <div
-        aria-hidden
-        className={cn(
-          dotted,
-          "relative h-40 overflow-hidden rounded-xl border border-site-border transition-colors group-hover/card:border-site-border-hover max-sm:hidden dark:border-white/6",
-        )}
-      >
-        {coverSource && (
-          <span className="absolute top-2.5 left-3.5 max-w-[60%] truncate font-mono text-xs text-site-text-tertiary">
-            {coverSource}
-          </span>
-        )}
-        <span className="absolute top-2.5 right-3.5 flex items-center gap-1.5 font-mono text-xs text-site-text-secondary">
-          <span className={cn("size-1.75 rounded-full", hue.dot)} />
-          {topic}
-        </span>
-        <span
-          className={cn(
-            "absolute inset-x-3.5 bottom-8 truncate font-display font-bold tracking-[-0.03em] text-site-text",
-            r.cover.length > 9 ? "text-[27px]/none" : "text-[32px]/none",
-          )}
-        >
-          {r.cover}
-        </span>
-        <span
-          className={cn(
-            "absolute bottom-2.75 left-3.5 font-mono text-xs",
-            watched ? "text-site-accent-text" : "text-site-text-secondary",
-          )}
-        >
-          {watched ?? r.size}
-        </span>
-        {share > 0 && <ProgressBar share={share} />}
-      </div>
-
-      <div
-        aria-hidden
-        className={cn(
-          dotted,
-          "relative row-span-3 flex size-17 items-end overflow-hidden rounded-[10px] border border-site-border px-1.5 pb-1.75 sm:hidden dark:border-white/6",
-        )}
-      >
-        <TileWord word={r.cover} />
-        {share > 0 && <ProgressBar share={share} />}
-      </div>
-
-      <p
-        aria-hidden
-        className="col-start-2 flex justify-between gap-2.5 font-mono text-2xs text-site-text-secondary sm:hidden"
-      >
-        <span className="min-w-0 truncate">{r.sourceLine}</span>
-        <span className="flex shrink-0 items-center gap-1.5">
-          <span className={cn("size-1.75 rounded-full", hue.dot)} />
-          {topic}
-        </span>
-      </p>
-      <p className="sr-only">
-        {[r.sourceLine, topic, watched ?? r.size].filter(Boolean).join(", ")}
-      </p>
-
-      {(r.term || r.earlierCount > 0) && (
-        <p className="mt-3.5 font-mono text-xs text-site-text-tertiary max-sm:hidden">
-          {r.term}
-          {r.term && r.earlierCount > 0 && " · "}
-          {r.earlierCount > 0 && <EarlierLink resource={r} />}
-        </p>
+    <article
+      className={cn(
+        surface,
+        "group/card flex h-full flex-col transition-colors hover:border-site-border-hover has-[[data-card-link]:focus-visible]:outline-2 has-[[data-card-link]:focus-visible]:outline-offset-2 has-[[data-card-link]:focus-visible]:outline-site-accent dark:hover:border-white/10",
+        "p-5 sm:p-6",
       )}
-
-      <h3 className="col-start-2 mt-1 font-display text-[17px] leading-[1.3] font-semibold text-pretty text-site-text">
-        {showStar && r.recommended && (
-          <>
-            <StarFilledIcon
-              aria-hidden
-              className="mr-1.5 inline size-2.75 align-[-0.05em] text-site-accent-text"
-            />
-            <span className="sr-only">Recommended. </span>
-          </>
+    >
+      {/* The dots fade out before the summary, so the text stays plain. */}
+      <div
+        aria-hidden
+        className={cn(
+          dots,
+          "pointer-events-none absolute inset-0 mask-b-from-0% mask-b-to-70% opacity-80",
         )}
-        <TitleLink resource={r} />
-      </h3>
+      />
 
-      <p className="col-start-2 mt-1 font-mono text-2xs text-site-text-tertiary sm:hidden">
-        <span aria-hidden className={cn(watched && "text-site-accent-text")}>
-          {watched ?? r.size}
+      <div className="relative flex flex-1 flex-col">
+        {meta}
+
+        <h3 className="mt-3 font-display text-lg leading-snug font-semibold tracking-tight text-pretty text-site-text">
+          {showStar && r.recommended && (
+            <>
+              <StarFilledIcon
+                aria-hidden
+                className="mr-1.5 inline size-3 align-[-0.05em] text-site-accent-text"
+              />
+              <span className="sr-only">Recommended. </span>
+            </>
+          )}
+          <TitleLink resource={r} />
+        </h3>
+        {r.people.length > 0 && (
+          <p className="mt-1 text-xs text-site-text-tertiary">
+            {formatPeople(r.people)}
+          </p>
+        )}
+
+        <p className="mt-3 line-clamp-3 max-w-[68ch] text-sm leading-relaxed text-pretty text-site-text-secondary">
+          {r.tldr}
+        </p>
+
+        <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-2 pt-5">
+          <ul className="flex flex-wrap gap-1.5">
+            {r.topics.map((topic, i) => (
+              <li key={topic}>
+                <Chip tone="neutral" className="gap-1.5">
+                  {i === 0 && (
+                    <span
+                      aria-hidden
+                      className={cn("size-1.5 rounded-full", hue.dot)}
+                    />
+                  )}
+                  {TOPIC_LABELS[topic]}
+                </Chip>
+              </li>
+            ))}
+          </ul>
+          {r.earlierCount > 0 && <EarlierLink resource={r} />}
+          <SizeChips
+            resource={r}
+            watched={watched}
+            className="ml-auto sm:hidden"
+          />
+        </div>
+      </div>
+
+      {share > 0 && (
+        <span className="absolute inset-x-0 bottom-0 h-0.75 bg-site-border-hover">
+          <span
+            className="block h-full bg-site-accent"
+            style={{ width: `${Math.round(Math.min(1, share) * 100)}%` }}
+          />
         </span>
-        {r.earlierCount > 0 && (
-          <>
-            <span aria-hidden> · </span>
-            <EarlierLink resource={r} />
-          </>
-        )}
-      </p>
-
-      <p className="col-span-2 mt-2 line-clamp-2 text-[13.5px] leading-normal text-pretty text-site-text-secondary sm:mt-1.5 sm:text-sm sm:leading-[1.55]">
-        {r.tldr}
-      </p>
+      )}
     </article>
   );
 }
 
-function ProgressBar({ share }: { share: number }) {
+/** Lectures and hours (or progress), and a status such as "Draft". */
+function SizeChips({
+  resource: r,
+  watched,
+  className,
+}: {
+  resource: ResourceCardData;
+  watched: string | null;
+  className?: string;
+}) {
+  if (!r.video && !r.status) return null;
   return (
-    <span className="absolute inset-x-0 bottom-0 h-0.75 bg-site-border-hover">
-      <span
-        className="block h-full bg-site-accent"
-        style={{ width: `${Math.round(Math.min(1, share) * 100)}%` }}
-      />
-    </span>
-  );
-}
-
-/**
- * Two-part codes stack ("CME" over "295"); the type steps down with the
- * longest line so every word fits the 68px tile.
- */
-function TileWord({ word }: { word: string }) {
-  const parts = word.split(" ");
-  const longest = Math.max(...parts.map((p) => p.length));
-  return (
-    <span
-      className={cn(
-        "font-display font-bold tracking-[-0.02em] break-words text-site-text",
-        longest <= 4
-          ? "text-[17px]/[1.05]"
-          : longest <= 6
-            ? "text-[15px]/[1.05]"
-            : longest <= 7
-              ? "text-[13.5px]/[1.05]"
-              : "text-[12.5px]/[1.05]",
+    <span className={cn("flex items-center gap-1.5 font-mono", className)}>
+      {r.video && (
+        <Chip
+          tone="neutral"
+          className={cn("gap-1", watched && "text-site-accent-text")}
+        >
+          <VideoIcon aria-hidden className="size-3" />
+          {watched ?? (r.lectureCount > 0 ? r.size : "Video")}
+        </Chip>
       )}
-    >
-      {parts.map((part, i) => (
-        <Fragment key={part}>
-          {i > 0 && <br />}
-          {/* A soft break after each hyphen, for codes like "CS294-280". */}
-          {part.split("-").map((piece, j) => (
-            <Fragment key={piece}>
-              {j > 0 && (
-                <>
-                  -<wbr />
-                </>
-              )}
-              {piece}
-            </Fragment>
-          ))}
-        </Fragment>
-      ))}
+      {r.status && <Chip>{STATUS_LABELS[r.status]}</Chip>}
     </span>
   );
 }
 
 const linkClass =
-  "transition-colors group-hover/card:text-site-accent-text focus-visible:outline-none after:absolute after:inset-0 after:rounded-xl";
+  "transition-colors group-hover/card:text-site-accent-text focus-visible:outline-none after:absolute after:inset-0 after:rounded-2xl";
 
 /** The title is the card's link; its ::after covers the whole card. */
 function TitleLink({ resource: r }: { resource: ResourceCardData }) {
-  const code =
-    r.shortTitle !== r.title ? (
-      <span className="sr-only">{`${r.cover}: `}</span>
-    ) : null;
   const onClick = () =>
     capture("resource_opened", { slug: r.slug, kind: r.kind });
+  const arrow = "text-sm text-site-accent-text";
   if (r.hasPage) {
     return (
       <Link
@@ -215,8 +174,17 @@ function TitleLink({ resource: r }: { resource: ResourceCardData }) {
         data-card-link
         className={linkClass}
       >
-        {code}
-        {r.shortTitle}
+        {r.title}
+        {/* The no-break space keeps the arrow with the last word. */}
+        <span
+          aria-hidden
+          className={cn(
+            arrow,
+            "ml-1 inline-block transition-transform group-hover/card:translate-x-0.5",
+          )}
+        >
+          {"\u00a0→"}
+        </span>
       </Link>
     );
   }
@@ -229,10 +197,8 @@ function TitleLink({ resource: r }: { resource: ResourceCardData }) {
       data-card-link
       className={linkClass}
     >
-      {code}
-      {r.shortTitle}
-      {/* The no-break space keeps the arrow with the last word. */}
-      <span aria-hidden className="text-[13px] text-site-accent-text">
+      {r.title}
+      <span aria-hidden className={cn(arrow, "ml-1")}>
         {"\u00a0↗"}
       </span>
       <span className="sr-only"> (opens in a new tab)</span>
@@ -244,7 +210,7 @@ function TitleLink({ resource: r }: { resource: ResourceCardData }) {
 function EarlierLink({ resource: r }: { resource: ResourceCardData }) {
   const text = `+${r.earlierCount} earlier`;
   const className =
-    "relative z-10 -my-1 inline-block rounded-sm py-1 font-mono text-xs font-normal whitespace-nowrap text-site-text-tertiary underline decoration-site-border-hover underline-offset-3 max-sm:text-2xs";
+    "relative z-10 -my-1 inline-block rounded-sm py-1 font-mono text-2xs whitespace-nowrap text-site-text-tertiary underline decoration-site-border-hover underline-offset-3";
   if (!r.hasPage) return <span className={className}>{text}</span>;
   return (
     <Link
@@ -260,4 +226,10 @@ function EarlierLink({ resource: r }: { resource: ResourceCardData }) {
       <span className="sr-only">{` editions of ${r.cover}`}</span>
     </Link>
   );
+}
+
+/** Long author lists (books) collapse to the first two. */
+function formatPeople(people: string[]): string {
+  if (people.length <= 3) return people.join(", ");
+  return `${people.slice(0, 2).join(", ")} and ${people.length - 2} others`;
 }

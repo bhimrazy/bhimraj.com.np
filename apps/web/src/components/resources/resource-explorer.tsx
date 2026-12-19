@@ -260,18 +260,13 @@ export function ResourceExplorer({
             <section
               key={group.id}
               aria-labelledby={`group-${group.id}`}
-              className={cn(i > 0 && "pt-3 sm:pt-12")}
+              className={cn(i > 0 && "pt-8 sm:pt-12")}
             >
               <GroupHeading id={group.id} count={group.items.length} />
               <CardGrid
                 items={group.items}
                 statuses={statuses}
                 showStar={false}
-                fourUp={
-                  group.id === "recommended" &&
-                  group.items.length % 4 === 0 &&
-                  group.items.length % 3 !== 0
-                }
               />
             </section>
           ))
@@ -375,7 +370,7 @@ function GroupHeading({
   return (
     <h2
       id={`group-${id}`}
-      className="flex items-center gap-2.5 pt-4 pb-1 font-mono text-xs font-medium tracking-[0.06em] text-site-text-secondary uppercase after:h-px after:flex-1 after:bg-site-border sm:pt-8 sm:pb-5"
+      className="flex items-center gap-2.5 pt-4 pb-4 font-mono text-xs font-medium tracking-[0.06em] text-site-text-secondary uppercase after:h-px after:flex-1 after:bg-site-border sm:pt-8 sm:pb-5"
     >
       {id === "recommended" ? (
         <StarFilledIcon aria-hidden className="size-3 text-site-accent-text" />
@@ -397,25 +392,22 @@ function CardGrid({
   items,
   statuses,
   showStar,
-  fourUp = false,
   className,
 }: {
   items: ResourceCardData[];
   statuses: ReturnType<typeof useCourseStatuses>;
   showStar: boolean;
-  fourUp?: boolean;
   className?: string;
 }) {
   return (
     <ul
       className={cn(
-        "grid grid-cols-1 sm:grid-cols-2 sm:gap-x-6 sm:gap-y-11 lg:grid-cols-3",
-        fourUp && "lg:grid-cols-4",
+        "grid grid-cols-1 gap-4 sm:gap-5 md:grid-cols-2",
         className,
       )}
     >
       {items.map((r) => (
-        <li key={r.slug} className="border-b border-site-border sm:border-0">
+        <li key={r.slug}>
           <ResourceCard
             resource={r}
             status={statuses?.get(r.slug)}

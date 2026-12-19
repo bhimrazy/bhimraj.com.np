@@ -12,7 +12,6 @@ import {
   isRecommended,
   kindSummary,
   sizeLabel,
-  sourceLine,
   titleWithoutCode,
 } from "./catalogue";
 import type { ProgressCourse } from "./course-progress";
@@ -77,8 +76,6 @@ export type ResourceCardData = Omit<
   cover: string;
   /** The title without the code the cover shows. */
   shortTitle: string;
-  /** "Stanford · Autumn 2026". */
-  sourceLine: string;
   /** "18 lectures · 23h", "Book". */
   size: string;
   group: TopicGroup;
@@ -108,7 +105,6 @@ export function toCardData(resource: Resource): ResourceCardData {
     terms: terms.filter((t): t is string => Boolean(t)),
     cover,
     shortTitle: titleWithoutCode(resource.title),
-    sourceLine: sourceLine(resource, cover),
     group: groupOf(resource.topics),
     recommended: isRecommended(resource),
   };

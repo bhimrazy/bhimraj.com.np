@@ -13,7 +13,6 @@ import {
   parseFilters,
   recommendedFirst,
   sizeLabel,
-  sourceLine,
   titleWithoutCode,
   yearsOf,
 } from "@/components/resources/catalogue";
@@ -82,24 +81,6 @@ describe("coverWord", () => {
   it("falls back to the first person's surname, then the source", () => {
     expect(coverWord(entry)).toBe("Robinson");
     expect(coverWord({ ...entry, people: [] })).toBe("Stanford CS146S");
-  });
-});
-
-describe("sourceLine", () => {
-  it("joins source and term", () => {
-    expect(
-      sourceLine({ source: "Stanford", term: "Autumn 2026" }, "CS329Z"),
-    ).toBe("Stanford · Autumn 2026");
-  });
-
-  it("drops a source the cover word already names", () => {
-    expect(
-      sourceLine({ source: "Andrej Karpathy", term: "2022–2024" }, "Karpathy"),
-    ).toBe("2022–2024");
-    // With no term there's nothing else to show.
-    expect(sourceLine({ source: "Andrej Karpathy" }, "Karpathy")).toBe(
-      "Andrej Karpathy",
-    );
   });
 });
 
