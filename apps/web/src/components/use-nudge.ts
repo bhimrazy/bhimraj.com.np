@@ -135,5 +135,16 @@ export function useNudge(pathname: string, isOpen: () => boolean) {
   }, [showing]);
 
   const hide = useCallback(() => setNote(null), []);
-  return { note, noteRef, hide };
+  // Which note is showing, for the open and dismiss events.
+  const noteNow = useRef(note);
+  noteNow.current = note;
+  const shown = useCallback(
+    () =>
+      noteNow.current && {
+        trigger: noteNow.current.trigger,
+        nth: noteNow.current.nth,
+      },
+    [],
+  );
+  return { note, noteRef, hide, shown };
 }
