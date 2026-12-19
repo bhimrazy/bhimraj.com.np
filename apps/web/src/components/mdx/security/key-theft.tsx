@@ -37,8 +37,8 @@ const OUTCOME: Record<
   plain: {
     copy: {
       safe: false,
-      title: "Key works anywhere, forever",
-      detail: "Until you remove it from every server and service.",
+      title: "Key works anywhere until revoked",
+      detail: "You have to remove it from every server and service.",
     },
     malware: {
       safe: false,

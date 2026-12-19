@@ -4,7 +4,9 @@ import { cn } from "@/lib/utils";
 
 /**
  * The grouped entries, shared by the side rail and the phone menus. Each h2
- * owns a nested list of its h3s; a closed one is `inert` so Tab skips it.
+ * owns a nested list of its h3s; a closed one is `invisible` so Tab skips
+ * it. Without JavaScript nothing tracks the reader, so every group shows
+ * (`scripting: none`); CSS rather than state, so the server HTML matches.
  * "rail" marks the current entry with a left border; "menu" is plain rows.
  */
 export default function TocList({
@@ -17,7 +19,7 @@ export default function TocList({
   items: TocItem[];
   activeId: string;
   variant: "rail" | "menu";
-  onNavigate?: () => void;
+  onNavigate?: (id: string) => void;
   className?: string;
 }) {
   const link = (item: TocItem, hint?: number) => {
@@ -26,7 +28,7 @@ export default function TocList({
       <a
         href={`#${item.id}`}
         aria-current={isActive ? "location" : undefined}
-        onClick={onNavigate}
+        onClick={() => onNavigate?.(item.id)}
         className={cn(
           "block leading-snug transition-colors focus-visible:outline-2 focus-visible:outline-site-accent motion-reduce:transition-none",
           variant === "rail"
@@ -51,7 +53,10 @@ export default function TocList({
       >
         {item.text}
         {hint ? (
-          <span className="ml-1.5 font-mono text-2xs font-normal text-site-text-tertiary">
+          <span
+            aria-hidden="true"
+            className="ml-1.5 font-mono text-2xs font-normal text-site-text-tertiary [@media(scripting:none)]:hidden"
+          >
             +{hint}
           </span>
         ) : null}
@@ -80,11 +85,16 @@ export default function TocList({
             {group.children.length > 0 && (
               <div
                 className={cn(
-                  "grid transition-[grid-template-rows] duration-200 motion-reduce:transition-none",
+                  "grid transition-[grid-template-rows] duration-200 motion-reduce:transition-none [@media(scripting:none)]:grid-rows-[1fr]",
                   group.open ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
                 )}
               >
-                <ul className="min-h-0 overflow-hidden" inert={!group.open}>
+                <ul
+                  className={cn(
+                    "min-h-0 overflow-hidden transition-[visibility] duration-200 motion-reduce:transition-none [@media(scripting:none)]:visible",
+                    !group.open && "invisible",
+                  )}
+                >
                   {group.children.map((c) => (
                     <li key={c.id}>{link(c)}</li>
                   ))}

@@ -34,10 +34,15 @@ describe("imageSize", () => {
 });
 
 describe("publicImageSize", () => {
-  it("sizes the post cover from its file in public/", () => {
-    expect(
-      publicImageSize("/blog/security/developer-security-field-guide.png"),
-    ).toEqual({ width: 1200, height: 500 });
+  const publicDir = mkdtempSync(join(tmpdir(), "public-"));
+  mkdirSync(join(publicDir, "blog"));
+  writeFileSync(join(publicDir, "blog", "cover.png"), png(1200, 675));
+
+  it("sizes a site image from its file in public/", () => {
+    expect(publicImageSize("/blog/cover.png", publicDir)).toEqual({
+      width: 1200,
+      height: 675,
+    });
   });
 
   it("reads nothing outside public/ or from another site", () => {
@@ -88,7 +93,15 @@ describe("post images", () => {
   });
 });
 
-// Hand-built headers for the formats no file in public/ uses.
+// Hand-built headers, so tests don't depend on real files.
+function png(width: number, height: number) {
+  const buf = Buffer.alloc(24);
+  buf.write("\x89PNG\r\n\x1a\n", 0, "latin1");
+  buf.write("IHDR", 12, "latin1");
+  buf.writeUInt32BE(width, 16);
+  buf.writeUInt32BE(height, 20);
+  return buf;
+}
 function gif(width: number, height: number) {
   const buf = Buffer.alloc(13);
   buf.write("GIF89a", 0, "latin1");

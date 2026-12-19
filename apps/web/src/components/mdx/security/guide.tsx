@@ -82,7 +82,7 @@ export function UseThisGuide() {
         </dt>
         <dd className="-mt-3 text-site-text-secondary sm:mt-0">
           Try the{" "}
-          <a href="#start-here" className={LINK}>
+          <a href="#three-first-steps" className={LINK}>
             three first steps
           </a>{" "}
           below. Each starts with one command.
@@ -108,9 +108,9 @@ export function UseThisGuide() {
             ))}
           </span>
           <span className="mt-2 block">
-            Start here takes minutes and suits everyone. Level up is for teams
-            and real users. Advanced is for people who run infrastructure or
-            publish packages.
+            Start here is for everyone; most steps take a few minutes. Level up
+            is for teams and real users. Advanced is for people who run
+            infrastructure or publish packages.
           </span>
         </dd>
       </dl>

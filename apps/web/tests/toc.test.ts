@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  chapterCount,
   currentChapter,
+  sectionCount,
   type TocItem,
   tocGroups,
 } from "@/lib/toc";
@@ -59,9 +59,9 @@ describe("table of contents groups", () => {
   });
 });
 
-describe("chapters", () => {
-  it("counts only top-level entries", () => {
-    expect(chapterCount(items)).toBe(2);
+describe("sections and the current chapter", () => {
+  it("counts only top-level entries as sections", () => {
+    expect(sectionCount(items)).toBe(2);
   });
 
   it("names the chapter that holds the active subheading", () => {

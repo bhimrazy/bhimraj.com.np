@@ -169,6 +169,13 @@ export const FIXES: readonly Fix[] = [
   fix(
     "secrets",
     "start",
+    "secrets-manager",
+    "Pick a secrets manager",
+    "pick-a-secrets-manager",
+  ),
+  fix(
+    "secrets",
+    "start",
     "secret-references",
     "Commit references, not values",
     "commit-references-not-values",
@@ -186,13 +193,6 @@ export const FIXES: readonly Fix[] = [
     "scoped-logins",
     "Scope each login to one project",
     "scope-each-login-to-one-project",
-  ),
-  fix(
-    "secrets",
-    "level-up",
-    "secrets-manager",
-    "Pick a secrets manager",
-    "pick-a-secrets-manager",
   ),
   fix(
     "secrets",
@@ -475,7 +475,7 @@ export const TRY_IT: { first: TryStep[]; next: TryStep[] } = {
   first: [
     {
       title: "Put a passphrase on your SSH key",
-      line: "A copied key file is then useless on its own.",
+      line: "A copied key file then needs the passphrase too.",
       command: "ssh-keygen -p -f ~/.ssh/id_ed25519",
       href: hrefOf("ssh-passphrase"),
     },
@@ -508,7 +508,7 @@ export const TRY_IT: { first: TryStep[]; next: TryStep[] } = {
     },
     {
       title: "Protect production deploys",
-      line: "Only reviewed code on main can use the production secrets.",
+      line: "With this in place, only reviewed code on main can use the production secrets.",
       command: "environment: production",
       href: hrefOf("prod-gate"),
     },

@@ -32,7 +32,7 @@ export const CVE_CHIPS = [
   { name: "React2Shell", year: 2025 },
   { name: "PHP2Shell", year: 2026 },
   { name: "NGINX2Root", year: 2026 },
-  { name: "Linux TCP", year: 2026 },
+  { name: "Linux TCP flaw", year: 2026 },
 ] as const;
 
 export interface Incident {

@@ -3,8 +3,8 @@ title: "A developer's security field guide for the AI era"
 seoTitle: "Developer security in the AI era: a practical guide"
 seoDescription: "A practical, beginner-to-advanced guide to securing your device, secrets, AI agents, dependencies, CI and servers, with real incidents and copy-paste config."
 description: "Many recent attacks on developers used tokens taken from a laptop, a package or a pipeline. This guide walks the path your code takes to production and shows what to do at each stop, from SSH keys to dependency cooldowns."
-publishedAt: "2026-11-22"
-updatedAt: "2026-12-01"
+publishedAt: "2026-12-20"
+updatedAt: "2026-12-20"
 tags:
   [
     security,
@@ -30,7 +30,7 @@ This guide is my attempt to close those doors. It's for working developers, whet
 
 <UseThisGuide />
 
-## Start here
+## Three first steps
 
 If you have a few minutes now, try these three. They protect you on your own machine, and none of them needs anyone else's approval.
 
@@ -50,13 +50,13 @@ Each chapter covers one stop. Secrets and AI agents get chapters of their own, b
 
 Older advice assumed that bugs were found slowly, that attackers needed days to use them, and that your own machine was safe if you avoided strange downloads. Those assumptions are weaker now.
 
-The tools developers use have become targets, and one theft often feeds the next. In 2026, two chains of stolen tokens each crossed several projects in a few days.[^trivy][^litellm-mar][^nx-console][^github-breach]
+The tools developers use have become targets, and one theft often feeds the next. In 2026, two chains of stolen tokens each crossed several projects within days.[^trivy][^litellm-mar][^nx-console][^github-breach]
 
 <Figure label="One stolen token leads to the next" caption="Two 2026 chains of stolen tokens, hop by hop.">
   <CompromiseChain />
 </Figure>
 
-Cognition put the lesson this way after the Binance theft: "A compromised developer machine should never be enough to compromise production environments."[^cognition] This guide follows one rule:
+Cognition put the lesson this way after the Binance theft: "A compromised developer machine should never be enough to compromise production environments".[^cognition] This guide follows one rule:
 
 > Assume something you run gets compromised. Give it little to steal, and make keys expire quickly.
 
@@ -114,7 +114,7 @@ Then let your system remember it, so you type it about once:
 
 Making a new key instead? `ssh-keygen -t ed25519 -a 100 -C "you@laptop-2026"`. `-a 100` adds key-derivation rounds, which makes guessing the passphrase slower.[^ssh-keygen]
 
-**Why.** A key without a passphrase is a plain file. Anyone who copies it can use it from any machine, until you remove it from every server and from GitHub. A passphrase makes a copied file useless on its own.
+**Why.** A key without a passphrase is a plain file. Anyone who copies it can use it from any machine, until you remove it from every server and from GitHub. A copied file then needs the passphrase too.
 
 It doesn't stop malware that stays on your machine while the key is unlocked: that malware can ask the agent to sign for it. A shorter `-t` shrinks that window, and the next level removes it.
 
@@ -126,7 +126,7 @@ It doesn't stop malware that stays on your machine while the key is unlocked: th
 
 ### Turn on disk encryption, updates and a screen lock
 
-Turn on FileVault on macOS or LUKS on Linux, automatic OS updates, and a short screen lock. They protect you against a lost laptop and against the bugs that chapter 6 counts.
+Turn on FileVault on macOS or LUKS on Linux, automatic OS updates, and a short screen lock. They protect you against a lost laptop and against known OS bugs.
 
 <Level of="start" />
 
@@ -277,13 +277,41 @@ Each result names the detector, the file and the line. For each live key:
 2. Revoke the old one.
 3. Delete the local copy, then scan again. The second scan should come back empty.
 
-Two warnings. The output contains the secrets, so don't paste it into chat or an AI tool. And verifying sends each key to its provider; add `--no-verification` to stay offline.
+Two warnings. The output contains the secrets, so don't paste it into chat or an AI tool. And verifying sends each key to its provider. To stay offline, replace `--results=verified` with `--no-verification`. The list is longer and includes dead keys.
+
+<Level of="start" />
+
+### Pick a secrets manager
+
+Pick one your team will actually use. The tool matters less than the habits around it.
+
+<Figure label="Secrets managers" caption="Three ways to run one, with the trade-off for each.">
+  <SecretsManagers />
+</Figure>
+
+A solo developer who already pays for 1Password has one. A team that wants to self-host can look at Infisical or OpenBao, the open source fork of HashiCorp Vault, started after Vault moved to a business source license in 2023.[^vault-bsl]
+
+Check how access works before you choose. In Infisical, the built-in roles apply to every environment in a project. Limiting someone to dev needs folder-level access or a custom role. Both are paid features in the cloud and need a licence when self-hosted.[^infisical-roles] The free way is to keep production in its own project.
+
+<details>
+<summary>More detail: compare the tools</summary>
+
+| Tool | Run locally with | Free tier | Self-host | Open source |
+| --- | --- | --- | --- | --- |
+| [1Password CLI](https://www.1password.dev/cli/secrets-environment-variables/) | `op run --env-file=.env --` | None | No | No |
+| [Infisical](https://infisical.com/pricing) | `infisical run --` | 5 identities | Yes, free | MIT core |
+| [Bitwarden Secrets Manager](https://bitwarden.com/products/secrets-manager/) | `bws run --` | 2 users, 3 projects | Enterprise plan | Public source, custom license |
+| [Doppler](https://www.doppler.com/pricing) | `doppler run --` | 3 users | No | No |
+| [OpenBao](https://openbao.org/) | API and agent | Free | Yes | Yes |
+| [SOPS](https://github.com/getsops/sops), [dotenvx](https://dotenvx.com/docs/quickstart) | decrypt, then run | Free | No server | Yes |
+
+</details>
 
 <Level of="start" />
 
 ### Commit references, not values
 
-Keep a pointer to each secret in your `.env` instead of the secret itself, and let a secrets manager fill in the values when the app starts. With the 1Password CLI, it looks like this:[^op-refs]
+Keep a pointer to each secret in your `.env` instead of the secret itself, and let your secrets manager fill in the values when the app starts. With the 1Password CLI, it looks like this:[^op-refs]
 
 ```sh title=".env (before)"
 STRIPE_SECRET_KEY=sk_live_51Nabc...
@@ -337,34 +365,6 @@ Give each login the smallest reach you can:
 - Use a separate cloud SSO profile per client, which expires within hours: `aws sso login --profile client-a`.
 - Remove the token line from `~/.npmrc`. Log in to npm only when you publish, or better, publish from CI (chapter 5).
 - Start AI agents inside the project folder, not from your home directory, so they only see that project.
-
-<Level of="level-up" />
-
-### Pick a secrets manager
-
-Pick one your team will actually use. The tool matters less than the habits around it.
-
-<Figure label="Secrets managers" caption="Three ways to run one, with the trade-off for each.">
-  <SecretsManagers />
-</Figure>
-
-A solo developer who already pays for 1Password has one. A team that wants to self-host can look at Infisical or OpenBao, the open source fork of HashiCorp Vault, started after Vault moved to a business source license in 2023.[^vault-bsl]
-
-Check how access works before you choose. In Infisical, the built-in roles apply to every environment in a project. Limiting someone to dev needs a custom role, which is a paid feature in the cloud and needs a licence when self-hosted.[^infisical-roles] The free way is to keep production in its own project.
-
-<details>
-<summary>More detail: compare the tools</summary>
-
-| Tool | Run locally with | Free tier | Self-host | Open source |
-| --- | --- | --- | --- | --- |
-| [1Password CLI](https://www.1password.dev/cli/secrets-environment-variables/) | `op run --env-file=.env --` | None | No | No |
-| [Infisical](https://infisical.com/pricing) | `infisical run --` | 5 identities | Yes, free | MIT core |
-| [Bitwarden Secrets Manager](https://bitwarden.com/products/secrets-manager/) | `bws run --` | 2 users, 3 projects | Enterprise plan | Public source, custom license |
-| [Doppler](https://www.doppler.com/pricing) | `doppler run --` | 3 users | No | No |
-| [OpenBao](https://openbao.org/) | API and agent | Free | Yes | Yes |
-| [SOPS](https://github.com/getsops/sops), [dotenvx](https://dotenvx.com/docs/quickstart) | decrypt, then run | Free | No server | Yes |
-
-</details>
 
 <Level of="level-up" />
 
@@ -502,7 +502,7 @@ In March 2026, two malicious axios versions were live on npm for about three hou
 
 </ChapterStart>
 
-When you run `npm install` or `pip install`, you run code written by people you've never met, with your permissions. The good news is that the community catches most malicious releases fast. Most of the harm lands on people who install during those hours.
+When you run `npm install` or `pip install`, you run code written by people you've never met, with your permissions. Many malicious releases are caught within hours. The people hurt are mainly those who installed in that window.
 
 <Level of="start" />
 
@@ -678,7 +678,7 @@ Three more defaults to change:
 
 Move production secrets into a `production` environment that only `main` can use, and protect `main` with a ruleset that requires review.
 
-<Figure label="A gate before production" caption="Only reviewed code on main can reach the production secrets.">
+<Figure label="A gate before production" caption="With this in place, only reviewed code on main reaches the production secrets.">
   <ProdGate />
 </Figure>
 
@@ -1021,14 +1021,14 @@ Prefer short-lived, scoped credentials on hosting and AI platforms, and put spen
 
 ### Post-quantum: migrate where needed
 
-Keep things updated, and check the old corners. On 2 December 2026, NSA, CISA and ONCD said recent advances "do not present an immediate and widespread threat" to the cryptography in use, and asked for a faster move to post-quantum cryptography.[^pq-statement] The concern today is "record now, decrypt later": traffic saved now and decrypted years from now.
+Keep things updated, and check the old corners. On 2 December 2026, NSA, CISA and ONCD said recent AI advances "do not present an immediate and widespread threat" to the cryptography they affect, and that the government has sped up its move to post-quantum cryptography.[^pq-statement] The concern today is "record now, decrypt later": traffic saved now and decrypted years from now.[^openssh-pq]
 
 <Figure label="Post-quantum in three steps" caption="Most connections are covered. Check old servers and runtimes.">
   <PostQuantum />
 </Figure>
 
 1. **Done for you.** OpenSSH has used a quantum-resistant key exchange by default since 9.0 in 2022, and ML-KEM since 10.0.[^openssh-pq] Vercel has served HTTPS with a post-quantum key exchange to all customers since November 2025, and Cloudflare says 73% of human connections to it already use one.[^vercel-pq][^cloudflare-pq]
-2. **Check.** Ubuntu 22.04 ships OpenSSH 8.9, which doesn't negotiate a post-quantum exchange by default.[^ubuntu-ssh] Vercel recommends Node.js 24 or later for apps on Node.js 20 or older.[^vercel-pq] See what a server negotiates:
+2. **Check.** Ubuntu 22.04 ships OpenSSH 8.9, which supports a post-quantum exchange but doesn't prefer it, so a current client gets one and an old client doesn't. Anything older than 8.9, such as Ubuntu 20.04 (8.2), has none by default.[^openssh-pq][^ubuntu-ssh] Vercel recommends Node.js 24 or later for apps on Node.js 20 or older.[^vercel-pq] See what a server negotiates:
 
    ```sh
    ssh -v you@server exit 2>&1 | grep "kex: algorithm"
@@ -1100,7 +1100,7 @@ If you spot something wrong or out of date, tell me in the comments below and I'
 [^aws-sso]: AWS, [Configuring IAM Identity Center authentication with the AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-sso.html).
 [^gh-auth]: GitHub CLI manual, [gh auth login](https://cli.github.com/manual/gh_auth_login).
 [^net-filter]: [LuLu](https://github.com/objective-see/LuLu) and [OpenSnitch](https://github.com/evilsocket/opensnitch), both GPL-3.0, and [Little Snitch](https://www.obdev.at/products/littlesnitch/index.html).
-[^1password]: 1Password, [Update on the November 2026 security incident](https://1password.com/blog/update-on-nov-2026-security-incident), 25 November 2026, and [Root cause and remediation](https://1password.com/blog/security-incident-root-cause-remediation-nov-2026), 17 December 2026.
+[^1password]: 1Password, [Update on a security incident involving 1Password's backend systems](https://1password.com/blog/update-on-nov-2026-security-incident), 25 November 2026; [November 2026 Security Incident: Root Cause](https://1password.com/blog/security-incident-root-cause-remediation-nov-2026), 17 December 2026; and the [technical analysis](https://1password.com/blog/security-incident-technical-analysis-nov-2026).
 [^orbstack]: OrbStack, [Linux machines](https://docs.orbstack.dev/machines/).
 [^sprawl]: GitGuardian, [State of Secrets Sprawl 2026](https://gitguardian.com/state-of-secrets-sprawl-report-2026).
 [^trufflehog]: [TruffleHog](https://github.com/trufflesecurity/trufflehog), AGPL-3.0.
@@ -1162,14 +1162,14 @@ If you spot something wrong or out of date, tell me in the comments below and I'
 [^cve-data]: [cve.icu yearly summary](https://cve.icu/data/yearly_summary.json), built from CVE Program data, fetched 19 December 2026. Cross-checked against [cve.0xosprey.com](https://cve.0xosprey.com/), which agrees within 1%.
 [^first]: Help Net Security, [FIRST's 2026 CVE forecast](https://www.helpnetsecurity.com/2026/06/15/first-2026-cve-forecast/), 15 June 2026.
 [^anthropic-cvd]: Anthropic, [Coordinated vulnerability disclosure dashboard](https://red.anthropic.com/2026/cvd/), as of 5 December 2026.
-[^cve-chips]: Apache Logging, [Log4j security](https://logging.apache.org/security.html) (CVE-2021-44228); Openwall oss-security, [xz backdoor](https://www.openwall.com/lists/oss-security/2024/03/29/4) (CVE-2024-3094); React, [Critical security vulnerability in React Server Components](https://react.dev/blog/2025/12/03/critical-security-vulnerability-in-react-server-components) (CVE-2025-55182); PHP, [Security advisory](https://www.php.net/news/2026-10-21-5/security-advisory-critical-remote-code-execution-vulnerabilities-update-now) (CVE-2026-109618 and CVE-2026-109619, named [PHP2Shell](https://github.com/NCSC-NL/php2shell)); NGINX2Root as above; Red Hat, [RHSB-2026-016](https://access.redhat.com/security/vulnerabilities/RHSB-2026-016) (CVE-2026-98432, Linux TCP).
+[^cve-chips]: Apache Logging, [Log4j security](https://logging.apache.org/security.html) (CVE-2021-44228); Openwall oss-security, [xz backdoor](https://www.openwall.com/lists/oss-security/2024/03/29/4) (CVE-2024-3094); React, [Critical security vulnerability in React Server Components](https://react.dev/blog/2025/12/03/critical-security-vulnerability-in-react-server-components) (CVE-2025-55182); PHP, [Security advisory](https://www.php.net/news/2026-10-21-5/security-advisory-critical-remote-code-execution-vulnerabilities-update-now) (CVE-2026-109618 and CVE-2026-109619, named [PHP2Shell](https://github.com/NCSC-NL/php2shell)); NGINX2Root as above; Red Hat, [RHSB-2026-016](https://access.redhat.com/security/vulnerabilities/RHSB-2026-016) (CVE-2026-98432, the Linux TCP flaw).
 [^vps-ready]: [vps-ready](https://github.com/bhimrazy/vps-ready), v0.8, for Debian 12 and 13 and Ubuntu 22.04, 24.04 and 26.04.
 [^sshd-keys]: OpenBSD manual, [sshd(8): authorized_keys file format](https://man.openbsd.org/sshd.8#AUTHORIZED_KEYS_FILE_FORMAT), and OpenSSH release notes for [7.7](https://www.openssh.org/txt/release-7.7) and [9.1](https://www.openssh.org/txt/release-9.1).
 [^tailscale]: Tailscale, [Tailscale SSH](https://tailscale.com/kb/1193/tailscale-ssh), and Cloudflare, [SSH with Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/use-cases/ssh/).
 [^caddy]: Caddy, [Reverse proxy quick-start](https://caddyserver.com/docs/quick-starts/reverse-proxy).
 [^pq-statement]: CISA, [Joint statement on recent advances in cryptographic and cybersecurity capabilities](https://www.cisa.gov/news-events/news/joint-statement-recent-advances-cryptographic-and-cybersecurity-capabilities), 2 December 2026.
-[^openssh-pq]: OpenSSH release notes for [9.0](https://www.openssh.org/txt/release-9.0), [10.0](https://www.openssh.org/txt/release-10.0) and [10.6](https://www.openssh.org/txt/release-10.6).
+[^openssh-pq]: OpenSSH release notes for [8.9](https://www.openssh.org/txt/release-8.9), [9.0](https://www.openssh.org/txt/release-9.0), [10.0](https://www.openssh.org/txt/release-10.0) and [10.6](https://www.openssh.org/txt/release-10.6).
 [^vercel-pq]: Vercel, [Vercel's response to the NSA guidance on post-quantum cryptography](https://vercel.com/blog/vercels-response-to-the-nsa-guidance-on-post-quantum-cryptography), 3 December 2026.
-[^cloudflare-pq]: Cloudflare, [Project Quantum Leap](https://blog.cloudflare.com/project-quantum-leap/), 3 December 2026.
-[^ubuntu-ssh]: Ubuntu packages, [openssh-server in 22.04 (jammy)](https://packages.ubuntu.com/jammy/openssh-server).
+[^cloudflare-pq]: Cloudflare, [Cloudflare will be fully post-quantum in 2027](https://blog.cloudflare.com/project-quantum-leap/), 3 December 2026.
+[^ubuntu-ssh]: Ubuntu packages, openssh-server in [22.04 (jammy)](https://packages.ubuntu.com/jammy/openssh-server) and [20.04 (focal)](https://packages.ubuntu.com/focal/openssh-server).
 [^digests]: Docker Docs, [Image digests](https://docs.docker.com/dhi/core-concepts/digests/).
