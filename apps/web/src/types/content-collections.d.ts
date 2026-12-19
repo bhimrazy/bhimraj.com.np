@@ -65,6 +65,8 @@ declare module "content-collections" {
     note?: string;
     video: boolean;
     featured: boolean;
+    /** Blogs: the posts to start with, newest first. */
+    posts: { title: string; url: string; date: string; tldr: string }[];
     /** Cover word when the title has no course code. */
     cover?: string;
     watched?: number;
