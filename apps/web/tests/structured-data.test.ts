@@ -6,6 +6,7 @@ import {
   buildCourseJsonLd,
   buildLearnCourseJsonLd,
   buildLessonJsonLd,
+  buildResourceCollectionJsonLd,
 } from "@/lib/structured-data";
 
 const SITE = "https://bhimraj.com.np";
@@ -195,5 +196,40 @@ describe("buildCourseJsonLd", () => {
         url: "https://a.edu/2024",
       },
     ]);
+  });
+});
+
+describe("buildResourceCollectionJsonLd", () => {
+  const base = {
+    title: "CME 295",
+    url: "https://cme295.stanford.edu",
+    kind: "course",
+    source: "Stanford",
+    people: [],
+    tldr: "LLMs.",
+  };
+  const list = (r: object) =>
+    (
+      buildResourceCollectionJsonLd({
+        path: "/resources",
+        name: "n",
+        description: "d",
+        resources: [{ ...base, ...r } as never],
+      }).mainEntity as {
+        itemListElement: { item: { url: string; sameAs?: string } }[];
+      }
+    ).itemListElement[0].item;
+
+  it("links entries with a page to the site and keeps the external URL as sameAs", () => {
+    expect(list({ slug: "cme-295", hasPage: true })).toMatchObject({
+      url: `${SITE}/resources/cme-295`,
+      sameAs: base.url,
+    });
+  });
+
+  it("keeps the external URL when there is no page", () => {
+    const item = list({ slug: "x", hasPage: false });
+    expect(item.url).toBe(base.url);
+    expect(item.sameAs).toBeUndefined();
   });
 });

@@ -141,7 +141,10 @@ export default async function OSSPage() {
               </div>
             ))}
           </dl>
-          <p className="mt-3 text-right font-mono text-2xs text-site-text-tertiary">
+          <p
+            data-nosnippet
+            className="mt-3 text-right font-mono text-2xs text-site-text-tertiary"
+          >
             Synced from GitHub {formatShortDate(generatedAt)}
           </p>
         </Container>
