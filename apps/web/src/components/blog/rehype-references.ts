@@ -188,7 +188,7 @@ function fixHeadingIds(tree: Parent) {
 }
 
 /** Moves entries past the first few into a closed <details> after the list. */
-function collapseLong(section: Element, refsId: string) {
+function collapseLong(section: Element) {
   const index = section.children.findIndex((c) => isElement(c, "ol"));
   const list = section.children[index] as Element | undefined;
   if (!list) return;
@@ -209,7 +209,7 @@ function collapseLong(section: Element, refsId: string) {
   section.children.splice(index + 1, 0, {
     type: "element",
     tagName: "details",
-    properties: { className: ["ref-more"], dataRefsId: refsId },
+    properties: { className: ["ref-more"] },
     children: [
       {
         type: "element",
@@ -276,7 +276,7 @@ export function references(tree: Parent) {
     }
   }
 
-  collapseLong(section, refsId);
+  collapseLong(section);
 
   const markUp = (parent: Parent) => {
     parent.children.forEach((sup, i) => {
