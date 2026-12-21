@@ -160,6 +160,16 @@ const Project = defineCollection({
     seoTitle: z.string().optional(),
     seoDescription: z.string().optional(),
     description: z.string(),
+    /** One line between the title and the description on the project page. */
+    tagline: z.string().optional(),
+    /**
+     * README-style badges as text, under the description. Only facts that
+     * change with a release (version, Python range, license): CI status and
+     * coverage go stale between edits.
+     */
+    facts: z
+      .array(z.object({ label: z.string(), value: z.string() }))
+      .default([]),
     publishedAt: z.string(),
     updatedAt: z.string().optional(),
     tags: z.array(z.string()),
@@ -169,6 +179,21 @@ const Project = defineCollection({
      * generated art.
      */
     image: z.string().optional(),
+    /**
+     * A wide README banner, drawn with its own frame, for the hero when there
+     * is no `image`. `lightSrc` replaces `src` in the light theme. Files live
+     * in `/projects/<slug>/`; `width` and `height` match the SVG's viewBox.
+     */
+    banner: z
+      .object({
+        src: z.string(),
+        lightSrc: z.string().optional(),
+        width: z.number().int().positive(),
+        height: z.number().int().positive(),
+        alt: z.string(),
+        href: z.url().optional(),
+      })
+      .optional(),
     githubLink: z.string().optional(),
     liveLink: z.string().optional(),
     /** CTA text for `liveLink`; see `liveLabel()` for the default. */
