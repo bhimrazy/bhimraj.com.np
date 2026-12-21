@@ -28,7 +28,7 @@ It is a research and learning project, not a medical device, and it has not been
 
 ## Pipeline
 
-1. **Download.** A script fetches the competition's split archives with the Kaggle CLI as parallel background jobs, then merges and extracts them.
+1. **Download.** One script fetches the competition's split archives with the Kaggle CLI as parallel background jobs; a second merges and extracts them.
 2. **Crop and resize.** Each photo is cropped to the retina by thresholding away the black border, padded to a square and resized to 512 × 512. The images are processed across a thread pool, 32 workers by default.
 3. **Split.** A stratified 80/20 train and validation split with a fixed seed, saved as CSV files.
 4. **Train.** A LightningModule with settings in a Hydra config, logged to TensorBoard, with checkpoints on the best validation loss.

@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 export function ProjectHero({
   project,
 }: {
-  project: Pick<Project, "_meta" | "image" | "banner">;
+  project: Pick<Project, "_meta" | "image" | "banner" | "liveLink">;
 }) {
   if (project.image) {
     return (
@@ -30,7 +30,7 @@ export function ProjectHero({
   }
 
   if (project.banner) {
-    return <ProjectBanner banner={project.banner} />;
+    return <ProjectBanner banner={project.banner} href={project.liveLink} />;
   }
 
   return (
@@ -41,9 +41,18 @@ export function ProjectHero({
   );
 }
 
-/** Banners draw their own frame, so no mat. One image per theme. */
-function ProjectBanner({ banner }: { banner: NonNullable<Project["banner"]> }) {
-  const { src, lightSrc, width, height, alt, href } = banner;
+/**
+ * Banners draw their own frame, so no mat. One image per theme. Hidden on
+ * phones: a 1000-wide banner's text shrinks to a few pixels there.
+ */
+function ProjectBanner({
+  banner,
+  href,
+}: {
+  banner: NonNullable<Project["banner"]>;
+  href?: string;
+}) {
+  const { src, lightSrc, width, height, alt } = banner;
   const images = (
     <>
       {lightSrc && (
@@ -67,7 +76,7 @@ function ProjectBanner({ banner }: { banner: NonNullable<Project["banner"]> }) {
     </>
   );
 
-  if (!href) return <div className="my-10">{images}</div>;
+  if (!href) return <div className="my-10 hidden sm:block">{images}</div>;
 
   return (
     <a
@@ -75,7 +84,7 @@ function ProjectBanner({ banner }: { banner: NonNullable<Project["banner"]> }) {
       target="_blank"
       rel="noopener noreferrer"
       className={cn(
-        "my-10 block rounded-xl transition-opacity hover:opacity-90",
+        "my-10 hidden rounded-xl transition-opacity hover:opacity-90 sm:block",
         focusRing,
       )}
     >

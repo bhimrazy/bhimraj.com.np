@@ -48,7 +48,6 @@ declare module "content-collections" {
       width: number;
       height: number;
       alt: string;
-      href?: string;
     };
     githubLink?: string;
     liveLink?: string;

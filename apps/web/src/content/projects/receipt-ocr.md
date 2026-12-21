@@ -23,7 +23,6 @@ banner:
   width: 1000
   height: 240
   alt: "ReceiptOCR, the hosted app: a sample receipt next to the fields read from it. Start free with 50 scans a month, no card needed."
-  href: "https://receipt-ocr.bhimraj.com.np"
 featured: true
 ---
 

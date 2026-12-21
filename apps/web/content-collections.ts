@@ -183,6 +183,7 @@ const Project = defineCollection({
      * A wide README banner, drawn with its own frame, for the hero when there
      * is no `image`. `lightSrc` replaces `src` in the light theme. Files live
      * in `/projects/<slug>/`; `width` and `height` match the SVG's viewBox.
+     * It links to `liveLink` and is hidden on phones, where its text is too small.
      */
     banner: z
       .object({
@@ -191,7 +192,6 @@ const Project = defineCollection({
         width: z.number().int().positive(),
         height: z.number().int().positive(),
         alt: z.string(),
-        href: z.url().optional(),
       })
       .optional(),
     githubLink: z.string().optional(),
