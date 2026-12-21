@@ -58,7 +58,7 @@ A model factory swaps in other backbones by name: DenseNet-121, 161 and 201, Res
 
 ```bash
 pip install -r requirements.txt
-python scripts/crop_and_resize.py \
+PYTHONPATH=. python scripts/crop_and_resize.py \
   --src data/diabetic-retinopathy-dataset/train \
   --dest data/diabetic-retinopathy-dataset/resized/train
 python scripts/split_dataset.py
