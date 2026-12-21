@@ -1,0 +1,54 @@
+---
+title: "I built a Rust course for Python developers"
+seoTitle: "Learn Rust as a Python developer: build a tokenizer"
+seoDescription: "A free, hands-on Rust course for Python developers. Build a BPE tokenizer in 36 short lessons, run code from the browser, and call it from Python."
+description: "Rust keeps coming up, so I built a hands-on way to learn it. Python developers build a byte-pair tokenizer step by step and finish by calling it from Python."
+publishedAt: "2027-01-05"
+updatedAt: "2027-01-05"
+tags: [rust, python, tokenizer, learning]
+image: "/blog/learn-rust/learn-rust-by-building-a-tokenizer.png"
+imageDark: "/blog/learn-rust/learn-rust-by-building-a-tokenizer-dark.png"
+---
+
+These days, Rust keeps coming up. Anthropic [moved Claude's Messages API from Python to Rust](https://www.anthropic.com/research/migrating-api-to-rust), and Shopify [rebuilt its storefront renderer in it](https://shopify.engineering/rust), both for performance. The tokenizers behind many AI models are written in Rust too: Hugging Face's [tokenizers](https://github.com/huggingface/tokenizers), and the core of OpenAI's [tiktoken](https://github.com/openai/tiktoken).
+
+I wanted to learn it hands-on, by building something real instead of only reading. So I made a course for that, and I'm learning Rust with it myself.
+
+It's called [Learn Rust by building a tokenizer](/learn/rust). It's free, there's no sign-up, and it's made for Python developers: if you're at home with functions, dicts and classes, you're ready. You don't need C or a systems background.
+
+## What you build
+
+You build one thing from start to finish: a byte-pair encoding (BPE) tokenizer, the kind GPT-style models use to turn text into numbers. If BPE is new to you, there's an optional primer first: [BPE in five minutes](/learn/rust/bpe-in-five-minutes).
+
+Each stage adds one ability to the same tokenizer:
+
+1. **Count the words.** Split text into words, count them and print the five most common.
+2. **Turn text into token ids.** Turn text into byte ids and back, and say why when it can't.
+3. **Merge the most common pair.** Find the most common pair of tokens, merge it, and repeat.
+4. **Make it a real tokenizer.** Encode new text with the merges it learned.
+5. **Save, load and test it.** Save the merges to a file, load them back, and check the round trip with property tests.
+6. **Make it fast.** Train on every core and remember what it has already encoded.
+7. **Use it from Python.** Build it with PyO3 and maturin, `import` it, and check it gives the same ids as the Python version.
+
+Stages 1 to 4 run from the browser on the Rust Playground, so there's nothing to install at first. From stage 5 you work on your own machine; the course walks you through [installing Rust](/learn/rust/install-rust), and stage 7 also needs Python.
+
+Each Rust idea comes in when the tokenizer needs it: ownership and borrowing in stage 3, when it starts merging pairs, and lifetimes at the end of stage 4.
+
+There are 36 lessons plus the primer, about 11 hours in all, and the four browser stages take about 6 of them. Most lessons take 15 to 20 minutes.
+
+## How a lesson works
+
+- **Run code right in the lesson.** Write code, press Run, and see the output.
+- **Read compiler errors in plain words.** When the compiler says no, the lesson shows the error, what it means and how to fix it. Rust's compiler says no a lot at first, so this matters.
+- **Each lesson says how to use AI.** Most say "Ask, don't paste" or "Try it first"; a few say "AI is fine here". The label tells you when an assistant helps and when it gets in the way.
+- **Your progress stays in your browser.** Your code and finished lessons are saved on your device, with a backup file you can download.
+
+## How I made it
+
+I planned what the course teaches and in what order, and wrote it with a lot of help from AI ([Claude Code](https://claude.com/product/claude-code)). I didn't take the code on trust: CI compiles and runs the lesson examples and every exercise's solution against its tests whenever the course changes. In the last stage, you check for yourself that your Rust tokenizer gives the same ids as the Python one.
+
+## Try it
+
+[Open the course](/learn/rust), or start with the [first lesson](/learn/rust/first-run).
+
+I'm sure some explanations can be clearer. If you get stuck or spot a mistake, use the "Tell me about it" link at the end of any lesson, or leave a comment below.
