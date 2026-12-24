@@ -6,8 +6,8 @@ import { Narration } from "@/components/mdx/figure";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
-  type MergeStep,
   mergeNarration,
+  type MergeStep,
   mergeTies,
   type TableRow,
   tableText,
@@ -50,7 +50,7 @@ function Words({
               <span className="flex">
                 {row.tokens.map((t, i) => (
                   <span
-                    // biome-ignore lint/suspicious/noArrayIndexKey: a word can repeat a token
+                    // eslint-disable-next-line react/no-array-index-key -- a word can repeat a token
                     key={i}
                     className={cn(
                       "-ml-px border px-1.5 py-0.5 first:ml-0 first:rounded-l last:rounded-r",
@@ -141,7 +141,7 @@ export function MergeStepperView({ steps }: { steps: MergeStep[] }) {
   };
 
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: arrow-key shortcuts for the buttons inside
+    // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- arrow-key shortcuts for the buttons inside
     <div onKeyDown={onKeyDown}>
       {/* Every merge shares one grid cell, so the figure is as tall as the
           tallest merge and the buttons below never move. */}

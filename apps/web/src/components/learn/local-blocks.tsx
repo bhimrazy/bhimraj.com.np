@@ -24,7 +24,7 @@ const blockPre =
 function expectedLine(line: string): ReactNode {
   const parts = line.split("[..]");
   return parts.map((part, i) => (
-    // biome-ignore lint/suspicious/noArrayIndexKey: parts are positional.
+    // eslint-disable-next-line react/no-array-index-key -- parts are positional.
     <span key={i}>
       {i > 0 && <span className="text-site-text-tertiary">…</span>}
       {part}
@@ -42,7 +42,7 @@ function Prompted({ text, windows }: { text: string; windows?: boolean }) {
   return (
     <code>
       {list.map((line, i) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: lines are positional.
+        // eslint-disable-next-line react/no-array-index-key -- lines are positional.
         <span key={i}>
           <span
             className={cn(
@@ -110,7 +110,7 @@ export function Terminal({
         </LessonPre>
       ) : (
         <>
-          {/* biome-ignore lint/a11y/useSemanticElements: fieldset is for form controls; this groups a label with its commands. */}
+          {/* eslint-disable-next-line no-restricted-syntax -- fieldset is for form controls; this groups a label with its commands. */}
           <div role="group" aria-label="macOS and Linux">
             <p className={subLabel}>macOS, Linux</p>
             <LessonPre
@@ -123,8 +123,8 @@ export function Terminal({
               <Prompted text={commands} />
             </LessonPre>
           </div>
-          {/* biome-ignore lint/a11y/useSemanticElements: as above. */}
           <div
+            // eslint-disable-next-line no-restricted-syntax -- as above.
             role="group"
             aria-label="Windows PowerShell"
             className="border-t border-site-border dark:border-white/8"
@@ -154,7 +154,7 @@ export function Terminal({
           >
             <code>
               {lines(output).map((line, i) => (
-                // biome-ignore lint/suspicious/noArrayIndexKey: lines are positional.
+                // eslint-disable-next-line react/no-array-index-key -- lines are positional.
                 <span key={i}>
                   {expectedLine(line)}
                   {"\n"}

@@ -5,10 +5,10 @@ import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   judge,
-  ROUNDS,
   type Round,
-  SPAN,
+  ROUNDS,
   serve,
+  SPAN,
 } from "@/lib/llm-server/first-word";
 import { count, seconds } from "@/lib/llm-server/format";
 import { wordsBy } from "@/lib/llm-server/run";

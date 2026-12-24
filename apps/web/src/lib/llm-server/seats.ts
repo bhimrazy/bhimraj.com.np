@@ -26,7 +26,7 @@ export const RATE = 15;
 /** Same questions, same length of answer: only the number of seats matters. */
 export const SEATS_ROUND: SeatsRound = {
   id: "seats",
-  requests: people(Array(16).fill(20)),
+  requests: people(new Array(16).fill(20)),
   allDone: 4000,
   start: { seats: 1, door: "open" },
 };

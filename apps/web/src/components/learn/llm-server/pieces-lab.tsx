@@ -147,7 +147,6 @@ function RoundLab({
             >
               {Array.from({ length: pieces }, (_, i) => (
                 <span
-                  // biome-ignore lint/suspicious/noArrayIndexKey: identical pieces, in order
                   key={i}
                   className={cn(
                     "min-w-0 flex-1 rounded-[1px] border border-site-info",

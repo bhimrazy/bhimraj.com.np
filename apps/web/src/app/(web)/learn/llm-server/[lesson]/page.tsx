@@ -6,7 +6,7 @@ import { LessonPage } from "@/components/learn/lesson-page";
 import { getLesson, getLessons, getOutline } from "@/components/learn/lessons";
 import { llmServerComponents } from "@/components/learn/llm-server/components";
 import { ProjectSoFar } from "@/components/learn/local-blocks";
-import { PROJECTS, projectBefore } from "@/components/learn/project";
+import { projectBefore, PROJECTS } from "@/components/learn/project";
 import { pageMetadata } from "@/lib/metadata";
 
 type Props = { params: Promise<{ lesson: string }> };

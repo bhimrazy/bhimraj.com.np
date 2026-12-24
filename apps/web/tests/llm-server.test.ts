@@ -12,9 +12,9 @@ import { seconds } from "@/lib/llm-server/format";
 import * as order from "@/lib/llm-server/order";
 import * as pieces from "@/lib/llm-server/pieces";
 import {
+  firstWord as wait,
   longestPause,
   run,
-  firstWord as wait,
   wordsBy,
 } from "@/lib/llm-server/run";
 import * as seats from "@/lib/llm-server/seats";

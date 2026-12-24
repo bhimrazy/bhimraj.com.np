@@ -47,7 +47,9 @@ function sessionMirror(key: string): DraftMirror {
     clear(code) {
       try {
         if (read()?.code === code) sessionStorage.removeItem(key);
-      } catch {}
+      } catch {
+        // Blocked: there was no copy to clear.
+      }
     },
   };
 }
@@ -95,7 +97,9 @@ export function useDraft({
     let channel: BroadcastChannel | null = null;
     try {
       channel = new BroadcastChannel(CHANNEL);
-    } catch {}
+    } catch {
+      // Without it, only the warning about other tabs is missing.
+    }
     channel?.addEventListener("message", (e: MessageEvent<DraftMessage>) => {
       const m = e.data;
       if (m.course !== course || m.item !== item || m.tab === tab) return;

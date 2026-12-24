@@ -39,13 +39,7 @@ export function Key({
   );
 }
 
-const Blocks = memo(function Blocks({
-  blocks,
-  span,
-}: {
-  blocks: Block[];
-  span: number;
-}) {
+function BlocksView({ blocks, span }: { blocks: Block[]; span: number }) {
   return blocks.map((b) => (
     <span
       key={`${b.tone}${b.from}`}
@@ -62,7 +56,8 @@ const Blocks = memo(function Blocks({
       {b.label}
     </span>
   ));
-});
+}
+const Blocks = memo(BlocksView);
 
 /**
  * Time from left to right, one lane each, uncovered up to `now`. Drawn for

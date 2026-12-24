@@ -10,10 +10,10 @@ import { Button } from "@/components/ui/button";
 import { count, seconds } from "@/lib/llm-server/format";
 import {
   move,
-  PARTS,
   type PartId,
-  START,
+  PARTS,
   secondPrompt,
+  START,
 } from "@/lib/llm-server/order";
 import { cn } from "@/lib/utils";
 import { Actions, Goals, Lab, Outcome } from "./lab";

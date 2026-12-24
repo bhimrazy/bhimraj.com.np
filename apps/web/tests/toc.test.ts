@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   currentChapter,
   sectionCount,
-  type TocItem,
   tocGroups,
+  type TocItem,
 } from "@/lib/toc";
 
 const h2 = (id: string): TocItem => ({ id, text: id, level: 2 });

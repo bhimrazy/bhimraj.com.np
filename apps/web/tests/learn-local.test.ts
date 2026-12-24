@@ -16,9 +16,9 @@ import { lessonMarkdown } from "@/components/learn/lesson-markdown";
 import {
   applyFiles,
   type LessonFiles,
-  type ProjectFile,
   pathClash,
   projectBefore,
+  type ProjectFile,
 } from "@/components/learn/project";
 import { remarkLessonCode } from "@/components/learn/remark-lesson-code";
 import { lessonPlace } from "../scripts/check-projects";

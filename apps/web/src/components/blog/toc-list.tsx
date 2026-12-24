@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import { type TocItem, tocGroups } from "@/lib/toc";
+import { tocGroups, type TocItem } from "@/lib/toc";
 import { cn } from "@/lib/utils";
 
 /**

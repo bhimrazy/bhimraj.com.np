@@ -59,7 +59,9 @@ export function run(requests: Request[], policy: Policy): Run {
     .map((r) => ({ ...r, at: r.at ?? 0 }))
     .sort((a, b) => a.at - b.at);
   const people = new Map<string, Person>();
-  const seats: (Active | null)[] = Array(Math.max(1, policy.seats)).fill(null);
+  const seats: (Active | null)[] = new Array(Math.max(1, policy.seats)).fill(
+    null,
+  );
   const piece = Math.max(1, policy.piece);
   const steps: Step[] = [];
   let now = 0;

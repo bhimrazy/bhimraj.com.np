@@ -8,10 +8,10 @@ import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { ImageResponse } from "next/og";
 import { BRAND_COLORS as C, MARK_CUT, RIDGE_PATH, SUN } from "../src/lib/brand";
 import {
-  type SplashTheme,
   splashDevices,
   splashFile,
   splashPixels,
+  type SplashTheme,
   splashThemes,
 } from "../src/lib/ios-splash";
 

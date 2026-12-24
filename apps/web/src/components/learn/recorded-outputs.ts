@@ -25,7 +25,9 @@ function readCourse(file: string): Outputs {
     return JSON.parse(text) as Outputs;
   } catch (error) {
     // Fails the prerender, so a broken file can't ship as "no outputs".
-    throw new Error(`${file} is not valid JSON: ${(error as Error).message}`);
+    throw new Error(`${file} is not valid JSON: ${(error as Error).message}`, {
+      cause: error,
+    });
   }
 }
 
