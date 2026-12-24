@@ -32,7 +32,7 @@ function jpegSize(b: Buffer) {
   throw new Error("no JPEG frame header");
 }
 
-// page.tsx sizes the hero as 1600×900; og.tsx draws cover.jpg at 1200×675.
+// ProjectHero sizes the cover as 1600×900; og.tsx draws cover.jpg at 1200×675.
 describe("project covers", () => {
   it("finds the projects that have one", () => {
     expect(covers.length).toBeGreaterThanOrEqual(3);
@@ -45,6 +45,42 @@ describe("project covers", () => {
       const dir = `${publicDir}/projects/${slug}`;
       expect(webpSize(readFileSync(`${dir}/cover.webp`))).toEqual([1600, 900]);
       expect(jpegSize(readFileSync(`${dir}/cover.jpg`))).toEqual([1200, 675]);
+    },
+  );
+});
+
+const banners = readdirSync(projectsDir)
+  .filter((file) => file.endsWith(".md"))
+  .flatMap((file) => {
+    const source = readFileSync(new URL(file, projectsDir), "utf8");
+    const block = source.match(/^banner:\n((?: {2}.*\n)+)/m)?.[1];
+    if (!block) return [];
+    const field = (key: string) =>
+      block.match(new RegExp(`^ {2}${key}: "?([^"\\n]+)"?$`, "m"))?.[1];
+    return [
+      {
+        slug: file.replace(/\.md$/, ""),
+        files: [field("src"), field("lightSrc")].filter(Boolean) as string[],
+        size: [Number(field("width")), Number(field("height"))],
+      },
+    ];
+  });
+
+// ProjectHero reserves the banner's space from width and height.
+describe("project banners", () => {
+  it("finds the projects that have one", () => {
+    expect(banners.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it.each(banners)(
+    "$slug has local SVGs the size its frontmatter says",
+    ({ slug, files, size }) => {
+      for (const path of files) {
+        expect(path).toMatch(new RegExp(`^/projects/${slug}/[\\w-]+\\.svg$`));
+        const svg = readFileSync(`${publicDir}${path}`, "utf8");
+        const viewBox = svg.match(/viewBox="0 0 (\d+) (\d+)"/);
+        expect(viewBox?.slice(1).map(Number)).toEqual(size);
+      }
     },
   );
 });
