@@ -7,8 +7,11 @@ Personal site of Bhimraj Yadav: Next.js 16 (App Router) in a Bun + Turborepo mon
 Scripts are in the root `package.json`. Worth knowing:
 
 - `bun run test`, not `bun test` (that is Bun's own runner).
-- Before a PR, run what CI runs: `bun run lint:versions`, `bun run typecheck` (`bun check` per workspace), `bun fmt --check`, `bun run biome ci .` (lint and import order), `bun run test`, `bun run build`.
-- `bun run format` (`bun fmt`) formats code, JSON, CSS and TOML and sorts Tailwind classes (config in `bunfig.toml`; Markdown and YAML are left alone). The pre-commit hook runs it on staged files. Editors: keep the Biome extension for lint and imports; there is no format-on-save for `bun fmt` yet, and Prettier's output differs. `bun run biome check --write .` fixes lint and import order. `bun run verify` runs lint, the format check and the build. `bun run knip` finds unused code; it needs a build first, for the generated `.content-collections`.
+- Before a PR, run what CI runs: `bun run lint:versions`, `bun run typecheck` (`bun check` per workspace), `bun fmt --check`, `bun run lint` (`bun lint`), `bun run test`, `bun run build`.
+- `bun run format` (`bun fmt`) formats code, JSON, CSS and TOML and sorts imports and Tailwind classes (Markdown and YAML are left alone). `bun run lint:fix` applies the safe lint fixes; nothing lints CSS. Both are configured in `bunfig.toml`. Silence a rule with `// eslint-disable-next-line <rule> -- <why>`.
+- The pre-commit hook lints and formats staged files. If a partly staged file needs a fix, it stops and names the file: stage the rest, or put it away with `git stash --keep-index`.
+- Editors: `bun lint` and `bun fmt` have no editor extension yet, so there are no inline lint hints or format-on-save, and Prettier's output differs.
+- `bun run verify` runs lint, the format check and the build. `bun run knip` finds unused code; it needs a build first, for the generated `.content-collections`.
 - `bun run sync` needs `GITHUB_TOKEN` for full data; `bun run sync:youtube` needs `YOUTUBE_API_KEY`.
 
 ## Code
