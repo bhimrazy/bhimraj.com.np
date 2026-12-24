@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { activeNavHref, CROWDED, MENU_LINKS } from "./nav-links";
+import { NavSubmenu } from "./nav-submenu";
 
 /**
  * Reads the URL, so it only resolves at request time — render it inside a
@@ -77,15 +78,8 @@ export function NavIsland({
         }}
       />
 
-      {MENU_LINKS.map((link) => (
-        <li
-          key={link.href}
-          ref={(el) => {
-            itemRefs.current[link.href] = el;
-          }}
-          onMouseEnter={() => moveIndicator(link.href)}
-          className={cn(CROWDED && link.href === "/" && "max-lg:hidden")}
-        >
+      {MENU_LINKS.map(({ items, ...link }) => {
+        const anchor = (
           <Link
             href={link.href}
             aria-current={link.href === activeHref ? "page" : undefined}
@@ -110,8 +104,24 @@ export function NavIsland({
               link.label
             )}
           </Link>
-        </li>
-      ))}
+        );
+        return (
+          <li
+            key={link.href}
+            ref={(el) => {
+              itemRefs.current[link.href] = el;
+            }}
+            onMouseEnter={() => moveIndicator(link.href)}
+            className={cn(CROWDED && link.href === "/" && "max-lg:hidden")}
+          >
+            {items ? (
+              <NavSubmenu link={{ ...link, items }}>{anchor}</NavSubmenu>
+            ) : (
+              anchor
+            )}
+          </li>
+        );
+      })}
     </ul>
   );
 }
