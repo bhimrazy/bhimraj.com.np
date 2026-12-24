@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { lessonFiles, parseLessonCode } from "@/components/learn/lesson-code";
 import { download } from "@/components/learn/project";
@@ -91,6 +91,27 @@ describe("disallowed", () => {
     expect(disallowed(["python", "-W", "x.py"])).toContain("may run only");
     expect(disallowed(["python", "../x.py"])).toContain("may run only");
     expect(disallowed(["pip", "download", "x"])).toContain("may run only");
+  });
+
+  it("lets mkdir make one folder and uv run one script in it", () => {
+    expect(disallowed(["mkdir", "tiny-server"])).toBeNull();
+    expect(disallowed(["uv", "run", "talk.py"])).toBeNull();
+    for (const args of [[], ["-p", "a/b"], ["../x"], ["/tmp/x"], ["a", "b"]]) {
+      expect(disallowed(["mkdir", ...args]), args.join(" ")).toContain(
+        "mkdir may only",
+      );
+    }
+    for (const args of [
+      ["add", "numpy"],
+      ["run", "python"],
+      ["run", "../x.py"],
+      ["run", "--with", "numpy", "x.py"],
+      ["tool", "install", "x"],
+    ]) {
+      expect(disallowed(["uv", ...args]), args.join(" ")).toContain(
+        "uv may only run",
+      );
+    }
   });
 
   it("keeps pip to pinned names and python -m to venv", () => {
@@ -299,6 +320,36 @@ describe("checkLesson and checkProjects", () => {
       ok: false,
       detail: "`cd ..`: no such folder in the project",
     });
+  });
+
+  it("builds each course's project in its own folder", async () => {
+    const course = join(await temp(), "llm-server");
+    await mkdir(course);
+    const front = (order: number) => `---\nstage: 2\norder: ${order}\n---\n\n`;
+    const model =
+      '<Files>\n\n```python title="model.py"\nprint(1)\n```\n\n</Files>';
+    await writeFile(join(course, "a.mdx"), `${front(1)}${model}`);
+    await writeFile(
+      join(course, "b.mdx"),
+      `${front(2)}${terminal("uv run model.py")}`,
+    );
+    const folders: string[] = [];
+    const run: Runner = async (_words, cwd) => {
+      if (existsSync(join(cwd, "model.py"))) folders.push(basename(cwd));
+      return { code: 0, output: "", timedOut: false };
+    };
+    const report = await checkProjects(
+      [join(course, "a.mdx"), join(course, "b.mdx")],
+      {
+        courseDir: course,
+        base: course,
+        targetDir: "/unused",
+        run,
+        workRoot: await temp(),
+      },
+    );
+    expect(report.results).toMatchObject([{ ok: true }]);
+    expect(folders).toEqual(["tiny-server"]);
   });
 
   it("copies the course's locks in once their crate exists", async () => {

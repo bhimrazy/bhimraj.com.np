@@ -144,7 +144,7 @@ function terminal(node: JsxElement, source: string): string {
       );
     else if (roleOf(child) === "output") {
       parts.push(
-        `You should see:\n\n${fence("text", child.value.replaceAll("[..]", "…"))}`,
+        `You should see${attr(node, "fresh") ? " something like this" : ""}:\n\n${fence("text", child.value.replaceAll("[..]", "…"))}`,
       );
     }
   }

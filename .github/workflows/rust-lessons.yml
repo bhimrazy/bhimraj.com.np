@@ -1,9 +1,9 @@
 name: Rust lessons
 
 # Compiles and runs the Rust in course lessons (apps/web/scripts/check-rust.ts),
-# and builds the local stages' project from the lessons and runs their
-# Terminal commands (check-projects.ts). Path-filtered so other PRs don't wait
-# for a Rust toolchain.
+# and builds each course's local project, Rust or Python, from the lessons and
+# runs their Terminal commands (check-projects.ts). Path-filtered so other PRs
+# don't wait for a Rust toolchain.
 on:
   pull_request:
     branches: [main, "release/*"]
@@ -126,6 +126,13 @@ jobs:
         with:
           python-version: "3.12"
 
+      # The LLM server course runs its programs with `uv run`.
+      - name: Setup uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.13"
+          enable-cache: false
+
       # Only the wheels whose hashes are committed; the lessons' own
       # `pip install` then installs from this folder, offline. A local run
       # without CHECK_RUST_WHEELS installs maturin by its version pin alone,
@@ -182,6 +189,14 @@ jobs:
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
+
+      # The LLM server course runs its programs with `uv run`.
+      - name: Setup uv
+        if: success() || failure()
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.13"
+          enable-cache: false
 
       - name: Download the hashed maturin wheel
         if: success() || failure()

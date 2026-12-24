@@ -13,6 +13,7 @@
  * Other flags: --any-version (skip the version checks, for the weekly stable
  * run), --root <dir> (default apps/web/src/content/courses),
  * --print-rust-version (for CI's toolchain install). With --local:
+ * --course <course-slug> (one course),
  * --only <lesson-slug> (one lesson, on the project the earlier ones built),
  * --print-output (print what each Terminal printed, to paste into the
  * lesson), --write (save the last lesson's Cargo.lock files under the
@@ -40,13 +41,14 @@ import {
   writeFile,
 } from "node:fs/promises";
 import { availableParallelism, tmpdir } from "node:os";
-import { dirname, join, relative, resolve } from "node:path";
+import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   LessonCodeError,
   type LessonItem,
   parseLessonCode,
 } from "../src/components/learn/lesson-code";
+import { courseProject } from "../src/components/learn/project";
 import { assembleTestProgram } from "../src/components/learn/runner/harness";
 import {
   compareStdout,
@@ -772,6 +774,7 @@ function parseArgs(argv: string[]) {
   ];
   let root: string | null = null;
   let only: string | undefined;
+  let course: string | undefined;
   const set = new Set<string>();
   const argValue = (i: number, what: string) => {
     const value = argv[i];
@@ -786,6 +789,8 @@ function parseArgs(argv: string[]) {
       root = resolve(argValue(++i, "a directory"));
     } else if (arg === "--only") {
       only = argValue(++i, "a lesson slug");
+    } else if (arg === "--course") {
+      course = argValue(++i, "a course slug");
     } else if (flags.includes(arg)) {
       set.add(arg);
     } else {
@@ -806,6 +811,7 @@ function parseArgs(argv: string[]) {
     printVersion: set.has("--print-rust-version"),
     local,
     only,
+    course,
     printOutput: set.has("--print-output"),
     root: root ?? DEFAULT_ROOT,
     rootGiven: root !== null,
@@ -892,10 +898,23 @@ export async function main(
     );
     return 0;
   }
-  const courses = await findCourses(args.root);
+  const courses = (await findCourses(args.root)).filter(
+    (c) => !args.course || basename(c.dir) === args.course,
+  );
+  if (args.course && courses.length === 0) {
+    throw new UsageError(`No course "${args.course}" under ${shownRoot}.`);
+  }
   if (courses.length === 0) {
     console.log(`No lessons under ${shownRoot}; nothing to check.`);
     return 0;
+  }
+
+  // A course whose project has no Rust in it needs no compiler here.
+  if (
+    args.local &&
+    courses.every((c) => courseProject(basename(c.dir)).marker !== "Cargo.toml")
+  ) {
+    return mainLocal(courses, args);
   }
 
   const backend = makeBackend

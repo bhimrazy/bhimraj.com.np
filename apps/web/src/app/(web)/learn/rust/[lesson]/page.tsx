@@ -6,7 +6,7 @@ import { lessonComponents } from "@/components/learn/lesson-components";
 import { LessonPage } from "@/components/learn/lesson-page";
 import { getLesson, getLessons, getOutline } from "@/components/learn/lessons";
 import { ProjectSoFar } from "@/components/learn/local-blocks";
-import { projectBefore } from "@/components/learn/project";
+import { PROJECTS, projectBefore } from "@/components/learn/project";
 import { pageMetadata } from "@/lib/metadata";
 
 type Props = { params: Promise<{ lesson: string }> };
@@ -66,7 +66,11 @@ export default async function RustLessonPage({ params }: Props) {
       components={lessonComponents}
       before={
         lesson.local && project.length > 0 && asOf ? (
-          <ProjectSoFar files={project} asOf={asOf} />
+          <ProjectSoFar
+            files={project}
+            asOf={asOf}
+            marker={PROJECTS.rust.marker}
+          />
         ) : null
       }
     />
