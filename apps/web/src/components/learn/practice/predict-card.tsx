@@ -163,7 +163,7 @@ export function PredictCard({
         {prediction === null ? (
           <div className="lesson-code">
             <pre
-              // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrolling region must be focusable to scroll by keyboard.
+              // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a scrolling region must be focusable to scroll by keyboard.
               tabIndex={0}
               className={cn(
                 "shiki lesson-code-static",
@@ -202,7 +202,7 @@ export function PredictCard({
           >
             {choices.map((choice, i) => (
               <Button
-                // biome-ignore lint/suspicious/noArrayIndexKey: choices are fixed authored strings
+                // eslint-disable-next-line react/no-array-index-key -- choices are fixed authored strings
                 key={i}
                 type="button"
                 onClick={() => predict(i)}

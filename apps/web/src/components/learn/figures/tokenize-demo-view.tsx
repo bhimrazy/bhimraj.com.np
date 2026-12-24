@@ -16,7 +16,7 @@ const OPTIONS = [
 function Piece({ text }: { text: string }) {
   return text.split(/( )/).map((part, i) =>
     part === " " ? (
-      // biome-ignore lint/suspicious/noArrayIndexKey: parts are positional.
+      // eslint-disable-next-line react/no-array-index-key -- parts are positional.
       <span key={i}>
         <span aria-hidden>␣</span>
         <span className="sr-only">space</span>
@@ -46,7 +46,7 @@ function Pieces({
       >
         {view.pieces.map((p, i) => (
           <li
-            // biome-ignore lint/suspicious/noArrayIndexKey: pieces repeat; position is the identity.
+            // eslint-disable-next-line react/no-array-index-key -- pieces repeat; position is the identity.
             key={i}
             className="flex min-w-7 flex-col items-center rounded-md border border-site-border bg-site-bg-secondary px-1.5 pt-1 pb-0.5"
           >

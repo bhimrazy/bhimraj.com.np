@@ -16,11 +16,11 @@
     "test:watch": "turbo run test:watch",
     "sync": "turbo run sync --filter=@bhimrazy/github",
     "sync:youtube": "turbo run sync --filter=@bhimrazy/youtube",
-    "lint": "biome lint .",
-    "lint:fix": "biome lint --write .",
+    "lint": "bun lint",
+    "lint:fix": "bun lint --fix",
     "format": "bun fmt",
     "format:check": "bun fmt --check",
-    "verify": "biome check && bun fmt --check && turbo run build",
+    "verify": "bun lint && bun fmt --check && turbo run build",
     "knip": "turbo run knip",
     "check:rust": "turbo run check:rust --filter=web --",
     "lint:versions": "syncpack lint",
@@ -29,7 +29,6 @@
     "prepare": "husky"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.10",
     "husky": "9.1.7",
     "lint-staged": "17.7.0",
     "syncpack": "15.5.0",

@@ -147,7 +147,7 @@ function ContinueRow({ status: s }: { status: CourseStatus }) {
           aria-hidden
           className="relative h-12.5 w-22 shrink-0 overflow-hidden rounded-lg bg-site-bg-tertiary"
         >
-          {/* biome-ignore lint/performance/noImgElement: YouTube's own thumbnail CDN; next/image adds nothing with images unoptimized */}
+          {/* eslint-disable-next-line @next/next/no-img-element -- YouTube's own thumbnail CDN; next/image adds nothing with images unoptimized */}
           <img
             src={`https://i.ytimg.com/vi/${s.current.id}/mqdefault.jpg`}
             alt=""

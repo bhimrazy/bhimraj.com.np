@@ -673,7 +673,7 @@ function ExternalLecture({
           focusRing,
         )}
       >
-        {/* biome-ignore lint/performance/noImgElement: YouTube's own thumbnail CDN; next/image adds nothing with images unoptimized */}
+        {/* eslint-disable-next-line @next/next/no-img-element -- YouTube's own thumbnail CDN; next/image adds nothing with images unoptimized */}
         <img
           src={`https://i.ytimg.com/vi/${lecture.id}/hqdefault.jpg`}
           alt=""

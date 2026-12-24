@@ -60,8 +60,8 @@ jobs:
       - name: Format
         run: bun fmt --check
 
-      - name: Lint (Biome)
-        run: bun run biome ci .
+      - name: Lint
+        run: bun run lint
 
       - name: Test
         run: bun run test

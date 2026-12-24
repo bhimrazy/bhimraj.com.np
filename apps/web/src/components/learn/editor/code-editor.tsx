@@ -87,7 +87,6 @@ export function CodeEditor({
   }, [wanted]);
 
   // Created once; later prop changes reach it through `callbacks`.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: re-creating the editor would drop the learner's undo history and focus.
   useEffect(() => {
     if (!wanted) return;
     let editor: EditorHandle | null = null;
@@ -126,15 +125,16 @@ export function CodeEditor({
       callbacks.current.onReady?.(null);
       editor?.destroy();
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- re-creating the editor would drop the learner's undo history and focus.
   }, [wanted]);
 
   return (
     <div ref={root} className={cn("lesson-code relative", className)}>
       {!ready && (
-        // biome-ignore lint/a11y/useKeyWithClickEvents: keyboard users arrive through onFocus.
+        // eslint-disable-next-line jsx-a11y/click-events-have-key-events -- keyboard users arrive through onFocus.
         <pre
           ref={staticPre}
-          // biome-ignore lint/a11y/noNoninteractiveTabindex: focusing the block loads the editor and moves focus into it.
+          // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- focusing the block loads the editor and moves focus into it.
           tabIndex={0}
           className={cn(
             "shiki lesson-code-static",

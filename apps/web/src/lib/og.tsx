@@ -226,7 +226,7 @@ async function renderCover(slug: string) {
     >
       {/* Full width is 675px tall. Bottom-anchored, so the crop takes the top
           45px: the cards keep the author's mark along the bottom edge. */}
-      {/* biome-ignore lint/performance/noImgElement: ImageResponse renders plain HTML, not next/image. */}
+      {/* eslint-disable-next-line @next/next/no-img-element -- ImageResponse renders plain HTML, not next/image. */}
       <img
         src={`data:image/jpeg;base64,${file.toString("base64")}`}
         alt=""

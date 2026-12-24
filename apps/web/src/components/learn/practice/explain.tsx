@@ -276,7 +276,7 @@ export function Explain({
                 </legend>
                 <ul className="clear-both">
                   {points.map((point, i) => (
-                    // biome-ignore lint/suspicious/noArrayIndexKey: points are fixed authored strings
+                    // eslint-disable-next-line react/no-array-index-key -- points are fixed authored strings
                     <li key={i}>
                       <label className="flex min-h-11 cursor-pointer items-start gap-3 py-2 text-[0.9375rem] leading-snug text-site-text [&_code]:text-[0.85em]">
                         <input

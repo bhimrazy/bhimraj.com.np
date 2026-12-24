@@ -278,7 +278,7 @@ export function YouTubePlayer({
           onClick={() => setActive(true)}
           className={cn("group absolute inset-0 size-full", focusRing)}
         >
-          {/* biome-ignore lint/performance/noImgElement: YouTube's own thumbnail CDN; next/image adds nothing with images unoptimized */}
+          {/* eslint-disable-next-line @next/next/no-img-element -- YouTube's own thumbnail CDN; next/image adds nothing with images unoptimized */}
           <img
             src={`https://i.ytimg.com/vi/${video}/hqdefault.jpg`}
             alt=""

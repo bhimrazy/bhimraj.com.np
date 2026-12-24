@@ -196,7 +196,7 @@ export function CodeBlock(props: CodeBlockProps) {
     pendingFocus.current = move;
     setFocusRequest((n) => n + 1);
   };
-  // biome-ignore lint/correctness/useExhaustiveDependencies: runs once per focusSoon() call.
+  // Runs once per focusSoon() call.
   useEffect(() => {
     const move = pendingFocus.current;
     if (!move) return;

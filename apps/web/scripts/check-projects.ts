@@ -170,7 +170,7 @@ export function disallowed(words: string[]): string | null {
   return null;
 }
 
-// biome-ignore lint/suspicious/noControlCharactersInRegex: ANSI escapes start with ESC.
+// eslint-disable-next-line no-control-regex -- ANSI escapes start with ESC.
 const ANSI = /\u001b\[[0-9;?]*[A-Za-z]/g;
 
 /** Output as compared: no colours, no CRLF, lines trimmed, blank lines dropped. */
