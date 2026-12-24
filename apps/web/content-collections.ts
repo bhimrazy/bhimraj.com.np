@@ -120,8 +120,8 @@ const Lesson = defineCollection({
     /** Honest time including the exercises. */
     minutes: z.number().int().positive(),
     status: z.enum(["draft", "published"]),
-    /** How to use an AI assistant in this lesson; see `ai-label.tsx`. */
-    ai: z.enum(AI_MODES),
+    /** How to use an AI assistant in this lesson, for lessons with code to write; see `ai-label.tsx`. */
+    ai: z.enum(AI_MODES).optional(),
     goals: z.array(z.string()).min(1).max(4),
     /**
      * Off the main line: listed with an "Optional" marker, never counted

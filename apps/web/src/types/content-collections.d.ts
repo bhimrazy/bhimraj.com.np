@@ -106,7 +106,7 @@ declare module "content-collections" {
     summary: string;
     minutes: number;
     status: "draft" | "published";
-    ai: import("@/components/learn/catalog").AiMode;
+    ai?: import("@/components/learn/catalog").AiMode;
     goals: string[];
     /** Off the main line: listed, never counted toward the stage. */
     optional: boolean;

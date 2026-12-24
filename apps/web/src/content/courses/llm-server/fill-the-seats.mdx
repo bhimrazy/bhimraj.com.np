@@ -1,0 +1,219 @@
+---
+title: Fill a free seat at once
+stage: 2
+order: 2
+summary: Let people share a step, then write the few lines that give a free seat to the next person instead of waiting for the whole group.
+minutes: 20
+status: draft
+ai: ask
+goals:
+  - Run several people in one step, and say what each of them gives up
+  - Write the loop that fills a free seat before the next step
+---
+
+People should share a step, so that its 37 ms is paid once for all of them. The new `server.py` has seats. Everyone in a seat is in every step.
+
+Copy both files. `seats.py` is new.
+
+<Files>
+
+```python title="server.py" {5-6,8-13,15-19}
+class Server:
+    def __init__(self, model, seats=1):
+        self.model = model
+        self.seats = seats
+        self.waiting = []
+        self.seated = []
+        self.now = 0  # the server's clock, in ms
+
+    def run(self, people):
+        self.waiting = list(people)
+        while self.waiting or self.seated:
+            self.fill_seats()
+            self.step([(person, person.left()) for person in self.seated])
+
+    def fill_seats(self):
+        """Seat the next group, once the last one has finished."""
+        if not self.seated:
+            self.seated = self.waiting[: self.seats]
+            self.waiting = self.waiting[self.seats :]
+
+    def step(self, work):
+        start = self.now
+        self.now += self.model.step(work)
+        for person, tokens in work:
+            person.got(tokens, start, self.now)
+        self.seated = [person for person in self.seated if not person.done()]
+```
+
+```python title="seats.py"
+from model import PretendModel
+from people import Person
+from server import Server
+from show import picture
+
+
+def everyone(answers):
+    return [
+        Person(f"P{n}", read=20, write=words)
+        for n, words in enumerate(answers, start=1)
+    ]
+
+
+print("Every answer has 20 words")
+for seats in (1, 2, 4, 8, 16):
+    people = everyone([20] * 16)
+    server = Server(PretendModel(), seats)
+    server.run(people)
+    pause = max(person.longest_pause() for person in people)
+    print(f"  {seats:>2} seats: {server.now / 1000:5.2f} s, a word every {pause:.2f} s")
+
+print("Answers of 12 to 60 words, 4 seats")
+people = everyone([60, 12, 16, 14, 20, 12, 24, 18, 14, 50, 12, 20, 16, 12, 22, 14])
+server = Server(PretendModel(), seats=4)
+server.run(people)
+picture(people)
+print(f"All 16 done after {server.now / 1000:.2f} s")
+```
+
+</Files>
+
+<Terminal>
+
+```sh
+uv run seats.py
+```
+
+```text output
+Every answer has 20 words
+   1 seats: 13.65 s, a word every 0.04 s
+   2 seats:  7.73 s, a word every 0.04 s
+   4 seats:  4.77 s, a word every 0.05 s
+   8 seats:  3.29 s, a word every 0.06 s
+  16 seats:  2.55 s, a word every 0.08 s
+Answers of 12 to 60 words, 4 seats
+  P1 Rwwwwwwwwwwwwwwwww
+  P2 Rwwwww
+  P3 Rwwwwww
+  P4 Rwwwww
+  P5 .................RRwwwwwww
+  P6 .................RRwwwww
+  P7 .................RRwwwwwwww
+  P8 .................RRwwwwwww
+  P9 ..........................RRwwwww
+ P10 ..........................RRwwwwwwwwwwwwwww
+ P11 ..........................RRwwww
+ P12 ..........................RRwwwwwww
+ P13 ..........................................Rwwwwww
+ P14 ..........................................Rwwwww
+ P15 ..........................................Rwwwwwww
+ P16 ..........................................Rwwwww
+     0 s                                         7.63 s
+     . no seat   R reading   w a word   _ no word yet
+All 16 done after 7.63 s
+```
+
+If more seats don't make the first table faster, look at `model.py` again. The 37 ms is paid once for a step, not once for each person, and everyone's tokens in the step count.
+
+</Terminal>
+
+Sharing works. With 16 seats the same work takes 2.55 seconds instead of 13.65. Each person gives up a little: a word every 0.08 seconds instead of 0.04.
+
+Now look at the picture. P2, P3 and P4 finish early, and their seats stay empty until P1 is done. Four seats, one person.
+
+## Your turn: don't wait for the group
+
+Rewrite `fill_seats` so that a free seat goes to the next person **before the next step**, whoever else is still writing.
+
+<Hints>
+
+<Hint title="When to stop">
+Keep seating people while two things are true: someone is waiting, and a seat is free.
+</Hint>
+
+<Hint title="How to move one person">
+`self.waiting.pop(0)` takes the first person out of the line and hands them to you. `self.seated.append(…)` gives them a seat.
+</Hint>
+
+</Hints>
+
+<Files solution>
+
+```python title="server.py" {15-18}
+class Server:
+    def __init__(self, model, seats=1):
+        self.model = model
+        self.seats = seats
+        self.waiting = []
+        self.seated = []
+        self.now = 0  # the server's clock, in ms
+
+    def run(self, people):
+        self.waiting = list(people)
+        while self.waiting or self.seated:
+            self.fill_seats()
+            self.step([(person, person.left()) for person in self.seated])
+
+    def fill_seats(self):
+        """Give each free seat to the next person in line."""
+        while self.waiting and len(self.seated) < self.seats:
+            self.seated.append(self.waiting.pop(0))
+
+    def step(self, work):
+        start = self.now
+        self.now += self.model.step(work)
+        for person, tokens in work:
+            person.got(tokens, start, self.now)
+        self.seated = [person for person in self.seated if not person.done()]
+```
+
+</Files>
+
+## Done when
+
+<Terminal id="fill-the-seats-done">
+
+```sh
+uv run seats.py
+```
+
+```text output
+Every answer has 20 words
+   1 seats: 13.65 s, a word every 0.04 s
+   2 seats:  7.73 s, a word every 0.04 s
+   4 seats:  4.77 s, a word every 0.05 s
+   8 seats:  3.29 s, a word every 0.06 s
+  16 seats:  2.55 s, a word every 0.08 s
+Answers of 12 to 60 words, 4 seats
+  P1 RRwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+  P2 RRwwwwww
+  P3 RRwwwwwwwww
+  P4 RRwwwwwwww
+  P5 .......Rwwwwwwwwwwww
+  P6 .........Rwwwwww
+  P7 ..........Rwwwwwwwwwwwww
+  P8 ...............Rwwwwwwwwww
+  P9 ...................Rwwwwwwww
+ P10 .......................Rwwwwwwwwwwwwwwwwwwwwwwwwww
+ P11 .........................Rwwwwwww
+ P12 ...........................Rwwwwwwwwwww
+ P13 ................................Rwwwwwwwww
+ P14 ...................................Rwwwwww
+ P15 ......................................Rwwwwwwwwwww
+ P16 .........................................Rwwwwwww
+     0 s                                         5.19 s
+     . no seat   R reading   w a word   _ no word yet
+All 16 done after 5.19 s
+```
+
+</Terminal>
+
+The same 16 answers now take 5.19 seconds, not 7.63. The first table hasn't changed: when all answers are the same length, everyone finishes together and no seat stands empty.
+
+Engineers call this **continuous batching**. The [vLLM](https://github.com/vllm-project/vllm) server does it in its scheduler, the part that decides what goes into each step. You have just written the start of one.
+
+<Quiz id="fill-the-seats-new" question="A person takes a free seat while three others are writing. What does the next step do?" choices={["It reads for the new person only", "It writes for the three, and the new person waits", "It reads the new question and writes a word for the other three"]} answer={2}>
+
+`run` puts everyone who has a seat into the step. For the new person `left()` is the whole question. For the others it is 1. The step takes a little longer for all four, and in the next lesson that becomes a problem.
+
+</Quiz>

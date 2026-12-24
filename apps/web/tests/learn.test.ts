@@ -406,7 +406,7 @@ describe("optional lessons", () => {
       prev: { lesson: { slug: "wrap-up" } },
     });
     expect(nextStep(outline, {})?.lesson.slug).toBe("first-run");
-    expect(courseLength(outline)).toEqual({ lessons: 4, hours: 1 });
+    expect(courseLength(outline)).toEqual({ lessons: 4, time: "1 hour" });
   });
 
   it("all count in a stage that has nothing else (Extras)", () => {

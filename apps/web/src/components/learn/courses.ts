@@ -6,13 +6,13 @@
 
 export type Stage = {
   n: number;
-  /** What the tokenizer can do after this stage, as a short name. */
+  /** What the learner has at the end of this stage, as a short name. */
   title: string;
-  /** The Rust ideas the stage teaches. */
+  /** The ideas the stage teaches. */
   ideas: string;
-  /** One sentence on what the learner's tokenizer can do by the end. */
+  /** One sentence on what the learner can do, or has built, by the end. */
   can: string;
-  /** "local" stages need Rust installed; the rest run in the browser. */
+  /** "local" stages need tools installed; the rest run in the browser. */
   where: "browser" | "local";
   /** "writing": no lessons out yet, but next in line; pages say "being written". */
   status: "written" | "writing" | "planned";
@@ -32,8 +32,8 @@ export type Course = {
   prerequisites: string[];
   /** Draft: pages render but stay out of search, the sitemap and llms.txt. */
   status: "draft" | "live";
-  /** The stable release the lessons are written and checked against. */
-  rustVersion: string;
+  /** Rust courses: the stable release the lessons are checked against. */
+  rustVersion?: string;
   /**
    * Slug of an optional lesson listed before stage 1 as "Primer". It stays
    * out of the Next/Previous chain; its own Next is the first lesson.
@@ -42,7 +42,7 @@ export type Course = {
   stages: Stage[];
 };
 
-export const rustCourse: Course = {
+export const rustCourse: Course & { rustVersion: string } = {
   id: "learn/rust",
   slug: "rust",
   title: "Learn Rust by building a tokenizer",
@@ -126,5 +126,54 @@ export const rustCourse: Course = {
   ],
 };
 
+export const llmServerCourse: Course = {
+  id: "learn/llm-server",
+  slug: "llm-server",
+  title: "How an LLM server works",
+  promise:
+    "An LLM is the AI behind a chat like ChatGPT. Run the server it lives on, first by hand in four short games, then with your own Python, and find out why answers start late, slow down or freeze.",
+  forWho:
+    "You use an AI chat, build an app on one or run a model at home, and want to know why it is fast one day and slow the next.",
+  level: "Beginner",
+  prerequisites: [],
+  status: "draft",
+  stages: [
+    {
+      n: 1,
+      title: "Run the server by hand",
+      ideas:
+        "Prefill and decode, KV cache, prefix caching, continuous batching, chunked prefill",
+      can: "You can say why an answer is slow to start, slow to write or stuck, and what a server can do about it.",
+      where: "browser",
+      status: "written",
+    },
+    {
+      n: 2,
+      title: "Write your own in Python",
+      ideas:
+        "Continuous batching, chunked prefill, latency targets, percentiles, goodput",
+      can: "Your own Python program makes the decisions you made by hand, against a pretend model that needs no GPU.",
+      where: "local",
+      status: "written",
+    },
+    {
+      n: 3,
+      title: "Run out of memory",
+      ideas: "KV blocks, admission, preemption, prefix sharing, sizing memory",
+      can: "Your program keeps serving when the notes no longer fit.",
+      where: "local",
+      status: "written",
+    },
+    {
+      n: 4,
+      title: "Put a real model behind it",
+      ideas: "Measuring, predicting, finding the gap, streaming over HTTP",
+      can: "Your program serves a real model on your own machine, and you can explain where your prediction was off.",
+      where: "local",
+      status: "written",
+    },
+  ],
+};
+
 /** Every course, in the order /learn lists them. */
-export const courses: Course[] = [rustCourse];
+export const courses: Course[] = [rustCourse, llmServerCourse];

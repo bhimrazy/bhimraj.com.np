@@ -1,0 +1,449 @@
+---
+title: Answer people over the web
+stage: 4
+order: 4
+summary: Put your server on a web address, let people join while others are being answered, and see what a real one adds to this.
+minutes: 25
+status: draft
+ai: ask
+goals:
+  - Run the model in one thread and talk to many people in others
+  - Let newcomers in between two steps
+  - Name what a real server has that yours doesn't
+---
+
+In every program so far, the list of people was ready before the start. A real server doesn't know who will come. It has a web address, and people turn up.
+
+`web.py` uses only what comes with Python. A **thread** is a part of a program that runs at the same time as the other parts. There are two kinds here:
+
+- **One thread runs the model**, step after step. That is the `serve` function.
+- **Each visitor gets a thread of their own.** It puts the question into `arrivals`, then passes on each word as it is written.
+
+`arrivals` is a `Queue`, a line that threads can share safely. One thread puts something in at the end, and another takes it out at the front.
+
+In `server.py`, one round of `run` has become a method of its own, `turn`, so that `serve` can use it.
+
+<Files>
+
+```python title="server.py" {19-29}
+from notes import Notes
+
+
+class Server:
+    def __init__(self, model, seats=1, piece=512, notes=None):
+        self.model = model
+        self.seats = seats
+        self.piece = piece  # the most tokens in one step, words included
+        self.notes = notes or Notes(blocks=10_000)  # more than we ever need
+        self.waiting = []
+        self.seated = []
+        self.now = 0  # the server's clock, in ms
+
+    def run(self, people):
+        coming = sorted(people, key=lambda person: person.at)
+        while coming or self.waiting or self.seated:
+            while coming and coming[0].at <= self.now:
+                self.waiting.append(coming.pop(0))
+            if self.waiting or self.seated:
+                self.turn()
+            else:
+                self.now = coming[0].at  # nobody here: skip to the next arrival
+
+    def turn(self):
+        """One round: fill the seats, make room, take a step."""
+        self.fill_seats()
+        self.make_room()
+        if self.seated:
+            self.step(self.plan())
+
+    def fill_seats(self):
+        """Give free seats to the people first in line, while there is room."""
+        while self.waiting and len(self.seated) < self.seats:
+            if not self.notes.sit(self.waiting[0]):
+                if not self.seated:
+                    name = self.waiting[0].name
+                    raise MemoryError(f"{name} needs more than all the memory")
+                break
+            self.seated.append(self.waiting.pop(0))
+
+    def make_room(self):
+        """Get everyone the blocks for their next step. When none are left,
+        the last to sit down gives theirs up."""
+        for person in list(self.seated):
+            while person in self.seated and not self.notes.take(person):
+                self.throw_out(self.seated.pop())
+
+    def throw_out(self, person):
+        """Take this person's blocks away and put them first in line."""
+        self.notes.give_back(person)
+        self.model.forget(person)
+        self.waiting.insert(0, person)
+
+    def plan(self):
+        """Choose who gets how many tokens in the next step."""
+        work = []
+        writing = [person for person in self.seated if person.left() == 1]
+        room = self.piece - len(writing)
+        for person in self.seated:
+            if person.left() == 1:
+                work.append((person, 1))
+            elif room > 0:
+                tokens = min(person.left(), room)
+                work.append((person, tokens))
+                room -= tokens
+        return work
+
+    def step(self, work):
+        start = self.now
+        self.now += self.model.step(work)
+        for person, tokens in work:
+            person.got(tokens, start, self.now)
+            if tokens > 1:
+                self.notes.remember(person)  # others can use these now
+            if person.left() == 0:
+                person.add_word(self.model.word(person), self.now)
+        for person in [person for person in self.seated if person.done()]:
+            self.seated.remove(person)
+            self.notes.give_back(person)
+            self.model.forget(person)
+```
+
+```python title="web.py" {35-41}
+"""Your server on a web address. Start it, then send it a question."""
+
+import sys
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from queue import Queue
+
+from people import Person
+from real import OwnNotes, RealModel
+from server import Server
+
+LONGEST_QUESTION = 1000  # tokens
+LONGEST_ANSWER = 200  # words
+
+model = RealModel(sys.argv[1])
+server = Server(model, seats=8, piece=128, notes=OwnNotes(blocks=256))
+arrivals = Queue()
+working = threading.Lock()  # held while the model takes a step
+
+
+class Visitor(Person):
+    """A person at the other end of a connection."""
+
+    def __init__(self, question):
+        super().__init__("visitor", question, LONGEST_ANSWER)
+        self.sending = Queue()
+
+    def add_word(self, word, now):
+        super().add_word(word, now)
+        self.sending.put(word)
+        if self.done():
+            self.sending.put(None)  # nothing more to come
+
+
+def serve():
+    """Run the model for whoever is here, for ever."""
+    while True:
+        server.waiting.append(arrivals.get())  # wait until someone comes
+        while server.waiting or server.seated:
+            with working:
+                server.turn()
+
+
+class Page(BaseHTTPRequestHandler):
+    def do_POST(self):
+        size = int(self.headers.get("Content-Length", 0))
+        question = model.read(self.rfile.read(size).decode(errors="replace"))
+        if len(question) > LONGEST_QUESTION:
+            self.send_error(413, f"More than {LONGEST_QUESTION} tokens")
+            return
+        visitor = Visitor(question)
+        arrivals.put(visitor)
+        self.send_response(200)
+        self.send_header("Content-Type", "text/plain; charset=utf-8")
+        self.end_headers()
+        words = []
+        sent = 0
+        try:
+            while (word := visitor.sending.get()) is not None:
+                words.append(word)
+                text = model.write(words)
+                if not text.endswith("\ufffd"):  # half a letter: wait for the rest
+                    self.wfile.write(text[sent:].encode())
+                    sent = len(text)
+        except ConnectionError:
+            visitor.ended = True  # they left: free the seat after this step
+
+    def log_message(self, *args):
+        pass
+
+
+class Web(ThreadingHTTPServer):
+    request_queue_size = 100  # people who may knock at the same moment
+
+
+if __name__ == "__main__":
+    threading.Thread(target=serve, daemon=True).start()
+    web = Web(("127.0.0.1", 8000), Page)
+    print("Listening on http://127.0.0.1:8000. Stop with Ctrl+C.")
+    try:
+        web.serve_forever()
+    except KeyboardInterrupt:
+        working.acquire()  # let the last step finish
+        print("Stopped.")
+```
+
+```python title="visit.py"
+"""Two people ask your server something, a quarter of a second apart."""
+
+import threading
+import time
+import urllib.request
+
+
+def ask(name, question):
+    start = time.perf_counter()
+    request = urllib.request.Request("http://127.0.0.1:8000", question.encode())
+    with urllib.request.urlopen(request) as answer:
+        answer.read(1)
+        first = time.perf_counter() - start
+        answer.read()
+    done = time.perf_counter() - start
+    print(f"{name}: first word after {first:.2f} s, done after {done:.2f} s")
+
+
+ana = threading.Thread(target=ask, args=("Ana", "Tell me a long story about a goat."))
+ben = threading.Thread(target=ask, args=("Ben", "What is seven times eight?"))
+ana.start()
+time.sleep(0.25)
+ben.start()
+ana.join()
+ben.join()
+```
+
+</Files>
+
+Start it, and leave it running:
+
+<Terminal ignore>
+
+```sh
+uv run web.py qwen.gguf
+```
+
+```text output
+Listening on http://127.0.0.1:8000. Stop with Ctrl+C.
+```
+
+`Address already in use`: another program uses number 8000, the **port**. Pick another one, such as 8001, and change it in both `web.py` and `visit.py`.
+
+</Terminal>
+
+Open a second terminal in the same folder and ask it something. The words come in one by one.
+
+<Terminal ignore>
+
+```sh
+curl -N http://127.0.0.1:8000 -d "Tell me a short story about a goat."
+```
+
+```powershell
+curl.exe -N http://127.0.0.1:8000 -d "Tell me a short story about a goat."
+```
+
+</Terminal>
+
+Now two people. Ana asks for a long story, and a quarter of a second later Ben asks what seven times eight is.
+
+<Terminal ignore fresh>
+
+```sh
+uv run visit.py
+```
+
+```text output
+Ana: first word after 0.04 s, done after 2.16 s
+Ben: first word after 1.93 s, done after 2.04 s
+```
+
+</Terminal>
+
+Ben waits until Ana's story is finished. There are eight seats, and only one is used.
+
+## Your turn: let people in between steps
+
+Look at `serve`. It waits for one person, and then works until that person is done. It never looks at `arrivals` in between.
+
+Rewrite it, so that before **every** turn, everyone in `arrivals` moves to `server.waiting`. When nobody is there at all, it should wait for someone, not spin round and round.
+
+<Hints>
+
+<Hint title="Two ways to look">
+`arrivals.get()` waits until someone comes. `arrivals.empty()` only looks, and returns at once.
+</Hint>
+
+<Hint title="When to wait">
+Only when `server.waiting` and `server.seated` are both empty.
+</Hint>
+
+<Hint title="Nearly the code">
+
+```python
+    while True:
+        nobody = not server.waiting and not server.seated
+        if nobody:
+            ...  # wait for one person
+        while not arrivals.empty():
+            ...  # take everyone who is there
+        with working:
+            server.turn()
+```
+
+</Hint>
+
+</Hints>
+
+<Files solution>
+
+```python title="web.py" {35-44}
+"""Your server on a web address. Start it, then send it a question."""
+
+import sys
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from queue import Queue
+
+from people import Person
+from real import OwnNotes, RealModel
+from server import Server
+
+LONGEST_QUESTION = 1000  # tokens
+LONGEST_ANSWER = 200  # words
+
+model = RealModel(sys.argv[1])
+server = Server(model, seats=8, piece=128, notes=OwnNotes(blocks=256))
+arrivals = Queue()
+working = threading.Lock()  # held while the model takes a step
+
+
+class Visitor(Person):
+    """A person at the other end of a connection."""
+
+    def __init__(self, question):
+        super().__init__("visitor", question, LONGEST_ANSWER)
+        self.sending = Queue()
+
+    def add_word(self, word, now):
+        super().add_word(word, now)
+        self.sending.put(word)
+        if self.done():
+            self.sending.put(None)  # nothing more to come
+
+
+def serve():
+    """Run the model for whoever is here, for ever."""
+    while True:
+        nobody = not server.waiting and not server.seated
+        if nobody:
+            server.waiting.append(arrivals.get())  # wait until someone comes
+        while not arrivals.empty():
+            server.waiting.append(arrivals.get())
+        with working:
+            server.turn()
+
+
+class Page(BaseHTTPRequestHandler):
+    def do_POST(self):
+        size = int(self.headers.get("Content-Length", 0))
+        question = model.read(self.rfile.read(size).decode(errors="replace"))
+        if len(question) > LONGEST_QUESTION:
+            self.send_error(413, f"More than {LONGEST_QUESTION} tokens")
+            return
+        visitor = Visitor(question)
+        arrivals.put(visitor)
+        self.send_response(200)
+        self.send_header("Content-Type", "text/plain; charset=utf-8")
+        self.end_headers()
+        words = []
+        sent = 0
+        try:
+            while (word := visitor.sending.get()) is not None:
+                words.append(word)
+                text = model.write(words)
+                if not text.endswith("\ufffd"):  # half a letter: wait for the rest
+                    self.wfile.write(text[sent:].encode())
+                    sent = len(text)
+        except ConnectionError:
+            visitor.ended = True  # they left: free the seat after this step
+
+    def log_message(self, *args):
+        pass
+
+
+class Web(ThreadingHTTPServer):
+    request_queue_size = 100  # people who may knock at the same moment
+
+
+if __name__ == "__main__":
+    threading.Thread(target=serve, daemon=True).start()
+    web = Web(("127.0.0.1", 8000), Page)
+    print("Listening on http://127.0.0.1:8000. Stop with Ctrl+C.")
+    try:
+        web.serve_forever()
+    except KeyboardInterrupt:
+        working.acquire()  # let the last step finish
+        print("Stopped.")
+```
+
+</Files>
+
+## Done when
+
+Stop the server with Ctrl+C, start it again, and run `visit.py` in the second terminal.
+
+<Terminal ignore fresh id="answer-over-the-web-done">
+
+```sh
+uv run visit.py
+```
+
+```text output
+Ben: first word after 0.03 s, done after 0.14 s
+Ana: first word after 0.04 s, done after 2.21 s
+```
+
+If `visit.py` never finishes, your loop waits for a new person before every turn. Wait only when nobody is there.
+
+</Terminal>
+
+Ben has the whole answer after 0.14 seconds, and Ana's story takes about as long as before.
+
+Check one more thing. While nobody is asking, the server should use almost no processor time. Look for `python` in Activity Monitor or Task Manager. If it is busy, your loop goes round and round instead of waiting.
+
+Your server listens on `127.0.0.1`, which only your own computer can reach. Keep it that way. It has no passwords, no encryption, and no limit on how often one person may ask.
+
+## What you have built
+
+You started with a rule for one step. Now you have a server that shares its steps, reads in pieces, keeps going when memory runs out, and answers real people. Real servers are built from the same parts.
+
+Here is what they add:
+
+- **Shared notes in the real model.** In 3.3 your server let people share the start of a prompt. `real.py` doesn't do that, to stay short.
+- **Speed on big machines.** They run on data-centre graphics cards, often on several at once, with code written for each kind.
+- **More than one word per step.** A small model guesses the next few words, and the big one checks them all in one step. This is called [speculative decoding](https://arxiv.org/abs/2211.17192).
+- **Reading and writing on separate machines**, so that a long report can't slow anyone's words. That is [the idea](https://arxiv.org/abs/2401.09670) you met at the end of stage 1.
+- **Choosing words with some chance**, stopping at certain words, keeping to a format such as JSON.
+
+## Where to go next
+
+- **Read a real scheduler.** [nano-vLLM](https://github.com/GeeeekExplorer/nano-vllm) does what yours does, on a graphics card, in about 1,200 lines of Python. Start with its `scheduler.py` and `block_manager.py`.
+- **Read where the ideas come from.** Sharing steps: [Orca](https://www.usenix.org/conference/osdi22/presentation/yu). Blocks: [vLLM](https://arxiv.org/abs/2309.06180). Reading in pieces: [Sarathi-Serve](https://arxiv.org/abs/2403.02310). Sharing the start: [SGLang](https://arxiv.org/abs/2312.07104). You have built a small version of each, so they are easier to read than they look.
+- **Go one level down.** To see what happens inside a step, [build a small model yourself](https://karpathy.ai/zero-to-hero.html).
+
+<Explain id="answer-over-the-web-tell" prompt="Someone asks what you made in this course. Explain in a few sentences what an LLM server does, and which three decisions matter most." points={["It shares each step of the model among many people", "Who gets a seat and when, how much to read in one step, and whose notes to keep", "Every choice helps one person and costs another, so you measure"]}>
+
+An LLM server lets many people use one model at the same time. The model works in steps, and each step can hold a word for some people and a piece of reading for others. The server decides who is in the next step, how much of it may be reading, and whose notes stay in memory. Each of these helps someone and costs someone else, so you make a promise, measure it, and choose the settings that keep it.
+
+</Explain>

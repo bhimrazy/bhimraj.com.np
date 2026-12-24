@@ -1,0 +1,242 @@
+---
+title: Keep a promise to 95 in 100
+stage: 2
+order: 4
+summary: Send 300 people to your server, find out what the average hides, and measure how many people a minute it can take before it breaks its promise.
+minutes: 25
+status: draft
+ai: ask
+goals:
+  - Say why an average wait hides the people who wait longest
+  - Write the function that finds the wait of the 95th person in 100
+  - Find how many people a minute a server can take, and which setting to change when it can't
+---
+
+Two people told you a lot about your server. A real one gets hundreds, and you can't look at each of their pictures. You need a few numbers that say whether it is doing well.
+
+`traffic.py` makes up 300 people. They press send at random moments, ask 50 to 400 tokens and get 20 to 100 words back. The `seed` makes it the same 300 people every time, so you can compare two settings fairly.
+
+<Files>
+
+```python title="traffic.py"
+import random
+
+from people import Person
+
+
+def traffic(per_minute, people=300, seed=1):
+    """Made-up people who arrive at random, `per_minute` on average."""
+    dice = random.Random(seed)
+    at = 0
+    arrivals = []
+    for n in range(people):
+        at += dice.expovariate(per_minute / 60_000)  # a random gap, in ms
+        read = dice.randint(50, 400)
+        write = dice.randint(20, 100)
+        arrivals.append(Person(f"P{n}", read, write, at))
+    return arrivals
+```
+
+```python title="promise.py" {8-11}
+from model import PretendModel
+from server import Server
+from traffic import traffic
+
+LOADS = range(10, 65, 5)  # people a minute
+
+
+def slowest_of_95(waits):
+    """Leave out the slowest 5 in 100. How long did the slowest of the
+    others wait?"""
+    return sum(waits) / len(waits)
+
+
+def measure(per_minute, seats, piece):
+    people = traffic(per_minute)
+    Server(PretendModel(), seats, piece).run(people)
+    first = slowest_of_95([person.first_word() for person in people])
+    pause = slowest_of_95([person.longest_pause() for person in people])
+    return first, pause
+
+
+def kept(first, pause):
+    return first <= 3 and pause <= 0.5
+
+
+if __name__ == "__main__":
+    print("8 seats, pieces of 512")
+    print("People a minute   First word   Longest pause")
+    for load in LOADS:
+        first, pause = measure(load, seats=8, piece=512)
+        mark = "kept" if kept(first, pause) else "BROKEN"
+        print(f"{load:>15}{first:>11.2f} s{pause:>14.2f} s   {mark}")
+
+    print("The most people a minute with the promise kept")
+    for seats in (8, 16):
+        for piece in (512, 128):
+            good = [n for n in LOADS if kept(*measure(n, seats, piece))]
+            print(f"  {seats:>2} seats, pieces of {piece}: {max(good, default=0)}")
+```
+
+</Files>
+
+## Make a promise
+
+A promise gives you something to check. This is ours:
+
+> **95 of every 100 people** get their first word within 3 seconds, and 95 of every 100 have no pause longer than half a second.
+
+Why not everyone? There is always someone who arrives at the worst moment, and a server that is fast even for them would stand idle most of the day. Engineers call a promise like this a **service level objective**, or SLO.
+
+<Terminal>
+
+```sh
+uv run promise.py
+```
+
+```text output
+8 seats, pieces of 512
+People a minute   First word   Longest pause
+             10       0.80 s          0.36 s   kept
+             15       0.86 s          0.47 s   kept
+             20       0.94 s          0.57 s   BROKEN
+             25       1.06 s          0.65 s   BROKEN
+             30       1.22 s          0.76 s   BROKEN
+             35       1.42 s          0.85 s   BROKEN
+             40       1.79 s          0.96 s   BROKEN
+             45       2.49 s          1.03 s   BROKEN
+             50       4.65 s          1.11 s   BROKEN
+             55      13.93 s          1.14 s   BROKEN
+             60      25.66 s          1.11 s   BROKEN
+The most people a minute with the promise kept
+   8 seats, pieces of 512: 15
+   8 seats, pieces of 128: 45
+  16 seats, pieces of 512: 15
+  16 seats, pieces of 128: 50
+```
+
+If your last four lines differ, look at `plan` from the last lesson. All readers together get `self.piece` tokens, so `room` must go down each time someone gets some.
+
+</Terminal>
+
+At 40 people a minute the first word takes 1.79 seconds, which looks fine. But `slowest_of_95` isn't finished. For now it returns the **average**, and an average mixes the few who waited 5 seconds or more with the many who waited about one.
+
+## Your turn: find the 95th wait
+
+Rewrite `slowest_of_95`. Put the waits in order from shortest to longest. With 100 people, the answer is the 95th. With 300 it is the 285th. With 48 it would be the 45.6th, so take the 46th: always round up.
+
+<Hints>
+
+<Hint title="Putting them in order">
+`waits = sorted(waits)` gives a new list, shortest first.
+</Hint>
+
+<Hint title="Which one to take">
+`math.ceil(len(waits) * 95 / 100)` gives 285 for 300 people, and rounds up when it has to. Put `import math` at the top. Python counts from 0, so the 285th is `waits[284]`.
+</Hint>
+
+</Hints>
+
+<Files solution>
+
+```python title="promise.py" {1,13-14}
+import math
+
+from model import PretendModel
+from server import Server
+from traffic import traffic
+
+LOADS = range(10, 65, 5)  # people a minute
+
+
+def slowest_of_95(waits):
+    """Leave out the slowest 5 in 100. How long did the slowest of the
+    others wait?"""
+    waits = sorted(waits)
+    return waits[math.ceil(len(waits) * 95 / 100) - 1]
+
+
+def measure(per_minute, seats, piece):
+    people = traffic(per_minute)
+    Server(PretendModel(), seats, piece).run(people)
+    first = slowest_of_95([person.first_word() for person in people])
+    pause = slowest_of_95([person.longest_pause() for person in people])
+    return first, pause
+
+
+def kept(first, pause):
+    return first <= 3 and pause <= 0.5
+
+
+if __name__ == "__main__":
+    print("8 seats, pieces of 512")
+    print("People a minute   First word   Longest pause")
+    for load in LOADS:
+        first, pause = measure(load, seats=8, piece=512)
+        mark = "kept" if kept(first, pause) else "BROKEN"
+        print(f"{load:>15}{first:>11.2f} s{pause:>14.2f} s   {mark}")
+
+    print("The most people a minute with the promise kept")
+    for seats in (8, 16):
+        for piece in (512, 128):
+            good = [n for n in LOADS if kept(*measure(n, seats, piece))]
+            print(f"  {seats:>2} seats, pieces of {piece}: {max(good, default=0)}")
+```
+
+</Files>
+
+## Done when
+
+<Terminal id="keep-a-promise-done">
+
+```sh
+uv run promise.py
+```
+
+```text output
+8 seats, pieces of 512
+People a minute   First word   Longest pause
+             10       1.43 s          1.17 s   BROKEN
+             15       1.79 s          1.18 s   BROKEN
+             20       2.03 s          1.22 s   BROKEN
+             25       2.48 s          1.52 s   BROKEN
+             30       3.12 s          1.53 s   BROKEN
+             35       3.55 s          1.54 s   BROKEN
+             40       5.10 s          1.54 s   BROKEN
+             45       7.42 s          1.54 s   BROKEN
+             50      11.25 s          1.54 s   BROKEN
+             55      22.34 s          1.54 s   BROKEN
+             60      41.79 s          1.53 s   BROKEN
+The most people a minute with the promise kept
+   8 seats, pieces of 512: 0
+   8 seats, pieces of 128: 30
+  16 seats, pieces of 512: 0
+  16 seats, pieces of 128: 35
+```
+
+</Terminal>
+
+The same runs, and a different picture. With 8 seats and pieces of 512 the promise is broken even at 10 people a minute.
+
+- **The pause** is there at every load. It comes from reading long questions in one go, so smaller pieces fix it and more seats don't.
+- **The first word** depends on the load. It creeps up at first and then jumps. With 8 seats this server can finish about 53 people a minute. When more than that arrive, the line grows for as long as they keep coming.
+
+So look at which half of a promise is broken before you change a setting. The best of the four settings takes 35 people a minute. Try others in the last loop, such as 32 seats or pieces of 64. For these 300 people I found none that takes 40. After that you need a faster machine, or a second one.
+
+Another `seed` gives you 300 other people, and the answer moves. Ten seeds gave me 35 four times, 40 five times and 55 once. So don't plan for exactly 35.
+
+<details>
+<summary>What engineers call these</summary>
+
+- The wait for the first word is **time to first token**, or TTFT.
+- The gap between two words is **inter-token latency**, or ITL.
+- The wait of the 95th person in 100 is the **95th percentile**, or p95. The one in the middle is p50.
+- The most people you can serve with the promise kept is **goodput**. The [DistServe](https://arxiv.org/abs/2401.09670) paper explains why it says more than counting words a second.
+
+</details>
+
+<Quiz id="keep-a-promise-more" question="At 60 people a minute, the 95th wait is 42 seconds after 300 people. What if 600 people come, at the same 60 a minute?" choices={["About the same, the rate hasn't changed", "Much longer, because the line keeps growing", "Shorter, because the server has warmed up"]} answer={1}>
+
+People arrive faster than the server can finish them. Every minute adds a few more to the line, so the wait depends on how long the rush lasts. You can check it: `traffic(60, people=600)`.
+
+</Quiz>

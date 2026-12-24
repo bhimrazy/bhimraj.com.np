@@ -159,6 +159,14 @@ describe("lessonMarkdown", () => {
     expect(out).toContain("[top](#a)");
   });
 
+  it("keeps a fold's name, so its text doesn't run on from the lesson", () => {
+    const out = lessonMarkdown(
+      "Before.\n\n<details>\n<summary>The numbers</summary>\n\nInside.\n\n</details>\n",
+      { title: "T", summary: "S" },
+    );
+    expect(out).toContain("Before.\n\n**The numbers**\n\nInside.");
+  });
+
   it("never leaves three blank lines in a row", () => {
     expect(md).not.toMatch(/\n{3,}/);
   });

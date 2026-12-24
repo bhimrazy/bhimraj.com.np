@@ -20,7 +20,8 @@ export function LessonTools({
 }: {
   markdown: string;
   title: string;
-  rustVersion: string;
+  /** Rust courses only: adds the Rust rules to the tutor prompt. */
+  rustVersion?: string;
   className?: string;
 }) {
   const [copied, setCopied] = useState<Copied>(null);

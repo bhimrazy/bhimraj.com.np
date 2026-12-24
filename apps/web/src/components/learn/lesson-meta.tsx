@@ -9,7 +9,7 @@ export function LessonMeta({
   ai,
   children,
 }: {
-  ai: AiMode;
+  ai?: AiMode;
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -18,20 +18,24 @@ export function LessonMeta({
     <div className="mt-3">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <p className="font-mono text-xs text-site-text-tertiary">{children}</p>
-        <AiChip
-          mode={ai}
-          expanded={open}
-          controls={reasonId}
-          onToggle={() => setOpen((o) => !o)}
-        />
+        {ai && (
+          <AiChip
+            mode={ai}
+            expanded={open}
+            controls={reasonId}
+            onToggle={() => setOpen((o) => !o)}
+          />
+        )}
       </div>
-      <p
-        id={reasonId}
-        hidden={!open}
-        className="mt-2 max-w-measure text-sm leading-relaxed text-pretty text-site-text-secondary"
-      >
-        {aiReason(ai)}
-      </p>
+      {ai && (
+        <p
+          id={reasonId}
+          hidden={!open}
+          className="mt-2 max-w-measure text-sm leading-relaxed text-pretty text-site-text-secondary"
+        >
+          {aiReason(ai)}
+        </p>
+      )}
     </div>
   );
 }

@@ -1,0 +1,75 @@
+---
+title: Why the server reads it all again
+stage: 1
+order: 2
+summary: The server keeps notes on what it has read. One line in the wrong place, and it can't use them.
+minutes: 9
+status: draft
+goals:
+  - Explain what the server keeps after reading, and what it saves
+  - Put the parts of a prompt in the order that makes the next answer start quickly
+  - Spot the line near the top that spoils the notes
+---
+
+You type one short question, but the app sends the model much more: its rules, your document, the chat so far, and then your question. All of that together is called the **prompt**, and most apps send the whole of it again every time. Reading it from the start every time would be slow, so the server keeps notes.
+
+<OrderLab />
+
+## The notes are good only up to the first change
+
+While the model reads, the server stores what it worked out about each piece of text. Those are the notes. They are long lists of numbers, not words.
+
+The notes for a line depend on **everything before it**, and on nothing after it. Change the first line, and the notes for every line below it are wrong, even where the text is the same. That is what the clock did.
+
+A chat works the same way. Each new message goes at the end, so the notes for everything before it are still good, unless something near the top has changed.
+
+Engineers call the notes the **KV cache**. Using them for the next prompt is **prefix caching**, because only an unchanged beginning, a prefix, can be used.
+
+So whoever builds the app should put what never changes first, such as the rules and documents. The time, the person's name and the question go last.
+
+<details>
+<summary>If your app calls a model: how to turn this on and check it</summary>
+
+- [OpenAI](https://developers.openai.com/api/docs/guides/prompt-caching) uses its notes without being asked, on its newest models from 1,024 tokens up. On [Claude](https://platform.claude.com/docs/en/build-with-claude/prompt-caching) you switch it on by adding `cache_control` to the request, and a prompt that is too short is skipped without an error.
+- Check that it works. Each response says how many tokens came from the notes: `usage.input_tokens_details.cached_tokens` in OpenAI's Responses API, `usage.cache_read_input_tokens` on Claude. If a long prompt keeps showing 0, look for something near the top that changes every time.
+
+</details>
+
+<details>
+<summary>The same test on a real server</summary>
+
+I sent four parts like these to a real model, twice, and timed the second one:
+
+| Where the clock was | Tokens read again | Wait for the first word |
+| --- | --- | --- |
+| First | 1,523 | 4.2 to 4.5 s |
+| Second, after the rules | 1,223 | 3.6 to 3.8 s |
+| Third, after the report | 23 | 0.11 to 0.12 s |
+
+The counts are a little under the lab's, because both prompts began with the same few tokens.
+
+</details>
+
+<details>
+<summary>What the notes are, and how big they get</summary>
+
+For each token it reads, the model works out numbers that later tokens look back at. There are two kinds, keys and values, which is where the K and the V come from.
+
+They are what makes writing quick. With notes, each new word means reading one new token. Without them, every word of this answer would mean reading all 1,530 tokens again: 4.5 s for each word, not 0.04 s.
+
+They also take room. For the model in this lab, Qwen3-4B, it is about 147 KB for each token. This one chat needs 226 MB, and the model itself takes 2.5 GB. Nobody can keep everyone's notes for ever. A later stage is about what to do when they no longer fit.
+
+</details>
+
+<details>
+<summary>If you run your own server</summary>
+
+vLLM, a widely used program for serving models, does this [by default](https://github.com/vllm-project/vllm/blob/main/vllm/config/cache.py). It works in [blocks of tokens](https://docs.vllm.ai/en/latest/design/prefix_caching.html), so a change can cost a few tokens more than in the lab.
+
+</details>
+
+<Quiz id="reuse-the-notes-name-first" question="An app starts its prompt with the person's name. After it come 3,000 tokens of instructions, the same for everyone. Asha asks something, then Ben does. Which of Asha's notes can the server use for Ben?" choices={["The notes for the instructions", "None of them", "All of them"]} answer={1}>
+
+The name comes first and it differs, so the notes for every token after it differ too. Move the name below the instructions, and the notes for all 3,000 tokens can be shared.
+
+</Quiz>
