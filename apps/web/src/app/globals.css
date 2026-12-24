@@ -19,6 +19,20 @@
   }
 }
 
+/* A phone on its side, or a very low window: no room to stack things. */
+@custom-variant short {
+  @media (max-height: 520px) and (min-width: 640px) {
+    @slot;
+  }
+}
+
+/* A desktop zoomed to 400%: no room for anything without scrolling. */
+@custom-variant tiny {
+  @media (max-height: 520px) and (max-width: 639px) {
+    @slot;
+  }
+}
+
 :root {
   /* Tab bar: gap below it, and the total bottom space it takes. */
   --tab-bar-offset: max(0.5rem, env(safe-area-inset-bottom));
@@ -185,6 +199,11 @@
   html {
     scroll-behavior: smooth;
     scrollbar-gutter: stable;
+  }
+
+  /* A dialog over the whole window takes the scrollbar's strip too. */
+  html:has([data-full-window]) {
+    scrollbar-gutter: auto;
   }
 
   body {
