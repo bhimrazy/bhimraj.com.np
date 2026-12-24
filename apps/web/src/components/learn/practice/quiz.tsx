@@ -156,7 +156,7 @@ export function Quiz({
         <div className="clear-both space-y-2">
           {choices.map((choice, i) => (
             <Choice
-              // biome-ignore lint/suspicious/noArrayIndexKey: choices are fixed authored strings
+              // eslint-disable-next-line react/no-array-index-key -- choices are fixed authored strings
               key={i}
               name={id}
               checked={picked === i}

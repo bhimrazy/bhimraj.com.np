@@ -21,8 +21,8 @@ on:
 
 permissions: {}
 
-# Skip husky hook installation: the create-pull-request commit must not
-# trigger the lint-staged pre-commit hook (biome errors on snapshot.json).
+# Skip husky hook installation: the create-pull-request commit only has
+# generated data, so there is nothing for the pre-commit hook to check.
 env:
   HUSKY: "0"
   NEXT_TELEMETRY_DISABLED: "1"

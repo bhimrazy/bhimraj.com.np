@@ -2,12 +2,12 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { PathStrip, type StationId } from "./attack-path";
 import {
-  CHAPTERS,
   type ChapterId,
+  CHAPTERS,
   FIXES,
-  LEVELS,
   type Level as LevelId,
   levelLabel,
+  LEVELS,
   TRY_IT,
 } from "./guide-data";
 import { Code, StepBadge } from "./kit";

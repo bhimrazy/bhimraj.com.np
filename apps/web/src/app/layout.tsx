@@ -108,7 +108,7 @@ export default function RootLayout({
         {/* Older iOS home-screen apps don't match display-mode: standalone;
             flag them before paint for the `installed` CSS variant. */}
         <script
-          // biome-ignore lint/security/noDangerouslySetInnerHtml: static string
+          // eslint-disable-next-line react/no-danger -- static string
           dangerouslySetInnerHTML={{
             __html:
               'if(navigator.standalone)document.documentElement.dataset.standalone=""',

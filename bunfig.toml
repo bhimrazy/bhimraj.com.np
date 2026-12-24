@@ -4,7 +4,7 @@
 # e.g. ["next@16.4.6"], and remove it once the version is 7 days old.
 minimumReleaseAge = 604800
 
-# bun fmt formats code; Biome lints and sorts imports.
+# bun fmt formats code and sorts imports.
 # Prettier's defaults (2 spaces, width 80, double quotes) are the repo style.
 [fmt]
 # Markdown and YAML stay as written for now, so content branches don't churn.
@@ -17,6 +17,10 @@ ignorePatterns = [
   "**/data/snapshot.json",
 ]
 
+# Packages, then @/ aliases, then relative paths, with no blank lines between.
+[fmt.sortImports]
+newlinesBetween = false
+
 # Sorts class, className and cn/clsx/cva strings with the site's Tailwind.
 # A class prop with another name must be added to `attributes`.
 [fmt.sortTailwindcss]
@@ -26,3 +30,109 @@ stylesheet = "./apps/web/src/app/globals.css"
 [[fmt.overrides]]
 files = ["apps/web/src/emails/**"]
 options = { sortTailwindcss = false }
+
+# bun lint runs ESLint's recommended rules plus the ones below.
+[lint]
+# Skip the rules that need types, so lint stays fast in the hook.
+typeAware = false
+
+[lint.categories]
+correctness = "error"
+
+[lint.rules]
+# Off: what each of these reports here is fine as it is.
+"@next/next/no-html-link-for-pages" = "off"
+"jsx-a11y/control-has-associated-label" = "off"
+"jsx-a11y/no-noninteractive-element-interactions" = "off"
+"jsx-a11y/prefer-tag-over-role" = "off" # asks for <img> on a labelled <svg>
+"unicorn/no-new-array" = "off"
+"unicorn/no-useless-spread" = "off" # reports copies made before a mutation
+
+# Off: checks for the React Compiler, which the site doesn't use.
+"react-hooks/*" = "off"
+"react-hooks/rules-of-hooks" = "error"
+"react-hooks/exhaustive-deps" = "warn"
+
+"vitest/*" = "off"
+"vitest/no-duplicate-hooks" = "error"
+"vitest/no-focused-tests" = "warn"
+"vitest/no-identical-title" = "warn"
+
+# Errors, on top of the correctness category.
+"array-callback-return" = ["error", { checkForEach = true }]
+"eqeqeq" = ["error", "always", { null = "ignore" }]
+"jsx-a11y/anchor-ambiguous-text" = "error"
+"no-case-declarations" = "error"
+"no-cond-assign" = ["error", "always"]
+"no-constructor-return" = "error"
+"no-inner-declarations" = ["error", "both"]
+"no-label-var" = "error"
+"no-script-url" = "error"
+"no-self-compare" = "error"
+"oxc/misrefactored-assign-op" = "error"
+"react/button-has-type" = "error"
+"react/jsx-no-comment-textnodes" = "error"
+"react/jsx-no-target-blank" = ["error", { allowReferrer = true }]
+"react/no-array-index-key" = "error"
+"react/no-danger" = "error"
+"react/no-namespace" = "error"
+"unicorn/new-for-builtins" = "error"
+
+# Warnings don't fail CI.
+"@next/next/google-font-display" = "warn"
+"@next/next/no-head-element" = "warn"
+"@next/next/no-img-element" = "warn"
+"@typescript-eslint/adjacent-overload-signatures" = "warn"
+"@typescript-eslint/consistent-type-imports" = [
+  "warn",
+  { disallowTypeAnnotations = false },
+]
+"@typescript-eslint/no-invalid-void-type" = "warn"
+"@typescript-eslint/no-non-null-assertion" = "warn"
+"@typescript-eslint/no-unnecessary-type-constraint" = "warn"
+"@typescript-eslint/prefer-function-type" = "warn"
+"@typescript-eslint/prefer-literal-enum-member" = "warn"
+"default-case-last" = "warn"
+"dot-notation" = "warn"
+"jsx-a11y/alt-text" = "warn"
+"jsx-a11y/role-has-required-aria-props" = "warn"
+"no-array-constructor" = "warn"
+"no-extra-label" = "warn"
+"no-labels" = "warn"
+"no-lone-blocks" = "warn"
+"no-proto" = "warn"
+"no-restricted-globals" = ["warn", "isFinite", "isNaN"] # use Number.isNaN
+"no-sequences" = ["warn", { allowInParentheses = false }]
+"no-template-curly-in-string" = "warn"
+"no-undef-init" = "warn"
+"no-unneeded-ternary" = "warn"
+"no-unused-vars" = ["warn", { args = "all" }]
+"no-useless-constructor" = "warn"
+"oxc/approx-constant" = "warn"
+"oxc/no-accumulating-spread" = "warn"
+"oxc/no-const-enum" = "warn"
+"prefer-arrow-callback" = "warn"
+"prefer-exponentiation-operator" = "warn"
+"prefer-numeric-literals" = "warn"
+"prefer-object-has-own" = "warn"
+"prefer-regex-literals" = "warn"
+"prefer-template" = "warn"
+"radix" = "warn"
+"react/jsx-no-useless-fragment" = "warn"
+"unicorn/no-document-cookie" = "warn"
+"unicorn/no-instanceof-array" = "warn"
+"unicorn/no-static-only-class" = "warn"
+"unicorn/no-useless-switch-case" = "warn"
+"unicorn/prefer-array-flat-map" = "warn"
+"unicorn/prefer-array-index-of" = "warn"
+"unicorn/prefer-date-now" = "warn"
+"unicorn/prefer-dom-node-text-content" = "warn"
+"unicorn/prefer-math-min-max" = "warn"
+"unicorn/prefer-node-protocol" = "warn"
+
+# Two accessibility checks that have no rule of their own.
+"no-restricted-syntax" = [
+  "error",
+  { selector = "JSXElement:not(:has(JSXOpeningElement[name.name='title'])) > JSXOpeningElement[name.name='svg']:not(:has(> JSXAttribute[name.name=/^aria-(hidden|label|labelledby)$/]))", message = "Give the <svg> a <title> or an aria-label, or hide it with aria-hidden." },
+  { selector = "JSXOpeningElement[name.name=/^(div|span)$/] > JSXAttribute[name.name='role'][value.value=/^(article|banner|button|cell|checkbox|columnheader|complementary|contentinfo|figure|form|group|heading|link|list|listitem|main|navigation|radio|region|row|search|separator|table|textbox)$/]", message = "Use the HTML element that has this role." },
+]

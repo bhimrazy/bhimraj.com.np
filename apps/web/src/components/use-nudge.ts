@@ -6,8 +6,8 @@ import { capture } from "@/lib/analytics";
 import {
   mayNudge,
   NUDGE_TIMING,
-  type NudgeTrigger,
   nudgeLine,
+  type NudgeTrigger,
   nudgeWait,
   readVisit,
   recordNudge,
@@ -51,7 +51,6 @@ export function useNudge(pathname: string, isOpen: () => boolean) {
   const [note, setNote] = useState<Note | null>(null);
   const noteRef = useRef<HTMLDivElement>(null);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: restart per page
   useEffect(() => {
     setNote(null); // a note from the last page doesn't follow the visitor
     const preview = previewNote(pathname);
@@ -118,6 +117,7 @@ export function useNudge(pathname: string, isOpen: () => boolean) {
     window.addEventListener("scroll", onScroll, { passive: true });
     document.addEventListener("visibilitychange", onVisibility);
     return stop;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- restart per page
   }, [pathname]);
 
   // It leaves on its own; while the pointer or focus is on it, check again later.

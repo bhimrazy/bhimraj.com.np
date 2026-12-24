@@ -134,7 +134,7 @@ export function LessonBar({
       </div>
 
       {/* Native modal dialog: focus moves in and stays, Esc closes. */}
-      {/* biome-ignore lint/a11y/useKeyWithClickEvents: backdrop clicks only; Esc is the keyboard way out, built into <dialog> */}
+      {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events -- backdrop clicks only; Esc is the keyboard way out, built into <dialog> */}
       <dialog
         ref={dialogRef}
         id={dialogId}

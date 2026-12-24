@@ -35,7 +35,7 @@ export function CopyButton({
       // drop them. A closed <details> renders no text, so innerText is empty there.
       const text = folded
         ? code?.textContent
-        : // biome-ignore lint/performance/useDomNodeTextContent: see above
+        : // eslint-disable-next-line unicorn/prefer-dom-node-text-content -- see above
           code?.innerText || code?.textContent;
       await navigator.clipboard.writeText(text ?? "");
     } catch {
