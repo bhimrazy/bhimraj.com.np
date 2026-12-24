@@ -25,10 +25,10 @@ const other = (side: Side): Side => (side === "left" ? "right" : "left");
 
 /** How far beside the line it starts, metres: the two outer sensors see it. */
 const BESIDE = 0.017;
-/** Slowed down, so there is time to look from the sensors to the wheels. */
-const PACE = 0.4;
-/** Seconds of driving that show it has found the line. */
-const FOUND = 1.7;
+/** Slowed down, so there is time to look from the sensors to the wheels: most of all in the first turn, the one they chose. */
+const [TURNING, PACE] = [0.2, 0.4];
+/** Seconds of driving: the first turn, and until it has settled on the line. */
+const [TURN, FOUND] = [0.4, 1.2];
 /** Metres from the line that show it won't. */
 const LOST = 0.08;
 /** Wheel speeds closer than this, metres a second, count as the same. */
@@ -56,7 +56,7 @@ export const steer: StepScene = (s) => {
   const fresh = (slow = seen) => {
     const r = begin(
       { ahead: 0.08 },
-      { ...STEER, base: 0.5, gain: slow === seen ? 6 : -6 },
+      { ...STEER, base: 0.5, gain: slow === seen ? 4 : -4 },
       START,
     );
     r.state.y += seen === "left" ? -BESIDE : BESIDE;
@@ -114,14 +114,12 @@ export const steer: StepScene = (s) => {
     s.labels.clear();
     s.say();
     readout();
-    // Once it is back on the line it corrects the other way too.
-    let slower = slow;
-    const which = () => SIDES[slower === "left" ? 0 : 1];
-    s.labels.note({
+    const { wheel, off } = SIDES[slow === "left" ? 0 : 1];
+    const unmark = s.labels.note({
       id: "slow",
       text: "Slower",
-      at: () => bot.spot(which().wheel),
-      off: () => [...which().off],
+      at: () => bot.spot(wheel),
+      off: [...off],
     });
     s.now("Watch the sensors and the wheels.");
     s.sound.play("switch");
@@ -129,14 +127,17 @@ export const steer: StepScene = (s) => {
     r = fresh(slow);
     let t = 0;
     let on = true;
+    let turning = false;
     s.run((dt) => {
       if (!on && !moving(r)) return false;
-      const time = dt * PACE;
+      const time = dt * (t < TURN ? TURNING : PACE);
       t += time;
       advance(r, time, on);
       const [left, right] = wheelSpeeds(r);
-      if (on && Math.abs(left - right) > EVEN)
-        slower = left < right ? "left" : "right";
+      const slower = (slow === "left" ? right - left : left - right) > EVEN;
+      // After its turn it corrects both ways, so the mark would be wrong.
+      if (on && turning && !slower) unmark();
+      turning = slower;
       pose(bot, r);
       roll(s, bot, r, time);
       lamps(bot, r);

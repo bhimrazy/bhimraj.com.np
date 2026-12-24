@@ -35,7 +35,7 @@ export const lab = {
       name: "LED and resistor",
       question: "Which resistor lights the LED safely?",
       given:
-        "Volts (V) push current round a circuit. Ohms (Ω) hold it back. This LED is made for 20 milliamps (mA) or less. That is 0.02 amps.",
+        "Volts (V) push current round a circuit. Resistors, marked in ohms (Ω), hold it back. This LED is made for 20 milliamps (0.02 A) or less.",
       care: "Unplug USB before each change, as the lab does.",
       answer:
         "220 Ω is the brightest safe one here. A red LED takes about 2 V of the 5 V, and the other 3 V ÷ 220 Ω = 13.6 mA. The least that is safe is 3 V ÷ 20 mA = 150 Ω. 1,000 Ω is safe too, only dimmer. With only 10 Ω, up to 300 mA flows and the LED burns out. It also has to be the right way round, with its long leg on the + side.",
@@ -88,6 +88,6 @@ export const recap = {
     "Signals need a shared ground.",
     "Swap a motor's wires to reverse it.",
     "It turns towards its slower wheel.",
-    "Sensors too close see a bend too late.",
+    "Sensors too close see late; too far cut corners.",
   ],
 };

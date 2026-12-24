@@ -22,6 +22,8 @@ import {
 
 /** Where the sensors bolt on, in cm ahead of the wheels. The first is too close. */
 const HOLES = [4, 8, 12, 15];
+/** Seconds before the buttons change after a lap: a finger may be on its way to "Play at 2×". */
+const REST = 0.8;
 const BEFORE = 0x857b68;
 const ASIDE = 8.6;
 
@@ -36,10 +38,14 @@ export const follow: StepScene = (s) => {
   const results = new Map<number, boolean>();
   const tick = (cm: number) =>
     results.has(cm) ? (results.get(cm) ? " ✓" : " ✗") : "";
+  /** What to do next with the sensors, after the last lap. */
+  let hint = "";
   let pace = 1;
   let parade = false;
   let on = false;
   let t = 0;
+  /** Seconds left before the buttons come. */
+  let rest = 0;
   let judge = referee();
   const bot = createRobot(HOLES[hole]);
   const height = PAPER + 0.02;
@@ -166,12 +172,13 @@ export const follow: StepScene = (s) => {
   };
   const guide = () =>
     hole === tried
-      ? s.now("Move the IR sensors to another place.", "bar")
+      ? s.now(hint, "bar")
       : s.now("Switch on and watch a lap.", "switch");
 
   /** What came of the last lap stays up while they move the sensors. */
   const ready = (cut = false) => {
     on = parade = false;
+    rest = 0;
     s.past();
     s.acts();
     // The way to the finish stays, whatever they try after a clean lap.
@@ -226,6 +233,7 @@ export const follow: StepScene = (s) => {
   /** One more lap with the camera behind it, to end on. */
   const celebrate = () => {
     on = false;
+    rest = 0;
     hole = clean;
     bot.place(HOLES[hole]);
     settle();
@@ -260,10 +268,11 @@ export const follow: StepScene = (s) => {
     const worst = `${(r.worst * 100).toFixed(1)} cm`;
     const good = call.is === "clean";
     results.set(cm, good);
-    s.acts({ text: "Move the sensors", run: () => ready(), main: !good });
+    s.acts();
+    rest = REST;
     if (good) {
       clean = hole;
-      s.solved(celebrate);
+      hint = "Move the sensors to another place.";
       s.now("Press Finish, or try another place.");
       return s.say(
         "ok",
@@ -271,7 +280,11 @@ export const follow: StepScene = (s) => {
         `At this speed, ${cm} cm suits this robot: the sensors see each bend in time to turn, and it stays within ${worst} of the line.`,
       );
     }
-    s.now("Go back and move the sensors.");
+    hint =
+      call.is === "lost"
+        ? "Move the sensors further ahead."
+        : "Move the sensors closer to the wheels.";
+    s.now(hint);
     if (call.is === "lost")
       s.say(
         "bad",
@@ -285,10 +298,19 @@ export const follow: StepScene = (s) => {
         `${cm} cm ahead, the sensors stay on the line while the robot swings ${worst} inside the bends. A good lap stays within ${WIDE * 100} cm.`,
       );
   };
+  const after = () => {
+    const good = tried === clean;
+    s.acts({ text: "Move the sensors", run: () => ready(), main: !good });
+    if (good) s.solved(celebrate);
+  };
   s.run((dt) => {
     if (on) t += dt;
     if (on && t < 0) return true;
-    if (!on && !parade && !moving(r)) return false;
+    if (rest > 0) {
+      rest -= dt;
+      if (rest <= 0) after();
+    }
+    if (!on && !parade && !moving(r)) return rest > 0;
     if (parade && r.distance > r.track.length) parade = false;
     const time = on ? dt * pace : dt;
     advance(r, time, on || parade);
@@ -301,7 +323,7 @@ export const follow: StepScene = (s) => {
       const call = judge(r, time);
       if (call.is !== "running") end(call);
     }
-    return on || parade || moving(r);
+    return on || parade || rest > 0 || moving(r);
   });
   ready(true);
 };

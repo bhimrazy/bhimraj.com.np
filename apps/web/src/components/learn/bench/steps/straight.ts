@@ -131,7 +131,7 @@ export const straight: StepScene = (s) => {
   };
 
   const guide = () => {
-    if (changed()) return s.now("Switch on and see.", "switch");
+    if (changed()) return s.now("The wires are swapped. Switch on.", "switch");
     s.now(
       matched()
         ? "Press Next, or swap the wires back."

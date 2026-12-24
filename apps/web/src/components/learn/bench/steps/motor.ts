@@ -137,10 +137,12 @@ export const motor: StepScene = (s) => {
   let speed = 0;
   let on = false;
   let result: ReturnType<typeof motorDoes>["is"] | null = null;
-  /** It has turned, so the ground wire can come up. */
+  /** It has turned. */
   let turned = false;
   /** Seen on the microcontroller's pins. */
   let weak = false;
+  /** The ground wire can be moved. */
+  let offered = false;
   /** Seen without the shared ground. */
   let parted = false;
   /** Seconds it has been on without a shared ground; -1 when it isn't. */
@@ -159,6 +161,7 @@ export const motor: StepScene = (s) => {
       return s.now("Move the wires to the motor driver.", "wires");
     if (result === "unsteady")
       return s.now("Plug it back in, or press Next.", "ground");
+    if (!weak) return s.now("Why not the microcontroller? Try it.", "wires");
     s.now(
       parted
         ? "Press Next to go on."
@@ -190,11 +193,21 @@ export const motor: StepScene = (s) => {
       if (board) s.ease(SEAT, l.plug(holes[board][i]));
       else l.drop();
   };
-  /** Moves the wires for them, to look at the other board. */
-  const tryOn = (to: Board) => {
+  const join = (to: boolean) => {
+    shared = to;
+    if (shared) s.ease(SEAT, ground.plug(groundHole));
+    else ground.drop();
+  };
+  /** Changes the wiring for them and switches on, unless they have changed it again. */
+  const show = (to: Board, together = shared) => {
     switchOff();
-    connect(to);
-    s.ease(MOVED, (k) => k === 1 && board === to && !on && switchOn());
+    if (board !== to) connect(to);
+    if (shared !== together) join(together);
+    s.ease(
+      MOVED,
+      (k) =>
+        k === 1 && board === to && shared === together && !on && switchOn(),
+    );
   };
   /** Also happens by itself as soon as a wire is touched. */
   const switchOff = () => {
@@ -231,7 +244,8 @@ export const motor: StepScene = (s) => {
         true,
       );
       s.say(
-        "bad",
+        // Not a mistake when they were asked to look.
+        turned ? "plain" : "bad",
         "The wheel doesn't move",
         "The motor needs up to 1,500 mA to start turning. A pin, one of the microcontroller's metal contacts, is rated for 40 mA at most, so this can also damage it.",
       );
@@ -240,7 +254,7 @@ export const motor: StepScene = (s) => {
         s.acts({
           text: "Back to the motor driver",
           main: true,
-          run: () => tryOn("drv"),
+          run: () => show("drv"),
         });
     } else if (result === "turns") {
       note("Now it turns: about 160 mA", () => spot(terminal));
@@ -251,19 +265,28 @@ export const motor: StepScene = (s) => {
           ? "The two boards share a ground again, so the driver can read the pin's signal."
           : "A pin, one of the microcontroller's metal contacts, only sends a signal. The driver answers it by passing the battery's current to the motor.",
       );
+      turned = true;
       if (!weak)
         s.acts({
           text: "Try the microcontroller",
-          run: () => tryOn("nano"),
+          main: true,
+          run: () => show("nano"),
         });
-      if (!turned) offerGround();
-      turned = true;
+      else if (!parted) {
+        if (!offered) offerGround();
+        s.acts({
+          text: "Unplug the green wire",
+          main: true,
+          run: () => show("drv", false),
+        });
+      }
     } else if (result === "unsteady") {
       parted = true;
       s.solved();
+      s.acts({ text: "Plug it back in", run: () => show("drv", true) });
       s.say(
         "plain",
-        "The wheel can't turn properly",
+        "The wheel only shakes",
         "The green wire joined the ground of the two boards: the 0 V that every signal is measured from. Without it, the driver can't tell what the pin is saying.",
       );
     } else
@@ -332,8 +355,9 @@ export const motor: StepScene = (s) => {
     body: () => ground.group,
     card: () => about.ground,
   });
-  /** It comes up once the motor turns: one thing at a time. */
+  /** It comes up once both boards have been tried: one thing at a time. */
   const offerGround = () => {
+    offered = true;
     nameGround();
     s.labels.item({
       id: "ground",
@@ -353,9 +377,7 @@ export const motor: StepScene = (s) => {
       },
       drop(place) {
         switchOff();
-        shared = place === "shared";
-        if (shared) s.ease(SEAT, ground.plug(groundHole));
-        else ground.drop();
+        join(place === "shared");
         guide();
       },
     });
