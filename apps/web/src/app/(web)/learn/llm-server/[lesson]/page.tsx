@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { lessonHref } from "@/components/learn/catalog";
+import { lessonHref, locate } from "@/components/learn/catalog";
 import { llmServerCourse as course } from "@/components/learn/courses";
 import { LessonPage } from "@/components/learn/lesson-page";
-import { getLesson, getLessons } from "@/components/learn/lessons";
+import { getLesson, getLessons, getOutline } from "@/components/learn/lessons";
 import { llmServerComponents } from "@/components/learn/llm-server/components";
+import { ProjectSoFar } from "@/components/learn/local-blocks";
+import { PROJECTS, projectBefore } from "@/components/learn/project";
 import { pageMetadata } from "@/lib/metadata";
 
 type Props = { params: Promise<{ lesson: string }> };
@@ -30,12 +32,34 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function LlmServerLessonPage({ params }: Props) {
   const lesson = getLesson(course, (await params).lesson);
   if (!lesson) notFound();
+
+  // From stage 2 on, lessons start from the project the earlier ones built.
+  const lessons = getLessons(course);
+  const project = projectBefore(lessons, lesson.slug);
+  const lastChange = lessons
+    .slice(
+      0,
+      lessons.findIndex((l) => l.slug === lesson.slug),
+    )
+    .findLast((l) => l.files.length > 0);
+  const asOf =
+    lastChange && locate(getOutline(course), lastChange.slug)?.lesson.number;
+
   return (
     <LessonPage
       course={course}
       courseName="LLM server course"
       lesson={lesson}
       components={llmServerComponents}
+      before={
+        lesson.local && project.length > 0 && asOf ? (
+          <ProjectSoFar
+            files={project}
+            asOf={asOf}
+            marker={PROJECTS["llm-server"].marker}
+          />
+        ) : null
+      }
     />
   );
 }

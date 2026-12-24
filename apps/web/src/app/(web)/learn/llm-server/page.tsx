@@ -61,8 +61,9 @@ export default function LlmServerCoursePage() {
             <div>
               <dt className="font-medium text-site-text">You'll need</dt>
               <dd className="mt-1 leading-relaxed text-pretty text-site-text-secondary">
-                A browser for stage 1. No maths, no code and no GPU. The later
-                stages will use Python on your own machine.
+                Stage 1 needs only a browser: no maths, no code and no GPU. For
+                the later stages you need some Python and your own computer.
+                Stage 4 also downloads a small model, 639 MB.
               </dd>
             </div>
           </dl>
@@ -74,8 +75,8 @@ export default function LlmServerCoursePage() {
               </h2>
               <p className={lead}>
                 First you make the server's decisions yourself, with no code.
-                The later stages are for people who know some Python: you write
-                the program that makes them.
+                You can stop there. If you know some Python, go on and write the
+                program that makes them.
               </p>
               <div className="mt-8">
                 <StageList stages={stages} courseSlug={course.slug} />

@@ -11,7 +11,12 @@ import * as firstWord from "@/lib/llm-server/first-word";
 import { seconds } from "@/lib/llm-server/format";
 import * as order from "@/lib/llm-server/order";
 import * as pieces from "@/lib/llm-server/pieces";
-import { longestPause, run, wordsBy } from "@/lib/llm-server/run";
+import {
+  longestPause,
+  run,
+  firstWord as wait,
+  wordsBy,
+} from "@/lib/llm-server/run";
 import * as seats from "@/lib/llm-server/seats";
 
 const within = (share: number, ms: number, [low, high]: readonly number[]) => {
@@ -363,5 +368,31 @@ describe("the lessons quote the model's own numbers", () => {
     expect(lesson("reuse-the-notes")).toContain(
       `${Math.round((tokens * NOTE_BYTES) / 1e6)} MB`,
     );
+  });
+
+  // The lessons' own Python prints these; scripts/check-rust.ts runs it.
+  it("in the Python lessons, for the rounds the labs play", () => {
+    const text = lesson("fill-the-seats");
+    const done = (ms: number) => `${(ms / 1000).toFixed(2)} s`;
+    for (const n of seats.SEATS) {
+      const { end } = seats.serve(seats.SEATS_ROUND, {
+        seats: n,
+        door: "open",
+      });
+      expect(text).toContain(`${n} seats: ${done(end).padStart(7)}`);
+    }
+    for (const door of ["shut", "open"] as const) {
+      const { end } = seats.serve(seats.DOOR_ROUND, { seats: 4, door });
+      expect(text).toContain(`All 16 done after ${done(end)}`);
+    }
+    for (const size of [2048, 512, 128, 64, 32]) {
+      const [ana, ben] = pieces.serve(size).people;
+      expect(lesson("read-in-pieces")).toMatch(
+        new RegExp(
+          `^ *${size} +${done(longestPause(ana))} +${done(wait(ben))}$`,
+          "m",
+        ),
+      );
+    }
   });
 });

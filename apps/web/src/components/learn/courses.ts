@@ -131,7 +131,7 @@ export const llmServerCourse: Course = {
   slug: "llm-server",
   title: "How an LLM server works",
   promise:
-    "An LLM is the AI behind a chat like ChatGPT. In four short games you run the server it lives on, see who has to wait, and find out why answers start late, slow down or freeze. No code.",
+    "An LLM is the AI behind a chat like ChatGPT. Run the server it lives on, first by hand in four short games, then with your own Python, and find out why answers start late, slow down or freeze.",
   forWho:
     "You use an AI chat, build an app on one or run a model at home, and want to know why it is fast one day and slow the next.",
   level: "Beginner",
@@ -150,26 +150,27 @@ export const llmServerCourse: Course = {
     {
       n: 2,
       title: "Write your own in Python",
-      ideas: "Queues, token budgets, latency targets, testing against a trace",
+      ideas:
+        "Continuous batching, chunked prefill, latency targets, percentiles, goodput",
       can: "Your own Python program makes the decisions you made by hand, against a pretend model that needs no GPU.",
       where: "local",
-      status: "planned",
+      status: "written",
     },
     {
       n: 3,
       title: "Run out of memory",
-      ideas: "KV blocks, admission, preemption, shared prefixes",
+      ideas: "KV blocks, admission, preemption, prefix sharing, sizing memory",
       can: "Your program keeps serving when the notes no longer fit.",
       where: "local",
-      status: "planned",
+      status: "written",
     },
     {
       n: 4,
       title: "Put a real model behind it",
-      ideas: "Measuring, predicting, finding the gap",
+      ideas: "Measuring, predicting, finding the gap, streaming over HTTP",
       can: "Your program serves a real model on your own machine, and you can explain where your prediction was off.",
       where: "local",
-      status: "planned",
+      status: "written",
     },
   ],
 };

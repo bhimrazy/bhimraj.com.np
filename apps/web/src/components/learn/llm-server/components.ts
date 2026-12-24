@@ -1,5 +1,7 @@
 import { Figure } from "@/components/mdx/figure";
+import { Hint, Hints } from "../code-blocks";
 import { LessonPre } from "../lesson-pre";
+import { Files, Terminal } from "../local-blocks";
 import { Explain } from "../practice/explain";
 import { Code } from "../practice/inline-code";
 import { Quiz } from "../practice/quiz";
@@ -15,6 +17,10 @@ export const llmServerComponents = {
   Figure,
   Quiz,
   Explain,
+  Hint,
+  Hints,
+  Terminal,
+  Files,
   FirstWordLab,
   OrderLab,
   SeatsLab,

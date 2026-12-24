@@ -1,0 +1,517 @@
+---
+title: Share the same beginning
+stage: 3
+order: 3
+summary: Label each block with the text it was made from, and write the search that lets eight people use one copy of the notes they have in common.
+minutes: 25
+status: draft
+ai: ask
+goals:
+  - Explain why a block's label covers everything before it
+  - Write the search that finds the notes a new question can use
+  - Say when an old block may be overwritten
+---
+
+Most apps put the same rules in front of every question. If eight people use the app, the server reads those rules eight times and keeps eight copies of the notes. In stage 1 you saw that notes can be used again as long as the beginning is the same. Now the server has to find that out by itself.
+
+This is the biggest change to the code in the course, so here are the ideas first.
+
+- **Every full block gets a label**, made from its 16 tokens *and the label of the block before it*. So two blocks have the same label only if everything up to that point is the same. (In the code a label is a `key`.)
+- **A block can have several users.** It counts them, and is free when the count is back to 0.
+- **A free block keeps its notes** until someone needs the room. The one that has been unused longest is overwritten first.
+
+You only write one method, `find`. These are the other changes, so you know what you are pasting:
+
+- `notes.py` is new from top to bottom. Read `find`, `keys` and `take`, and leave the rest for later.
+- `people.py`: a person has real tokens, not just a number of them, because the server has to compare texts.
+- `model.py`: the pretend model now makes up a word, so that answers have tokens too.
+- `server.py`: two new lines in `step` tell the notes what has been read.
+
+<Files>
+
+```python title="notes.py" {35-37}
+import math
+
+BLOCK = 16  # tokens in one block of notes
+
+
+def blocks_for(tokens):
+    """How many blocks this many tokens need. Part of a block counts as one."""
+    return math.ceil(tokens / BLOCK)
+
+
+def keys(tokens):
+    """One key for each full block. It stands for that block's tokens and
+    everything before them."""
+    result = []
+    key = None
+    for end in range(BLOCK, len(tokens) + 1, BLOCK):
+        key = hash((key, tuple(tokens[end - BLOCK : end])))
+        result.append(key)
+    return result
+
+
+class Block:
+    key = None  # what its notes are for
+    users = 0  # how many people are using it
+
+
+class Notes:
+    """The server's memory for notes, cut into blocks."""
+
+    def __init__(self, blocks):
+        self.free = [Block() for _ in range(blocks)]  # longest unused first
+        self.held = {}  # person -> their blocks, in order
+        self.known = {}  # key -> the block with those notes
+
+    def find(self, person):
+        """The blocks we already have for the start of this person's text."""
+        return []
+
+    def sit(self, person):
+        """Start with the blocks we have, then take the rest. False if there
+        is no room."""
+        self.held[person] = self.find(person)
+        for block in self.held[person]:
+            if block.users == 0:
+                self.free.remove(block)
+            block.users += 1
+        person.kept = len(self.held[person]) * BLOCK
+        if self.take(person):
+            return True
+        self.give_back(person)
+        return False
+
+    def take(self, person):
+        """Make sure this person has enough blocks. False if too few are free."""
+        held = self.held[person]
+        more = blocks_for(person.kept + person.left()) - len(held)
+        if more > len(self.free):
+            return False
+        for _ in range(more):
+            block = self.free.pop(0)
+            self.known.pop(block.key, None)  # its old notes are overwritten
+            block.key = None
+            block.users = 1
+            held.append(block)
+        return True
+
+    def remember(self, person):
+        """Label this person's full blocks, so that others can find them."""
+        for block, key in zip(self.held[person], keys(person.tokens[: person.kept])):
+            if key not in self.known:
+                self.known[key] = block
+                block.key = key
+
+    def give_back(self, person):
+        """Free the blocks nobody else is using. Their notes stay readable
+        until someone needs the room."""
+        self.remember(person)
+        for block in reversed(self.held.pop(person)):
+            block.users -= 1
+            if block.users == 0:
+                self.free.append(block)
+        person.kept = 0
+```
+
+```python title="people.py" {1-3,9-10,19,27-29}
+def text(label, count):
+    """A made-up text of `count` tokens. The same label gives the same text."""
+    return [f"{label} {n}" for n in range(count)]
+
+
+class Person:
+    def __init__(self, name, read, write, at=0):
+        self.name = name
+        # The question, token by token. A number stands for a text of their own.
+        self.tokens = text(name, read) if isinstance(read, int) else list(read)
+        self.write = write  # words in the answer
+        self.at = at  # when they press send, in ms
+        self.kept = 0  # tokens the server has notes for
+        self.words = []  # when each word came, in ms
+        self.steps = []  # (start, end, "R" or "w"), for the picture
+
+    def left(self):
+        """Tokens to read before the next word: the question, then each word."""
+        return len(self.tokens) - self.kept
+
+    def got(self, tokens, start, end):
+        """The model read `tokens` for this person, from start to end."""
+        reading = self.left() > 1 or not self.words
+        self.steps.append((start, end, "R" if reading else "w"))
+        self.kept += tokens
+
+    def add_word(self, word, now):
+        self.tokens.append(word)
+        self.words.append(now)
+
+    def done(self):
+        return len(self.words) == self.write
+
+    def first_word(self):
+        """Seconds from pressing send to the first word."""
+        return (self.words[0] - self.at) / 1000
+
+    def longest_pause(self):
+        """The longest gap between two words, in seconds."""
+        gaps = [b - a for a, b in zip(self.words, self.words[1:])]
+        return max(gaps, default=0) / 1000
+```
+
+```python title="model.py" {14-16}
+STEP_MS = 37  # every step costs this once
+TOKEN_MS = 2.9  # and this for each token in it
+
+
+class PretendModel:
+    """Writes no words. It only says how long a step takes."""
+
+    def step(self, work):
+        """work is a list of (person, tokens): who is in this step, and
+        how many tokens the model reads for them. Returns milliseconds."""
+        tokens = sum(tokens for person, tokens in work)
+        return STEP_MS + TOKEN_MS * tokens
+
+    def word(self, person):
+        """This person's next word. A made-up one, different every time."""
+        return f"{person.name} word {len(person.words) + 1}"
+```
+
+```python title="server.py" {29,63-66}
+from notes import Notes
+
+
+class Server:
+    def __init__(self, model, seats=1, piece=512, notes=None):
+        self.model = model
+        self.seats = seats
+        self.piece = piece  # the most tokens of questions to read in one step
+        self.notes = notes or Notes(blocks=10_000)  # more than we ever need
+        self.waiting = []
+        self.seated = []
+        self.now = 0  # the server's clock, in ms
+
+    def run(self, people):
+        coming = sorted(people, key=lambda person: person.at)
+        while coming or self.waiting or self.seated:
+            while coming and coming[0].at <= self.now:
+                self.waiting.append(coming.pop(0))
+            self.fill_seats()
+            self.make_room()
+            if self.seated:
+                self.step(self.plan())
+            elif not self.waiting:
+                self.now = coming[0].at  # nobody here: skip to the next arrival
+
+    def fill_seats(self):
+        """Give free seats to the people first in line, while there is room."""
+        while self.waiting and len(self.seated) < self.seats:
+            if not self.notes.sit(self.waiting[0]):
+                if not self.seated:
+                    name = self.waiting[0].name
+                    raise MemoryError(f"{name} needs more than all the memory")
+                break
+            self.seated.append(self.waiting.pop(0))
+
+    def make_room(self):
+        """Get everyone the blocks for their next step. When none are left,
+        the last to sit down gives theirs up."""
+        for person in list(self.seated):
+            while person in self.seated and not self.notes.take(person):
+                self.throw_out(self.seated.pop())
+
+    def throw_out(self, person):
+        """Take this person's blocks away and put them first in line."""
+        self.notes.give_back(person)
+        self.waiting.insert(0, person)
+
+    def plan(self):
+        """Choose who gets how many tokens in the next step."""
+        work = []
+        room = self.piece
+        for person in self.seated:
+            if person.left() == 1:
+                work.append((person, 1))
+            elif room > 0:
+                tokens = min(person.left(), room)
+                work.append((person, tokens))
+                room -= tokens
+        return work
+
+    def step(self, work):
+        start = self.now
+        self.now += self.model.step(work)
+        for person, tokens in work:
+            person.got(tokens, start, self.now)
+            if tokens > 1:
+                self.notes.remember(person)  # others can use these now
+            if person.left() == 0:
+                person.add_word(self.model.word(person), self.now)
+        for person in [person for person in self.seated if person.done()]:
+            self.seated.remove(person)
+            self.notes.give_back(person)
+```
+
+```python title="shared.py"
+from memory import ANSWERS, NAMES
+from model import PretendModel
+from notes import Notes
+from people import Person, text
+from show import picture
+from watch import Watched
+
+RULES = text("rule", 400)  # the app's rules, the same for everyone
+
+
+def ask(rules_first):
+    """Eight people, half a second apart. Each has 30 tokens of their own."""
+    people = []
+    for n, (name, words) in enumerate(zip(NAMES, ANSWERS)):
+        own = text(name, 30)
+        question = RULES + own if rules_first else own + RULES
+        people.append(Person(name, question, words, at=n * 500))
+    server = Watched(PretendModel(), seats=8, notes=Notes(blocks=80))
+    server.run(people)
+    return people, server
+
+
+people, server = ask(rules_first=True)
+picture(people)
+print("                 All done   Tokens read   Most at once")
+for order, rules_first in (("rules first", True), ("rules last", False)):
+    people, server = ask(rules_first)
+    print(f"{order:>12}{server.seconds():>11.2f} s{server.read:>14}{server.most:>15}")
+```
+
+</Files>
+
+<Terminal>
+
+```sh
+uv run shared.py
+```
+
+```text output
+ Ana Rw_wwww
+ Ben .RRwwwwwwwww_wwwwwwwww
+ Cat  .....Rwwwww
+ Dev   .........RRwwwwwwwwwwwww_wwwwwwwww_w
+ Eli   ...................Rwwww
+ Fay    ......................RRwwwwwwwww
+ Gus     ...............................RRw_ww
+ Hoa      ................................RRwwwwwwwwwww
+     0 s                                        34.31 s
+     . no seat   R reading   w a word   _ no word yet
+                 All done   Tokens read   Most at once
+ rules first      34.31 s          3440              2
+  rules last      34.31 s          3440              2
+```
+
+</Terminal>
+
+`find` always comes back with nothing, so everyone brings their own copy of the rules. Two copies fill the memory.
+
+## Your turn: find what is already there
+
+Rewrite `find` in `notes.py`. `keys(tokens)` gives you the labels for a text, one for each full block, in order. `self.known` is a dictionary from label to block.
+
+Go through the labels from the start. Collect the blocks you know. **Stop at the first one you don't.**
+
+Use `keys(person.tokens[:-1])`, without the last token. The model has to read at least one token to give the next word.
+
+<Hints>
+
+<Hint title="The shape of it">
+An empty list, a loop over the labels, and a `break` when a label isn't in `self.known`.
+</Hint>
+
+<Hint title="Nearly the code">
+
+```python
+        found = []
+        for key in keys(person.tokens[:-1]):
+            ...  # stop if we don't know this one
+            found.append(self.known[key])
+        return found
+```
+
+</Hint>
+
+</Hints>
+
+<Files solution>
+
+```python title="notes.py" {37-42}
+import math
+
+BLOCK = 16  # tokens in one block of notes
+
+
+def blocks_for(tokens):
+    """How many blocks this many tokens need. Part of a block counts as one."""
+    return math.ceil(tokens / BLOCK)
+
+
+def keys(tokens):
+    """One key for each full block. It stands for that block's tokens and
+    everything before them."""
+    result = []
+    key = None
+    for end in range(BLOCK, len(tokens) + 1, BLOCK):
+        key = hash((key, tuple(tokens[end - BLOCK : end])))
+        result.append(key)
+    return result
+
+
+class Block:
+    key = None  # what its notes are for
+    users = 0  # how many people are using it
+
+
+class Notes:
+    """The server's memory for notes, cut into blocks."""
+
+    def __init__(self, blocks):
+        self.free = [Block() for _ in range(blocks)]  # longest unused first
+        self.held = {}  # person -> their blocks, in order
+        self.known = {}  # key -> the block with those notes
+
+    def find(self, person):
+        """The blocks we already have for the start of this person's text."""
+        found = []
+        for key in keys(person.tokens[:-1]):
+            if key not in self.known:
+                break
+            found.append(self.known[key])
+        return found
+
+    def sit(self, person):
+        """Start with the blocks we have, then take the rest. False if there
+        is no room."""
+        self.held[person] = self.find(person)
+        for block in self.held[person]:
+            if block.users == 0:
+                self.free.remove(block)
+            block.users += 1
+        person.kept = len(self.held[person]) * BLOCK
+        if self.take(person):
+            return True
+        self.give_back(person)
+        return False
+
+    def take(self, person):
+        """Make sure this person has enough blocks. False if too few are free."""
+        held = self.held[person]
+        more = blocks_for(person.kept + person.left()) - len(held)
+        if more > len(self.free):
+            return False
+        for _ in range(more):
+            block = self.free.pop(0)
+            self.known.pop(block.key, None)  # its old notes are overwritten
+            block.key = None
+            block.users = 1
+            held.append(block)
+        return True
+
+    def remember(self, person):
+        """Label this person's full blocks, so that others can find them."""
+        for block, key in zip(self.held[person], keys(person.tokens[: person.kept])):
+            if key not in self.known:
+                self.known[key] = block
+                block.key = key
+
+    def give_back(self, person):
+        """Free the blocks nobody else is using. Their notes stay readable
+        until someone needs the room."""
+        self.remember(person)
+        for block in reversed(self.held.pop(person)):
+            block.users -= 1
+            if block.users == 0:
+                self.free.append(block)
+        person.kept = 0
+```
+
+</Files>
+
+## Done when
+
+<Terminal id="share-the-start-done">
+
+```sh
+uv run shared.py
+```
+
+```text output
+ Ana RRRRwwwwwwwww
+ Ben  ...wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+ Cat    .wwwwwwwwwwwww
+ Dev     Rwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+ Eli       wwwwwwwwwww
+ Fay        Rwwwwwwwwwwwwwwwwwwwww
+ Gus          wwwwwww
+ Hoa           .wwwwwwwwwwwwwwwwwwwwwwwwwwww
+     0 s                                        15.94 s
+     . no seat   R reading   w a word   _ no word yet
+                 All done   Tokens read   Most at once
+ rules first      15.94 s           640              8
+  rules last      34.31 s          3440              2
+```
+
+</Terminal>
+
+With the rules first, all eight fit in the same memory and are done in less than half the time. The rules were read once. (`memory.py` from the last lesson is a little faster now too: Gus finds part of the old notes again.)
+
+With each person's own text first, **nothing** is shared, although the rules are the same 400 tokens. The first label differs, and every later label is made from it. In stage 1 a clock at the top of the prompt spoiled the notes in the same way.
+
+<details>
+<summary>Check it against the lab in stage 1</summary>
+
+There you put four parts in order: a clock, rules, a report and a question. Your server gives the same answer. Save this as `clock.py` and run it:
+
+```python
+from model import PretendModel
+from notes import Notes
+from people import Person, text
+from watch import Watched
+
+RULES, REPORT = text("rules", 300), text("report", 1200)
+
+
+def prompt(order, clock, question):
+    parts = {
+        "clock": text(clock, 7),
+        "rules": RULES,
+        "report": REPORT,
+        "question": text(question, 23),
+    }
+    return [token for name in order.split() for token in parts[name]]
+
+
+for order in (
+    "clock rules report question",
+    "rules clock report question",
+    "rules report clock question",
+):
+    first = Person("first", prompt(order, "10:41", "What is this?"), 20)
+    second = Person("second", prompt(order, "10:42", "Who wrote it?"), 20, at=20_000)
+    server = Watched(PretendModel(), piece=2048, notes=Notes(blocks=200))
+    server.run([first, second])
+    print(f"{order}: {server.read - 1530:>4} read again, {second.first_word():.2f} s")
+```
+
+You get 1,530 tokens read again, then 1,242, then 42. The lab said 1,530, 1,230 and 30. Yours are a little higher because only full blocks can be shared.
+
+</details>
+
+<details>
+<summary>Is it safe to share between customers?</summary>
+
+Nobody can read someone else's text this way. But a quick first word tells you that someone has sent the same beginning before. If your customers must not learn even that, keep them apart: in vLLM each request can carry a [`cache_salt`](https://docs.vllm.ai/en/latest/design/prefix_caching.html), which goes into the first label.
+
+</details>
+
+<Quiz id="share-the-start-stop" question="The third label of a new question is unknown, but the fourth would be known. Can that happen?" choices={["Yes, and we should use the fourth block", "No, the fourth label is made from the third", "Only if two people ask the same question"]} answer={1}>
+
+A label stands for its block and everything before it. If the fourth is known, someone had the same text up to there, so the third was known too. The one exception is a third block that has been overwritten since. Then the fourth is no use either, because notes only work with all the notes before them.
+
+</Quiz>
