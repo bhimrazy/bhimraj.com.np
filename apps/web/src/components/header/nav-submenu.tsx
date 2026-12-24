@@ -23,32 +23,46 @@ export function NavSubmenu({
 }) {
   const [open, setOpen] = useState(false);
   const panel = useId();
+  const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  /** Hovering opened it: a click then means "stay", not "close". */
+  const hovered = useRef(false);
   useEffect(() => () => clearTimeout(timer.current), []);
 
   const soon = (to: boolean) => {
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => setOpen(to), DELAY);
+    timer.current = setTimeout(() => {
+      hovered.current = to;
+      setOpen(to);
+    }, DELAY);
   };
   const close = () => {
     clearTimeout(timer.current);
     setOpen(false);
   };
+  // On the document: opened by hovering, the focus can be anywhere.
+  useEffect(() => {
+    if (!open) return;
+    const escape = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      clearTimeout(timer.current);
+      setOpen(false);
+      const inside = root.current?.contains(document.activeElement);
+      if (inside) button.current?.focus();
+    };
+    document.addEventListener("keydown", escape);
+    return () => document.removeEventListener("keydown", escape);
+  }, [open]);
 
   return (
-    // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- hovering is a shortcut; the button does the same.
     <div
+      ref={root}
       className="relative flex items-center"
       onPointerEnter={(e) => e.pointerType === "mouse" && soon(true)}
       onPointerLeave={(e) => e.pointerType === "mouse" && soon(false)}
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget)) close();
-      }}
-      onKeyDown={(e) => {
-        if (e.key !== "Escape" || !open) return;
-        close();
-        button.current?.focus();
       }}
     >
       {children}
@@ -60,7 +74,8 @@ export function NavSubmenu({
         aria-label={`What's in ${link.label}`}
         onClick={() => {
           clearTimeout(timer.current);
-          setOpen(!open);
+          setOpen(!open || hovered.current);
+          hovered.current = false;
         }}
         className={cn(
           "relative mr-1 -ml-2.5 flex size-6 cursor-pointer items-center justify-center rounded-full text-site-text-secondary hover:text-site-text lg:-ml-3",
