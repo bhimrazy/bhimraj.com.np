@@ -2,39 +2,50 @@
 title: Why the first word takes so long
 stage: 1
 order: 1
-summary: You press send, nothing happens, then the words pour out. Guess the length of the quiet part.
+summary: You press send, nothing happens, then the words come fast. Guess how long the quiet part lasts.
 minutes: 8
 status: draft
-ai: no-ai
 goals:
   - Say what the server does before the first word
   - Tell a slow start from a slow answer, and what causes each
 ---
 
-Three rounds, one question. Everything plays at real speed.
+When you chat with an AI, your message goes to a **server**: a computer somewhere else that many people share. On it runs the **model**, the AI that writes the answer. Here you see them at work, at real speed.
 
 <FirstWordLab />
 
 ## Read first, then write
 
-A model works in **steps**. In one step it takes in some tokens and gives back one new word. A token is a piece of text, about three quarters of an English word. To keep things simple, each word of an answer counts as one token here.
+The model has to read your whole message before it can write one word. After that it writes one word at a time, at a steady speed. Engineers call the reading **prefill** and the writing **decode**.
 
-Before the server can write anything, your whole message has to go through the model. Engineers call this **prefill**. After that, every step writes one word, which they call **decode**.
+So every answer has two waits:
 
-On the Mac I measured, a step costs 37 ms, plus 2.9 ms for each token in it:
-
-- Reading 500 tokens: 37 + 500 × 2.9, about 1.5 s.
-- Writing one word: 37 + 2.9, about 40 ms. That is 25 words a second.
-
-So an answer has two waits. The **time to first token** depends on how much the server has to read. The time between words hardly does, and that is why the words pour out once they start.
+- **Before the first word.** This wait grows with how much there is to read. Engineers call it **time to first token**.
+- **Between the words.** This one hardly changes. That is why the words come fast once they start.
 
 ## What this explains
 
 - **Slow to start, then fast.** There was a lot to read: a long chat, a big file, or instructions the app adds and you never see. Or you were waiting behind other people, which is lesson 1.3.
 - **Asking for a short answer** doesn't bring the first word sooner. It brings the last word sooner.
-- **Models that think first** write their thinking before the answer, one word per step. So the wait can be long even after a short message.
+- **Some models think first.** They write out their thinking before the answer, one word at a time, and the app may hide it. So the wait can be long even after a short message.
+
+## Is ChatGPT like this too?
+
+Most chat models work in this order: read everything, then write word by word. The speed is different. I timed a small model, Qwen3-4B, on my own computer, a Mac mini. The labs play at that speed. The computers behind ChatGPT or Claude are much faster and serve far more people at once.
+
+<details>
+<summary>The numbers: what one step costs</summary>
+
+A model works in **steps**. In one step it takes in some tokens and gives back one new token. To keep things simple, each word of an answer counts as one token here. Often it is a little more than one.
+
+On my Mac, a step costs 37 ms (thousandths of a second), plus 2.9 ms for each token in it:
+
+- Reading 500 tokens: 37 + 500 × 2.9, about 1.5 s.
+- Writing one word: 37 + 2.9, about 40 ms. That is 25 words a second.
 
 The lab leaves out the trip over the network, which is short beside the reading here.
+
+</details>
 
 <Quiz id="first-word-slow-start" question="An app shows nothing for 8 seconds, then writes quickly. You are the only user. What would help most?" choices={["Ask for a shorter answer", "Send less text with the question", "Use a model that thinks first"]} answer={1}>
 

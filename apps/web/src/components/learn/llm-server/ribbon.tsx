@@ -1,4 +1,4 @@
-import { memo } from "react";
+import { memo, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 export type Block = {
@@ -20,6 +20,24 @@ const TONES: Record<Block["tone"], string> = {
   empty:
     "h-full bg-[repeating-linear-gradient(135deg,var(--site-border-hover)_0_1px,transparent_1px_6px)]",
 };
+
+/** What a kind of block means, beside its picture. */
+export function Key({
+  tone,
+  children,
+}: {
+  tone: Block["tone"];
+  children: ReactNode;
+}) {
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      <span className="h-3 w-5">
+        <span className={cn("block", TONES[tone])} />
+      </span>
+      {children}
+    </span>
+  );
+}
 
 const Blocks = memo(function Blocks({
   blocks,

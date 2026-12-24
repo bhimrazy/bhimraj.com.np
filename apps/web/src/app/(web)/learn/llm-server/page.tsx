@@ -73,7 +73,8 @@ export default function LlmServerCoursePage() {
                 Stages
               </h2>
               <p className={lead}>
-                First you make the server's decisions yourself. Then you write
+                First you make the server's decisions yourself, with no code.
+                The later stages are for people who know some Python: you write
                 the program that makes them.
               </p>
               <div className="mt-8">
@@ -88,9 +89,9 @@ export default function LlmServerCoursePage() {
               <p className={lead}>
                 The labs play at real speed, using times I measured on a Mac
                 mini with a small model. One rule fits them to within 15%: a
-                step costs 37 ms, plus 2.9 ms for each token in it. A
-                data-centre GPU is much faster and shares a step among far more
-                people, but it faces the same choices.
+                step costs 37 ms (thousandths of a second), plus 2.9 ms for each
+                token in it. A data-centre GPU is much faster and shares a step
+                among far more people, but it faces the same choices.
               </p>
               <div className="mt-6">
                 <MeasuredTable />

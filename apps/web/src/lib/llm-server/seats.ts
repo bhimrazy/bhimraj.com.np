@@ -38,7 +38,8 @@ export const DOOR_ROUND: SeatsRound = {
     60, 12, 16, 14, 20, 12, 24, 18, 14, 50, 12, 20, 16, 12, 22, 14,
   ]),
   allDone: 5500,
-  start: { seats: 8, door: "shut" },
+  // Only the door is wrong, so one change fixes it.
+  start: { seats: 4, door: "shut" },
 };
 
 /** The time line's length, in ms: every setting fits. */

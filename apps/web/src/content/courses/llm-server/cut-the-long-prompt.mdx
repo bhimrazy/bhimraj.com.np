@@ -2,32 +2,43 @@
 title: Why your answer froze
 stage: 1
 order: 4
-summary: You are reading an answer when it stops. Someone else pasted a long report. Fix it for both of you.
+summary: You are reading an answer when it stops, because someone else pasted a long report. See it happen, then fix it for both of you.
 minutes: 10
 status: draft
-ai: no-ai
 goals:
   - Explain how one person's long prompt stops another person's answer
-  - Choose a size for the pieces, and say who pays if it is too big or too small
-  - Name the setting that controls this on a real server
+  - Choose a size for the pieces, and say who has to wait if it is too big or too small
 ---
 
-You now know that reading is slow, and that people share steps. Put the two together and something goes wrong.
+You now know that reading takes time, and that people share each step. Put the two together and something goes wrong.
 
 <PiecesLab />
 
-## A step ends when all of it is done
+## Nobody gets a word until the step is done
 
-Your next word needed 3 ms of work. It shared a step with 2,048 tokens of Ben's report, and nobody gets anything until the whole step is done. So your word came out 6 seconds later.
+Your next word was quick to write. But it shared a step with Ben's whole report, and a step ends for everyone at the same moment. So your word came out 6 seconds later.
 
-The fix is to limit how much reading goes into one step. The server first adds a word for everyone who is being written for. Then it fills what is left with a piece of the waiting prompt. This is **chunked prefill**, made popular by the [Sarathi-Serve](https://arxiv.org/abs/2403.02310) paper.
+The fix is to limit how much reading goes into one step. The server first writes a word for everyone who is waiting for one. Then it fills the rest of the step with a piece of the report. Engineers call this **chunked prefill**.
 
 The size of a piece decides who waits:
 
 - **Too big,** and everyone who is reading an answer feels it.
-- **Too small,** and the fixed 37 ms is paid many more times, so the new person waits longer. At 128 the price is small: about half a second on top of six.
+- **Too small,** and the new person waits longer. Every step has a fixed cost, and many small pieces pay it many times.
 
-## The same test on a real server
+## The work doesn't go away
+
+Cutting the report doesn't make it shorter. With 16 pieces your answer never froze, but it slowed to 2.4 words a second until the whole report was read. That is why some systems [read prompts on different machines](https://arxiv.org/abs/2401.09670) from the ones that write.
+
+## When it happens to you
+
+- **Nothing appears for a long time.** Send less: only the pages that matter. If the chat is very long, start a new one.
+- **The answer stops, then goes on.** Other people's work may be in the way. There is nothing to fix on your side.
+- **The answer stops for good, halfway.** That is something else. The connection may have dropped, or the answer reached its length limit. Ask the AI to go on.
+
+I can't see inside ChatGPT or Claude, so these are likely reasons, not certain ones. Their servers are much faster than this one, and the programs that run such servers can cut long prompts the way you just did.
+
+<details>
+<summary>The same test on a real server</summary>
 
 I streamed one answer from a real model and sent it a 2,035-token prompt halfway through. Two runs for each size:
 
@@ -37,23 +48,28 @@ I streamed one answer from a real model and sent it a 2,035-token prompt halfway
 | 512 | 1.6 to 1.7 s | 6.2 to 6.9 s |
 | 128 | 0.45 to 0.46 s | 6.6 to 6.7 s |
 
-The freeze goes away. The last column barely moves, and two runs can't tell its rows apart. I didn't measure pieces smaller than 128; there the lab follows the rule.
+The freeze goes away. The last column barely moves, and two runs can't tell its rows apart. I didn't measure pieces smaller than 128; there the lab follows the rule. With pieces of 128 the first answer ran at about 3 words a second until the report was read, a little faster than the lab's 2.4.
 
-The work doesn't go away, though. With pieces of 128 the first answer still ran at about 3 words a second, a tenth of its speed in that run, until the report was read. That is why some systems [read prompts on different machines](https://arxiv.org/abs/2401.09670) from the ones that write.
+</details>
 
-## On your own server
+<details>
+<summary>If you run your own server</summary>
 
-vLLM cuts long prompts [by default](https://docs.vllm.ai/en/latest/configuration/optimization.html). The setting is `--max-num-batched-tokens`, the most tokens allowed in one step. Lower it to protect people who are reading an answer. Raise it to bring first words sooner. In llama.cpp the same job is done by `--batch-size`.
+- vLLM cuts long prompts [by default](https://docs.vllm.ai/en/latest/configuration/optimization.html). The setting is `--max-num-batched-tokens`, the most tokens allowed in one step. Lower it to protect people who are reading an answer. Raise it to bring first words sooner.
+- In llama.cpp the same job is done by `--batch-size`.
+- Measure before and after. vLLM [reports these](https://docs.vllm.ai/en/latest/usage/metrics.html): `vllm:time_to_first_token_seconds` for the wait before the first word, `vllm:inter_token_latency_seconds` for the gaps between words, `vllm:num_requests_waiting` for people without a seat, and `vllm:kv_cache_usage_perc` for how full the memory for notes is.
+- On a data-centre GPU a step is far quicker, so the right size is much bigger than 128.
+- The idea was made popular by the [Sarathi-Serve](https://arxiv.org/abs/2403.02310) paper.
 
-Measure before and after. On a data-centre GPU a step is far quicker, so the right size is much bigger than 128.
+</details>
 
-<Quiz id="cut-the-long-prompt-pdf" question="Answers stutter whenever someone uploads a PDF. What do you try first?" choices={["Allow fewer tokens in each step", "Allow more tokens in each step", "Open more seats"]} answer={0}>
+<Quiz id="cut-the-long-prompt-pdf" question="You run a server. Everyone's answers stop for a moment whenever someone uploads a long PDF. What do you try first?" choices={["Read less of the PDF in each step", "Read more of the PDF in each step", "Open more seats"]} answer={0}>
 
-The stutter is a long read sharing a step with people's next words. Fewer tokens in a step means shorter steps. More tokens would make each stop longer, and more seats would only add people who feel it.
+The PDF is a long read, and it shares a step with everyone's next words. Less reading in a step means shorter steps. More of it would make each stop longer, and more seats would only add people who feel it.
 
 </Quiz>
 
-<Explain id="cut-the-long-prompt-story" prompt="A friend says: “The AI is slow today.” What two questions would you ask, and what would each answer tell you?" points={["Is it slow to start, or slow to write?", "Slow to start points at reading, or at waiting for a seat", "Slow or stuttering words point at other people's work in the same steps"]}>
+<Explain id="cut-the-long-prompt-story" prompt="A friend says: “The AI is slow today.” What two questions would you ask, and what would each answer tell you?" points={["Is it slow to start, or slow to write?", "Slow to start points at reading, or at waiting for a seat", "Slow words, or words that stop and start, point at other people's work in the same steps"]}>
 
 First: does nothing appear for a long time, or do the words come slowly? A slow start means there was a lot to read, or no free seat. Then: do the words come evenly, or do they stop and start? Even but slow means many people share each step. Stopping and starting means someone else's long prompt is being read in between.
 

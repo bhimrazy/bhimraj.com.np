@@ -2,6 +2,7 @@
 
 import { Slider } from "@base-ui/react/slider";
 import { useMemo, useState } from "react";
+import { Button } from "@/components/ui/button";
 import {
   judge,
   ROUNDS,
@@ -13,7 +14,7 @@ import { count, seconds } from "@/lib/llm-server/format";
 import { wordsBy } from "@/lib/llm-server/run";
 import { cn } from "@/lib/utils";
 import { Answer, Chat, Message } from "./chat";
-import { Actions, Lab, Outcome } from "./lab";
+import { Actions, Lab, Outcome, READ_ON, readOn } from "./lab";
 import { LABS } from "./labs";
 import { Axis, type Block } from "./ribbon";
 import { useRun } from "./use-run";
@@ -45,12 +46,17 @@ function RoundLab({
   onNext: () => void;
 }) {
   const [guess, setGuess] = useState(0);
+  // Sending without a guess would skip the question.
+  const [placed, setPlaced] = useState(false);
+  const [asked, setAsked] = useState(false);
   const result = useMemo(() => serve(round), [round]);
   const you = result.people[0];
   const first = you.words[0];
-  const { phase, now, start, skip, reset } = useRun(result.end);
+  const { phase, now, start, skip } = useRun(result.end);
   const shown = phase === "ready" ? 0 : wordsBy(you, now);
   const { close, off } = judge(round, guess);
+  const exact = seconds(guess) === seconds(first);
+  const done = phase === "done";
   const last = at === ROUNDS.length - 1;
 
   return (
@@ -58,51 +64,101 @@ function RoundLab({
       title={LABS.FirstWordLab.title}
       round={`Round ${at + 1} of ${ROUNDS.length}`}
       focusTask={moved}
-      task={`${round.change} When will the first word of the answer appear? Move the flag, then send.`}
+      phase={phase}
+      task={
+        <>
+          {round.change} When will the first word appear? Drag the marker there
+          <span className="pointer-coarse:hidden">
+            {" "}
+            (or use the arrow keys)
+          </span>
+          , then send.
+        </>
+      }
+      note={
+        at === 0 &&
+        "Models count text in tokens: words, or pieces of words. This letter's 375 words make about 500 tokens."
+      }
     >
-      <Chat name="Your chat" tone="you">
-        <Message file={`letter.txt, ${count(round.read)} tokens`}>
-          What do I need to do for the trip?
-        </Message>
-        <Answer
-          text={round.answer}
-          shown={shown}
-          live={phase === "playing" && shown === 0 && `waiting ${seconds(now)}`}
-          after={`all ${you.words.length} words after ${seconds(result.end)}`}
+      <div data-watch className="space-y-4">
+        <Chat name="Your chat" tone="you">
+          <Message file={`letter.txt, ${count(round.read)} tokens`}>
+            What do I need to do for the trip?
+          </Message>
+          <Answer
+            text={round.answer}
+            shown={shown}
+            className="max-sm:text-xs max-sm:leading-relaxed"
+            live={
+              phase === "playing" && shown === 0 && `waiting ${seconds(now)}`
+            }
+            after={`all ${you.words.length} words after ${seconds(result.end)}`}
+          />
+        </Chat>
+
+        <TimeLine
+          guess={guess}
+          placed={placed}
+          onGuess={setGuess}
+          onPlace={() => setPlaced(true)}
+          locked={phase !== "ready"}
+          blocks={blocksOf(result.steps)}
+          first={first}
+          now={now}
         />
-      </Chat>
+      </div>
 
-      <TimeLine
-        guess={guess}
-        onGuess={(ms) => {
-          setGuess(ms);
-          if (phase === "done") reset();
-        }}
-        locked={phase === "playing"}
-        blocks={blocksOf(result.steps)}
-        first={first}
-        now={now}
-      />
+      <div data-outcome className="space-y-4">
+        <Outcome>
+          {done && (
+            <p>
+              <strong>
+                {exact
+                  ? "Exactly right."
+                  : close
+                    ? "Close."
+                    : off < 0
+                      ? "It took longer than that."
+                      : "It was quicker than that."}
+              </strong>{" "}
+              The first word came after {seconds(first)}. {WHY[round.id]}
+            </p>
+          )}
+        </Outcome>
 
-      <Actions phase={phase} go="Send" onGo={start} onSkip={skip} />
-
-      <Outcome
-        next={phase === "done" && (last ? "Start over" : "Next round")}
-        onNext={onNext}
-      >
-        {phase === "done" && (
-          <p>
-            <strong>
-              {close
-                ? "Close."
-                : off < 0
-                  ? "It took longer than that."
-                  : "It was quicker than that."}
-            </strong>{" "}
-            The first word came after {seconds(first)}. {WHY[round.id]}
-          </p>
-        )}
-      </Outcome>
+        <Actions
+          phase={phase}
+          go={!done ? "Send" : last ? READ_ON : "Next round"}
+          onGo={(e) => {
+            if (!done) placed ? start() : setAsked(true);
+            else if (last) readOn(e);
+            else onNext();
+          }}
+          onSkip={skip}
+        >
+          {/* Beside the button, so it doesn't push the button away. */}
+          {!done && (
+            <p
+              aria-live="polite"
+              className="flex-1 basis-48 text-sm text-pretty text-site-text-secondary"
+            >
+              {asked &&
+                !placed &&
+                "First, put the marker where you think the first word will appear."}
+            </p>
+          )}
+          {done && last && (
+            <Button
+              type="button"
+              variant="outline-strong"
+              size="touch"
+              onClick={onNext}
+            >
+              Start over
+            </Button>
+          )}
+        </Actions>
+      </div>
     </Lab>
   );
 }
@@ -123,17 +179,22 @@ const blocksOf = (steps: ReturnType<typeof serve>["steps"]): Block[] =>
     tone: s.work[0].read > 0 ? "you-read" : "you-write",
   }));
 
-/** The guess is a flag on the time line itself, over what the server did. */
+/** The guess is a marker on the time line itself, over what the server did. */
 function TimeLine({
   guess,
+  placed,
   onGuess,
+  onPlace,
   locked,
   blocks,
   first,
   now,
 }: {
   guess: number;
+  /** Touched at least once; until then the marker asks to be dragged. */
+  placed: boolean;
   onGuess: (ms: number) => void;
+  onPlace: () => void;
   locked: boolean;
   blocks: Block[];
   first: number;
@@ -142,19 +203,25 @@ function TimeLine({
   const share = Math.min(100, (now / SPAN) * 100);
   const place = (ms: number) => ms / SPAN;
   return (
-    // Room at the sides, so the flag can sit on 0.
+    // Room at the sides, so the marker can sit on 0.
     <div className="px-2">
       <Slider.Root
         value={guess}
         onValueChange={onGuess}
         min={0}
         max={SPAN}
-        step={100}
+        step={500}
         largeStep={1000}
         disabled={locked}
         thumbAlignment="center"
       >
-        <Slider.Control className="relative flex h-20 w-full cursor-pointer touch-pan-y items-end select-none data-disabled:cursor-default">
+        {/* Not onValueChange: a tap on 0 changes nothing, but "at once" is a guess too. */}
+        <Slider.Control
+          onPointerDown={onPlace}
+          // Capture: the slider stops its keys from bubbling.
+          onKeyDownCapture={(e) => e.key !== "Tab" && onPlace()}
+          className="relative flex h-16 w-full cursor-pointer touch-pan-y items-end select-none data-disabled:cursor-default"
+        >
           <Slider.Track className="h-8 w-full rounded-sm bg-site-bg-secondary dark:bg-white/4">
             <div
               aria-hidden
@@ -178,8 +245,10 @@ function TimeLine({
           </Slider.Track>
           <Slider.Thumb
             aria-label="Your guess for the first word"
-            getAriaValueText={(_, ms) => (ms === 0 ? "at once" : seconds(ms))}
-            className="group h-20 w-11 cursor-grab active:cursor-grabbing data-disabled:cursor-default"
+            getAriaValueText={(_, ms) =>
+              !placed ? "no guess yet" : ms === 0 ? "at once" : seconds(ms)
+            }
+            className="group h-16 w-11 cursor-grab active:cursor-grabbing data-disabled:cursor-default"
           >
             <span
               aria-hidden
@@ -197,7 +266,9 @@ function TimeLine({
                     : "left-1/2 -translate-x-1/2",
               )}
             >
-              my guess: {guess === 0 ? "at once" : seconds(guess)}
+              {placed
+                ? `my guess: ${guess === 0 ? "at once" : seconds(guess)}`
+                : "drag me →"}
             </span>
           </Slider.Thumb>
         </Slider.Control>
@@ -207,8 +278,10 @@ function TimeLine({
         aria-hidden
         className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-site-text-secondary"
       >
-        <Key className="h-3">reading your message</Key>
-        <Key className="h-1.5">writing, one word a step</Key>
+        <Key className="h-3 w-3 bg-site-accent">reading your message</Key>
+        <Key className="h-1.5 w-4 bg-[repeating-linear-gradient(90deg,var(--site-accent)_0_3px,transparent_3px_4px)]">
+          writing, one bar for each word
+        </Key>
         {now >= first && (
           <span className="font-mono text-2xs leading-4 text-site-accent-text tabular-nums">
             first word at {seconds(first)}
@@ -222,12 +295,7 @@ function TimeLine({
 function Key({ className, children }: { className: string; children: string }) {
   return (
     <span className="inline-flex items-center gap-1.5">
-      <span
-        className={cn(
-          "w-3 bg-site-accent forced-colors:bg-[CanvasText]",
-          className,
-        )}
-      />
+      <span className={cn("forced-colors:bg-[CanvasText]", className)} />
       {children}
     </span>
   );

@@ -2,31 +2,41 @@
 title: Why the server reads it all again
 stage: 1
 order: 2
-summary: The server keeps notes on what it has read. Order a prompt so the next question can use them.
+summary: The server keeps notes on what it has read. One line in the wrong place, and it can't use them.
 minutes: 9
 status: draft
-ai: no-ai
 goals:
   - Explain what the server keeps after reading, and what it saves
-  - Order a prompt so the next answer starts quickly
-  - Spot the line near the top that breaks the reuse
+  - Put the parts of a prompt in the order that makes the next answer start quickly
+  - Spot the line near the top that spoils the notes
 ---
 
-Behind one short question there is often a long prompt: rules, a document, the chat so far. Most apps send all of it again each time. If the server read it from the start every time, you would wait every time. So it keeps notes.
+You type one short question, but the app sends the model much more: its rules, your document, the chat so far, and then your question. All of that together is called the **prompt**, and most apps send the whole of it again every time. Reading it from the start every time would be slow, so the server keeps notes.
 
 <OrderLab />
 
-## Notes hold up to the first change
+## The notes are good only up to the first change
 
-When the model reads a token, it works out a set of numbers that later tokens look back at. The server keeps those numbers. The store is called the **KV cache**, after the two kinds of number in it, keys and values.
+While the model reads, the server stores what it worked out about each piece of text. Those are the notes. They are long lists of numbers, not words.
 
-It is what makes writing quick. With notes, each new word means reading one new token. Without them, every word of this answer would mean reading all 1,530 tokens again: 4.5 s for each word, not 40 ms.
+The notes for a line depend on **everything before it**, and on nothing after it. Change the first line, and the notes for every line below it are wrong, even where the text is the same. That is what the clock did.
 
-A token's notes depend on **everything before it**, and on nothing after it. Change the first line, and the notes for every later line are wrong, even where the text is the same. Using notes from an earlier prompt is called **prefix caching**, because only an unchanged start can be reused.
+A chat works the same way. Each new message goes at the end, so the notes for everything before it are still good, unless something near the top has changed.
 
-A chat works the same way. Each new message is added at the end, so everything before it can be reused, unless something near the top has changed.
+Engineers call the notes the **KV cache**. Using them for the next prompt is **prefix caching**, because only an unchanged beginning, a prefix, can be used.
 
-## The same test on a real server
+So whoever builds the app should put what never changes first, such as the rules and documents. The time, the person's name and the question go last.
+
+<details>
+<summary>If your app calls a model: how to turn this on and check it</summary>
+
+- [OpenAI](https://developers.openai.com/api/docs/guides/prompt-caching) uses its notes without being asked, on its newest models from 1,024 tokens up. On [Claude](https://platform.claude.com/docs/en/build-with-claude/prompt-caching) you switch it on by adding `cache_control` to the request, and a prompt that is too short is skipped without an error.
+- Check that it works. Each response says how many tokens came from the notes: `usage.input_tokens_details.cached_tokens` in OpenAI's Responses API, `usage.cache_read_input_tokens` on Claude. If a long prompt keeps showing 0, look for something near the top that changes every time.
+
+</details>
+
+<details>
+<summary>The same test on a real server</summary>
 
 I sent four parts like these to a real model, twice, and timed the second one:
 
@@ -38,16 +48,28 @@ I sent four parts like these to a real model, twice, and timed the second one:
 
 The counts are a little under the lab's, because both prompts began with the same few tokens.
 
-## In your own prompts
+</details>
 
-- Put what never changes first: instructions, tools, documents. Put the clock, the person's name and the question last.
-- [OpenAI](https://developers.openai.com/api/docs/guides/prompt-caching) does this on its own, and on its newest models a prompt needs at least 1,024 tokens. On [Claude](https://platform.claude.com/docs/en/build-with-claude/prompt-caching) you switch it on in the request, and a prompt that is too short is skipped without an error. Both report how many tokens came from the cache. If it is on and that number stays at zero for a long prompt, look for something near the top that changes every time.
-- vLLM does this too, and it is [on by default](https://github.com/vllm-project/vllm/blob/main/vllm/config/cache.py). It works in [blocks of tokens](https://docs.vllm.ai/en/latest/design/prefix_caching.html), so a change can cost a few tokens more than in the lab.
+<details>
+<summary>What the notes are, and how big they get</summary>
 
-Notes aren't free. Here they take 147 KB for each token, so this one chat needs 226 MB, beside a 2.5 GB model. Nobody can keep everyone's notes for ever. Stage 3 is about what to do when they no longer fit.
+For each token it reads, the model works out numbers that later tokens look back at. There are two kinds, keys and values, which is where the K and the V come from.
 
-<Quiz id="reuse-the-notes-name-first" question="An app starts its prompt with the person's name, followed by 3,000 tokens of instructions that are the same for everyone. What can the server reuse between Asha and Ben?" choices={["The 3,000 tokens of instructions", "Nothing from the name on", "Everything except the name"]} answer={1}>
+They are what makes writing quick. With notes, each new word means reading one new token. Without them, every word of this answer would mean reading all 1,530 tokens again: 4.5 s for each word, not 0.04 s.
 
-The name comes first and it differs, so the notes for every token after it differ too. Move the name below the instructions, and all 3,000 tokens can be shared.
+They also take room. For the model in this lab, Qwen3-4B, it is about 147 KB for each token. This one chat needs 226 MB, and the model itself takes 2.5 GB. Nobody can keep everyone's notes for ever. A later stage is about what to do when they no longer fit.
+
+</details>
+
+<details>
+<summary>If you run your own server</summary>
+
+vLLM, a widely used program for serving models, does this [by default](https://github.com/vllm-project/vllm/blob/main/vllm/config/cache.py). It works in [blocks of tokens](https://docs.vllm.ai/en/latest/design/prefix_caching.html), so a change can cost a few tokens more than in the lab.
+
+</details>
+
+<Quiz id="reuse-the-notes-name-first" question="An app starts its prompt with the person's name. After it come 3,000 tokens of instructions, the same for everyone. Asha asks something, then Ben does. Which of Asha's notes can the server use for Ben?" choices={["The notes for the instructions", "None of them", "All of them"]} answer={1}>
+
+The name comes first and it differs, so the notes for every token after it differ too. Move the name below the instructions, and the notes for all 3,000 tokens can be shared.
 
 </Quiz>

@@ -124,10 +124,18 @@ describe("lab 1: the wait for the first word", () => {
     expect(actual("long-answer")).toBe(actual("short"));
   });
 
-  it("can't be passed by leaving the flag at the start", () => {
+  it("can't be passed by leaving the marker at the start", () => {
     for (const round of firstWord.ROUNDS) {
       expect(firstWord.judge(round, 0).close).toBe(false);
     }
+  });
+
+  it("tells the truth about how much longer the long answer is", () => {
+    const [short, , long] = firstWord.ROUNDS.map(
+      (r) => firstWord.serve(r).people[0].words.length,
+    );
+    expect(long / short).toBeGreaterThan(3);
+    expect(long / short).toBeLessThan(4);
   });
 
   it("fits every round on the time line", () => {
@@ -209,10 +217,22 @@ describe("lab 3: seats and the door", () => {
     ]);
   });
 
-  it("starts from settings that fail", () => {
+  it("starts from settings that fail, one change away from working", () => {
     for (const round of [seats.SEATS_ROUND, seats.DOOR_ROUND]) {
-      expect(seats.judge(round, round.start).cause).not.toBe("kept");
+      const { start } = round;
+      const cause = (s: seats.Setting) => seats.judge(round, s).cause;
+      expect(cause(start)).not.toBe("kept");
+      expect([
+        cause({ ...start, door: "open" }),
+        ...seats.SEATS.map((n) => cause({ ...start, seats: n })),
+      ]).toContain("kept");
     }
+  });
+
+  it("has too many seats at eight once newcomers arrive one by one", () => {
+    const eight = { seats: 8, door: "open" } as const;
+    expect(seats.judge(seats.SEATS_ROUND, eight).cause).toBe("kept");
+    expect(seats.judge(seats.DOOR_ROUND, eight).cause).toBe("arrivals");
   });
 
   it("names a cause that is there, at every setting", () => {
@@ -303,18 +323,33 @@ describe("the lessons quote the model's own numbers", () => {
 
   it("in the first lesson", () => {
     const text = lesson("first-word");
-    expect(text).toContain(`about ${seconds(stepMs(500))}`);
+    expect(text).toContain(
+      `about ${seconds(stepMs(500)).replace("\u00a0", " ")}`,
+    );
     expect(text).toContain(`${Math.round(1000 / stepMs(1))} words a second`);
   });
 
-  it("in the table of people in a step", () => {
+  it("in both tables of people in a step", () => {
     const text = lesson("share-a-step");
     for (const n of [1, 4, 8, 16]) {
       const each = 1000 / stepMs(n);
+      const measured = MEASURED.write.find((w) => w.people === n)?.ms ?? 0;
       expect(text).toContain(
-        `| ${n} | ${Math.round(stepMs(n))} ms | ${Math.round(each)} | ${Math.round(each * n)} | ${Math.round(MEASURED.write.find((w) => w.people === n)?.ms ?? 0)} ms |`,
+        `| ${n} | ${each.toFixed(1)} | ${Math.round(each * n)} |`,
+      );
+      expect(text).toContain(
+        `| ${n} | ${Math.round(stepMs(n))} ms | ${Math.round(measured)} ms |`,
       );
     }
+    // "One and a half times as long as a step for one."
+    expect(stepMs(8) / stepMs(1)).toBeCloseTo(1.5, 1);
+  });
+
+  it("for how slowly your answer comes while the report is read", () => {
+    const { slowed } = pieces.judge(2048 / 16);
+    expect(lesson("cut-the-long-prompt")).toContain(
+      `slowed to ${slowed.toFixed(1)} words a second`,
+    );
   });
 
   it("for what a 20-token question adds to a step", () => {

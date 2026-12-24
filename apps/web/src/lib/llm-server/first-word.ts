@@ -16,7 +16,7 @@ export const ROUNDS: Round[] = [
     read: 500,
     answer: LETTER_SHORT,
     change:
-      "A one-page letter from school (about 375 words, which is 500 tokens) and a short answer.",
+      "You paste a one-page letter and ask a question about it. The answer is short.",
   },
   {
     id: "long-message",
@@ -28,7 +28,7 @@ export const ROUNDS: Round[] = [
     id: "long-answer",
     read: 500,
     answer: LETTER_LONG,
-    change: "One page again, but the answer is three times as long.",
+    change: "One page again, but the answer is more than three times as long.",
   },
 ];
 

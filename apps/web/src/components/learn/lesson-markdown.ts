@@ -191,6 +191,8 @@ function component(node: JsxElement, source: string): string {
         code ? fence(code.lang ?? "", code.value) : "",
       );
     }
+    case "summary":
+      return `**${renderAll(children, source)}**`;
     case "Explain":
       return `**Explain:** ${text(attr(node, "prompt"))}`;
     case "Hints":

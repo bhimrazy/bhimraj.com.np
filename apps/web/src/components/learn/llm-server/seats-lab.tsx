@@ -23,7 +23,7 @@ import {
 } from "@/lib/llm-server/seats";
 import { Actions, Goals, Lab, Outcome } from "./lab";
 import { LABS } from "./labs";
-import { type Lane, Ribbon } from "./ribbon";
+import { type Block, Key, type Lane, Ribbon } from "./ribbon";
 import { Tried, type Try } from "./tried";
 import { useRun } from "./use-run";
 
@@ -52,10 +52,11 @@ function RoundLab({
   onNext: () => void;
 }) {
   const round = ROUNDS[at];
+  const last = at === ROUNDS.length - 1;
   const [setting, setSetting] = useState(round.start);
   const [tries, setTries] = useState<Try[]>([]);
   const outcome = useMemo(() => judge(round, setting), [round, setting]);
-  const { result, end, rate, doneOk, rateOk, cause } = outcome;
+  const { result, end, rate, doneOk, rateOk } = outcome;
   const { phase, now, start, skip, reset } = useRun(end);
   const { seats, door } = setting;
   const done = phase === "done";
@@ -67,6 +68,10 @@ function RoundLab({
   const playing = phase === "playing";
   const key = seats * 2 + (door === "open" ? 1 : 0);
   const withDoor = round.id === "door";
+  // Not the one still playing: it would give the ending away.
+  const seen = playing ? tries.filter((t) => t.key !== key) : tries;
+  // A win stays won while the learner tries other settings.
+  const solved = seen.some((t) => t.values.every((v) => v.ok));
 
   const set = (change: Partial<Setting>) => {
     if (playing) return;
@@ -93,10 +98,15 @@ function RoundLab({
       title={LABS.SeatsLab.title}
       round={`Round ${at + 1} of ${ROUNDS.length}`}
       focusTask={moved}
+      phase={phase}
       task={
         withDoor
-          ? "Sixteen people again, but now some want long answers and some want short ones. You also decide what happens when a seat empties. Keep both promises."
-          : "Sixteen people ask a question at the same moment. A seat is a place in the model's next step. Choose how many seats keep both promises, then let people in."
+          ? `Sixteen people again, but now some want long answers and some want short ones. You start with 4 seats, and the next group waits until all 4 are empty. ${seen.length === 0 ? "Let them in and watch the seats." : "Now change one thing."}`
+          : "Sixteen people press send at the same moment. How many should the model write for at once? Choose a number of seats, then let people in."
+      }
+      note={
+        !withDoor &&
+        "If you have a seat, the model is writing your answer. Everyone in a seat gets one word, then everyone gets the next. If you don't have one, you wait."
       }
     >
       <Goals
@@ -114,93 +124,114 @@ function RoundLab({
         ]}
       />
 
-      <ControlBar className="gap-x-6">
-        <span className="flex flex-wrap items-center gap-2">
-          Seats
-          <Segmented
-            label="Seats"
-            className="max-sm:*:min-w-10"
-            disabled={playing}
-            value={String(seats)}
-            options={SEATS.map((n) => ({ value: String(n), label: n }))}
-            onChange={(v) => set({ seats: Number(v) })}
-          />
-        </span>
-        {withDoor && (
-          <span className="flex flex-wrap items-center gap-2">
-            When a seat empties
-            <Segmented
-              label="When a seat empties"
-              disabled={playing}
-              value={door}
-              options={[
-                { value: "shut", label: "wait for all" },
-                { value: "open", label: "next one in" },
-              ]}
-              onChange={(v) => set({ door: v })}
-            />
-          </span>
+      <div data-outcome className="space-y-5">
+        {/* The empty seats have to be seen before they can be fixed. */}
+        {(!withDoor || tries.length > 0) && (
+          <ControlBar className="gap-x-6">
+            <span className="flex flex-wrap items-center gap-2">
+              Seats
+              <Segmented
+                label="Seats"
+                className="max-sm:*:min-w-10"
+                disabled={playing}
+                value={String(seats)}
+                options={SEATS.map((n) => ({ value: String(n), label: n }))}
+                onChange={(v) => set({ seats: Number(v) })}
+              />
+            </span>
+            {withDoor && (
+              <span className="flex flex-wrap items-center gap-2">
+                When a seat empties
+                <Segmented
+                  label="When a seat empties"
+                  disabled={playing}
+                  value={door}
+                  options={[
+                    { value: "shut", label: "wait for all" },
+                    { value: "open", label: "next one in" },
+                  ]}
+                  onChange={(v) => set({ door: v })}
+                />
+              </span>
+            )}
+          </ControlBar>
         )}
-      </ControlBar>
 
-      <Actions phase={phase} go="Let them in" onGo={go} onSkip={skip} />
-
-      <Outcome
-        next={
-          done &&
-          cause === "kept" &&
-          (at === ROUNDS.length - 1 ? "Start over" : "Next round")
-        }
-        onNext={onNext}
-      >
-        {done && <Why round={round} setting={setting} outcome={outcome} />}
-      </Outcome>
-      <div>
-        <p id={caption} className="mb-2 text-sm text-site-text-secondary">
-          {phase === "ready"
-            ? "Words in each person's answer"
-            : "Seconds until each person's answer was done"}
-        </p>
-        <ul className="grid grid-cols-8 gap-1.5" aria-labelledby={caption}>
-          {result.people.map((p) => (
-            <PersonChip
-              key={p.id}
-              person={p}
-              now={now}
-              started={phase !== "ready"}
-            />
-          ))}
-        </ul>
-      </div>
-
-      <div>
-        <Ribbon
-          lanes={lanes}
-          span={SPAN}
-          now={now}
-          deadline={round.allDone}
-          compact
+        <Actions
+          phase={phase}
+          go="Let them in"
+          onGo={go}
+          onSkip={skip}
+          quiet={solved}
         />
-        {done && !rateOk && (
-          <p
-            aria-hidden
-            className="mt-2 flex items-center gap-1.5 text-xs text-site-text-secondary"
-          >
-            <span className="h-3 w-5 rounded-sm border border-dashed border-site-danger bg-site-danger/10" />
-            words slower than {RATE} a second
+
+        <Outcome
+          next={solved && (last ? "Start over" : "Next round")}
+          onNext={onNext}
+          finished={solved && last}
+        >
+          {done && (
+            <Why
+              round={round}
+              setting={setting}
+              outcome={outcome}
+              tooMany={seen.some((t) => t.key === 8 * 2 + 1)}
+            />
+          )}
+        </Outcome>
+      </div>
+      <div data-watch className="space-y-5">
+        <div>
+          <p id={caption} className="mb-2 text-sm text-site-text-secondary">
+            {phase === "ready"
+              ? "Words in each person's answer"
+              : "Seconds until each person's answer was done"}
           </p>
-        )}
+          <ul className="grid grid-cols-8 gap-1.5" aria-labelledby={caption}>
+            {result.people.map((p) => (
+              <PersonChip
+                key={p.id}
+                person={p}
+                now={now}
+                started={phase !== "ready"}
+              />
+            ))}
+          </ul>
+        </div>
+
+        <div>
+          <div
+            aria-hidden
+            className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-site-text-secondary"
+          >
+            <span className="text-sm">Who sat in each seat</span>
+            {done && lanes.some((l) => l.blocks.some(isEmpty)) && (
+              <Key tone="empty">empty seat</Key>
+            )}
+            {done && !rateOk && (
+              <Key tone="slow">words slower than {RATE} a second</Key>
+            )}
+          </div>
+          <Ribbon
+            lanes={lanes}
+            span={SPAN}
+            now={now}
+            deadline={round.allDone}
+            compact
+          />
+        </div>
       </div>
 
       <Tried
         columns={["Setting", "Everyone done", "Slowest words"]}
-        // Not while it plays: the table would give the ending away.
-        tries={playing ? tries.filter((t) => t.key !== key) : tries}
+        tries={seen}
         current={key}
       />
     </Lab>
   );
 }
+
+const isEmpty = (b: Block) => b.tone === "empty";
 
 const perSecond = (rate: number) => `${Math.round(rate)} a second`;
 
@@ -208,13 +239,16 @@ function Why({
   round,
   setting: { seats },
   outcome: { result, cause, empty, end, rate },
+  tooMany,
 }: {
   round: SeatsRound;
   setting: Setting;
   outcome: ReturnType<typeof judge>;
+  /** Has already seen what newcomers do to 8 seats. */
+  tooMany: boolean;
 }) {
   const share = `${Math.round(empty * 100)}%`;
-  const pause = `${Math.round(Math.max(...result.people.map(longestPause)))} ms`;
+  const pause = seconds(Math.max(...result.people.map(longestPause)));
   switch (cause) {
     case "few":
       return (
@@ -236,19 +270,19 @@ function Why({
       return (
         <p>
           <strong>Quicker for the group, slower for each.</strong> Everyone was
-          done after {seconds(end)}, but one word for {seats} people takes{" "}
-          {pause}. The slowest words came at {perSecond(rate)}, and this app
-          promised {RATE}.
+          done after {seconds(end)}, but one word for each of {seats} people
+          takes {pause}. The slowest words came at {perSecond(rate)}, and this
+          app promised {RATE}.
         </p>
       );
     case "arrivals":
       return (
         <p>
-          <strong>Quicker for the group, slower for each.</strong> With {seats}{" "}
-          seats a word already takes {Math.round(stepMs(seats))} ms. Each time
-          someone sits down, their question is read in the same step as
-          everyone's next word, and some words took {pause} to come. The slowest
-          person got {perSecond(rate)}, and this app promised {RATE}.
+          <strong>Too many seats this time.</strong> Each time someone sits
+          down, the model reads their question before anyone gets the next word.
+          With {seats} seats, some words took {pause} to come, not the usual{" "}
+          {seconds(stepMs(seats))}. The slowest person got {perSecond(rate)},
+          and this app promised {RATE}.
         </p>
       );
     case "kept":
@@ -260,17 +294,24 @@ function Why({
             {share} of the time.
           </p>
           <p className="mt-2">
-            It isn't free. The newcomer's question is read in the same step as
-            everyone's next word, so some words took {pause} to come. These
-            questions are short. The next lesson has a long one.
+            It isn't free. The model reads each newcomer's question before
+            anyone gets the next word, so some words took {pause} to come.
+            {!tooMany && " Try 8 seats and see what the newcomers do then."}
           </p>
         </>
       ) : (
-        <p>
-          <strong>Both promises kept.</strong> A word for {seats} people takes{" "}
-          {pause}, not {seats} × 40. The big part of the cost is paid once and
-          shared.
-        </p>
+        <>
+          <p>
+            <strong>Both promises kept.</strong> A word for one person takes{" "}
+            {seconds(stepMs(1))}. A word for each of {seats} people takes{" "}
+            {pause}, not {seats} times as long. Most of the work is done once
+            and shared.
+          </p>
+          <p className="mt-2">
+            The rest of the time went on reading: {seconds(result.steps[0].to)}{" "}
+            for each group's questions, before their first word.
+          </p>
+        </>
       );
   }
 }

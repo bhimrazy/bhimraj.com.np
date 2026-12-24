@@ -20,7 +20,7 @@ export type LessonMeta = {
   summary: string;
   minutes: number;
   status: "draft" | "published";
-  ai: AiMode;
+  ai?: AiMode;
   goals: string[];
   /** Off the main line: listed, but never counted or targeted. */
   optional: boolean;
