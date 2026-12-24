@@ -18,7 +18,7 @@ const WHERE = [
  */
 export function CourseCard({ course }: { course: Course }) {
   const stages = getOutline(course).filter((s) => !s.optional && !s.planned);
-  const { lessons, hours } = courseLength(stages);
+  const { lessons, time } = courseLength(stages);
 
   return (
     <Link
@@ -33,7 +33,7 @@ export function CourseCard({ course }: { course: Course }) {
         <p className="font-mono text-2xs tracking-wider text-site-text-tertiary uppercase">
           <span className="text-site-accent-text">My course</span> · free ·{" "}
           <span className="whitespace-nowrap">{lessons} lessons</span> ·{" "}
-          <span className="whitespace-nowrap">about {hours} hours</span>
+          <span className="whitespace-nowrap">about {time}</span>
         </p>
         <h3 className="mt-2 font-display text-xl leading-snug font-semibold tracking-tight text-pretty text-site-text transition-colors group-hover:text-site-accent-text">
           {course.title}

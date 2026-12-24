@@ -102,7 +102,7 @@ type LessonItemRef = { id: string; kind: ItemKind };
 type NextLesson = { href: string; number: string; title: string };
 
 /** What "Copy as Markdown" and "Copy tutor prompt" need; passed once per page. */
-type LessonTools = { markdown: string; title: string; rustVersion: string };
+type LessonTools = { markdown: string; title: string; rustVersion?: string };
 
 type LessonValue = {
   course: string;

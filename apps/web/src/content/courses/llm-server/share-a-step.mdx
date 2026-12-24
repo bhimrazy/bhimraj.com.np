@@ -1,0 +1,51 @@
+---
+title: Sixteen people, one model
+stage: 1
+order: 3
+summary: Sixteen questions arrive at once. Decide how many people the model writes for in each step.
+minutes: 9
+status: draft
+ai: no-ai
+goals:
+  - Explain why writing for eight people is not eight times the work
+  - Say what a server gains and loses by adding people to a step
+  - Explain why a free seat should be filled at once
+---
+
+There is one model, and sixteen people press send at the same moment. You could serve them one after another. Start there.
+
+<SeatsLab />
+
+## One step, many people
+
+A step costs 37 ms before it does anything for anyone. A big part of that is probably fetching the model itself. Its 2.5 GB of numbers are read from memory in every step, and even at this Mac's top memory speed that takes 21 ms. (I haven't measured where the rest goes.) Fetched once, they work for everyone in the step.
+
+Each person then adds only 2.9 ms:
+
+| People in a step | One step, by the rule | Words a second, each | Words a second, all together | The step I measured |
+| --- | --- | --- | --- | --- |
+| 1 | 40 ms | 25 | 25 | 40 ms |
+| 4 | 49 ms | 21 | 82 | 49 ms |
+| 8 | 60 ms | 17 | 133 | 55 ms |
+| 16 | 83 ms | 12 | 192 | 84 ms |
+
+This is **batching**. Each person gets less, and the group gets much more. There is no single right number. How far to go depends on how slow you are willing to be for one person, and in the lab the app had promised 15 words a second.
+
+## Fill the seat now
+
+Answers have different lengths. If the next group can only start together, the seats of the short answers stand empty until the longest is done. In 2022 the [Orca](https://www.usenix.org/conference/osdi22/presentation/yu) paper proposed choosing again after every step who is in the next one. That is **continuous batching**, and servers such as vLLM and SGLang work this way by default.
+
+Every newcomer brings some reading, and it happens in a step that others are waiting for. That is why the second round needed fewer seats than the first. On this Mac a 20-token question adds 58 ms to the step, which is more than a whole word for one person (40 ms). On a data-centre GPU a short question hardly shows. A long one does, and that is the next lesson.
+
+On your own server, seats are `--max-num-seqs` in vLLM and `--parallel` in llama.cpp.
+
+## What the lab leaves out
+
+- **Memory.** Every seat needs room for that person's notes. On many servers this runs out before anything else does.
+- **Bigger machines.** A data-centre GPU can write for far more than sixteen people in one step. The numbers change. The choice doesn't.
+
+<Quiz id="share-a-step-double" question="This server goes from 4 people in a step to 8. What do people notice?" choices={["Their words come half as fast", "Their words come a little slower, and fewer people wait", "Nothing changes for anyone"]} answer={1}>
+
+The step grows from 49 to 60 ms, so each person drops from 21 to 17 words a second. In return, twice as many people are being written for.
+
+</Quiz>

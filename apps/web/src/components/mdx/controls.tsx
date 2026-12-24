@@ -52,17 +52,20 @@ export function Segmented<T extends string>({
   options,
   onChange,
   label,
+  disabled,
   className,
 }: {
   value: T;
   options: readonly { value: T; label: ReactNode }[];
   onChange: (value: T) => void;
   label: string;
+  disabled?: boolean;
   className?: string;
 }) {
   return (
     <ToggleGroup
       aria-label={label}
+      disabled={disabled}
       value={[value]}
       onValueChange={([v]) => v && onChange(v)}
       className={className}

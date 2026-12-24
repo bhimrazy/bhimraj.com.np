@@ -194,13 +194,16 @@ export const lessonLabel = (
   lesson: Pick<OutlineLesson, "number" | "primer">,
 ) => (lesson.primer ? "The primer" : `Lesson ${lesson.number}`);
 
-/** The main line's size: lessons counted, minutes rounded to whole hours. */
+/** The main line's size: lessons counted, and its time in whole hours, or in minutes under one. */
 export function courseLength(stages: OutlineStage[]) {
   const lessons = stages.filter((s) => !s.optional).flatMap(requiredLessons);
   const minutes = lessons.reduce((sum, l) => sum + l.minutes, 0);
   return {
     lessons: lessons.length,
-    hours: Math.max(1, Math.round(minutes / 60)),
+    time:
+      minutes < 50
+        ? `${minutes} min`
+        : `${Math.max(1, Math.round(minutes / 60))} ${minutes < 90 ? "hour" : "hours"}`,
   };
 }
 

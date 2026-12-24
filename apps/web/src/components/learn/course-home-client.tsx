@@ -29,8 +29,8 @@ const NO_STORAGE =
 
 /** For a first visit the line beside Start describes the course, not lesson 1.1. */
 function courseLine(stages: OutlineStage[]) {
-  const { lessons, hours } = courseLength(stages);
-  return `Free · ${lessons} lessons · about ${hours} ${hours === 1 ? "hour" : "hours"}`;
+  const { lessons, time } = courseLength(stages);
+  return `Free · ${lessons} lessons · about ${time}`;
 }
 
 /**

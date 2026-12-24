@@ -1,0 +1,43 @@
+---
+title: Why the first word takes so long
+stage: 1
+order: 1
+summary: You press send, nothing happens, then the words pour out. Guess the length of the quiet part.
+minutes: 8
+status: draft
+ai: no-ai
+goals:
+  - Say what the server does before the first word
+  - Tell a slow start from a slow answer, and what causes each
+---
+
+Three rounds, one question. Everything plays at real speed.
+
+<FirstWordLab />
+
+## Read first, then write
+
+A model works in **steps**. In one step it takes in some tokens and gives back one new word. A token is a piece of text, about three quarters of an English word. To keep things simple, each word of an answer counts as one token here.
+
+Before the server can write anything, your whole message has to go through the model. Engineers call this **prefill**. After that, every step writes one word, which they call **decode**.
+
+On the Mac I measured, a step costs 37 ms, plus 2.9 ms for each token in it:
+
+- Reading 500 tokens: 37 + 500 × 2.9, about 1.5 s.
+- Writing one word: 37 + 2.9, about 40 ms. That is 25 words a second.
+
+So an answer has two waits. The **time to first token** depends on how much the server has to read. The time between words hardly does, and that is why the words pour out once they start.
+
+## What this explains
+
+- **Slow to start, then fast.** There was a lot to read: a long chat, a big file, or instructions the app adds and you never see. Or you were waiting behind other people, which is lesson 1.3.
+- **Asking for a short answer** doesn't bring the first word sooner. It brings the last word sooner.
+- **Models that think first** write their thinking before the answer, one word per step. So the wait can be long even after a short message.
+
+The lab leaves out the trip over the network, which is short beside the reading here.
+
+<Quiz id="first-word-slow-start" question="An app shows nothing for 8 seconds, then writes quickly. You are the only user. What would help most?" choices={["Ask for a shorter answer", "Send less text with the question", "Use a model that thinks first"]} answer={1}>
+
+The quiet part is reading. Less text to read means an earlier first word. A shorter answer only ends sooner, and a model that thinks first writes its thinking before the answer, so you would wait longer.
+
+</Quiz>

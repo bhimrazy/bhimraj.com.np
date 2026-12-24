@@ -11,6 +11,7 @@ import remarkParse from "remark-parse";
 import { unified } from "unified";
 import { siteConfig } from "@/config/site";
 import { figureMarkdown } from "./figures/markdown";
+import { isLab, LABS } from "./llm-server/labs";
 import { testNames } from "./runner/harness";
 
 type JsxElement = Extract<
@@ -205,6 +206,10 @@ function component(node: JsxElement, source: string): string {
     case "Warmup":
       return ["**Warm-up**", renderAll(children, source)].join("\n\n");
     default:
+      if (node.name && isLab(node.name)) {
+        const { title, task } = LABS[node.name];
+        return `**Lab: ${title}** (on the page). ${task}`;
+      }
       // Lesson figures get a text form; Playground, Compare, Figure and the
       // like keep what they wrap.
       return figure(node) ?? renderAll(children, source);
