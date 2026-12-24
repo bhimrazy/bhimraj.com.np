@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { PlayButton } from "@/components/mdx/controls";
 import { usePlayback } from "@/components/mdx/hooks";
@@ -17,7 +18,13 @@ const LAP = lap.map(([x, y, turn]) => ({
 const LAP_MS = 10_000;
 
 /** The finished robot driving its track, seen from above. */
-export function LabPreview({ className }: { className?: string }) {
+export function LabPreview({
+  href,
+  className,
+}: {
+  href: string;
+  className?: string;
+}) {
   const bot = useRef<HTMLDivElement>(null);
   const drive = useRef<Animation>(null);
   const { playing, toggle, running } = usePlayback(bot);
@@ -45,6 +52,13 @@ export function LabPreview({ className }: { className?: string }) {
           </div>
         </div>
       </div>
+      {/* The title beside it is the same link; one is enough for a keyboard. */}
+      <Link
+        href={href}
+        tabIndex={-1}
+        aria-hidden
+        className="absolute inset-0"
+      />
       <div className="absolute bottom-3 left-3 rounded-md bg-site-card">
         <PlayButton playing={playing} onToggle={toggle} label="preview" />
       </div>

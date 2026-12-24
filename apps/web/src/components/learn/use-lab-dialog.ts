@@ -1,14 +1,18 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { stepInUrl } from "@/lib/lab/address";
+import {
+  backCloses,
+  clearAddress,
+  openAddress,
+  renameAddress,
+} from "./lab-address";
 import type { LabDialog } from "./lab-dialog";
 import { lab } from "./robotics";
 import { loadBench } from "./use-bench";
 
 const stepInAddress = () => stepInUrl(location.href, lab.steps);
-const cleanAddress = () =>
-  history.replaceState(null, "", location.pathname + location.search);
 
 /**
  * The open lesson lives in the address: Back closes the lab on a phone, a
@@ -20,8 +24,6 @@ export function useLabDialog() {
     Dialog: typeof LabDialog;
   } | null>(null);
   const [status, setStatus] = useState<"idle" | "opening" | "failed">("idle");
-  /** Whether Back leads to this page without the lab. */
-  const backCloses = useRef(false);
 
   // The component is kept in state, not in `lazy`: a failed download can be
   // tried again, and nothing delays the dialog once it has loaded.
@@ -41,14 +43,15 @@ export function useLabDialog() {
       setStatus("idle");
     } catch {
       setStatus("failed");
-      cleanAddress();
+      clearAddress();
     }
   }, []);
 
   useEffect(() => {
     follow();
     const moved = ({ oldURL }: HashChangeEvent) => {
-      backCloses.current = stepInUrl(oldURL, lab.steps) === null;
+      if (stepInAddress() !== null && stepInUrl(oldURL, lab.steps) === null)
+        renameAddress(location.hash, true);
       follow();
     };
     addEventListener("hashchange", moved);
@@ -65,21 +68,19 @@ export function useLabDialog() {
     open(step: number) {
       const hash = `#${lab.steps[step].id}`;
       // A second press while it loads must not add a second entry to go back through.
-      if (stepInAddress() === null) {
-        history.pushState(null, "", hash);
-        backCloses.current = true;
-      } else history.replaceState(null, "", hash);
+      if (stepInAddress() === null) openAddress(hash);
+      else renameAddress(hash);
       follow();
     },
     close() {
       setOpened(null);
-      if (backCloses.current) history.back();
-      else cleanAddress();
+      if (backCloses()) history.back();
+      else clearAddress();
     },
     /** Closes onto a section of the page. */
     closeAt(section: string) {
       setOpened(null);
-      history.replaceState(null, "", `#${section}`);
+      clearAddress();
       // Once the page can scroll and take the focus again.
       requestAnimationFrame(() => {
         const heading = document.getElementById(section);

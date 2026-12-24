@@ -56,7 +56,8 @@ export function createRobot(
   const post = standoff(2.72).group;
   post.position.y = 1.68;
   front.add(caster().group, post);
-  piece("caster", front, [7.6, 0, 0]);
+  // Between two of the places the sensors can go.
+  piece("caster", front, [4.6, 0, 0]);
 
   const pack = battery();
   piece("battery", pack.group, [-5.6, PLATE, 0]);

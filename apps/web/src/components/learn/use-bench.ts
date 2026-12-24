@@ -9,6 +9,7 @@ import {
   useState,
 } from "react";
 import type { Bench, Caption, Topic } from "./bench/bench";
+import { renameAddress } from "./lab-address";
 import { useCourseProgress } from "./lesson-provider";
 import { recordDone, recordVisit } from "./lesson-record";
 import { nextPaint } from "./next-paint";
@@ -50,6 +51,7 @@ export function useBench({
     step: first,
     now: "",
     said: null,
+    card: null,
     acts: [],
     onward: null,
     finished: false,
@@ -59,11 +61,13 @@ export function useBench({
   useEffect(() => {
     const { id, name } = lab.steps[step];
     recordVisit(lab.id, id);
-    history.replaceState(null, "", `#${id}`);
+    renameAddress(`#${id}`);
     const { title } = document;
-    document.title = `${name} · ${title}`;
+    const ours = `${name} · ${title}`;
+    document.title = ours;
     return () => {
-      document.title = title;
+      // Back may have led to another page, which has set its own.
+      if (document.title === ours) document.title = title;
     };
   }, [step]);
   const start = useEffectEvent(() => bench.current?.go(step));
@@ -120,6 +124,8 @@ export function useBench({
     closeTopic: () => setTopic(null),
     go: (n: number) => bench.current?.go(n),
     reset: () => bench.current?.reset(),
+    turn: (degrees: number, closer?: number) =>
+      bench.current?.turn(degrees, closer),
     toggleSound() {
       setSound(!sound);
       writeSound(!sound);

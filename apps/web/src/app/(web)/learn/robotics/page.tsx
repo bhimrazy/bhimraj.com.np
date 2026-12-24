@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Container } from "@/components/container";
 import { kicker } from "@/components/learn/chrome";
 import { LabLauncher } from "@/components/learn/lab-launcher";
+import { LessonLink, LessonMark } from "@/components/learn/lab-progress";
 import { DraftNote } from "@/components/learn/lesson-parts";
 import { CourseProgressProvider } from "@/components/learn/lesson-provider";
 import { ResistorLesson } from "@/components/learn/resistor-lesson";
@@ -26,16 +27,16 @@ const PARTS = [
     "Two gear motors and wheels",
     "The yellow 1:48 kind, sold as TT or BO motors, with 65 mm wheels.",
   ],
-  ["A motor driver", "An L298N board. It runs both motors."],
+  ["A motor driver", "An L298N board. One runs both motors."],
   ["A microcontroller board", "A 5 V Arduino Nano, or a copy of one."],
   ["IR sensors", "Five infrared line sensors on one bar, with analog outputs."],
   [
     "Power",
-    "Six rechargeable AA cells (7.2 V) in a holder. Or two protected 18650 lithium cells, as in the lab, with their own charger and a holder that takes protected cells, which are a little longer. And a power switch.",
+    "Six rechargeable AA cells (7.2 V) in a holder, and a power switch. The lab shows two 18650 lithium cells. If you know how to handle them, use protected ones, with their own charger and a holder long enough for them.",
   ],
   [
-    "Something to bolt it to",
-    "A plate about 21 × 10 cm, a ball caster, and spacers.",
+    "Chassis",
+    "A plate about 21 × 10 cm to bolt it all to, a ball caster, and spacers.",
   ],
   [
     "For the LED lesson",
@@ -81,24 +82,17 @@ export default function RoboticsPage() {
               <ol className="divide-y divide-site-border border-y border-site-border dark:divide-white/8 dark:border-white/8">
                 {lab.steps.map((step, i) => (
                   <li key={step.id} className="flex gap-4 py-5">
-                    <span className="w-4 shrink-0 pt-0.5 font-mono text-sm text-site-accent-text">
-                      {i + 1}
-                    </span>
+                    <LessonMark id={step.id} n={i + 1} />
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-baseline justify-between gap-4">
+                      <div className="flex items-center justify-between gap-4">
                         <h3 className="font-display text-lg leading-snug font-semibold text-site-text">
                           {step.name}
                         </h3>
-                        <a
-                          href={`#${step.id}`}
-                          className={cn(
-                            "relative shrink-0 rounded-sm text-sm font-medium text-site-accent-text underline-offset-4 after:absolute after:-inset-3 hover:underline",
-                            focusRing,
-                          )}
-                        >
-                          Try it
-                          <span className="sr-only">: {step.name}</span>
-                        </a>
+                        <LessonLink
+                          id={step.id}
+                          name={step.name}
+                          ids={lab.lessons}
+                        />
                       </div>
                       <p className="mt-1 leading-relaxed text-pretty text-site-text-secondary">
                         {step.question}
@@ -140,7 +134,7 @@ export default function RoboticsPage() {
             <Section
               id="parts"
               title="If you build it for real"
-              lead="These are the parts in the lab. It covers the wiring and the steering, not the program you'd load onto the microcontroller."
+              lead="These are the parts in the lab. You'll also need a wiring diagram and a program, which the lab doesn't include."
             >
               <dl className="grid gap-x-10 gap-y-5 sm:grid-cols-2">
                 {PARTS.map(([name, what]) => (
@@ -157,28 +151,29 @@ export default function RoboticsPage() {
               </h3>
               <ul className={list}>
                 <li>
-                  Never let the battery's two leads touch. Lithium cells can
-                  catch fire when shorted or damaged. If you're under 18 or new
-                  to them, work with an adult who knows them, or use AA cells.
+                  Never let the battery's two wires touch. If you're under 18 or
+                  new to this, use rechargeable AA cells, not lithium: lithium
+                  cells can catch fire when shorted or damaged.
                 </li>
                 <li>
-                  Check + and − before you switch on. The driver board has no
-                  protection against a battery put in backwards.
+                  Check + and − before you switch on. A battery put in backwards
+                  can destroy the boards.
                 </li>
                 <li>
                   Switch off, and unplug the USB cable, before you move a wire.
                 </li>
                 <li>
-                  Stay with the cells while they charge, and stop using one that
-                  is swollen or dented.
+                  Stay with lithium cells while they charge, and stop using one
+                  that is swollen or dented.
                 </li>
                 <li>
                   Lift the wheels off the table the first time it gets power.
                 </li>
                 <li>
-                  Recharge when the battery drops to about 7 V. Below that the
-                  driver board can't make a steady 5 V: the sensors misread, and
-                  the microcontroller may restart when the motors do.
+                  Full, the battery reads 8 V or more. Recharge it at about 7 V,
+                  measured with the motors stopped. Below that the driver board
+                  can't make a steady 5 V: the sensors misread, and the
+                  microcontroller may restart when the motors do.
                 </li>
                 <li>
                   Two lithium cells fresh off the charger give 8.4 V, and the
@@ -187,19 +182,19 @@ export default function RoboticsPage() {
               </ul>
             </Section>
 
-            <Section id="model" title="How true is it?">
+            <Section id="model" title="How accurate is the lab?">
               <div className="space-y-3 leading-relaxed text-pretty text-site-text-secondary">
                 <p>
                   The currents and the robot's movement are worked out as you
                   go. Your wiring decides what happens, not a script. The
-                  motor's speed, pull and current, and what the driver board
-                  loses, are published figures.
+                  motor's speed, turning force and current, and what the driver
+                  board loses, are published figures.
                 </p>
                 <p>
-                  The rest I estimated: the robot's weight, how heavy the
-                  motors' insides are, their friction, and how far the battery
-                  sags. Motors that don't quite match, slippery paper and
-                  changing light are left out.
+                  The rest I estimated: the robot's weight, the weight of the
+                  motors' moving parts, their friction, and how far the
+                  battery's voltage drops under load. Motors that don't quite
+                  match, slippery paper and changing light are left out.
                 </p>
                 <p>
                   I haven't checked the laps against a real robot yet, and the

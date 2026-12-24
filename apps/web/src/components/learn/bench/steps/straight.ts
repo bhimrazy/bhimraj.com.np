@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { BLACK, forward, plug, RED, ROBOT } from "@/lib/lab/circuit";
+import { BLACK, forward, RED, ROBOT } from "@/lib/lab/circuit";
 import { advance, begin, type Run } from "@/lib/lab/run";
 import { about } from "../about";
 import type { StepScene } from "../bench";
@@ -27,18 +27,17 @@ const NEAR: View = {
 /** From where the robot starts to where it stops, wheels and wires included. */
 const STRAIGHT: View = {
   at: [24, 2, 0],
-  from: [-0.16, 0.66, 1],
+  from: [0.16, 0.66, -1],
   fit: [-13, 64].flatMap((x): V3[] => [
     [x, 0, 9],
     [x, 0, -9],
     [x, 13, 9],
     [x, 13, -9],
   ]),
-  tall: { at: [22, 2, 0], from: [-1, 1, 0.42] },
 };
 const SPIN: View = {
   at: [0, 3, 0],
-  from: [-0.1, 0.8, 1],
+  from: [0.1, 0.8, -1],
   w: 48,
   h: 30,
   tall: { w: 34 },
@@ -46,23 +45,20 @@ const SPIN: View = {
 const LEADS = [
   {
     id: "left.a",
-    text: "Red lead",
+    text: "Red wire",
     hex: RED,
     dot: "#e0342f",
     off: [-120, 150],
   },
   {
     id: "left.b",
-    text: "Black lead",
+    text: "Black wire",
     hex: BLACK,
     dot: "#1a1a1c",
     off: [10, 150],
   },
 ] as const;
-const OUTPUTS = [
-  { id: "drv.OUT1", text: "Output 1", off: [-70, 60] },
-  { id: "drv.OUT2", text: "Output 2", off: [70, 60] },
-] as const;
+const [RED_OUT, BLACK_OUT] = ["drv.OUT1", "drv.OUT2"];
 type LeadId = (typeof LEADS)[number]["id"];
 /** Where it would go, on the floor. The robot faces x, which is to the left. */
 const GUESSES = [
@@ -83,10 +79,8 @@ export const straight: StepScene = (s) => {
   }));
   s.world.add(bot.root, ...tracks.map(({ trail }) => trail.mesh));
   const fixed = ROBOT.filter((w) => !w.from.startsWith("left"));
-  let to: Record<string, string> = {
-    "left.a": "drv.OUT1",
-    "left.b": "drv.OUT2",
-  };
+  /** The driver output each of the left motor's wires is in. */
+  let to = { "left.a": RED_OUT, "left.b": BLACK_OUT };
   const wire = (k: number) => {
     const { id, hex } = LEADS[k];
     const rest = { at: [2, 6, -8], dir: [0, 0, -1] } as const;
@@ -110,6 +104,9 @@ export const straight: StepScene = (s) => {
     return [forward(wires, "left"), forward(wires, "right")] as [1, 1];
   };
   const matched = () => ways()[0] === ways()[1];
+  /** How it was wired for the last run. */
+  let ran = false;
+  const changed = () => matched() !== ran;
   const park = () => {
     s.run(null);
     r = begin({}, { kind: "open", duty: [0, 0] });
@@ -133,22 +130,28 @@ export const straight: StepScene = (s) => {
     s.now("Guess what it will do. Tap one.", ...GUESSES.map(({ id }) => id));
   };
 
-  const guide = () =>
-    matched()
-      ? s.now("Switch on.", "switch")
-      : s.now("Move a lead to the other output.", ...LEADS.map(({ id }) => id));
-  const swap = (id: LeadId, place: string | null) => {
-    if (place && place !== to[id]) {
-      const other = id === "left.a" ? "left.b" : "left.a";
-      to = plug(to, id, place);
-      s.ease(SEAT, leads[other].plug(bot.port(to[other])));
-    }
-    s.ease(SEAT, leads[id].plug(bot.port(to[id])));
+  const guide = () => {
+    if (changed()) return s.now("Switch on and see.", "switch");
+    s.now(
+      matched()
+        ? "Press Next, or swap the wires back."
+        : "Swap this motor's red and black wires.",
+      ...LEADS.map(({ id }) => id),
+    );
+  };
+  const swap = () => {
+    to = { "left.a": to["left.b"], "left.b": to["left.a"] };
+    seat();
+  };
+  const seat = () => {
+    for (const { id } of LEADS) s.ease(SEAT, leads[id].plug(bot.port(to[id])));
     guide();
   };
+  const other = (id: LeadId) => (id === "left.a" ? "left.b" : "left.a");
+  /** What went wrong stays up while they put it right. */
   const wiring = () => {
     park();
-    s.say();
+    s.past();
     s.look(NEAR);
     for (const { id, text, dot, off } of LEADS)
       s.labels.item({
@@ -158,20 +161,21 @@ export const straight: StepScene = (s) => {
         at: leads[id].tip,
         off: [...off],
         body: () => leads[id].group,
-        where: () =>
-          `in ${OUTPUTS.find((o) => o.id === to[id])?.text.toLowerCase()}`,
+        where: () => `in output ${to[id].slice(-1)} of the motor driver`,
         inside: () => to[id],
         high: 6.5,
-        card: { ...about.lead, title: text },
+        fits: () => [to[other(id)]],
+        card: about.wire,
         carry: leads[id].carry,
-        drop: (place) => swap(id, place),
+        drop: (place) => (place ? swap() : seat()),
       });
-    for (const { id, text, off } of OUTPUTS)
+    for (const id of [RED_OUT, BLACK_OUT])
       s.labels.place({
         id,
-        text,
-        off: [...off],
-        full: () => true,
+        text: () =>
+          `Swap with ${to["left.a"] === id ? "the red" : "the black"} wire`,
+        open: () => !changed(),
+        off: [id === RED_OUT ? -70 : 70, 60],
         at: () => {
           const { on, pin } = bot.port(id);
           return on.localToWorld(new THREE.Vector3(...pin.at));
@@ -183,12 +187,13 @@ export const straight: StepScene = (s) => {
       at: () => bot.spot("switch"),
       off: [110, -40],
       hit: bot.hit("switch"),
-      ready: matched,
+      ready: changed,
       press: () => drive(),
     });
     s.labels.tag({
       id: "driver",
       text: about.driver.title,
+      tone: "quiet",
       at: () => bot.spot("driver"),
       off: [-40, -96],
       hit: bot.hit("driver"),
@@ -206,8 +211,9 @@ export const straight: StepScene = (s) => {
     s.sound.play("switch");
     r = begin({ polarity: ways() }, { kind: "open", duty: [0.65, 0.65] });
     const good = matched();
+    ran = good;
     const seconds = good ? 1.5 : SPINNING;
-    s.look(good ? STRAIGHT : SPIN, { seconds: 0.8 });
+    s.look(good && !s.tall() ? STRAIGHT : SPIN, { seconds: 0.8 });
     // The camera gets there first, then the robot moves.
     let t = -0.7;
     let told = false;
@@ -218,6 +224,8 @@ export const straight: StepScene = (s) => {
         pose(bot, r, 0);
         roll(s, bot, r, dt);
         const { x, y, th } = r.state;
+        // A narrow window can't show all of the way at once.
+        if (good && s.tall()) s.chase([x * 100 + 5, 3, 0], null, dt);
         for (const { side, trail } of tracks)
           trail.add(
             x * 100 + Math.sin(th) * side,
@@ -233,23 +241,25 @@ export const straight: StepScene = (s) => {
     });
   };
   const tell = (good: boolean, guess: string) => {
-    s.acts({ text: "Back to the wiring", run: wiring });
+    s.acts({ text: "Change the wiring", run: wiring, main: !good });
     if (good) {
       s.solved();
-      s.now("Go on to the line.");
+      s.now("Press Next to go on to the line.");
       return s.say(
         "ok",
         "It drives straight",
-        "The motors face opposite ways, so one needs its leads swapped. Real motors still drift a little, so it needs sensors.",
+        "With its wires swapped, the left motor turns the other way, so both wheels roll forward. It can't see a line yet: that is the sensors' job.",
       );
     }
     s.now("Go back and change the wiring.");
+    const heads: Record<string, string> = {
+      "": "It still spins on the spot",
+      spin: "Right: it spins on the spot",
+    };
     s.say(
       guess === "spin" ? "ok" : "bad",
-      guess === "spin"
-        ? "You called it: it spins on the spot"
-        : "It spins on the spot",
-      "Both motors turn the same way, but they face opposite ways, so one wheel rolls forward and the other back.",
+      heads[guess] ?? "Not quite: it spins on the spot",
+      "Both motors are wired the same, but they face opposite ways. So one wheel rolls forward and the other rolls back.",
     );
   };
   ask();

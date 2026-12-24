@@ -83,7 +83,7 @@ function level(n: ReturnType<typeof nets>, t: string): Level | null {
 
 /**
  * What the motor does, from the voltage at each of its two ends. Every place a
- * lead can go has a level, so no live circuit is mistaken for a dead one.
+ * wire can go has a level, so no live circuit is mistaken for a dead one.
  */
 export function motor(wires: Wire[], id: string, usb = true): Verdict {
   const n = nets(wires);
@@ -102,22 +102,6 @@ export function motor(wires: Wire[], id: string, usb = true): Verdict {
   if (kinds.includes("pin"))
     return { is: kinds.includes("battery") ? "backfeed" : "overload" };
   return { is: "turns", way: a.from === "battery" ? 1 : -1 };
-}
-
-/**
- * Puts a lead in a hole; `at` says where each lead is now. Two wires can share
- * a ground, but an output holds one: the lead that was there takes the other's
- * old place.
- */
-export function plug(
-  at: Record<string, string>,
-  lead: string,
-  hole: string,
-): Record<string, string> {
-  const other = Object.keys(at).find((l) => l !== lead && at[l] === hole);
-  const moved = { ...at, [lead]: hole };
-  if (other && hole !== "nano.GND") moved[other] = at[lead];
-  return moved;
 }
 
 /** Red 5 mm LED (2.0 V typical, 20 mA rated) and its resistor on the controller's 5 V pin. */
@@ -148,7 +132,7 @@ export const LED_CIRCUIT: Wire[] = [
   wire("nano.GND", "bb.k", BLACK),
 ];
 
-/** Battery, driver and signal, with the motor's two leads and the shared ground left for the learner. */
+/** Battery, driver and signal, without the motor's two wires and the shared ground, which the learner moves. */
 export const MOTOR_BASE: Wire[] = [
   wire("bat.+", "sw.in", RED),
   wire("sw.out", "drv.+12V", RED),
@@ -157,7 +141,7 @@ export const MOTOR_BASE: Wire[] = [
   wire("nano.D5", "drv.IN4", 0xf0c419),
 ];
 
-/** The finished robot. The left motor faces the other way, so its leads are swapped. */
+/** The finished robot. The left motor faces the other way, so its wires are swapped. */
 export const ROBOT: Wire[] = [
   wire("bat.+", "sw.in", RED),
   wire("sw.out", "drv.+12V", RED),

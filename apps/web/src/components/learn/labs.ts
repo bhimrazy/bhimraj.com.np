@@ -8,6 +8,8 @@ export type Lab = Pick<
   Course,
   "id" | "slug" | "title" | "promise" | "menu" | "status"
 > & {
+  /** Its lessons' ids, in order. */
+  lessons: string[];
   /** A guess at a first time through, wrong tries included. */
   minutes: number;
 };
@@ -17,10 +19,11 @@ export const robotLab: Lab = {
   slug: "robotics",
   title: "Robotics for Beginners: Build a Line Follower",
   promise:
-    "Five short lessons in a 3D virtual lab. Learn what each part does, connect the wires, and get the robot round a track. No kit or coding needed.",
+    "Six short lessons in a 3D virtual lab. Learn what each part does, connect the wires, and get the robot round a track. No kit or coding needed.",
   menu: { label: "Robotics", note: "Build a line follower robot" },
   status: "live",
-  minutes: 15,
+  lessons: ["robot", "led", "motor", "straight", "steer", "follow"],
+  minutes: 20,
 };
 
 export const labs: Lab[] = [robotLab];

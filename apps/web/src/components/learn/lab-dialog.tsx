@@ -4,7 +4,10 @@ import { Dialog } from "@base-ui/react/dialog";
 import {
   CheckIcon,
   Cross2Icon,
-  CrossCircledIcon,
+  CubeIcon,
+  MinusIcon,
+  PlusIcon,
+  RotateCounterClockwiseIcon,
   SpeakerLoudIcon,
   SpeakerOffIcon,
 } from "@radix-ui/react-icons";
@@ -15,16 +18,16 @@ import {
   useEffect,
   useLayoutEffect,
   useRef,
+  useState,
 } from "react";
 import { focusRing } from "@/components/surface";
 import { Button } from "@/components/ui/button";
-import { keepUnits } from "@/lib/lab/units";
 import { cn } from "@/lib/utils";
-import type { Act, Bench, Said } from "./bench/bench";
-import { kicker } from "./chrome";
+import type { Bench } from "./bench/bench";
+import { LabPanel } from "./lab-panel";
 import poster from "./lab-poster.webp";
 import { ResistorDialog } from "./resistor-dialog";
-import { lab, recap } from "./robotics";
+import { lab } from "./robotics";
 import { useBench } from "./use-bench";
 
 /**
@@ -91,19 +94,19 @@ function Lab({
 }) {
   const lesson = useBench({ first, bench, task });
   const { status, caption } = lesson;
-  const { now, said, finished } = caption;
+  const { finished } = caption;
   const step = lab.steps[caption.step];
-  const title = useRef<HTMLHeadingElement>(null);
+  const headline = useRef<HTMLParagraphElement>(null);
 
   const seen = useRef(caption.step);
   useLayoutEffect(() => {
     if (seen.current === caption.step && !finished) return;
     seen.current = caption.step;
-    (finished ? title : task).current?.focus({ preventScroll: true });
+    (finished ? headline : task).current?.focus({ preventScroll: true });
   }, [caption.step, finished, task]);
 
   return (
-    <div className="grid h-dvh grid-cols-1 grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden short:grid-cols-[minmax(17rem,36%)_minmax(0,1fr)] short:grid-rows-[auto_minmax(0,1fr)] tiny:h-auto tiny:grid-rows-[auto_16rem_auto]">
+    <div className="grid h-dvh grid-cols-1 grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden short:grid-cols-[minmax(15rem,33%)_minmax(0,1fr)] short:grid-rows-[auto_minmax(0,1fr)] tiny:h-auto tiny:grid-rows-[auto_16rem_auto]">
       <Rail
         at={caption.step}
         done={done}
@@ -115,13 +118,13 @@ function Lab({
 
       <div
         ref={lesson.scene}
-        className="relative overflow-hidden bg-site-bg-tertiary short:col-start-2 short:row-span-2 short:row-start-1"
+        className="light-scheme relative overflow-hidden bg-site-bg-tertiary short:col-start-2 short:row-span-2 short:row-start-1"
       >
         <TaskLine
           line={task}
-          text={now}
+          text={caption.now}
           hidden={status !== "ready" || finished}
-          about={`Lesson ${caption.step + 1} of ${lab.steps.length}. ${step.question}`}
+          about={`Lesson ${caption.step + 1} of ${lab.steps.length}. ${step.question} ${step.given}`}
         />
         <div
           ref={lesson.labels}
@@ -154,107 +157,109 @@ function Lab({
             )}
           </Cover>
         )}
-        {status === "ready" && lesson.turned && (
-          <Button
-            variant="outline-strong"
-            size="touch"
-            className="absolute right-3 bottom-3 z-10 bg-site-bg"
-            onClick={() => {
+        {status === "ready" && (
+          <ViewTools
+            turned={lesson.turned}
+            onTurn={lesson.turn}
+            onReset={() => {
               lesson.reset();
               // The button goes away.
               task.current?.focus({ preventScroll: true });
             }}
-          >
-            Reset view
-          </Button>
+          />
         )}
       </div>
 
-      <section
-        aria-label="This lesson"
-        className="flex h-66 flex-col gap-3 overflow-y-auto overscroll-contain border-t border-site-border px-4 pt-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] lg:grid lg:h-auto lg:min-h-43 lg:grid-cols-[minmax(18rem,26rem)_minmax(0,34rem)_minmax(max-content,1fr)] lg:gap-x-10 lg:px-6 lg:py-5 short:flex short:h-auto short:min-h-0 short:border-t-0 short:border-r short:py-3 short:pr-4 short:pl-[max(1rem,env(safe-area-inset-left))] tiny:h-auto"
-      >
-        <div>
-          <p
-            className={cn(
-              kicker,
-              "mb-1.5 text-site-text-tertiary lg:hidden short:block",
-            )}
-          >
-            Lesson {caption.step + 1} of {lab.steps.length} · {step.name}
-          </p>
-          <Dialog.Title
-            ref={title}
-            tabIndex={-1}
-            className="font-display text-xl leading-tight font-semibold tracking-tight text-balance outline-none lg:text-2xl short:text-lg"
-          >
-            {finished ? recap.title : step.question}
-          </Dialog.Title>
-          {/* On a phone there is room for this or the result, not both. */}
-          <p
-            className={cn(
-              "mt-1.5 leading-snug text-pretty text-site-text-secondary",
-              said && "max-lg:hidden short:hidden",
-            )}
-          >
-            {keepUnits(finished ? recap.given : step.given)}
-          </p>
-        </div>
-        <div className="empty:hidden lg:empty:block">
-          {finished ? (
-            // The next thing to do matters more than the summary on a phone.
-            <div className="max-lg:hidden short:hidden">
-              <Result said={{ tone: "ok", ...recap.learned }} />
-            </div>
-          ) : (
-            said && (
-              <Result
-                said={said}
-                care={
-                  said.tone === "ok" && caption.onward ? step.care : undefined
-                }
-              />
-            )
-          )}
-        </div>
-        {/* Read out as they change: first what happened, then what to do. */}
-        <div className="sr-only">
-          <p role="status">
-            {said && !finished && `${said.head}. ${said.body}`}
-          </p>
-          <p role="status">{!finished && now}</p>
-        </div>
-        {/* By lesson: a new one starts on its task, not on its buttons. */}
-        <Acts key={caption.step} acts={caption.acts} fallback={task}>
-          {finished ? (
-            <Button
-              variant="accent"
-              size="touch"
-              className={act}
-              onClick={onParts}
-            >
-              See the parts list
-            </Button>
-          ) : (
-            caption.onward && (
-              <Button
-                variant="accent"
-                size="touch"
-                className={act}
-                onClick={caption.onward}
-              >
-                {caption.step + 1 < lab.steps.length
-                  ? `Next: ${lab.steps[caption.step + 1].name}`
-                  : "Finish course"}
-              </Button>
-            )
-          )}
-        </Acts>
-      </section>
+      <LabPanel
+        caption={caption}
+        headline={headline}
+        task={task}
+        onCloseCard={() => bench.current?.cancel()}
+        onParts={onParts}
+      />
       <ResistorDialog
         open={lesson.topic === "resistor"}
         onClose={lesson.closeTopic}
       />
+    </div>
+  );
+}
+
+const TURNS = [
+  { name: "Turn left", by: [-30], icon: RotateCounterClockwiseIcon },
+  {
+    name: "Turn right",
+    by: [30],
+    icon: RotateCounterClockwiseIcon,
+    flip: true,
+  },
+  { name: "Closer", by: [0, 1.25], icon: PlusIcon },
+  { name: "Further away", by: [0, 0.8], icon: MinusIcon },
+] as const;
+
+/** What dragging and pinching do, for a keyboard or a single press. */
+function ViewTools({
+  turned,
+  onTurn,
+  onReset,
+}: {
+  turned: boolean;
+  onTurn: (degrees: number, closer?: number) => void;
+  onReset: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const tools = useRef<HTMLDivElement>(null);
+  // Back to the scene: open, they would cover its labels.
+  useEffect(() => {
+    if (!open) return;
+    const press = (e: PointerEvent) => {
+      if (!tools.current?.contains(e.target as Node)) setOpen(false);
+    };
+    addEventListener("pointerdown", press);
+    return () => removeEventListener("pointerdown", press);
+  }, [open]);
+  const button =
+    "border-site-border-hover bg-site-bg dark:border-site-border-hover";
+  return (
+    <div ref={tools} className="absolute right-3 bottom-3 z-10 flex gap-1.5">
+      {turned && (
+        <Button
+          variant="outline-strong"
+          size="touch"
+          className={button}
+          onClick={onReset}
+        >
+          Reset view
+        </Button>
+      )}
+      {open &&
+        TURNS.map(({ name, by: [degrees, closer], icon: Icon, ...rest }) => (
+          <Button
+            key={name}
+            variant="outline-strong"
+            size="touch"
+            aria-label={name}
+            title={name}
+            className={cn(button, "w-11 px-0")}
+            onClick={() => onTurn(degrees, closer)}
+          >
+            <Icon
+              aria-hidden
+              className={cn("flip" in rest && "-scale-x-100")}
+            />
+          </Button>
+        ))}
+      <Button
+        variant="outline-strong"
+        size="touch"
+        aria-label="Turn the view"
+        title="Turn the view"
+        aria-expanded={open}
+        className={cn(button, "w-11 px-0")}
+        onClick={() => setOpen(!open)}
+      >
+        {open ? <Cross2Icon aria-hidden /> : <CubeIcon aria-hidden />}
+      </Button>
     </div>
   );
 }
@@ -289,12 +294,13 @@ function TaskLine({
       ref={line}
       tabIndex={-1}
       className={cn(
-        "pointer-events-none absolute top-3 left-1/2 z-10 max-w-[calc(100%-1rem)] -translate-x-1/2 rounded-full bg-site-text px-4 py-2 text-[15px] leading-snug font-semibold whitespace-nowrap text-site-bg shadow-lg outline-none",
+        "pointer-events-none absolute top-3 left-1/2 z-10 w-max max-w-[calc(100%-1rem)] -translate-x-1/2 rounded-3xl bg-site-text px-4 py-2 text-center text-[15px] leading-snug font-semibold text-balance text-site-bg shadow-lg outline-none",
         (hidden || !text) && "opacity-0",
       )}
     >
-      <span className="sr-only">{about} </span>
-      <span ref={words} className="inline-block">
+      <span className="sr-only">{about}</span>
+      {/* Its own status line reads this out. */}
+      <span ref={words} aria-hidden className="inline-block">
         {text}
       </span>
     </p>
@@ -329,7 +335,7 @@ function Rail({
                 aria-label={`Lesson ${i + 1}: ${name}${done[i] ? ", done" : ""}`}
                 onClick={() => onGo(i)}
                 className={cn(
-                  "flex h-12 w-full items-center justify-center gap-2 border-b-2 border-transparent px-2 text-sm whitespace-nowrap text-site-text-secondary transition-colors enabled:hover:text-site-text aria-[current]:border-site-accent aria-[current]:font-medium aria-[current]:text-site-text lg:px-3 forced-colors:border-[Canvas] forced-colors:aria-[current]:border-[Highlight]",
+                  "flex h-12 w-full items-center justify-center gap-2 border-b-2 border-transparent px-2 text-sm whitespace-nowrap text-site-text-secondary transition-colors enabled:hover:text-site-text aria-[current]:border-site-accent aria-[current]:font-medium aria-[current]:text-site-text lg:px-3 forced-colors:border-[Canvas] forced-colors:aria-[current]:border-[Highlight] short:px-0",
                   focusRing,
                   "focus-visible:-outline-offset-2",
                 )}
@@ -394,97 +400,5 @@ function Cover({ children }: { children: ReactNode }) {
         </div>
       </div>
     </div>
-  );
-}
-
-const TONES = {
-  plain: null,
-  ok: <CheckIcon aria-hidden className="size-4.5 text-site-success" />,
-  bad: <CrossCircledIcon aria-hidden className="size-4.5 text-site-danger" />,
-};
-
-function Result({ said, care }: { said: Said; care?: string }) {
-  return (
-    <>
-      <p className="flex gap-2 leading-snug font-semibold text-site-text">
-        {TONES[said.tone] && (
-          <span className="flex h-lh shrink-0 items-center">
-            {TONES[said.tone]}
-          </span>
-        )}
-        {keepUnits(said.head)}
-      </p>
-      <p className="mt-1 leading-snug text-pretty text-site-text-secondary">
-        {keepUnits(said.body)}
-      </p>
-      {care && (
-        <p className="mt-1.5 text-sm leading-snug text-pretty text-site-text-secondary">
-          <span className="font-medium text-site-text">With real parts:</span>{" "}
-          {care}
-        </p>
-      )}
-    </>
-  );
-}
-
-const act = "flex-1 whitespace-nowrap max-lg:px-2 lg:flex-none";
-
-/**
- * The lesson's buttons. When the one in focus goes away, focus waits on
- * `fallback` and goes to the next button to appear, so the keyboard keeps its
- * place.
- */
-function Acts({
-  acts,
-  fallback,
-  children,
-}: {
-  acts: Act[];
-  fallback: RefObject<HTMLElement | null>;
-  children: ReactNode;
-}) {
-  const row = useRef<HTMLFieldSetElement>(null);
-  const inside = useRef(false);
-  const waiting = useRef(false);
-  useLayoutEffect(() => {
-    const now = document.activeElement;
-    const buttons = row.current?.querySelectorAll("button") ?? [];
-    if (inside.current && !row.current?.contains(now)) {
-      inside.current = false;
-      waiting.current = buttons.length === 0;
-      const next = buttons[buttons.length - 1] ?? fallback.current;
-      next?.focus({ preventScroll: true });
-    } else if (waiting.current && buttons.length > 0) {
-      waiting.current = false;
-      if (now === fallback.current) buttons[0].focus({ preventScroll: true });
-    }
-  });
-  return (
-    <fieldset
-      ref={row}
-      aria-label="What to do"
-      onFocus={() => {
-        inside.current = true;
-      }}
-      onBlur={(e) => {
-        // Moved on by the learner, not taken away.
-        if (e.relatedTarget && e.target.isConnected) inside.current = false;
-      }}
-      className="mt-auto flex min-w-0 flex-wrap gap-2.5 empty:hidden lg:my-auto lg:justify-end lg:empty:block"
-    >
-      {acts.map(({ text, run }, i) => (
-        <Button
-          // eslint-disable-next-line react/no-array-index-key -- a button whose words change keeps the focus.
-          key={i}
-          variant="outline-strong"
-          size="touch"
-          className={act}
-          onClick={run}
-        >
-          {text}
-        </Button>
-      ))}
-      {children}
-    </fieldset>
   );
 }

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { bands, digits, ohms, toOhms } from "@/lib/lab/resistor";
+import { bands, digits, inOhms, ohms, toOhms } from "@/lib/lab/resistor";
 
 const read = (value: number) =>
   bands(value)
@@ -17,19 +17,24 @@ describe("a resistor's bands", () => {
       expect(toOhms(digits(value))).toBe(value);
   });
   test("in words, with gold for 5% either way", () => {
-    expect(read(220)).toBe("red 2, red 2, brown ×10, gold ±5%");
-    expect(read(47)).toBe("yellow 4, violet 7, black ×1, gold ±5%");
-    expect(read(10000)).toBe("brown 1, black 0, orange ×1,000, gold ±5%");
+    expect(read(220)).toBe("red 2, red 2, brown 1 zero, gold ±5%");
+    expect(read(47)).toBe("yellow 4, violet 7, black no zeros, gold ±5%");
+    expect(read(10000)).toBe("brown 1, black 0, orange 3 zeros, gold ±5%");
   });
 });
 
 test("values are written the way shops write them", () => {
-  expect([47, 220, 1000, 2200, 10000, 4_700_000].map(ohms)).toEqual([
+  expect([47, 220, 1000, 2200, 10000, 4_700_000, 47e9].map(ohms)).toEqual([
     "47 Ω",
     "220 Ω",
     "1 kΩ",
     "2.2 kΩ",
     "10 kΩ",
     "4.7 MΩ",
+    "47 GΩ",
   ]);
+});
+
+test("or all in ohms, for comparing them", () => {
+  expect([220, 10000].map(inOhms)).toEqual(["220 Ω", "10,000 Ω"]);
 });

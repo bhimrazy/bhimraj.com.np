@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { LED, LED_CIRCUIT, ledCurrent, ledTakes } from "@/lib/lab/circuit";
-import { ohms } from "@/lib/lab/resistor";
-import { about, resistorCard } from "../about";
+import { inOhms } from "@/lib/lab/resistor";
+import { about, inNumbers, resistorCard } from "../about";
 import type { StepScene } from "../bench";
 import { box, mesh, weld } from "../geo";
 import { createLoom, type Port } from "../loom";
@@ -26,11 +26,14 @@ const row = (n: number) => 0.381 + n * 0.254;
 const GAP = [column(-2.5), row(2)] as const;
 const BULB = [column(0.5), row(1)] as const;
 const SEATED = 2.15;
-const TAPE = { x: -0.4, z: 4.5 };
+/** The strip of resistors, and how far apart they are: room for a label each. */
+const TAPE = { x: -0.2, z: 4.5, step: 1.9 };
 /** The controller stands end on, so its USB plug is beside the resistors. */
 const BRAIN = { x: -6.7, z: -0.6 };
 /** How far the USB plug is pulled out, cm. */
 const PULLED = 1.3;
+/** Seconds at far too much current before the LED burns, and then until a new one is offered. */
+const [BURNS, MOURN] = [0.9, 1.2];
 /** The plug's middle when it is in. */
 const PLUG = { x: BRAIN.x - 0.13, z: BRAIN.z + 3.35 };
 
@@ -66,7 +69,7 @@ export const led: StepScene = (s) => {
   const tape = new THREE.Group();
   for (const side of [-1.75, 1.75])
     tape.add(
-      mesh(box(6.6, 0.05, 0.6, 0), M.plastic(0xe9e2d2, 0.8), [
+      mesh(box(9.4, 0.05, 0.6, 0), M.plastic(0xe9e2d2, 0.8), [
         TAPE.x,
         0.1,
         TAPE.z + side,
@@ -80,16 +83,23 @@ export const led: StepScene = (s) => {
   let seated = -1;
   /** The USB plug is in, or on its way. */
   let on = false;
+  /** They have plugged it in, so it goes back in by itself after each change. */
+  let live = false;
   let flips = 0;
   let current = 0;
   let hot = 0;
   let dead = false;
-  /** It has lit properly, so what else changes it can come up. */
+  /** The new LED is on offer. */
+  let offered = false;
+  /** It has lit properly, so turning it round can come up. */
   let lit = false;
+  let backwards = false;
   let puff: ReturnType<typeof createSmoke> | null = null;
   let ash: THREE.Object3D | null = null;
   /** The resistor that burned the LED. */
   let culprit = -1;
+  /** What to do while the place is empty: the last try says which way to go. */
+  let hint = "Move a resistor to the ring.";
 
   const plant = () => {
     // Ends a turn still under way.
@@ -100,9 +110,12 @@ export const led: StepScene = (s) => {
   };
   /** Lifts it out, so its long leg shows, turns it and puts it back. */
   const flip = () => {
+    if (dead) return;
     unplug();
+    s.acts();
     right = !right;
     const mine = ++flips;
+    s.now("Watch the LED.");
     const from = bulb.group.rotation.y;
     const to = right ? Math.PI : 0;
     s.ease(0.9, (k) => {
@@ -113,11 +126,19 @@ export const led: StepScene = (s) => {
         THREE.MathUtils.smoothstep(k, 0.7, 1);
       bulb.group.rotation.y = from + (to - from) * turn;
       bulb.group.position.y = SEATED + 1.9 * up;
-      if (k === 1) s.sound.play("seat");
+      if (k < 1) return;
+      s.sound.play("seat");
+      if (live) return plugIn();
+      if (lit) offerFlip();
+      guide();
     });
     legs();
-    guide();
   };
+  const offerFlip = () =>
+    s.acts({
+      text: right ? "Turn the LED round" : "Turn it back round",
+      run: flip,
+    });
   const shine = (mA: number) => {
     const v = (mA / LED.rated) ** 0.55;
     bulb.glow(v);
@@ -129,12 +150,21 @@ export const led: StepScene = (s) => {
   const atGap = () => new THREE.Vector3(GAP[0], 0.9, GAP[1]);
   let unmark: (() => void) | null = null;
   /** Writes the result on the part it happened to. */
-  const mark = (text: string, bad = false, at = atBulb) => {
+  const mark = (
+    text: string,
+    bad = false,
+    at = atBulb,
+    // Beside it: over it, a low window would push this down onto the light.
+    off: [number, number] = [92, 4],
+  ) => {
     unmark?.();
-    unmark = s.labels.note(
-      { id: "result", text, at, off: [20, -78] },
-      bad ? "bad" : undefined,
-    );
+    unmark = s.labels.note({
+      id: "result",
+      text,
+      at,
+      off,
+      bad: () => bad,
+    });
   };
   let unleg: (() => void) | null = null;
   /** From outside, an LED the wrong way round looks like any other. */
@@ -145,7 +175,7 @@ export const led: StepScene = (s) => {
       : s.labels.note({
           id: "legs",
           text: "Long leg on the − side",
-          at: () => new THREE.Vector3(BULB[0], 1.5, BULB[1]),
+          at: () => new THREE.Vector3(BULB[0] + 0.127, 1.5, BULB[1]),
           off: [104, 28],
         });
   };
@@ -159,7 +189,7 @@ export const led: StepScene = (s) => {
   const set = CHOICES.map((value, i) => {
     const { group } = resistor(value, false, 2);
     const rest = () => {
-      group.position.set(TAPE.x + (i - 2) * 1.25, 0.22, TAPE.z);
+      group.position.set(TAPE.x + (i - 2) * TAPE.step, 0.22, TAPE.z);
       group.rotation.set(0, Math.PI / 2, 0);
     };
     rest();
@@ -182,26 +212,34 @@ export const led: StepScene = (s) => {
     const bent = resistor(value, true).group;
     bent.position.set(GAP[0], 1.2, GAP[1]);
     fitted.add(bent);
-    s.ease(SEAT, (k) => fitted.position.setY(0.6 * (1 - k * k)));
+    s.ease(SEAT, (k) => {
+      fitted.position.setY(0.6 * (1 - k * k));
+      if (k === 1 && live && seated === i) plugIn();
+    });
   };
 
   const RESISTORS = CHOICES.map((_, i) => `r${i}`);
   const guide = () => {
-    if (dead) return s.now("Fit a new LED, then a bigger resistor.", "fresh");
-    if (!on)
-      return seated < 0
-        ? s.now("Drag a resistor onto the ring.", ...RESISTORS)
-        : s.now("Plug in the USB cable.", "usb");
-    if (seated < 0) return s.now("Put a resistor in the gap.", ...RESISTORS);
-    if (!right) return s.now("Tap the LED and turn it back round.", "led");
+    // Nothing to do until a new one is offered.
+    if (dead)
+      return s.now(offered ? "Fit a new LED." : "The LED burned out.", "fresh");
+    if (seated < 0) return s.now(hint, ...RESISTORS);
+    if (!on) return s.now("Plug in the USB cable.", "usb");
     const takes = ledTakes(current);
-    if (takes === "faint")
-      return s.now("Try a smaller resistor.", ...RESISTORS);
-    if (takes === "over") return s.now("Try a bigger resistor.", ...RESISTORS);
+    if (takes === "dark") return s.now("Turn the LED back round.");
+    hint = "Move a resistor to the ring.";
+    if (takes === "faint") hint = "Try a smaller resistor.";
+    if (takes === "over" || takes === "burns") hint = "Try a bigger resistor.";
+    if (takes === "faint" || takes === "over") return s.now(hint, ...RESISTORS);
     if (takes === "dim")
-      return s.now("Go on, or try for a brighter one.", ...RESISTORS);
+      return s.now("Press Next, or try a brighter one.", ...RESISTORS);
+    if (takes === "burns") return s.now("Watch the LED.");
     if (takes === "bright")
-      s.now("Go on, or tap the LED and turn it round.", "led");
+      s.now(
+        backwards
+          ? "Press Next, or try another resistor."
+          : "Press Next, or turn the LED round.",
+      );
   };
 
   /** How far out the plug is, cm. */
@@ -213,8 +251,10 @@ export const led: StepScene = (s) => {
   };
   slide(PULLED);
   const plugIn = () => {
-    if (on || dead) return;
-    on = true;
+    if (on) return;
+    on = live = true;
+    // An LED still being turned goes in first.
+    plant();
     const from = gap;
     s.ease(0.15, (k) => {
       if (!on) return;
@@ -224,21 +264,26 @@ export const led: StepScene = (s) => {
   };
   /** Also happens by itself as soon as a part is touched. */
   const unplug = (cm = PULLED) => {
-    if (!on || dead) return;
+    if (!on) return;
     on = false;
-    unmark?.();
-    unmark = null;
+    // What killed it stays written on it.
+    if (!dead) {
+      unmark?.();
+      unmark = null;
+    }
     s.sound.play("unplug");
+    s.past();
     slide(cm);
     current = 0;
-    shine(0);
-    s.say();
+    // A burned one stays black.
+    if (!dead) shine(0);
     guide();
   };
   const powered = () => {
     s.sound.play("plug");
     hot = 0;
-    current = seated < 0 ? 0 : ledCurrent(CHOICES[seated], SUPPLY, right);
+    current =
+      dead || seated < 0 ? 0 : ledCurrent(CHOICES[seated], SUPPLY, right);
     s.ease(SEAT, (k) => on && !dead && shine(current * k));
     tell();
     guide();
@@ -246,8 +291,15 @@ export const led: StepScene = (s) => {
   const milliamps = () =>
     `${current < LED.rated ? Number(current.toFixed(1)) : Math.round(current)} mA`;
   const tell = () => {
+    s.acts();
+    if (dead)
+      return s.say(
+        "bad",
+        "Nothing lights",
+        "This LED has burned out, so no current can flow through it.",
+      );
     if (seated < 0) {
-      mark("Gap", true, atGap);
+      mark("Gap", true, atGap, [-46, 44]);
       return s.say(
         "bad",
         "Nothing lights",
@@ -255,43 +307,50 @@ export const led: StepScene = (s) => {
       );
     }
     const takes = ledTakes(current);
-    if (takes === "dark")
+    if (takes === "dark") {
+      backwards = true;
+      s.acts({ text: "Turn it back round", run: flip, main: true });
       return s.say(
-        "bad",
-        "Nothing lights",
-        "Current goes through an LED one way only, and its long leg is on the −\u00a0side.",
+        "plain",
+        "Backwards, it stays dark",
+        "Current goes through an LED one way only. Its long leg has to be on the + side, where the red wire is.",
       );
+    }
     const over = takes === "over" || takes === "burns";
     mark(over ? `${milliamps()} · limit ${LED.rated} mA` : milliamps(), over);
-    const amps = Number((current / 1000).toPrecision(3));
-    const sum = `The LED takes ${LED.volts} V of the ${SUPPLY} V. The other ${SUPPLY - LED.volts} V\u00a0÷\u00a0${ohms(CHOICES[seated])} = ${amps} A, which is ${milliamps()}.`;
+    const value = inOhms(CHOICES[seated]);
+    const left = SUPPLY - LED.volts;
+    const sum = `The LED takes ${LED.volts} V of USB's ${SUPPLY} V. The other ${left} V\u00a0÷\u00a0${value} = ${milliamps()}.`;
     if (takes === "faint")
       s.say(
         "plain",
-        "You can hardly see it",
+        `${value}: you can hardly see it`,
         `${sum} Safe, but too little to light it properly.`,
       );
     if (takes === "over")
       s.say(
         "bad",
-        "Bright, but over its limit",
-        `${sum} It runs hot and wears out early.`,
+        `${value}: bright, but over its limit`,
+        `${sum} It's made for ${LED.rated} mA, so it runs hot and wears out early.`,
       );
     if (takes === "dim" || takes === "bright") {
       lit = true;
       s.solved();
       s.say(
         "ok",
-        takes === "dim" ? "That works, a little dimmer" : "That's the one",
-        `${sum} ${takes === "dim" ? "Safe, and easier on a battery." : "Bright, and inside the limit."}`,
+        takes === "dim"
+          ? `${value}: safe, a little dimmer`
+          : `${value}: bright and safe`,
+        `${sum} The smallest safe resistor is ${left} V\u00a0÷\u00a0${LED.rated} mA = ${(left / LED.rated) * 1000} Ω.`,
       );
     }
+    if (lit && !over) offerFlip();
   };
 
   for (const [i, { value, group, rest }] of set.entries())
     s.labels.item({
       id: `r${i}`,
-      text: ohms(value),
+      text: inOhms(value),
       at: () =>
         seated === i
           ? new THREE.Vector3(GAP[0], 1.3, GAP[1])
@@ -328,55 +387,66 @@ export const led: StepScene = (s) => {
     text: "Put it here",
     at: atGap,
     off: [-30, -76],
-    full: () => seated >= 0,
+    // The task speaks of it before anything is picked up.
+    open: () => seated < 0 && !dead,
   });
-  const usb = () =>
-    s.labels.control({
-      id: "usb",
-      text: () => (on ? "Unplug" : "Plug in"),
-      name: () => (on ? "Unplug the USB cable" : "Plug in the USB cable"),
-      at: () => new THREE.Vector3(PLUG.x, 1.8, PLUG.z + gap),
-      off: [-10, -52],
-      body: () => brain.cable,
-      ready: () => !on && seated >= 0,
-      press: () => (on ? unplug() : plugIn()),
-      pull: {
-        high: 1.46,
-        carry(to) {
-          const cm = Math.max(0, Math.min(PULLED, to.z - PLUG.z));
-          if (on && cm > 0.3) unplug(cm);
-          if (!on) slide(cm);
-        },
-        drop() {
-          if (gap < PULLED * 0.6) plugIn();
-          else slide(PULLED);
-        },
+  /** Whether it was in when they took hold of it. */
+  let was: boolean | null = null;
+  s.labels.control({
+    id: "usb",
+    text: () => (on ? "Unplug" : "Plug in"),
+    name: () => (on ? "Unplug the USB cable" : "Plug in the USB cable"),
+    at: () => new THREE.Vector3(PLUG.x, 1.8, PLUG.z + gap),
+    off: [-10, -52],
+    body: () => brain.cable,
+    ready: () => !on && !dead && seated >= 0,
+    press() {
+      if (!on) return plugIn();
+      live = false;
+      unplug();
+    },
+    pull: {
+      high: 1.46,
+      carry(to) {
+        was ??= on;
+        const cm = Math.max(0, Math.min(PULLED, to.z - PLUG.z));
+        if (on && cm > 0.3) unplug(cm);
+        if (!on) slide(cm);
       },
-    });
-  /** Taken away with a dead LED, when the plug makes no difference. */
-  let unusb = usb();
+      drop() {
+        was = null;
+        if (gap < PULLED * 0.6) return plugIn();
+        live = false;
+        slide(PULLED);
+      },
+      cancel() {
+        if (was) plugIn();
+        else slide(PULLED);
+        was = null;
+      },
+    },
+  });
   s.labels.tag({
     id: "led",
     text: "LED",
     at: atBulb,
     off: [64, -34],
     body: () => bulb.group,
-    card: () => ({
-      ...about.led,
-      act: lit && !dead ? { text: "Turn it round", run: flip } : undefined,
-    }),
+    card: () => about.led,
   });
   s.labels.tag({
     id: "brain",
     text: about.controller.title,
+    tone: "quiet",
     at: () => new THREE.Vector3(BRAIN.x, 1.5, BRAIN.z - 1.4),
     off: [-20, -64],
     body: () => brain.group,
-    card: () => about.controller,
+    card: () => inNumbers.controller,
   });
   s.labels.tag({
     id: "board",
     text: about.breadboard.title,
+    tone: "quiet",
     at: () => new THREE.Vector3(1.9, 0.9, s.tall() ? -1.2 : 1.3),
     off: () => (s.tall() ? [30, -50] : [74, 14]),
     body: () => board,
@@ -384,12 +454,12 @@ export const led: StepScene = (s) => {
   });
   s.labels.arrow(
     // From between two of them, so it doesn't point one out.
-    () => new THREE.Vector3(TAPE.x - 0.63, 0.2, TAPE.z - 0.3),
+    () => new THREE.Vector3(TAPE.x - 1.5 * TAPE.step, 0.2, TAPE.z - 0.3),
     atGap,
   );
   s.look(
     {
-      at: [-2.6, 0.6, 1.75],
+      at: [-2.4, 0.6, 1.95],
       from: [0.04, 1, 0.9],
       w: 16.4,
       h: 9.8,
@@ -401,7 +471,6 @@ export const led: StepScene = (s) => {
   const burn = () => {
     dead = true;
     culprit = seated;
-    unusb();
     s.sound.play("burn");
     bulb.burn();
     s.expose(1);
@@ -409,16 +478,24 @@ export const led: StepScene = (s) => {
       puff = createSmoke([BULB[0], 3, BULB[1]], 0.55);
       s.world.add(puff.group);
     }
+    const value = inOhms(CHOICES[seated]);
+    mark(`Burned: up to ${milliamps()}`, true);
+    s.acts();
     s.say(
       "bad",
-      "The LED burned out",
-      `With only ${ohms(CHOICES[seated])} in the way, ${milliamps()} rushed through it: ${Math.round(current / LED.rated)} times its limit.`,
+      `${value}: the LED burned out`,
+      `The LED takes about ${LED.volts} V of USB's ${SUPPLY} V. The other ${SUPPLY - LED.volts} V\u00a0÷\u00a0${value} is up to ${milliamps()}, and it's made for ${LED.rated} mA.`,
     );
+    guide();
+  };
+  /** Not at once: first they see what happened. */
+  const offerNew = () => {
+    offered = true;
     const done = s.labels.control({
       id: "fresh",
       text: () => "Fit a new LED",
       at: atBulb,
-      off: [70, 34],
+      off: [84, 44],
       ready: () => true,
       press() {
         done();
@@ -429,6 +506,9 @@ export const led: StepScene = (s) => {
   };
   /** The dead one stays in the lab, as a reminder. */
   const replace = () => {
+    unplug();
+    unmark?.();
+    unmark = null;
     if (puff) s.free(puff.group);
     puff = null;
     if (ash) s.free(ash);
@@ -439,19 +519,23 @@ export const led: StepScene = (s) => {
     ash.rotation.set(0, 0.7, Math.PI / 2);
     bulb = createLed();
     right = true;
-    dead = false;
+    dead = offered = false;
+    s.past();
     legs();
     plant();
     if (seated === culprit) out();
-    unusb = usb();
-    unplug();
+    guide();
+    s.wake();
   };
   guide();
   s.run((dt) => {
-    if (dead) return puff?.tick(dt) ?? false;
-    if (ledTakes(current) !== "burns") return false;
     hot += dt;
-    if (hot > 0.9) burn();
+    if (dead) {
+      if (!offered && hot > BURNS + MOURN) offerNew();
+      return (puff?.tick(dt) ?? false) || !offered;
+    }
+    if (ledTakes(current) !== "burns") return false;
+    if (hot > BURNS) burn();
     return true;
   });
 };

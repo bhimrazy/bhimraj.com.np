@@ -2,34 +2,19 @@
 
 import { ArrowRightIcon } from "@radix-ui/react-icons";
 import Image from "next/image";
-import { problemMessage } from "@/components/resources/learning-db";
 import { surface } from "@/components/surface";
 import { Button } from "@/components/ui/button";
 import poster from "./lab-poster.webp";
-import { useCourseProgress } from "./lesson-provider";
-import { lessonState } from "./progress";
+import { useLabProgress } from "./lab-progress";
 import { lab } from "./robotics";
 import { useLabDialog } from "./use-lab-dialog";
 
+const IDS = lab.steps.map((s) => s.id);
+
 export function LabLauncher() {
-  const { status, items } = useCourseProgress();
   const lesson = useLabDialog();
   const { opened } = lesson;
-  const done = lab.steps.map((s) => lessonState(items, s.id) === "done");
-  const count = done.filter(Boolean).length;
-  const next = done.indexOf(false);
-  const action = () => {
-    if (lesson.status === "opening") return "Opening…";
-    if (count === 0) return "Start lesson 1";
-    if (next < 0) return "Start again";
-    return `Continue: Lesson ${next + 1}`;
-  };
-  const progress =
-    status !== "loading" && status !== "ready"
-      ? problemMessage(status, "This browser isn't saving progress.")
-      : count > 0
-        ? `${count} of ${done.length} lessons done`
-        : `Free · ${done.length} lessons · about ${lab.minutes} minutes`;
+  const { done, next, action, line } = useLabProgress(IDS, lab.minutes);
 
   return (
     <div className={surface}>
@@ -47,7 +32,7 @@ export function LabLauncher() {
           // Stretched over the card, so the picture opens it too.
           className="h-12 cursor-pointer px-6 text-base after:absolute after:inset-0"
         >
-          {action()}
+          {lesson.status === "opening" ? "Opening…" : action}
           <ArrowRightIcon aria-hidden />
         </Button>
         {lesson.status === "failed" ? (
@@ -55,9 +40,7 @@ export function LabLauncher() {
             The lab didn't load. Check your connection and try again.
           </p>
         ) : (
-          <p className="font-mono text-xs text-site-text-secondary">
-            {progress}
-          </p>
+          <p className="font-mono text-xs text-site-text-secondary">{line}</p>
         )}
       </div>
       {opened && (

@@ -1,7 +1,7 @@
 "use client";
 
 import { CheckIcon } from "@radix-ui/react-icons";
-import { type ReactNode, useRef, useState } from "react";
+import { type ReactNode, type RefObject, useRef, useState } from "react";
 import { focusRing } from "@/components/surface";
 import { Button } from "@/components/ui/button";
 import { ledCurrent, ledTakes } from "@/lib/lab/circuit";
@@ -14,6 +14,7 @@ import {
   GOLD,
   ohms,
   toOhms,
+  zeros,
 } from "@/lib/lab/resistor";
 import { keepUnits } from "@/lib/lab/units";
 import { cn } from "@/lib/utils";
@@ -22,14 +23,21 @@ import { kicker } from "./chrome";
 type Band = { hex: string; name: string; says?: string };
 type Step = { solved: () => void };
 
-const WHAT = ["first digit", "second digit", "number of zeros", "tolerance"];
-const zeros = (n: number) => `${n} zero${n === 1 ? "" : "s"}`;
+const WHAT = ["First digit", "Second digit", "Zeros", "Tolerance"];
 
 /** Reading a resistor's stripes: watch, finish one, paint one, find one. */
-export function ResistorLesson({ onDone }: { onDone?: () => void }) {
+export function ResistorLesson({
+  heading,
+  onDone,
+}: {
+  /** The step's question, which takes the focus. */
+  heading?: RefObject<HTMLHeadingElement | null>;
+  onDone?: () => void;
+}) {
   const [at, setAt] = useState(0);
   const [solved, setSolved] = useState(false);
-  const top = useRef<HTMLParagraphElement>(null);
+  const own = useRef<HTMLHeadingElement>(null);
+  const top = heading ?? own;
   const [title, StepBody] = STEPS[at];
   const last = at === STEPS.length - 1;
   const go = (to: number) => {
@@ -40,14 +48,14 @@ export function ResistorLesson({ onDone }: { onDone?: () => void }) {
   };
   return (
     <div>
-      <p
-        ref={top}
-        tabIndex={-1}
-        className={cn(kicker, "text-site-text-tertiary outline-none")}
-      >
+      <p className={cn(kicker, "text-site-text-tertiary")}>
         Step {at + 1} of {STEPS.length}
       </p>
-      <h3 className="mt-1.5 font-display text-xl leading-snug font-semibold text-balance text-site-text">
+      <h3
+        ref={top}
+        tabIndex={-1}
+        className="mt-1.5 font-display text-xl leading-snug font-semibold text-balance text-site-text outline-none"
+      >
         {title}
       </h3>
       <StepBody key={at} solved={() => setSolved(true)} />
@@ -73,7 +81,7 @@ export function ResistorLesson({ onDone }: { onDone?: () => void }) {
 
 const STEPS: [title: string, body: (step: Step) => ReactNode][] = [
   ["Tap each stripe to read it", Read],
-  ["What does the red stripe add?", Finish],
+  ["How many zeros does red add?", Finish],
   ["Paint a 470 Ω resistor", Paint],
   ["Which one is 220 Ω?", Find],
 ];
@@ -89,7 +97,7 @@ function Read({ solved }: Step) {
           ...b,
           says: open[i] ? b.says : undefined,
         }))}
-        label={(b, i) => `${WHAT[i]}: ${b.name}`}
+        label={(b, i) => `${WHAT[i]}: ${b.name}${open[i] ? `, ${b.says}` : ""}`}
         onTap={(i) => {
           const next = open.with(i, true);
           setOpen(next);
@@ -154,8 +162,12 @@ function Paint({ solved }: Step) {
   const [at, setAt] = useState(0);
   const done = paint.every((d) => d !== null);
   const value = done ? toOhms(paint as [number, number, number]) : null;
+  const [last, setLast] = useState<number | null>(null);
   const say = () => {
-    if (value === null) return null;
+    if (value === null)
+      return last === null
+        ? null
+        : `${WHAT[last]}: ${COLOURS[paint[last] ?? 0].name}. Now the ${WHAT[at].toLowerCase()}.`;
     if (value === GOAL) return "4, 7 and 1 zero: 470 Ω.";
     const [a, b] = digits(GOAL);
     const off =
@@ -184,6 +196,7 @@ function Paint({ solved }: Step) {
         onPick={(d) => {
           const next = paint.with(at, d);
           setPaint(next);
+          setLast(at);
           // On to the next bare stripe.
           const bare = next.indexOf(null);
           if (bare >= 0) setAt(bare);
@@ -323,8 +336,7 @@ function Resistor({
                 onClick={() => onTap(i)}
                 className={cn(
                   focusRing,
-                  "absolute inset-y-0 w-[11%] cursor-pointer rounded-md outline-2 outline-offset-1 outline-transparent after:absolute after:-inset-x-2 after:-inset-y-1 enabled:hover:outline-site-text disabled:cursor-default",
-                  picked === i && "outline-site-accent",
+                  "absolute inset-y-0 w-[11%] cursor-pointer rounded-md after:absolute after:-inset-x-2 after:-inset-y-1 enabled:hover:inset-ring-2 enabled:hover:inset-ring-site-text disabled:cursor-default",
                   LEFT[i],
                 )}
               />
@@ -339,7 +351,14 @@ function Resistor({
             className={cn("absolute w-[11%] text-site-text-secondary", LEFT[i])}
           >
             <span className="relative left-1/2 inline-block -translate-x-1/2 whitespace-nowrap">
-              {b.name}
+              <span
+                className={cn(
+                  picked === i &&
+                    "font-semibold text-site-text underline decoration-site-accent decoration-2 underline-offset-4",
+                )}
+              >
+                {b.name}
+              </span>
               <span className="block font-semibold text-site-text">
                 {b.says}
               </span>

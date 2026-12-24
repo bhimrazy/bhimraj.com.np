@@ -84,9 +84,11 @@ function whirr({ ctx, to, noise }: Rig) {
   tone.connect(low).connect(gain);
   air.start(t, Math.random());
   tone.start(t);
-  for (const source of [air, tone]) source.stop(t + 3);
+  const end = t + 3;
+  for (const source of [air, tone]) source.stop(end);
   return {
     turn(speed: number) {
+      if (ctx.currentTime > end) return;
       const pitch = (Math.abs(speed) * HUM) / (2 * Math.PI);
       tone.frequency.setTargetAtTime(pitch, ctx.currentTime, 0.05);
       band.frequency.setTargetAtTime(250 + pitch * 1.5, ctx.currentTime, 0.05);

@@ -5,7 +5,16 @@ import type { StepScene } from "../bench";
 import type { View } from "../camera";
 import { createRobot } from "../robot";
 import { createTrack } from "../track";
-import { lamps, line, OVERHEAD, PAPER, pose, roll, START } from "./driving";
+import {
+  lamps,
+  line,
+  moving,
+  OVERHEAD,
+  PAPER,
+  pose,
+  roll,
+  START,
+} from "./driving";
 
 /** The parts worth naming: what else opens the same card, and where the label sits in pixels. */
 const NAMED = [
@@ -17,6 +26,9 @@ const NAMED = [
   { key: "caster", with: [], off: [90, 84] },
 ] as const;
 const piece = (key: string) => (key === "motor" ? "motorR" : key);
+
+/** How many to look at before going on. */
+const ENOUGH = 3;
 
 /** Hidden under the plate from above. */
 const LOW = ["caster", "sensors"];
@@ -37,31 +49,51 @@ export const robot: StepScene = (s) => {
     h: 21,
     tall: { w: 27 },
   };
+  /** From the same side, so it is still clear which part this is. */
   const closeUp = (key: string): View => {
     const long = bot.pieces[key].size.getSize(new THREE.Vector3()).length();
     return {
       at: bot.spot(key).toArray(),
-      from: LOW.includes(key) ? [0.7, 0.16, 1] : [0.45, 0.7, 1],
-      w: long * 1.7 + 5,
-      h: long * 1.1 + 4,
+      from: LOW.includes(key) ? [0.7, 0.34, 1] : home.from,
+      w: long * 1.5 + 12,
+      h: long + 7,
     };
   };
 
-  /** Anything looked at, or a lap watched. */
-  let begun = false;
-  const guide = () =>
-    begun
-      ? s.now("Tap another part, or switch it on.", "switch")
-      : s.now(
-          "Tap any part to see what it does.",
-          ...NAMED.map(({ key }) => key),
-        );
-  const start = () => {
-    begun = true;
-    s.solved();
+  /** The parts looked at. */
+  const met = new Set<string>();
+  const enough = () => met.size >= ENOUGH;
+  const guide = () => {
+    const rest = NAMED.map(({ key }) => key).filter((key) => !met.has(key));
+    if (met.size === 0)
+      return s.now("Tap any part to see what it does.", ...rest);
+    if (enough())
+      return s.now(
+        rest.length > 0
+          ? "Switch it on, or tap another part."
+          : "Switch it on and watch a lap.",
+        "switch",
+      );
+    const more = ENOUGH - met.size;
+    s.now(
+      more === 1 ? "Tap one more part." : `Tap ${more} more parts.`,
+      ...rest,
+    );
   };
 
+  /** Once they know a few parts, or it would be the thing to press. */
+  const offerSwitch = () =>
+    s.labels.control({
+      id: "switch",
+      text: () => "Switch on",
+      at: () => bot.spot("switch"),
+      off: [-40, -150],
+      hit: bot.hit("switch"),
+      press: watch,
+    });
+
   const look = () => {
+    s.say();
     s.run(null);
     r = fresh();
     pose(bot, r);
@@ -72,41 +104,49 @@ export const robot: StepScene = (s) => {
       s.labels.tag({
         id: key,
         text: about[key].title,
-        big: true,
+        tone: "big",
         at: () => bot.spot(piece(key)),
         off: [...off],
         hit: bot.hit(piece(key), ...more),
         card: () => about[key],
         opened(open) {
           s.look(open ? closeUp(piece(key)) : home, { seconds: 0.8 });
-          if (!open || begun) return;
-          start();
+          if (!open || met.has(key)) return;
+          const before = enough();
+          met.add(key);
+          if (enough() && !before) {
+            s.solved();
+            offerSwitch();
+          }
           guide();
         },
       });
-    s.labels.control({
-      id: "switch",
-      text: () => "Switch on",
-      at: () => bot.spot("switch"),
-      off: [-40, -150],
-      hit: bot.hit("switch"),
-      press: watch,
-    });
+    if (enough()) offerSwitch();
     s.acts();
     guide();
   };
   const watch = () => {
     s.labels.clear();
-    start();
     bot.power(true);
     s.sound.play("switch");
     s.now("Watch it follow the line.");
     s.look(OVERHEAD, { seconds: 1.4 });
+    let on = true;
     s.run((dt) => {
-      advance(r, dt);
+      if (!on && !moving(r)) return false;
+      advance(r, dt, on);
       pose(bot, r);
       roll(s, bot, r, dt);
       lamps(bot, r);
+      if (on && r.distance > r.track.length) {
+        on = false;
+        s.now("Press Next, or go back to the parts.");
+        s.say(
+          "ok",
+          "Once round the track",
+          "The sensors look for the line, the microcontroller decides, and the driver turns the two wheels. Next, you find out how each step works.",
+        );
+      }
       return true;
     });
     s.acts({ text: "Back to the parts", run: look });

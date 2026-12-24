@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { nextPaint } from "../next-paint";
 import { createCamera, type View } from "./camera";
+import type { Card } from "./card";
 import type { V3 } from "./geo";
 import { createLabels } from "./labels";
 import { shared } from "./materials";
@@ -10,19 +11,25 @@ import { follow } from "./steps/follow";
 import { led } from "./steps/led";
 import { motor } from "./steps/motor";
 import { robot } from "./steps/robot";
+import { steer } from "./steps/steer";
 import { straight } from "./steps/straight";
 
 export type Said = {
   tone: "plain" | "ok" | "bad";
   head: string;
   body: string;
+  /** Something has been changed since. */
+  past?: boolean;
 };
-export type Act = { text: string; run: () => void };
+/** `main`: the only way on, as after a wrong try. */
+export type Act = { text: string; run: () => void; main?: boolean };
 export type Caption = {
   step: number;
   /** The one thing to do next. */
   now: string;
   said: Said | null;
+  /** The part being read about. A held one has to be put down, not closed. */
+  card: (Card & { held: boolean }) | null;
   /** Ways to look at it again; the work itself is done in the scene. */
   acts: Act[];
   /** Goes on to the next step, once this one is solved. */
@@ -30,12 +37,19 @@ export type Caption = {
   /** The last step is done. */
   finished: boolean;
 };
-const BLANK = { now: "", said: null, acts: [], onward: null, finished: false };
+const BLANK = {
+  now: "",
+  said: null,
+  card: null,
+  acts: [],
+  onward: null,
+  finished: false,
+};
 /** What there is more to read about. */
 export type Topic = "resistor";
 
 export type StepScene = (s: Shell) => void;
-const scenes: StepScene[] = [robot, led, motor, straight, follow];
+const scenes: StepScene[] = [robot, led, motor, straight, steer, follow];
 
 const GONE: Said = {
   tone: "plain",
@@ -45,9 +59,12 @@ const GONE: Said = {
 
 /** Said in place of the task while a part is held. */
 const HOLDING = {
-  tap: "Tap a ring to put it there.",
+  tap: "Choose a place.",
   drag: "Let go over a ring.",
+  miss: "Missed. Let go right over a ring.",
 };
+/** Seconds the last of those stays up, and a reason why not. */
+const [MISSED, WHY] = [2.5, 4.5];
 
 type LookOptions = { cut?: boolean; seconds?: number };
 /** Called each frame until it returns false: nothing moves any more. */
@@ -196,6 +213,8 @@ export function createBench({
     old.animate({ opacity: [1, 0] }, 180);
   }
 
+  let missed = 0;
+  signal.addEventListener("abort", () => clearTimeout(missed));
   const labels = createLabels({
     host: labelHost,
     lines,
@@ -205,7 +224,14 @@ export function createBench({
     calm,
     wake: () => wake(0.1),
     play: sound.play,
-    onHold: (how) => show({ now: how ? HOLDING[how] : task }),
+    onHold(how, why) {
+      clearTimeout(missed);
+      show({ now: how ? (why ?? HOLDING[how]) : task });
+      if (how !== "miss") return;
+      const stays = why ? WHY : MISSED;
+      missed = window.setTimeout(() => show({ now: task }), stays * 1000);
+    },
+    onCard: (card) => show({ card }),
     onFocusLost,
     signal,
   });
@@ -266,6 +292,7 @@ export function createBench({
     wake();
   }
 
+  let passed = false;
   let caption: Caption = { step: 0, ...BLANK };
   /** The step's own words, under whatever is said while a part is held. */
   let task = "";
@@ -275,7 +302,7 @@ export function createBench({
   };
   /** Without words it clears the last result. */
   const say = (tone: Said["tone"] = "plain", head = "", body = "") =>
-    show({ said: head ? { tone, head, body } : null, finished: false });
+    show({ said: head ? { tone, head, body } : null });
 
   /** Frees an object's shapes and pictures; shared materials stay. */
   function free(root: THREE.Object3D) {
@@ -308,6 +335,7 @@ export function createBench({
     building = true;
     clear();
     task = "";
+    passed = false;
     show({ step, ...BLANK });
     await nextPaint();
     if (stale()) return;
@@ -322,6 +350,12 @@ export function createBench({
     building = false;
     wake(0.6);
     fadePicture();
+    // First the scene, then what can be done in it.
+    if (!calm)
+      labelHost.animate(
+        { opacity: [0, 1] },
+        { duration: 250, delay: 350, fill: "backwards" },
+      );
   }
 
   const shell: Shell = {
@@ -331,22 +365,30 @@ export function createBench({
     look,
     wake,
     say,
+    past() {
+      if (caption.said && caption.said !== GONE)
+        show({ said: { ...caption.said, past: true } });
+    },
     now(text: string, ...ids: string[]) {
       task = text;
       show({ now: text });
       labels.nod(ids);
     },
-    /** Replaces all the caption's plain buttons. */
-    acts: (...acts: Act[]) => show({ acts }),
-    solved: (onward = shell.next) => show({ onward }),
+    /** Replaces all the caption's plain buttons. After the finish, this is back to work. */
+    acts: (...acts: Act[]) => show({ acts, finished: false }),
+    solved(onward = shell.next) {
+      if (!passed) onDone(caption.step);
+      passed = true;
+      show({ onward });
+    },
     topic: onTopic,
     expose,
     free,
     sound,
     ease,
-    tall: () => camera.aspect < 0.9,
+    tall: view.tall,
     /** Follows something that moves, unless the learner has turned the view. */
-    chase(at: V3, eye: V3, dt: number) {
+    chase(at: V3, eye: V3 | null, dt: number) {
       if (turned) return;
       chasing = true;
       view.chase(at, eye, dt);
@@ -356,7 +398,6 @@ export function createBench({
       wake();
     },
     next() {
-      onDone(caption.step);
       if (scenes[caption.step + 1]) return void go(caption.step + 1);
       sound.play("done");
       show({ finished: true, said: null, onward: null });
@@ -378,7 +419,14 @@ export function createBench({
     go,
     /** Back to the step's own view. */
     reset: () => asked && look(asked),
-    /** Puts back what is picked up. False if nothing was. */
+    /** Round to a side, in degrees, or closer: the view without a pointer. */
+    turn(degrees: number, closer = 1) {
+      view.nudge(THREE.MathUtils.degToRad(degrees), closer);
+      turned = true;
+      onView(true);
+      wake();
+    },
+    /** Puts back what is picked up, or closes the open card. False if there was neither. */
     cancel: labels.cancel,
     sound: sound.turn,
     destroy() {
@@ -403,10 +451,12 @@ export type Shell = {
   look: (view: View, how?: LookOptions) => void;
   wake: (seconds?: number) => void;
   say: (tone?: Said["tone"], head?: string, body?: string) => void;
+  /** What was said is about the last try: it stays to be read, but quietly. */
+  past: () => void;
   /** The one thing to do next: a verb first, 45 characters at most. `ids`: the labels it is about. */
   now: (text: string, ...ids: string[]) => void;
   acts: (...acts: Act[]) => void;
-  /** Offers the way on, from now until the step is left. */
+  /** The step is done. Offers the way on, from now until it is left. */
   solved: (onward?: () => void) => void;
   /** Opens what there is to read about something. */
   topic: (topic: Topic) => void;
@@ -416,7 +466,8 @@ export type Shell = {
   ease: (seconds: number, move: (k: number) => void) => void;
   /** A portrait window. */
   tall: () => boolean;
-  chase: (at: V3, eye: V3, dt: number) => void;
+  /** Follows something from `eye`, or from where the view is now. */
+  chase: (at: V3, eye: V3 | null, dt: number) => void;
   run: (fn: Tick | null) => void;
   next: () => void;
 };

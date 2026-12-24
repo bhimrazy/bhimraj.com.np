@@ -1,64 +1,76 @@
-import { bands, ohms } from "@/lib/lab/resistor";
+import { bands, inOhms, ohms } from "@/lib/lab/resistor";
 import type { Card } from "./card";
 
 /** What each part is, for its card. Figures: the building-lab-lessons skill's facts.md. */
 export const about = {
   battery: {
     title: "Battery",
-    does: "Two lithium cells in series: 7.4 V. They power the robot.",
+    does: "Two lithium cells, 7.4 V together. They power the robot.",
     detail:
-      "With real parts: never let its two leads touch. Six AA cells (7.2 V) are the safer choice.",
+      "If its two wires touch, it can start a fire. Six rechargeable AA cells (7.2 V) are safer.",
   },
   driver: {
     title: "Motor driver",
-    does: "A small board that passes the battery's current to the motors when the microcontroller tells it to.",
-    detail: "This one, an L298, loses about 2 V on the way.",
+    does: "A switch for big currents. It passes the battery's current to the motors when the microcontroller tells it to.",
   },
   controller: {
     title: "Microcontroller",
-    does: "A small computer. It reads the sensors and tells the motor driver what to do.",
-    detail:
-      "Each pin gives 5 V, and 40 mA at the very most. An Arduino Nano is one.",
+    does: "The robot's brain: a small computer. It reads the sensors and tells the motor driver what to do.",
+    detail: "This one is an Arduino Nano.",
   },
   sensors: {
     title: "IR sensors",
-    does: "Five pairs of infrared lamp and detector. White paper sends the light back, black tape doesn't.",
-    detail: "They work best about 2.5 mm above the paper.",
+    does: "Five small lamps, each with a detector beside it, looking down. White paper sends the light back. Black tape sends back very little.",
+    detail:
+      "The light is infrared (IR), which you can't see. They work best about 3 mm above the paper.",
   },
   motor: {
     title: "Gear motor",
-    does: "A small fast motor behind a 1:48 gearbox, so it turns slowly and pushes hard.",
-    detail: "At 6 V it takes about 160 mA running free, and 1.5 A held still.",
+    does: "A small, fast motor with gears in front, so the wheel turns slowly and pushes hard.",
   },
   caster: {
     title: "Ball caster",
-    does: "Rolls any way it's pushed, so the two wheels do all the steering.",
+    does: "A ball that rolls any way it's pushed, so the two wheels do all the steering.",
   },
   led: {
     title: "Red LED",
-    does: "Lights when current flows through it, one way only.",
-    detail: "Long leg to the + side. It takes about 2 V, and 20 mA at most.",
+    does: "A small lamp. It lights when current flows through it, one way only: the long leg goes to the + side.",
+    detail: "Each of the robot's IR sensors has an LED inside too.",
   },
   breadboard: {
     title: "Breadboard",
     does: "Holds parts and joins them without solder.",
     detail: "Each short row of five holes is joined inside.",
   },
-  lead: {
-    title: "Motor lead",
-    does: "One of the motor's two wires. Current goes in through one and comes back through the other.",
+  wire: {
+    title: "Motor wires",
+    does: "Current goes in through one wire and comes back through the other.",
   },
   ground: {
     title: "Ground wire",
-    does: "Ground is the 0 V side, the way back to the battery. Both boards have one.",
-    detail: "Joined, they agree on what 0 V is, so a signal can be read.",
+    does: "Ground is the 0 V side, the way back to the battery. This wire joins the ground of the two boards.",
+  },
+} satisfies Record<string, Card>;
+
+/** With its figures, for the lessons that turn on them. */
+export const inNumbers = {
+  controller: {
+    ...about.controller,
+    detail:
+      "A signal pin gives 5 V. Keep it under 20 mA; over 40 mA can damage it. The 5V pin is separate: it passes on USB power.",
+  },
+  motor: {
+    ...about.motor,
+    detail:
+      "It needs up to 1,500 mA (1.5 A) to start turning, and about 160 mA once it runs freely.",
   },
 } satisfies Record<string, Card>;
 
 export function resistorCard(value: number, more: () => void): Card {
   return {
-    title: `${ohms(value)} resistor`,
-    does: "Holds current back. More ohms, less current.",
+    title: `${inOhms(value)} resistor`,
+    does: "Holds back the current in the whole loop. More ohms, less current.",
+    detail: value >= 1000 ? `Also written ${ohms(value)}.` : undefined,
     stripes: bands(value),
     more: { text: "How to read the stripes", run: more },
   };

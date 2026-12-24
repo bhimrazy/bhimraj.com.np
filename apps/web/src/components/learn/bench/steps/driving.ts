@@ -14,6 +14,9 @@ export const PAPER = 0.5;
 /** Where on the line the robot starts, metres from the line's own start. */
 export const START = 0.3;
 
+/** What the robot leaves behind it: dark enough for white paper. */
+export const ORANGE = 0xb45309;
+
 /** Seconds a part takes to go in. */
 export const SEAT = 0.12;
 

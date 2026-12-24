@@ -65,7 +65,7 @@ const TT: Motor = {
   J: 9e-5,
 };
 /** ST's L298 datasheet: 1.8 to 3.2 V lost at 1 A. */
-export const L298: Driver = { Von: 1.4, Ron: 1.15 };
+const L298: Driver = { Von: 1.4, Ron: 1.15 };
 const TWO_LI_ION: Battery = { Voc: 7.4, Rint: 0.2 };
 
 /** The parts on the bench. The scene draws these, so the physics runs these. */

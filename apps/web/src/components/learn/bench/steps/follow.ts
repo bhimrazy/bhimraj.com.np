@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { advance, begin, type Call, referee, STEER } from "@/lib/lab/run";
+import { advance, begin, type Call, referee, STEER, WIDE } from "@/lib/lab/run";
 import { about } from "../about";
 import type { StepScene } from "../bench";
 import type { View } from "../camera";
@@ -12,6 +12,7 @@ import {
   lamps,
   line,
   moving,
+  ORANGE,
   OVERHEAD,
   PAPER,
   pose,
@@ -20,8 +21,8 @@ import {
 } from "./driving";
 
 /** Where the sensors bolt on, in cm ahead of the wheels. The first is too close. */
-const HOLES = [4, 6, 8, 10, 15];
-const [NOW, BEFORE] = [0xb45309, 0x857b68];
+const HOLES = [4, 8, 12, 15];
+const BEFORE = 0x857b68;
 const ASIDE = 8.6;
 
 export const follow: StepScene = (s) => {
@@ -31,6 +32,10 @@ export const follow: StepScene = (s) => {
   let clean = -1;
   /** The hole of the last lap, whatever came of it. */
   let tried = -1;
+  /** Whether each place tried so far made a good lap. */
+  const results = new Map<number, boolean>();
+  const tick = (cm: number) =>
+    results.has(cm) ? (results.get(cm) ? " ✓" : " ✗") : "";
   let pace = 1;
   let parade = false;
   let on = false;
@@ -38,7 +43,7 @@ export const follow: StepScene = (s) => {
   let judge = referee();
   const bot = createRobot(HOLES[hole]);
   const height = PAPER + 0.02;
-  const now = createTrail({ color: NOW, width: 1.1, layer: 2, height });
+  const now = createTrail({ color: ORANGE, width: 1.1, layer: 2, height });
   const before = createTrail({ color: BEFORE, width: 0.8, layer: 1, height });
   /** Close up, the last lap would run in under the sensors. */
   const laps = (shown: boolean) => {
@@ -59,10 +64,11 @@ export const follow: StepScene = (s) => {
     const { x, z } = bot.root.position;
     return {
       at: [x + 3, 2.6, z + 2],
-      from: [0.72, 0.56, 1],
+      // From the side, so the places read like a ruler.
+      from: [0.35, 0.62, 1],
       w: 34,
       h: 19.5,
-      tall: { at: [x + 2.4, 3, z + 1], from: [1, 0.8, 0.8], w: 25 },
+      tall: { at: [x + 1.4, 3, z + 1], from: [0.4, 0.8, 1], w: 23 },
     };
   };
   const spot = (cm: number, y: number, z: number) =>
@@ -71,7 +77,7 @@ export const follow: StepScene = (s) => {
   // A dimension drawn on the paper: axle to sensors, with a thin line out to each.
   const marks = new THREE.Group();
   const stroke = (x: number, z: number) => {
-    const o = mesh(box(x, 0.02, z, 0), M.plastic(NOW, 0.7));
+    const o = mesh(box(x, 0.02, z, 0), M.plastic(ORANGE, 0.7));
     o.castShadow = false;
     marks.add(o);
     return o;
@@ -95,7 +101,7 @@ export const follow: StepScene = (s) => {
     tip.position.set(AXLE_X + cm, 0.06, 2.8 + (ASIDE - 2.2) / 2);
     tag = s.labels.note({
       id: "cm",
-      text: `${cm} cm`,
+      text: `${cm} cm${tick(cm)}`,
       at: () => spot(cm / 2, 0.1, ASIDE),
       off: [0, 26],
     });
@@ -113,8 +119,9 @@ export const follow: StepScene = (s) => {
     s.labels.item({
       id: "bar",
       text: about.sensors.title,
-      at: () => spot(ahead(), 2.4, 3),
-      off: [64, 78],
+      // The end of the bar, which shows under the motor.
+      at: () => spot(ahead(), 1.2, 3.4),
+      off: () => (s.tall() ? [30, 96] : [64, 78]),
       body: () => bot.nose,
       where: () => `${HOLES[hole]} cm ahead of the wheels`,
       inside: () => String(HOLES[hole]),
@@ -133,17 +140,20 @@ export const follow: StepScene = (s) => {
         guide();
       },
     });
-    for (const [i, cm] of HOLES.entries())
+    for (const cm of HOLES) {
+      const made = results.get(cm);
+      const past =
+        made === undefined ? "" : made ? ", a clean lap" : ", failed";
       s.labels.place({
         id: String(cm),
-        // Side by side they read as a ruler.
-        text: cm === HOLES[HOLES.length - 1] ? `${cm} cm` : String(cm),
-        name: `${cm} cm`,
+        text: `${cm} cm${tick(cm)}`,
+        name: `${cm} cm ahead of the wheels${past}`,
         at: () => spot(cm, 3, 4.9),
-        // One row, but in a tall window they would run together.
-        off: () => [0, i % 2 && s.tall() ? -78 : -46],
-        full: () => i === hole,
+        open: () => hole === tried && cm !== HOLES[hole],
+        // A little apart, since they are close together in a narrow window.
+        off: () => [s.tall() ? (cm - 12) * 3 : 0, -46],
       });
+    }
     s.labels.control({
       id: "switch",
       text: () => "Switch on",
@@ -156,13 +166,16 @@ export const follow: StepScene = (s) => {
   };
   const guide = () =>
     hole === tried
-      ? s.now("Drag the IR sensors to another hole.", "bar")
+      ? s.now("Move the IR sensors to another place.", "bar")
       : s.now("Switch on and watch a lap.", "switch");
 
+  /** What came of the last lap stays up while they move the sensors. */
   const ready = (cut = false) => {
     on = parade = false;
-    s.say();
+    s.past();
     s.acts();
+    // The way to the finish stays, whatever they try after a clean lap.
+    if (clean >= 0) s.solved(celebrate);
     settle();
     power(false);
     laps(false);
@@ -176,11 +189,20 @@ export const follow: StepScene = (s) => {
     if (now.count()) before.copy(now);
     now.reset();
     laps(true);
-    tried = hole;
     s.labels.clear();
     unmeasure();
+    s.labels.note({
+      id: "off",
+      text: () => {
+        const cm = ((on ? r.off : r.worst) * 100).toFixed(1);
+        return on ? `${cm} cm off the line` : `At worst ${cm} cm off`;
+      },
+      at: () => bot.spot("battery"),
+      off: [0, -44],
+      bad: () => (on ? r.off : r.worst) > WIDE,
+    });
     s.say();
-    s.now("Watch where it leaves the line.");
+    s.now("Watch how close it stays to the line.");
     s.sound.play("switch");
     power(true);
     s.look(OVERHEAD, { seconds: 1.1 });
@@ -194,7 +216,7 @@ export const follow: StepScene = (s) => {
     s.acts(
       { text: "Stop", run: () => ready() },
       {
-        text: pace === 1 ? "Twice as fast" : "Normal speed",
+        text: pace === 1 ? "Play at 2×" : "Play at 1×",
         run: () => {
           pace = 3 - pace;
           during();
@@ -203,6 +225,7 @@ export const follow: StepScene = (s) => {
     );
   /** One more lap with the camera behind it, to end on. */
   const celebrate = () => {
+    on = false;
     hole = clean;
     bot.place(HOLES[hole]);
     settle();
@@ -218,7 +241,7 @@ export const follow: StepScene = (s) => {
     s.now("Watch it go.");
     s.next();
   };
-  const follow = (dt: number) => {
+  const keepBehind = (dt: number) => {
     const { x, y, th } = r.state;
     const [cx, cz] = [x * 100, -y * 100];
     const far = s.tall() ? 50 : 40;
@@ -232,17 +255,20 @@ export const follow: StepScene = (s) => {
   };
   const end = (call: Call) => {
     on = false;
+    tried = hole;
     const cm = HOLES[hole];
     const worst = `${(r.worst * 100).toFixed(1)} cm`;
-    s.acts({ text: "Move the sensors", run: () => ready() });
-    if (call.is === "clean") {
+    const good = call.is === "clean";
+    results.set(cm, good);
+    s.acts({ text: "Move the sensors", run: () => ready(), main: !good });
+    if (good) {
       clean = hole;
       s.solved(celebrate);
-      s.now("Finish, or try the other holes.");
+      s.now("Press Finish, or try another place.");
       return s.say(
         "ok",
         `A clean lap in ${call.t.toFixed(1)} s`,
-        `${cm} cm ahead is early enough to turn in time, and close enough to stay within ${worst} of the line.`,
+        `At this speed, ${cm} cm suits this robot: the sensors see each bend in time to turn, and it stays within ${worst} of the line.`,
       );
     }
     s.now("Go back and move the sensors.");
@@ -250,13 +276,13 @@ export const follow: StepScene = (s) => {
       s.say(
         "bad",
         "It lost the line",
-        `At this speed ${cm} cm is too close. The robot sees each bend late and turns too far, so every swing is wider than the last.`,
+        `Only ${cm} cm ahead, the sensors see each bend too late. The robot turns too far, and every swing is wider than the last.`,
       );
     else
       s.say(
-        "bad",
+        "plain",
         "It gets round, but cuts the corners",
-        `${cm} cm out front, the sensors stay on the line while the wheels swing ${worst} inside it.`,
+        `${cm} cm ahead, the sensors stay on the line while the robot swings ${worst} inside the bends. A good lap stays within ${WIDE * 100} cm.`,
       );
   };
   s.run((dt) => {
@@ -269,7 +295,7 @@ export const follow: StepScene = (s) => {
     pose(bot, r);
     roll(s, bot, r, time);
     lamps(bot, r);
-    if (parade) follow(dt);
+    if (parade) keepBehind(dt);
     if (on) {
       now.add(r.state.x * 100, -r.state.y * 100, r.state.th);
       const call = judge(r, time);

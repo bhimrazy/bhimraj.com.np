@@ -106,6 +106,11 @@ export const wheelSpeeds = ({ state, params }: Run) =>
 
 export type Call = { t: number; is: "running" | "lost" | "cut" | "clean" };
 
+/** Metres from the line: further than this is cutting corners. */
+export const WIDE = 0.03;
+/** And further than this, it has lost it. */
+const LOST = 0.12;
+
 /** Watches a lap and says how it ended. */
 export function referee() {
   let [far, since, t] = [0, 0, 0];
@@ -116,8 +121,8 @@ export function referee() {
       since = t;
     }
     // Well off the line, or going round in circles.
-    if (r.off > 0.12 || t - since > 1.6) return { t, is: "lost" };
+    if (r.off > LOST || t - since > 1.6) return { t, is: "lost" };
     if (r.distance < r.track.length) return { t, is: "running" };
-    return { t, is: r.worst > 0.03 ? "cut" : "clean" };
+    return { t, is: r.worst > WIDE ? "cut" : "clean" };
   };
 }

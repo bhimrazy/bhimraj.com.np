@@ -28,16 +28,26 @@ export function digits(ohms: number): Digits {
 /** [4, 7, 1] → 470 */
 export const toOhms = ([a, b, zeros]: Digits) => (a * 10 + b) * 10 ** zeros;
 
+const UNITS: [number, string][] = [
+  [1e9, "GΩ"],
+  [1e6, "MΩ"],
+  [1000, "kΩ"],
+];
 /** 2200 → "2.2 kΩ" */
 export function ohms(value: number) {
-  const [size, unit] =
-    value >= 1e6 ? [1e6, "MΩ"] : value >= 1000 ? [1000, "kΩ"] : [1, "Ω"];
+  const [size, unit] = UNITS.find(([least]) => value >= least) ?? [1, "Ω"];
   return `${Number((value / size).toPrecision(3))} ${unit}`;
 }
 
+/** 10000 → "10,000 Ω" */
+export const inOhms = (value: number) => `${value.toLocaleString("en")} Ω`;
+
+/** 1 → "1 zero" */
+export const zeros = (n: number) => `${n || "no"} zero${n === 1 ? "" : "s"}`;
+
 /** Each band's colour, and what it says. */
 export function bands(value: number) {
-  const [a, b, zeros] = digits(value);
+  const [a, b, end] = digits(value);
   const band = (digit: number, says: string) => ({
     name: COLOURS[digit].name,
     hex: css(COLOURS[digit].hex),
@@ -46,7 +56,7 @@ export function bands(value: number) {
   return [
     band(a, String(a)),
     band(b, String(b)),
-    band(zeros, `×${(10 ** zeros).toLocaleString("en")}`),
+    band(end, zeros(end)),
     { name: GOLD.name, hex: css(GOLD.hex), says: "±5%" },
   ];
 }

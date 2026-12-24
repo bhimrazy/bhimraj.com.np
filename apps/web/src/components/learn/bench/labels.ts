@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { cn } from "@/lib/utils";
-import { type Box, type Card, cardElement, cardSpot, cardText } from "./card";
+import type { Card } from "./card";
+import { arrow, ringSize, spread } from "./layout";
 import { createNod } from "./nod";
 import type { Sound } from "./sound";
 
@@ -28,16 +29,21 @@ export type Item = Label & {
   inside?: () => string | null;
   /** Height of the plane it moves on. */
   high: number;
-  /** Places it may go; any of them if left out. */
-  fits?: string[];
-  /** Shown while it is held by a tap. */
+  /** Places it may go now; any of them if left out. */
+  fits?: () => string[];
+  /** Let go anywhere on a part, by the part's id: the place that means, or what to say when it can't join there. */
+  onto?: Record<string, { place: string } | { why: string }>;
+  /** Shown in the panel while it is held by a tap. */
   card?: Card;
   carry: (to: THREE.Vector3) => void;
   /** `place` is null when let go over nothing. */
   drop: (place: string | null) => void;
 };
-/** `full`: something is in it already, so it needs no ring. */
-type Place = Label & { full?: () => boolean };
+/** Its ring shows while something that fits it is held, or while `open` says so. */
+type Place = Omit<Label, "text"> & {
+  text: string | (() => string);
+  open?: () => boolean;
+};
 /** Tapping the part does the same as its label. */
 type Body = {
   body?: () => THREE.Object3D;
@@ -58,61 +64,85 @@ export type Control = Omit<Label, "text" | "name"> &
       high: number;
       carry: (to: THREE.Vector3) => void;
       drop: () => void;
+      /** Back to where it was picked up. */
+      cancel: () => void;
     };
   };
-/** A part's name; tapping it opens its card. */
+/** A part's name; tapping it, or the part, shows its card. */
 export type Tag = Label &
   Body & {
     card: () => Card;
-    /** Reading about parts is the task, so it stands out. */
-    big?: boolean;
+    /**
+     * `big`: reading about parts is the task. `quiet`: the task doesn't need
+     * it, so its name shows only when it is pointed at or tapped.
+     */
+    tone?: "big" | "quiet";
     opened?: (open: boolean) => void;
   };
+/** Words that aren't a control. */
+type Note = Omit<Label, "text"> & {
+  text: string | (() => string);
+  bad?: () => boolean;
+};
 
 const chip =
-  "pointer-events-auto absolute top-0 left-0 inline-flex min-h-8 touch-none items-center gap-1.5 rounded-lg border border-site-border-hover bg-site-bg px-2.5 text-sm font-medium whitespace-nowrap text-site-text select-none dark:border-white/25";
+  "pointer-events-auto absolute top-0 left-0 inline-flex min-h-8 touch-none items-center gap-1.5 rounded-lg border border-site-border-hover bg-site-bg px-2.5 text-sm font-medium whitespace-nowrap text-site-text select-none";
 const button =
-  "cursor-pointer after:absolute after:-inset-x-1 after:-inset-y-2 hover:border-site-text data-over:border-site-text data-fault:border-site-danger dark:data-fault:border-site-danger focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-site-accent focus-visible:ring-6 focus-visible:ring-site-bg aria-pressed:border-site-accent aria-pressed:bg-site-bg-tertiary aria-expanded:border-site-accent forced-colors:aria-pressed:forced-color-adjust-none forced-colors:aria-pressed:bg-[Highlight] forced-colors:aria-pressed:text-[HighlightText]";
+  "cursor-pointer after:absolute after:-inset-x-1 after:-inset-y-2 hover:border-site-text data-over:border-site-text data-fault:border-site-danger focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-site-accent focus-visible:ring-6 focus-visible:ring-site-bg aria-pressed:border-site-text aria-pressed:bg-site-bg-tertiary aria-pressed:inset-ring aria-pressed:inset-ring-site-text aria-expanded:border-site-text aria-expanded:inset-ring aria-expanded:inset-ring-site-text forced-colors:aria-pressed:forced-color-adjust-none forced-colors:aria-pressed:bg-[Highlight] forced-colors:aria-pressed:text-[HighlightText]";
 const styles = {
   item: cn(chip, button, "cursor-grab"),
   place: cn(
     chip,
     button,
-    "border-dashed border-site-accent data-near:border-solid data-near:bg-site-bg-tertiary dark:border-site-accent",
+    "border-dashed border-site-accent data-near:border-solid data-near:bg-site-bg-tertiary",
   ),
   control: cn(
     chip,
     button,
-    "min-h-9 border-[1.5px] border-site-text px-3 font-semibold data-ready:border-site-accent data-ready:bg-site-accent data-ready:text-site-on-accent dark:border-site-text dark:data-ready:border-site-accent",
+    "min-h-9 px-3 data-ready:border-site-accent data-ready:bg-site-accent data-ready:font-semibold data-ready:text-site-on-accent",
   ),
   part: cn(chip, button),
   tag: cn(
     chip,
     button,
-    "min-h-6 rounded-md border-transparent px-1.5 text-xs text-site-text-secondary dark:border-transparent",
+    "min-h-6 rounded-md border-transparent px-1.5 text-xs text-site-text-secondary",
   ),
-  note: cn(chip, "pointer-events-none"),
+  note: cn(chip, "pointer-events-none data-bad:border-site-danger"),
 };
 /** Six dots: this one can be carried. */
 const grip =
   "h-3 w-1.75 forced-color-adjust-none bg-[radial-gradient(circle,var(--color-site-text-tertiary)_1.1px,transparent_1.5px)] bg-size-[3.5px_4px]";
+/** A name that shows only while its part is pointed at, focused or read about. */
+const unseen =
+  "pointer-events-none opacity-0 focus-visible:pointer-events-auto focus-visible:opacity-100 data-over:pointer-events-auto data-over:opacity-100 aria-expanded:pointer-events-auto aria-expanded:opacity-100";
+const cell =
+  "size-4.5 rounded-sm border border-site-text bg-[color-mix(in_srgb,black_calc(var(--dark)*100%),white)] forced-color-adjust-none";
 /** Amber on black, in both themes: it has to show on wood, paper and dark parts. */
 const RING = [
-  "fill-none stroke-black/85 stroke-5 group-data-open:stroke-7",
-  "fill-none stroke-amber-400 stroke-2 [stroke-dasharray:5_3.5] group-data-open:stroke-3 group-data-open:[stroke-dasharray:none]",
+  "fill-none stroke-black/85 stroke-7",
+  "fill-none stroke-amber-400 stroke-3",
 ];
+/** From a label to its part: dark on light, to show on dark parts too. */
+const LINE = ["stroke-site-bg/90 stroke-4", "stroke-site-text stroke-[1.5]"];
+const DOT = ["fill-site-bg/90", "fill-site-text"];
 
 type Live = {
   kind: keyof typeof styles;
   label: Label;
   el: HTMLElement;
-  /** The words on it, for a control. */
   text: Text;
-  line: SVGLineElement;
+  /** Its words, where they can change. */
+  words?: () => string;
+  bad?: () => boolean;
+  open?: () => boolean;
+  /** What each of a readout's squares shows, 0 to 1. */
+  cells?: { squares: HTMLElement[]; read: () => number[] };
+  line: SVGGElement;
   /** Marks the spot itself: a point, or a place's ring. */
   dot: SVGGElement;
   control?: Control;
   body?: Body;
+  quiet?: boolean;
 };
 
 const svg = <K extends "line" | "circle" | "g" | "path">(
@@ -128,8 +158,10 @@ const svg = <K extends "line" | "circle" | "g" | "path">(
 const [REACH, TOUCH] = [52, 34];
 /** Pixels a press may wander and still be a tap, and a drag may reach and still be a slip. */
 const [TAP, SLIP] = [8, 16];
-/** Kept free at the top of the scene for the line that says what to do. */
-const TOP = 60;
+/** How near to the dot at the end of a label's line counts as on the part. */
+const GRAB = 16;
+/** Kept free: the line that says what to do, and the button that turns the view. */
+const [TOP, CORNER] = [60, 62];
 
 export function createLabels({
   host,
@@ -141,6 +173,7 @@ export function createLabels({
   wake,
   play,
   onHold,
+  onCard,
   onFocusLost,
   signal,
 }: {
@@ -152,8 +185,10 @@ export function createLabels({
   calm: boolean;
   wake: () => void;
   play: Sound["play"];
-  /** Something is held, and how, or nothing is. */
-  onHold: (how: "tap" | "drag" | null) => void;
+  /** Something is held, and how; `miss`: it was let go over nothing, or over something that says `why` not. */
+  onHold: (how: "tap" | "drag" | "miss" | null, why?: string) => void;
+  /** The part being read about, if any. */
+  onCard: (card: (Card & { held: boolean }) | null) => void;
   /** The label in focus went away. */
   onFocusLost: () => void;
   signal: AbortSignal;
@@ -171,12 +206,7 @@ export function createLabels({
   let held: (Hand & { item: Item; from: string | null }) | null = null;
   let tug: (Hand & { l: Live; pull: NonNullable<Control["pull"]> }) | null =
     null;
-  let card: {
-    el: HTMLElement;
-    from: Live;
-    spot: number;
-    closed?: () => void;
-  } | null = null;
+  let reading: { from: Live; closed?: () => void } | null = null;
   let arc: { from: () => THREE.Vector3; to: () => THREE.Vector3 } | null = null;
   let dropped: { at: number; el?: HTMLElement } = { at: -1000 };
   /** This press has done its work, so the click after it does nothing. */
@@ -188,19 +218,11 @@ export function createLabels({
   const bow = svg("g");
   for (const ring of RING) bow.append(svg("path", ring));
   lines.append(bow);
-  /** Reads a card out: it appears away from the focus. */
-  const spoken = document.createElement("p");
-  spoken.className = "sr-only";
-  spoken.setAttribute("role", "status");
-  host.append(spoken);
-  signal.addEventListener("abort", () => {
-    spoken.remove();
-    bow.remove();
-  });
+  signal.addEventListener("abort", () => bow.remove());
 
   function add(
     kind: Live["kind"],
-    label: Label,
+    label: Omit<Label, "text"> & Pick<Note, "text">,
     onClick?: (e: MouseEvent) => void,
   ) {
     const el: HTMLElement = document.createElement(
@@ -218,24 +240,33 @@ export function createLabels({
       spot.style.background = label.dot;
       el.append(spot);
     }
-    const text = document.createTextNode(label.text);
+    const words = typeof label.text === "function" ? label.text : undefined;
+    const text = document.createTextNode(
+      words ? words() : (label.text as string),
+    );
     el.append(text);
     if (label.name) el.setAttribute("aria-label", label.name);
     // Until the scene is drawn there is no telling where it goes.
     el.style.visibility = "hidden";
     if (onClick) el.addEventListener("click", onClick);
     host.append(el);
-    const line = svg(
-      "line",
-      "stroke-site-text stroke-[1.5] dark:stroke-site-bg",
-    );
-    const dot = svg("g", "group");
-    const rings =
-      kind === "place" ? RING : ["fill-site-text dark:fill-site-bg"];
-    for (const ring of rings) dot.append(svg("circle", ring));
-    for (const c of dot.children) c.setAttribute("r", "2.5");
+    const line = svg("g");
+    for (const stroke of LINE) line.append(svg("line", stroke));
+    const dot = svg("g");
+    for (const ring of kind === "place" ? RING : DOT)
+      dot.append(svg("circle", ring));
+    for (const [i, c] of [...dot.children].entries())
+      c.setAttribute("r", i ? "2.5" : "4");
     lines.append(line, dot);
-    const live: Live = { kind, label, el, text, line, dot };
+    const live: Live = {
+      kind,
+      label: label as Label,
+      el,
+      text,
+      words,
+      line,
+      dot,
+    };
     all.push(live);
     wake();
     return live;
@@ -249,20 +280,22 @@ export function createLabels({
   };
   /** How to take one away again. */
   const undo = (l: Live) => () => {
-    if (card?.from === l) closeCard();
+    if (reading?.from === l) closeCard();
     remove(l);
     all = all.filter((q) => q !== l);
     wake();
   };
   const find = (label: Label | null) => all.find((l) => l.label === label);
   const items = () => all.filter((l) => l.kind === "item");
-  const fits = (item: Item | null, l: Live) =>
+  /** `back`: the place it is in counts too, as when it is dragged out of it. */
+  const fits = (item: Item | null, l: Live, back: boolean) =>
     l.kind === "place" &&
     !!item &&
-    (!item.fits || item.fits.includes(l.label.id));
+    (item.fits?.().includes(l.label.id) ?? true) &&
+    (back || item.inside?.() !== l.label.id);
   const nod = createNod({
     find: (ids) =>
-      picked || held || card
+      picked || held || reading
         ? []
         : all
             .filter((l) => ids.includes(l.label.id))
@@ -271,44 +304,30 @@ export function createLabels({
     signal,
   });
 
-  function openCard(from: Live, words: Card, closed?: () => void) {
+  function openCard(from: Live, card: Card, closed?: () => void) {
     closeCard();
-    const { act } = words;
-    const run = () => {
-      closeCard();
-      act?.run();
-    };
-    const el = cardElement({ ...words, act: act && { ...act, run } }, cancel);
-    el.style.visibility = "hidden";
-    from.el.after(el);
-    if (from.kind !== "item") from.el.setAttribute("aria-expanded", "true");
-    card = { el, from, spot: -1, closed };
-    spoken.textContent = cardText(words);
+    reading = { from, closed };
+    const held = from.kind === "item";
+    if (!held) from.el.setAttribute("aria-expanded", "true");
+    onCard({ ...card, held });
     wake();
   }
   function closeCard() {
-    if (!card) return false;
-    const { el, from, closed } = card;
-    card = null;
-    const inside = el.contains(document.activeElement);
-    el.remove();
+    if (!reading) return false;
+    const { from, closed } = reading;
+    reading = null;
     if (from.kind !== "item") from.el.setAttribute("aria-expanded", "false");
-    if (inside) from.el.focus({ preventScroll: true });
-    spoken.textContent = "";
+    onCard(null);
     closed?.();
     wake();
     return true;
   }
 
-  function offer(item: Item | null) {
+  function offer(item: Item | null, back = false) {
     for (const l of all) {
       // Names would be in the way of the rings.
       if (l.kind === "tag") l.el.hidden = !!item;
-      if (l.kind !== "place") continue;
-      const open = fits(item, l);
-      l.el.hidden = !open;
-      l.line.style.display = open ? "" : "none";
-      l.dot.toggleAttribute("data-open", open);
+      if (l.kind === "place") l.el.hidden = !fits(item, l, back);
     }
     if (item) arc = null;
     wake();
@@ -337,10 +356,14 @@ export function createLabels({
     find(item)?.el.focus({ preventScroll: true });
   }
 
-  const toScreen = (at: THREE.Vector3) => {
+  const toScreen = (
+    at: THREE.Vector3,
+    W = host.clientWidth,
+    H = host.clientHeight,
+  ) => {
     v.copy(at).project(camera);
-    const x = ((v.x + 1) / 2) * host.clientWidth;
-    const y = ((1 - v.y) / 2) * host.clientHeight;
+    const x = ((v.x + 1) / 2) * W;
+    const y = ((1 - v.y) / 2) * H;
     return { x, y, behind: v.z > 1 };
   };
   const offset = ({ off }: Label): Offset =>
@@ -365,9 +388,15 @@ export function createLabels({
     );
   const itemAt = (at: Offset) => {
     aim(at);
-    return items()
-      .map((l) => l.label as Item)
-      .find((item) => caster.intersectObject(item.body(), true).length > 0);
+    const movable = items().map((l) => l.label as Item);
+    return (
+      movable.find((item) => caster.intersectObject(item.body(), true)[0]) ??
+      // A wire is thin: the dot its label points at counts as well.
+      movable.find((item) => {
+        const dot = toScreen(item.at());
+        return Math.hypot(dot.x - at[0], dot.y - at[1]) < GRAB;
+      })
+    );
   };
   /** The switch, plug or named part under a point. */
   const partAt = (at: Offset) => {
@@ -387,17 +416,27 @@ export function createLabels({
     }
     return best;
   };
-  /** The nearest place that fits; its hole and its label both count. */
+  const away = (el: HTMLElement, x: number, y: number) => {
+    const [r, h] = [el.getBoundingClientRect(), host.getBoundingClientRect()];
+    return Math.hypot(
+      r.left - h.left + r.width / 2 - x,
+      r.top - h.top + r.height / 2 - y,
+    );
+  };
+  /** The nearest place that fits. Its hole, its label and the label of a part that is in it all count. */
   const placeNear = ([x, y]: Offset, within: number) => {
     let best: Live | null = null;
     let reach = within;
     for (const l of all) {
-      if (!fits(held?.item ?? picked, l)) continue;
+      if (!fits(held?.item ?? picked, l, !!held)) continue;
       const at = toScreen(l.label.at());
       const [ox, oy] = offset(l.label);
       const d = Math.min(
         Math.hypot(at.x - x, at.y - y),
         Math.hypot(at.x + ox - x, at.y + oy - y),
+        ...items()
+          .filter((q) => (q.label as Item).inside?.() === l.label.id)
+          .map((q) => away(q.el, x, y)),
       );
       if (d < reach) {
         reach = d;
@@ -427,8 +466,10 @@ export function createLabels({
     (e) => {
       down = [e.clientX, e.clientY];
       spent = false;
+      // A second finger: they meant to pinch the view.
+      if (held || tug) return void putBack();
       // A right-click, or Ctrl and click, belongs to the browser's menu.
-      if (held || tug || e.button !== 0 || e.ctrlKey) return;
+      if (e.button !== 0 || e.ctrlKey) return;
       const over = all.find((l) => l.el.contains(e.target as Node));
       const bare = e.target === canvas;
       // Tapping an open ring puts the held part there, whatever is in it now.
@@ -468,7 +509,13 @@ export function createLabels({
         const item = bare ? itemAt(inHost(e)) : undefined;
         const over = item ? find(item) : bare ? partAt(inHost(e)) : null;
         canvas.style.cursor = item ? "grab" : over ? "pointer" : "";
-        for (const l of all) l.el.toggleAttribute("data-over", l === over);
+        for (const l of all) {
+          // A name that shows only now has to stay while it is reached for.
+          const on = l === over || l.el.contains(e.target as Node);
+          if (on === l.el.hasAttribute("data-over")) continue;
+          l.el.toggleAttribute("data-over", on);
+          if (l.quiet) wake();
+        }
         return;
       }
       if (e.pointerId !== hand.pointer) return;
@@ -488,7 +535,7 @@ export function createLabels({
       if (!held.moved) {
         held.moved = true;
         pick(null);
-        offer(item);
+        offer(item, true);
         onHold("drag");
         play("lift");
       }
@@ -505,10 +552,16 @@ export function createLabels({
     controls.enabled = true;
     for (const l of all) l.el.removeAttribute("data-near");
   }
-  function land(item: Item, place: string | null) {
+  /** `from`: the place it was in. Taken out of it on purpose, it hasn't missed. */
+  function land(
+    item: Item,
+    from: string | null,
+    place: string | null,
+    why?: string,
+  ) {
     offer(null);
-    onHold(null);
     item.drop(place);
+    onHold(!place && (item.inside?.() ?? null) === from ? "miss" : null, why);
     play(place ? "seat" : "rest");
     wake();
   }
@@ -517,15 +570,24 @@ export function createLabels({
     if (tug) {
       const { pull, moved } = tug;
       letGo();
-      if (moved) pull.drop();
+      if (moved) pull.cancel();
       return true;
     }
     if (!held) return false;
     const { item, from, moved } = held;
     letGo();
-    if (moved) land(item, from);
+    if (moved) {
+      land(item, from, from);
+      onHold(null);
+    }
     return true;
   }
+  /** What letting go of it on a part means: the place that is on it, or why not. */
+  const onPart = (
+    item: Item | null,
+    at: Offset,
+  ): { place?: string; why?: string } =>
+    item?.onto?.[partAt(at)?.label.id ?? ""] ?? {};
   const release = (e: PointerEvent) => {
     const hand = held ?? tug;
     if (!hand || e.pointerId !== hand.pointer) return;
@@ -533,14 +595,22 @@ export function createLabels({
     const el = held ? find(held.item)?.el : tug?.l.el;
     if (moved) dropped = { at: e.timeStamp, el };
     spent = moved;
-    if (tug) return void putBack();
+    if (tug) {
+      if (e.type === "pointercancel" || !moved) return void putBack();
+      const { pull } = tug;
+      letGo();
+      return pull.drop();
+    }
     if (!held) return;
     const slip = moved && held.far < SLIP;
     if (e.type === "pointercancel" || slip) return void putBack();
-    const { item } = held;
-    const place = moved ? placeNear(inHost(e), REACH) : null;
+    const { item, from } = held;
+    const near = moved ? placeNear(inHost(e), REACH)?.label.id : undefined;
     letGo();
-    if (moved) return land(item, place?.label.id ?? null);
+    if (moved) {
+      const { place, why } = onPart(item, inHost(e));
+      return land(item, from, near ?? place ?? null, why);
+    }
     // A tap on the part itself; a tap on its label arrives as a click.
     if (e.target !== canvas) return;
     spent = true;
@@ -556,8 +626,13 @@ export function createLabels({
         return;
       const ring = picked && placeNear(inHost(e), TOUCH);
       if (ring) return put(ring.label.id);
+      const { place, why } = onPart(picked, inHost(e));
       const part = partAt(inHost(e));
-      if (part) part.el.click();
+      if (place) put(place);
+      else if (why) {
+        pick(null, true);
+        onHold("miss", why);
+      } else if (part) part.el.click();
       else if (!picked) closeCard();
     },
     { signal },
@@ -567,8 +642,11 @@ export function createLabels({
   function settle() {
     const [W, H] = [host.clientWidth, host.clientHeight];
     for (const l of all) {
-      const { text, name, ready } = l.control ?? {};
-      if (text && l.text.data !== text()) l.text.data = text();
+      const { name, ready } = l.control ?? {};
+      if (l.words && l.text.data !== l.words()) l.text.data = l.words();
+      if (l.bad) l.el.toggleAttribute("data-bad", l.bad());
+      for (const [i, v] of l.cells?.read().entries() ?? [])
+        l.cells?.squares[i].style.setProperty("--dark", v.toFixed(2));
       // Not while a part is held: one thing to do at a time.
       const next = !picked && !held && !!ready?.();
       if (l.control) l.el.toggleAttribute("data-ready", next);
@@ -579,121 +657,64 @@ export function createLabels({
       if (said && l.el.getAttribute("aria-label") !== said)
         l.el.setAttribute("aria-label", said);
     }
-    const seen = all
-      .filter((l) => !l.el.hidden)
-      .map((l) => {
-        const { x, y, behind } = toScreen(l.label.at());
+    const shown = (l: Live) =>
+      !l.el.hidden &&
+      (!l.quiet ||
+        l.el.matches("[data-over], [aria-expanded=true], :focus-visible"));
+    // Everything is read before anything is written, or each label would make
+    // the browser lay the page out again.
+    const on = all.map((l) => ({ l, ...toScreen(l.label.at(), W, H) }));
+    const seen = on
+      .filter(({ l }) => shown(l))
+      .map(({ l, x, y, behind }) => {
         const [ox, oy] = offset(l.label);
         const [w, h] = [l.el.offsetWidth, l.el.offsetHeight];
         return { l, x, y, behind, w, h, cx: x + ox, cy: y + oy };
       });
-    type Seen = (typeof seen)[number];
-    const keepIn = (q: Seen) => {
-      q.cx = Math.max(q.w / 2 + 6, Math.min(W - q.w / 2 - 6, q.cx));
-      q.cy = Math.max(q.h / 2 + TOP, Math.min(H - q.h / 2 - 6, q.cy));
-    };
-    seen.forEach(keepIn);
-    // Labels that would cover each other slide apart, up or down.
-    for (let pass = 0; pass < 4; pass++)
-      for (const [i, a] of seen.entries())
-        for (const b of seen.slice(i + 1)) {
-          const over = (a.h + b.h) / 2 + 6 - Math.abs(a.cy - b.cy);
-          if (over <= 0 || Math.abs(a.cx - b.cx) >= (a.w + b.w) / 2 + 6)
-            continue;
-          const up = a.cy <= b.cy ? 1 : -1;
-          a.cy -= (over / 2) * up;
-          b.cy += (over / 2) * up;
-          keepIn(a);
-          keepIn(b);
-        }
-    const rings = all
-      .filter((l) => l.kind === "place")
-      .map((l) => toScreen(l.label.at()));
-    /** Whether the open card lies over a label. */
-    let covers = (_: Seen) => false;
-    if (card) {
-      const { el, from } = card;
-      const clear: Box[] = seen
-        .filter(({ l }) => l === from || l.kind !== "tag")
-        .map(({ cx, cy, w, h }) => ({ cx, cy, w, h }));
-      for (const l of all) {
-        if (l.kind !== "place" || l.el.hidden) continue;
-        const { x, y } = toScreen(l.label.at());
-        // A ring the card would hide is one the learner can't find.
-        for (let i = 0; i < 6; i++) clear.push({ cx: x, cy: y, w: 60, h: 60 });
-      }
-      const at = cardSpot(
-        { w: el.offsetWidth, h: el.offsetHeight },
-        toScreen(from.label.at()),
-        { W, H, top: TOP },
-        clear,
-        card.spot,
-        from.kind === "part" ? 170 : 60,
-      );
-      card.spot = at.spot;
-      const [cardW, cardH] = [el.offsetWidth, el.offsetHeight];
-      el.style.transform = `translate(${(at.cx - cardW / 2).toFixed(1)}px,${(at.cy - cardH / 2).toFixed(1)}px)`;
-      el.style.visibility = "";
-      covers = ({ cx, cy, w, h }) =>
-        Math.abs(at.cx - cx) < (cardW + w) / 2 &&
-        Math.abs(at.cy - cy) < (cardH + h) / 2;
-    }
-    for (const q of seen) {
-      const { l, x, y, behind, w, h, cx, cy } = q;
+    spread(seen, { W, H, top: TOP, corner: CORNER });
+    const rings = on.filter(({ l }) => l.kind === "place" && !l.el.hidden);
+    for (const { l, x, y, behind, w, h, cx, cy } of seen) {
       l.el.style.transform = `translate(${(cx - w / 2).toFixed(1)}px,${(cy - h / 2).toFixed(1)}px)`;
-      l.line.setAttribute("x1", x.toFixed(1));
-      l.line.setAttribute("y1", y.toFixed(1));
-      l.line.setAttribute("x2", cx.toFixed(1));
-      l.line.setAttribute("y2", cy.toFixed(1));
-      // A part's name must not end up on some other part when its own is out
-      // of the picture, or stick out from under a card.
-      const outside = x < 0 || y < 0 || x > W || y > H;
-      const named = l.kind === "tag" || l.kind === "part";
-      const lost = named && (outside || (l !== card?.from && covers(q)));
-      const gone = behind || lost ? "hidden" : "";
-      for (const el of [l.el, l.line, l.dot]) el.style.visibility = gone;
-    }
-    for (const l of all) {
-      if (l.el.hidden && l.kind !== "place") {
-        for (const el of [l.line, l.dot]) el.style.visibility = "hidden";
-        continue;
+      for (const stroke of l.line.children) {
+        stroke.setAttribute("x1", x.toFixed(1));
+        stroke.setAttribute("y1", y.toFixed(1));
+        stroke.setAttribute("x2", cx.toFixed(1));
+        stroke.setAttribute("y2", cy.toFixed(1));
       }
-      const { x, y } = toScreen(l.label.at());
+      // A part's name must not end up on some other part when its own is out
+      // of the picture.
+      const outside = x < 0 || y < 0 || x > W || y > H;
+      const lost = outside && (l.kind === "tag" || l.kind === "part");
+      l.el.style.visibility = behind || lost ? "hidden" : "";
+    }
+    for (const { l, x, y } of on) {
+      const clear = shown(l) && l.el.style.visibility === "";
+      l.line.style.display = clear ? "" : "none";
+      const open = l.kind === "place" && l.open?.();
+      l.dot.style.display = clear || open ? "" : "none";
       l.dot.setAttribute(
         "transform",
         `translate(${x.toFixed(1)} ${y.toFixed(1)})`,
       );
       if (l.kind !== "place") continue;
-      const taken = l.el.hidden && (l.label as Place).full?.();
-      l.dot.style.display = taken ? "none" : "";
-      // Smaller where two would run into each other.
-      const gaps = rings.map((q) => Math.hypot(q.x - x, q.y - y));
-      const near = Math.min(...gaps.filter((d) => d > 0.5), 26);
-      const r = Math.max(5, near / 2 - 3).toFixed(1);
-      for (const c of l.dot.children) c.setAttribute("r", r);
+      const gaps = rings.filter((q) => q.l !== l);
+      const size = ringSize(gaps.map((q) => Math.hypot(q.x - x, q.y - y)));
+      for (const c of l.dot.children) c.setAttribute("r", size.toFixed(1));
     }
     bow.style.display = arc ? "" : "none";
-    if (arc) {
-      const [a, b] = [toScreen(arc.from()), toScreen(arc.to())];
-      // Bows out to one side, and stops short of the ring.
-      const top = [
-        (a.x + b.x) / 2 + (b.y - a.y) * -0.4,
-        (a.y + b.y) / 2 + (b.x - a.x) * 0.4,
-      ];
-      const back = Math.hypot(b.x - top[0], b.y - top[1]) || 1;
-      const [ux, uy] = [(b.x - top[0]) / back, (b.y - top[1]) / back];
-      const [ex, ey] = [b.x - ux * 22, b.y - uy * 22];
-      const wing = (k: number) =>
-        `L${ex - ux * 9 + uy * 7 * k} ${ey - uy * 9 - ux * 7 * k}`;
-      const d = `M${a.x} ${a.y}Q${top[0]} ${top[1]} ${ex} ${ey}${wing(1)}M${ex} ${ey}${wing(-1)}`;
-      for (const p of bow.children) p.setAttribute("d", d);
-    }
+    if (!arc) return;
+    const d = arrow(toScreen(arc.from(), W, H), toScreen(arc.to(), W, H));
+    for (const p of bow.children) p.setAttribute("d", d);
   }
 
   /** Puts back what is held, or closes the open card. False if there was neither. */
   function cancel() {
     if (putBack()) return true;
-    if (!picked) return closeCard();
+    if (!picked) {
+      const el = reading?.from.el;
+      el?.focus({ preventScroll: true });
+      return closeCard();
+    }
     const el = find(picked)?.el;
     pick(null, true);
     el?.focus({ preventScroll: true });
@@ -702,16 +723,13 @@ export function createLabels({
 
   return {
     clear() {
-      const inside = card?.el.contains(document.activeElement);
-      card?.el.remove();
-      spoken.textContent = "";
       const was = all;
       all = [];
-      card = held = tug = picked = arc = null;
+      reading = held = tug = picked = arc = null;
       was.forEach(remove);
       controls.enabled = true;
       onHold(null);
-      if (inside) onFocusLost();
+      onCard(null);
     },
     item(item: Item) {
       const l = add("item", item, (e) => {
@@ -720,19 +738,18 @@ export function createLabels({
         if (e.detail !== 0) return;
         // From the keyboard, go straight to where else it could go.
         settle();
-        const now = item.inside?.();
-        all.find((q) => fits(item, q) && q.label.id !== now)?.el.focus();
+        all.find((q) => fits(item, q, false))?.el.focus();
       });
       l.el.setAttribute("aria-pressed", "false");
     },
     place(place: Place) {
-      add("place", place, () => put(place.id));
+      const l = add("place", place, () => put(place.id));
+      l.open = place.open;
       offer(picked);
     },
     /** Returns how to take it away. */
     control(control: Control) {
-      const { id, at, off, text } = control;
-      const l = add("control", { id, at, off, text: text() }, () => {
+      const l = add("control", { ...control, name: undefined }, () => {
         if (picked) pick(null, true);
         closeCard();
         control.press();
@@ -743,20 +760,37 @@ export function createLabels({
       return undo(l);
     },
     tag(tag: Tag) {
-      const l = add(tag.big ? "part" : "tag", tag, () => {
-        if (card?.from === l) return void closeCard();
+      const l = add(tag.tone === "big" ? "part" : "tag", tag, () => {
+        if (reading?.from === l) return void closeCard();
         if (picked) pick(null, true);
         openCard(l, tag.card(), () => tag.opened?.(false));
         tag.opened?.(true);
       });
       l.el.setAttribute("aria-expanded", "false");
       l.body = tag;
+      if (tag.tone === "quiet") {
+        l.quiet = true;
+        l.el.className = cn(l.el.className, unseen);
+        for (const turn of ["focus", "blur"]) l.el.addEventListener(turn, wake);
+      }
       return undo(l);
     },
-    /** Words that aren't a control. Returns how to take them away. */
-    note(label: Label, tone?: "bad") {
+    /** Returns how to take it away. */
+    note(label: Note) {
       const l = add("note", label);
-      if (tone === "bad") l.el.classList.add("border-site-danger!");
+      l.bad = label.bad;
+      return undo(l);
+    },
+    /** What the sensors see: a square each, from white to black. */
+    readout(label: Note, read: () => number[]) {
+      const l = add("note", label);
+      const squares = read().map(() => {
+        const square = document.createElement("span");
+        square.className = cell;
+        l.el.append(square);
+        return square;
+      });
+      l.cells = { squares, read };
       return undo(l);
     },
     /** Marks the parts to blame. Returns how to clear them. */

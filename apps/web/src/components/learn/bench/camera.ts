@@ -11,6 +11,8 @@ export type View = {
   tall?: { at?: V3; from?: V3; w?: number; h?: number };
 } & Frame;
 
+/** A window narrower than this for its height gets the `tall` view. */
+const TALL = 1.1;
 /** How much of the window the points of a `fit` may fill. */
 const FILL = 0.9;
 
@@ -41,18 +43,30 @@ export function createCamera(
     }
     return far;
   }
+  /** How much of the scene the view takes in, cm. */
+  let span = 0;
+  const shine = (at: V3) => {
+    stage.light(at, span * 0.62);
+    stage.pool(at[0], at[2], span * 2.1);
+  };
   /** Seconds it has been following. */
   let following = 0;
+  const tall = () => camera.aspect < TALL;
   let glide: { t: number; seconds: number; from: Pose; to: Pose } | null = null;
 
+  const here = (): Pose => ({
+    eye: camera.position.clone(),
+    at: controls.target.clone(),
+  });
+
   return {
+    tall,
     look(view: View, { cut = false, seconds = 1 } = {}) {
       following = 0;
-      const v = camera.aspect < 0.9 ? { ...view, ...view.tall } : view;
+      const v = tall() ? { ...view, ...view.tall } : view;
       const at = new THREE.Vector3(...v.at);
       const from = new THREE.Vector3(...v.from);
       let far: number;
-      let span: number;
       if ("fit" in v) {
         far = reach(at, from, v.fit);
         span = 2 * Math.max(...v.fit.map((q) => at.distanceTo(p.set(...q))));
@@ -62,8 +76,7 @@ export function createCamera(
         span = Math.max(v.w, v.h);
       }
       const eye = from.setLength(far).add(at);
-      stage.light(v.at, span * 0.62);
-      stage.pool(v.at[0], v.at[2], span * 2.1);
+      shine(v.at);
       stage.haze(far);
       controls.minDistance = far * 0.35;
       controls.maxDistance = far * 1.8;
@@ -79,11 +92,22 @@ export function createCamera(
         glide = null;
         return;
       }
-      const start = {
-        eye: camera.position.clone(),
-        at: controls.target.clone(),
-      };
-      glide = { t: 0, seconds, from: start, to: { eye, at } };
+      glide = { t: 0, seconds, from: here(), to: { eye, at } };
+    },
+    /** Goes round what is in the middle by an angle, or nearer to it. */
+    nudge(angle: number, closer: number) {
+      const from = glide?.to ?? here();
+      const arm = from.eye.clone().sub(from.at);
+      arm.applyAxisAngle(camera.up, angle);
+      arm.setLength(
+        THREE.MathUtils.clamp(
+          arm.length() / closer,
+          controls.minDistance,
+          controls.maxDistance,
+        ),
+      );
+      const to = { eye: arm.add(from.at), at: from.at.clone() };
+      glide = { t: calm ? 1 : 0, seconds: 0.3, from: here(), to };
     },
     /** True while still flying. */
     fly(dt: number) {
@@ -97,13 +121,21 @@ export function createCamera(
       if (glide.t === 1) glide = null;
       return !!glide;
     },
-    /** Keeps up with something that moves, easing towards `eye` and `at`. */
-    chase(at: V3, eye: V3, dt: number) {
+    /** Keeps up with something that moves, easing towards `eye` and `at`. Without an `eye`, from the side it is on now. */
+    chase(at: V3, eye: V3 | null, dt: number) {
       glide = null;
       controls.minDistance = 0;
       following += dt;
       const ease = THREE.MathUtils.smoothstep(following, 0, 0.8);
       const near = (rate: number) => 1 - Math.exp(-dt * rate * ease);
+      if (!eye) {
+        p.set(...at)
+          .sub(controls.target)
+          .multiplyScalar(near(4));
+        controls.target.add(p);
+        camera.position.add(p);
+        return shine(controls.target.toArray());
+      }
       camera.position.lerp(p.set(...eye), near(3));
       controls.target.lerp(p.set(...at), near(9));
       stage.light(at, 24);

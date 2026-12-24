@@ -40,7 +40,8 @@
 }
 
 /* ── Design tokens ───────────────────────────────────────────────── */
-:root {
+:root,
+.light-scheme {
   /* Light theme */
   --site-bg: #fafaf9;
   --site-bg-secondary: #f5f5f4;
@@ -103,6 +104,23 @@
   --site-topic-violet: #bb89d8;
   --site-topic-teal: #5cb8ad;
   --site-topic-stone: #968e79;
+}
+
+/* What lies over the lab's 3D scene, which is bright in both themes. The theme
+   below works these out once, on :root, so they are needed again here. */
+.light-scheme {
+  color-scheme: light;
+  --color-site-bg: var(--site-bg);
+  --color-site-bg-secondary: var(--site-bg-secondary);
+  --color-site-bg-tertiary: var(--site-bg-tertiary);
+  --color-site-text: var(--site-text);
+  --color-site-text-secondary: var(--site-text-secondary);
+  --color-site-text-tertiary: var(--site-text-tertiary);
+  --color-site-accent: var(--site-accent);
+  --color-site-on-accent: var(--site-on-accent);
+  --color-site-danger: var(--site-danger);
+  --color-site-border: var(--site-border);
+  --color-site-border-hover: var(--site-border-hover);
 }
 
 /* ── Tailwind theme ─────────────────────────────────────────────── */

@@ -3,11 +3,10 @@ import {
   BLACK,
   motor as motorDoes,
   MOTOR_BASE,
-  plug as plugLead,
   RED,
   type Wire,
 } from "@/lib/lab/circuit";
-import { about } from "../about";
+import { about, inNumbers } from "../about";
 import type { StepScene } from "../bench";
 import type { Card } from "../card";
 import type { V3 } from "../geo";
@@ -43,14 +42,22 @@ const PATHS: Record<string, V3[]> = {
     [0.8, 3.5, 3.3],
   ],
 };
-/** Jerks of the wheel when the driver can't make sense of its signal: when, seconds, and which way. */
+/** Jerks of the wheel when the driver can't make sense of its signal: when, seconds, and which way. Again and again. */
 const JERKS = [
   [0.1, 1],
   [0.5, -0.6],
   [1.2, 0.8],
   [1.5, -0.3],
 ] as const;
-const MOTOR_CAN_GO = ["nano.D10", "nano.GND", "drv.OUT3", "drv.OUT4"];
+const AGAIN = 2.6;
+/** Seconds to see that the wires have moved, before it is switched on. */
+const MOVED = 0.5;
+/** The two boards, and where each takes the motor's red and black wire. */
+const BOARDS = {
+  nano: ["nano.D10", "nano.GND"],
+  drv: ["drv.OUT3", "drv.OUT4"],
+} as const;
+type Board = keyof typeof BOARDS;
 
 export const motor: StepScene = (s) => {
   const brain = createBrain(true);
@@ -90,272 +97,312 @@ export const motor: StepScene = (s) => {
   const loom = createLoom(s.world);
   for (const w of MOTOR_BASE)
     loom.join(port(w.from), port(w.to), w.hex, PATHS[w.from]);
+  // A header row hands out a new hole at each call, so take each port once.
+  const holes = {
+    nano: BOARDS.nano.map(port),
+    drv: BOARDS.drv.map(port),
+  };
+  const groundHole = port("drv.GND");
+  const spot = (...ports: Port[]) =>
+    ports
+      .reduce(
+        (sum, { on, pin }) =>
+          sum.add(on.localToWorld(new THREE.Vector3(...pin.at))),
+        new THREE.Vector3(),
+      )
+      .divideScalar(ports.length);
 
-  type Offset = [number, number];
-  type Hole = { port: Port; text: string; off: Offset };
-  const hole = (id: string, text: string, off: Offset) =>
-    // A header row hands out a new hole at each call, so take each port once.
-    [id, { port: port(id), text, off }] as const;
-  const holes: Record<string, Hole> = Object.fromEntries([
-    hole("nano.D10", "Pin D10", [-20, -58]),
-    hole("nano.GND", "Ground pin", [-20, 56]),
-    hole("drv.OUT3", "Output 3", [34, 58]),
-    hole("drv.OUT4", "Output 4", [50, -64]),
-    hole("drv.GND", "Driver ground", [-30, 60]),
-  ]);
-  const spot = ({ on, pin }: Port) =>
-    on.localToWorld(new THREE.Vector3(...pin.at));
-
-  const lead = (
-    id: string,
-    text: string,
-    hex: number,
-    dot: string,
-    rest: { at: V3; dir: V3 },
-    fits: string[],
-    card: Card,
-  ) => ({
-    id,
-    text,
-    hex,
-    dot,
-    fits,
-    card,
-    to: "",
-    wire: loom.lead(port(id), hex, rest),
-  });
-  type Lead = ReturnType<typeof lead>;
-  const leads: Lead[] = [
-    lead(
-      "m.a",
-      "Red lead",
-      RED,
-      "#e0342f",
-      { at: [5.6, 0.14, 2.6], dir: [-1, 0.05, 0.25] },
-      MOTOR_CAN_GO,
-      { ...about.lead, title: "Red lead" },
-    ),
-    lead(
-      "m.b",
-      "Black lead",
-      BLACK,
-      "#1a1a1c",
-      { at: [6.2, 0.14, 4.4], dir: [-1, 0.05, 0.3] },
-      MOTOR_CAN_GO,
-      { ...about.lead, title: "Black lead" },
-    ),
-    lead(
-      "nano.GND",
-      "Ground wire",
-      GREEN,
-      "#38a85c",
-      { at: [-5.2, 0.14, 4.6], dir: [1, 0.05, 0.1] },
-      ["drv.GND"],
-      about.ground,
-    ),
+  const pair = [
+    loom.lead(port("m.a"), RED, { at: [5.6, 0.14, 2.6], dir: [-1, 0.05, 0.2] }),
+    loom.lead(port("m.b"), BLACK, {
+      at: [5.9, 0.14, 3.5],
+      dir: [-1, 0.05, 0.2],
+    }),
   ];
-  const [red, black, ground] = leads;
+  const wires = new THREE.Group();
+  wires.add(...pair.map((l) => l.group));
+  s.world.add(wires);
+  const OUT: V3 = [-4.6, 0.14, 4.9];
+  const ground = loom.lead(port("nano.GND2"), GREEN, {
+    at: OUT,
+    dir: [1, 0.05, 0.1],
+  });
+  ground.plug(groundHole)(1);
 
+  /** Which board has the motor's wires. */
+  let board: Board | null = null;
+  let shared = true;
   /** Which way the motor is being driven; 0 when it isn't. */
   let way = 0;
   let speed = 0;
   let on = false;
-  /** Seconds since it was switched on without a shared ground. */
-  let unsure = Number.POSITIVE_INFINITY;
-  let clearFault: (() => void) | null = null;
-  /** The controller stays lit through USB, whatever the battery switch says. */
-  const glow = (board: number, controller = 3) => {
-    brain.lamp.emissiveIntensity = controller;
-    driver.lamp.emissiveIntensity = board;
-  };
   let result: ReturnType<typeof motorDoes>["is"] | null = null;
+  /** It has turned, so the ground wire can come up. */
+  let turned = false;
+  /** Seen on the microcontroller's pins. */
+  let weak = false;
+  /** Seen without the shared ground. */
+  let parted = false;
+  /** Seconds it has been on without a shared ground; -1 when it isn't. */
+  let unsure = -1;
+  let clearNote: (() => void) | null = null;
+  /** The controller stays lit through USB, whatever the battery switch says. */
+  const glow = (lamp: number, controller = 3) => {
+    brain.lamp.emissiveIntensity = controller;
+    driver.lamp.emissiveIntensity = lamp;
+  };
+
+  const guide = () => {
+    if (!board) return s.now("Connect the motor's two wires.", "wires");
+    if (!on) return s.now("Switch on and see.", "switch");
+    if (result === "overload")
+      return s.now("Move the wires to the motor driver.", "wires");
+    if (result === "unsteady")
+      return s.now("Plug it back in, or press Next.", "ground");
+    s.now(
+      parted
+        ? "Press Next to go on."
+        : "What does the green wire do? Unplug it.",
+      "ground",
+    );
+  };
   const switchOn = () => {
-    const wires: Wire[] = [
-      ...MOTOR_BASE,
-      ...leads
-        .filter((l) => l.to)
-        .map((l) => ({ from: l.id, to: l.to, hex: l.hex })),
-    ];
+    const joins: Wire[] = [...MOTOR_BASE];
+    if (board)
+      for (const [i, from] of ["m.a", "m.b"].entries())
+        joins.push({ from, to: BOARDS[board][i], hex: [RED, BLACK][i] });
+    if (shared) joins.push({ from: "nano.GND2", to: "drv.GND", hex: GREEN });
     on = true;
     s.sound.play("switch");
     power.set(true);
     glow(3);
-    const does = motorDoes(wires, "m");
+    const does = motorDoes(joins, "m");
     result = does.is;
-    if (does.is === "turns") {
-      way = does.way;
-      s.solved();
-    }
-    if (does.is === "unsteady" && !s.calm) unsure = 0;
-    tell(does);
+    way = does.is === "turns" ? does.way : 0;
+    if (does.is === "unsteady") unsure = 0;
+    tell();
     guide();
     s.wake(0.6);
+  };
+  const connect = (to: Board | null) => {
+    board = to;
+    for (const [i, l] of pair.entries())
+      if (board) s.ease(SEAT, l.plug(holes[board][i]));
+      else l.drop();
+  };
+  /** Moves the wires for them, to look at the other board. */
+  const tryOn = (to: Board) => {
+    switchOff();
+    connect(to);
+    s.ease(MOVED, (k) => k === 1 && board === to && !on && switchOn());
   };
   /** Also happens by itself as soon as a wire is touched. */
   const switchOff = () => {
     if (!on) return;
     on = false;
+    s.acts();
+    s.past();
     way = 0;
-    unsure = Number.POSITIVE_INFINITY;
-    clearFault?.();
-    clearFault = null;
+    unsure = -1;
+    clearNote?.();
+    clearNote = null;
     power.set(false);
     glow(0);
     s.sound.play("switch");
-    s.say();
     guide();
   };
-  const LEADS = [red.id, black.id];
-  /** The motor's own leads that aren't in yet. The ground wire comes up once it is missed. */
-  const loose = () => [red, black].filter((l) => !l.to).map((l) => l.id);
-  const guide = () => {
-    const left = loose();
-    if (!on && left.length === 2)
-      s.now("Plug in the motor's red and black leads.", ...left);
-    else if (!on && left.length === 1) s.now("Now the other lead.", ...left);
-    else if (!on) s.now("Switch on.", "switch");
-    else if (result === "open") s.now("Plug in the loose lead.", ...left);
-    else if (result === "unsteady")
-      s.now("Plug the green wire into the driver.", ground.id);
-    else if (result === "turns")
-      s.now("Go on, or swap the two leads and see.", ...LEADS);
-    else if (result === "overload")
-      s.now("Too much for a pin. Try the motor driver.", ...LEADS);
-    else s.now("Put both leads on the motor driver.", ...LEADS);
+  const note = (text: string, at: () => THREE.Vector3, bad = false) => {
+    clearNote = s.labels.note({
+      id: "result",
+      text,
+      at,
+      off: [0, -70],
+      bad: () => bad,
+    });
   };
+  const terminal = port("m.a");
 
-  const warn = (text: string) => {
-    glow(3, 0.4);
-    const at = () => spot(holes["nano.D10"].port);
-    clearFault = s.labels.note({ id: "hot", text, at, off: [0, -70] }, "bad");
-  };
-  const tell = (does: ReturnType<typeof motorDoes>) => {
-    if (does.is === "overload") {
-      warn("Far over the pin's 40 mA limit");
+  const tell = () => {
+    if (result === "overload") {
+      glow(3, 0.4);
+      note(
+        "Needs up to 1,500 mA · pin limit 40 mA",
+        () => spot(holes.nano[0]),
+        true,
+      );
       s.say(
         "bad",
         "The wheel doesn't move",
-        "A pin can give 40 mA at the very most. This motor wants several times that before it starts to turn.",
+        "The motor needs up to 1,500 mA to start turning. A pin, one of the microcontroller's metal contacts, is rated for 40 mA at most, so this can also damage it.",
       );
-    } else if (does.is === "backfeed") {
-      warn("Battery voltage on a 5 V pin");
-      s.say(
-        "bad",
-        "The wheel doesn't move",
-        "The driver's output is at battery voltage, and it is pushing back into a pin made for 5 V. That can damage the microcontroller.",
-      );
-    } else if (does.is === "turns") {
-      const both = [red, black].every((l) => l.to.startsWith("drv"));
+      weak = true;
+      if (turned)
+        s.acts({
+          text: "Back to the motor driver",
+          main: true,
+          run: () => tryOn("drv"),
+        });
+    } else if (result === "turns") {
+      note("Now it turns: about 160 mA", () => spot(terminal));
       s.say(
         "ok",
-        "It turns",
-        both
-          ? "The pin only sends a signal. The driver sends the battery's current. The green ground wire lets the driver read that signal."
-          : "The driver passes the battery's current to the motor, and it returns through ground. Wired like this it can only ever turn one way.",
+        turned ? "It turns again" : "It turns",
+        parted
+          ? "The two boards share a ground again, so the driver can read the pin's signal."
+          : "A pin, one of the microcontroller's metal contacts, only sends a signal. The driver answers it by passing the battery's current to the motor.",
       );
-    } else if (does.is === "unsteady") {
-      clearFault = s.labels.blame("nano.GND");
+      if (!weak)
+        s.acts({
+          text: "Try the microcontroller",
+          run: () => tryOn("nano"),
+        });
+      if (!turned) offerGround();
+      turned = true;
+    } else if (result === "unsteady") {
+      parted = true;
+      s.solved();
+      s.say(
+        "plain",
+        "The wheel can't turn properly",
+        "The green wire joined the ground of the two boards: the 0 V that every signal is measured from. Without it, the driver can't tell what the pin is saying.",
+      );
+    } else
       s.say(
         "bad",
-        "You can't count on it",
-        "The two boards don't share a ground, so the driver can't read the pin's signal. A real motor may twitch, run or sit still.",
+        "Nothing happens",
+        "The motor's wires are loose, so no current can flow through it.",
       );
-    } else {
-      clearFault = s.labels.blame(...(does.is === "open" ? loose() : LEADS));
-      s.say("bad", "Nothing happens", why(does));
-    }
-  };
-  const why = (does: ReturnType<typeof motorDoes>) => {
-    if (does.is === "open")
-      return "Current needs a way out and a way back, and a lead is still loose.";
-    if (does.is === "nothing" && does.why === "same-point")
-      return "Both leads are on the same point, so there is no voltage across the motor.";
-    return "Both leads are at 0 V, so nothing pushes current through the motor.";
   };
 
-  const plug = (lead: Lead, hole: string) => {
-    const at = plugLead(
-      Object.fromEntries(leads.map((l) => [l.id, l.to])),
-      lead.id,
-      hole,
-    );
-    for (const l of leads) {
-      if (l !== lead && l.to === at[l.id]) continue;
-      l.to = at[l.id];
-      if (l.to) s.ease(SEAT, l.wire.plug(holes[l.to].port));
-      else l.wire.drop();
-    }
-    guide();
-  };
-  for (const l of leads)
+  s.labels.item({
+    id: "wires",
+    text: "Motor wires",
+    at: () => {
+      const [a, b] = pair.map((l) => (board ? l.middle() : l.tip()));
+      return a.lerp(b, 0.5);
+    },
+    off: () => (s.tall() ? [70, board ? 40 : -40] : [10, 46]),
+    body: () => wires,
+    where: () => (board ? `on the ${boardName(board)}` : "loose"),
+    inside: () => board,
+    high: 2.4,
+    fits: () => Object.keys(BOARDS),
+    card: about.wire,
+    onto: {
+      [about.controller.title]: { place: "nano" },
+      [about.driver.title]: { place: "drv" },
+      [about.battery.title]: {
+        why: "On the battery it couldn't be controlled.",
+      },
+    },
+    carry(to) {
+      switchOff();
+      for (const [i, l] of pair.entries())
+        l.carry(to.clone().add(new THREE.Vector3(0, 0, i ? 0.5 : -0.5)));
+    },
+    drop(place) {
+      switchOff();
+      connect(place as Board | null);
+      guide();
+    },
+  });
+  const boardName = (id: Board) =>
+    (id === "nano" ? about.controller : about.driver).title.toLowerCase();
+  s.labels.place({
+    id: "nano",
+    text: about.controller.title,
+    off: [0, -58],
+    at: () => spot(...holes.nano),
+    open: () => board === null,
+  });
+  s.labels.place({
+    id: "drv",
+    text: about.driver.title,
+    off: [20, 56],
+    at: () => spot(...holes.drv),
+    open: () => board === null,
+  });
+
+  const nameGround = s.labels.tag({
+    id: "about-ground",
+    text: about.ground.title,
+    tone: "quiet",
+    at: ground.middle,
+    off: [0, 40],
+    body: () => ground.group,
+    card: () => about.ground,
+  });
+  /** It comes up once the motor turns: one thing at a time. */
+  const offerGround = () => {
+    nameGround();
     s.labels.item({
-      id: l.id,
-      text: l.text,
-      dot: l.dot,
-      // Plugged in, the label moves along the wire, off what it is plugged into.
-      at: () => (l.to ? l.wire.middle() : l.wire.tip()),
-      off: () => {
-        if (l === ground || !s.tall()) return [0, 40];
-        // Clear of the driver below, or of the wheel above.
-        if (l.to) return l === red ? [92, 24] : [92, 62];
-        return l === red ? [56, -66] : [46, -28];
-      },
-      body: () => l.wire.group,
-      where: () => (l.to ? `in ${holes[l.to].text}` : "loose"),
-      inside: () => l.to || null,
+      id: "ground",
+      text: "Green ground wire",
+      dot: "#38a85c",
+      at: () => (shared ? ground.middle() : ground.tip()),
+      off: [0, 40],
+      body: () => ground.group,
+      where: () => (shared ? "joining the two boards" : "unplugged"),
+      inside: () => (shared ? "shared" : "out"),
       high: 2.4,
-      fits: l.fits,
-      card: l.card,
-      // `to` stays until the drop, so two leads can trade places.
-      carry: (to) => {
+      fits: () => ["shared", "out"],
+      card: about.ground,
+      carry(to) {
         switchOff();
-        l.wire.carry(to);
+        ground.carry(to);
       },
-      drop: (place) => {
+      drop(place) {
         switchOff();
-        if (place) return plug(l, place);
-        l.to = "";
-        l.wire.drop();
+        shared = place === "shared";
+        if (shared) s.ease(SEAT, ground.plug(groundHole));
+        else ground.drop();
         guide();
       },
     });
-  for (const [id, h] of Object.entries(holes))
     s.labels.place({
-      id,
-      text: h.text,
-      off: h.off,
-      at: () => spot(h.port),
-      full: () => leads.some((l) => l.to === id),
+      id: "shared",
+      text: "Driver's ground",
+      off: [-30, 60],
+      at: () => spot(groundHole),
     });
+    s.labels.place({
+      id: "out",
+      text: "Put it here",
+      off: [0, 44],
+      at: () => new THREE.Vector3(...OUT),
+    });
+  };
+
   s.labels.control({
     id: "switch",
     text: () => (on ? "Switch off" : "Switch on"),
     at: () => power.group.localToWorld(new THREE.Vector3(0, 1.3, 0)),
     off: [-30, -56],
     body: () => power.group,
-    ready: () => !on && !!red.to && !!black.to,
+    ready: () => !on && board !== null,
     press: () => (on ? switchOff() : switchOn()),
   });
   const named = (
-    id: "controller" | "driver" | "battery" | "motor",
+    card: Card,
     body: THREE.Object3D,
     at: V3,
-    off: Offset | (() => Offset),
+    off: [number, number],
+    tone?: "quiet",
   ) =>
     s.labels.tag({
-      id,
-      text: about[id].title,
+      id: card.title,
+      text: card.title,
+      tone,
       at: () => body.localToWorld(new THREE.Vector3(...at)),
       off,
       body: () => body,
-      card: () => about[id],
+      card: () => card,
     });
-  named("controller", brain.group, [0, 1.6, 0], [-30, -70]);
-  named("driver", driver.group, [-1.6, 0.2, 1.6], () =>
-    s.tall() ? [-4, 30] : [-14, 56],
-  );
-  named("battery", pack.group, [0, 1.8, 0], [30, -40]);
-  named("motor", gear.group, [0, 1, 0], [0, -80]);
+  // The two the question is about.
+  named(inNumbers.controller, brain.group, [0, 1.6, 0], [-30, -70]);
+  named(about.driver, driver.group, [-1.6, 0.2, 1.6], [-4, 40]);
+  named(about.battery, pack.group, [0, 1.8, 0], [30, -40], "quiet");
+  named(inNumbers.motor, gear.group, [0, 1, 0], [0, -80], "quiet");
   glow(0);
   guide();
   s.look(
@@ -369,13 +416,13 @@ export const motor: StepScene = (s) => {
     { cut: true },
   );
   s.run((dt) => {
-    unsure += dt;
+    if (unsure >= 0) unsure = (unsure + dt) % AGAIN;
     const jerk = JERKS.find(([at]) => unsure >= at && unsure < at + 0.09);
     const aim = way * 11 + (jerk ? jerk[1] * 14 : 0);
     speed += (aim - speed) * (1 - Math.exp(-dt / (jerk ? 0.05 : 0.12)));
     gear.shaft.rotation.z += speed * dt;
     wheel.rotation.z += speed * dt;
     s.sound.motors(speed);
-    return way !== 0 || Math.abs(speed) > 0.02 || unsure < 2;
+    return way !== 0 || Math.abs(speed) > 0.02 || unsure >= 0;
   });
 };

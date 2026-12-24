@@ -8,7 +8,6 @@ import {
   motor,
   MOTOR_BASE,
   nets,
-  plug,
   powered,
   ROBOT,
   supplied,
@@ -28,7 +27,7 @@ describe("one motor on the bench", () => {
       is: "open",
     });
   });
-  test("both leads in the same place do nothing", () => {
+  test("both wires in the same place do nothing", () => {
     expect(with2("drv.OUT3", "drv.OUT3", GROUND)).toEqual({
       is: "nothing",
       why: "same-point",
@@ -60,7 +59,7 @@ describe("one motor on the bench", () => {
       why: "same-level",
     });
   });
-  test("every place both leads can go has an answer, with and without the shared ground", () => {
+  test("every place both wires can go has an answer, with and without the shared ground", () => {
     const spots = ["nano.D10", "nano.GND", "drv.OUT3", "drv.OUT4"];
     for (const a of spots)
       for (const b of spots)
@@ -70,7 +69,7 @@ describe("one motor on the bench", () => {
   test("on the driver but without a shared ground, it can't be relied on", () => {
     expect(with2("drv.OUT3", "drv.OUT4")).toEqual({ is: "unsteady" });
   });
-  test("with the shared ground it turns, and swapping the leads turns it the other way", () => {
+  test("with the shared ground it turns, and swapping the wires turns it the other way", () => {
     expect(with2("drv.OUT3", "drv.OUT4", GROUND)).toMatchObject({
       is: "turns",
       way: 1,
@@ -98,28 +97,6 @@ describe("one motor on the bench", () => {
         "m",
       ),
     ).toEqual({ is: "nothing", why: "no-supply" });
-  });
-});
-
-describe("moving a lead", () => {
-  const at = { red: "drv.OUT3", black: "drv.OUT4" };
-  test("into an output that is taken: the two trade places", () => {
-    expect(plug(at, "red", "drv.OUT4")).toEqual({
-      red: "drv.OUT4",
-      black: "drv.OUT3",
-    });
-  });
-  test("from the bench into an output that is taken: the other comes loose", () => {
-    expect(plug({ ...at, red: "" }, "red", "drv.OUT4")).toEqual({
-      red: "drv.OUT4",
-      black: "",
-    });
-  });
-  test("two leads can share a ground", () => {
-    expect(plug({ ...at, black: "nano.GND" }, "red", "nano.GND")).toEqual({
-      red: "nano.GND",
-      black: "nano.GND",
-    });
   });
 });
 
@@ -174,6 +151,17 @@ describe("the LED", () => {
   });
   test("put in backwards it passes nothing, so even 10 ohm can't burn it", () => {
     expect(ledCurrent(10, 5, false)).toBe(0);
+  });
+  test.each([
+    [0, "dark"],
+    [1, "dim"],
+    [8, "bright"],
+    [20, "bright"],
+    [20.1, "over"],
+    [100, "over"],
+    [101, "burns"],
+  ])("at %d mA: %s", (mA, takes) => {
+    expect(ledTakes(mA)).toBe(takes);
   });
   test("on the 7.4 V pack the same resistor would be over it", () => {
     expect(ledCurrent(220, 7.4)).toBeGreaterThan(LED.rated);

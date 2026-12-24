@@ -1,4 +1,3 @@
-import { ArrowRightIcon } from "@radix-ui/react-icons";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -16,11 +15,11 @@ import {
 } from "@/components/learn/course-home-client";
 import { type Course, courses } from "@/components/learn/courses";
 import { LabPreview } from "@/components/learn/lab-preview";
+import { LabStart } from "@/components/learn/lab-progress";
 import { type Lab, labs } from "@/components/learn/labs";
 import { CourseProgressProvider } from "@/components/learn/lesson-provider";
 import { getOutline } from "@/components/learn/lessons";
 import { focusRing, surface } from "@/components/surface";
-import { buttonVariants } from "@/components/ui/button";
 import { pageMetadata } from "@/lib/metadata";
 import { cn } from "@/lib/utils";
 
@@ -160,28 +159,23 @@ function CourseCard({ course }: { course: Course }) {
 
 function LabCard({ lab }: { lab: Lab }) {
   return (
-    <Card
-      of={lab}
-      kind="Virtual lab · Beginner"
-      start={
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-5">
-          <Link
+    <CourseProgressProvider course={lab.id}>
+      <Card
+        of={lab}
+        kind="Virtual lab · Beginner"
+        start={
+          <LabStart
             href={courseHref(lab)}
-            className={cn(
-              buttonVariants({ variant: "accent" }),
-              "h-12 px-6 text-base sm:min-w-56",
-            )}
-          >
-            Start building
-            <ArrowRightIcon aria-hidden />
-          </Link>
-          <p className="font-mono text-xs text-site-text-tertiary">
-            Free · about {lab.minutes} minutes
-          </p>
-        </div>
-      }
-    >
-      <LabPreview className="aspect-video max-lg:order-first lg:aspect-auto lg:min-h-80" />
-    </Card>
+            ids={lab.lessons}
+            minutes={lab.minutes}
+          />
+        }
+      >
+        <LabPreview
+          href={courseHref(lab)}
+          className="aspect-video max-lg:order-first lg:aspect-auto lg:min-h-80"
+        />
+      </Card>
+    </CourseProgressProvider>
   );
 }

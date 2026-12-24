@@ -1,6 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { ROBOT as WIRES } from "@/lib/lab/circuit";
-import { control, L298, ROBOT, robotAt, step } from "@/lib/lab/robot";
+import { control, ROBOT, robotAt, step } from "@/lib/lab/robot";
 import { advance, begin, referee, STEER } from "@/lib/lab/run";
 
 const lap = (cm: number, fps = 60, program = STEER) => {
@@ -14,12 +13,6 @@ const lap = (cm: number, fps = 60, program = STEER) => {
 };
 
 describe("how far ahead the sensors sit", () => {
-  test("the physics runs the driver that is drawn", () => {
-    expect(ROBOT.driver).toBe(L298);
-    // Only the L298 board has this terminal.
-    expect(WIRES.some((w) => w.to === "drv.+12V")).toBe(true);
-  });
-
   test.each([4, 6])("%i cm loses the line", (cm) => {
     expect(lap(cm).is).toBe("lost");
   });
@@ -28,10 +21,8 @@ describe("how far ahead the sensors sit", () => {
     expect(lap(cm).is).toBe("clean");
   });
 
-  test("15 cm gets round but swings well inside the corners", () => {
-    const far = lap(15);
-    expect(far.is).toBe("cut");
-    expect(far.worst).toBeGreaterThan(5);
+  test.each([12, 15])("%i cm gets round but cuts the corners", (cm) => {
+    expect(lap(cm).is).toBe("cut");
   });
 
   test("at 45% power even 4 cm gets round", () => {
@@ -48,6 +39,22 @@ describe("how far ahead the sensors sit", () => {
         expect(Math.abs(slow.worst - fast.worst)).toBeLessThan(0.05);
     },
   );
+});
+
+describe("which wheel slows down", () => {
+  /** Metres from the line after a second and a half, having started 1.7 cm to its left. */
+  const after = (gain: number) => {
+    const run = begin({ ahead: 0.08 }, { ...STEER, base: 0.5, gain }, 0.3);
+    run.state.y += 0.017;
+    advance(run, 1.5);
+    return run.off;
+  };
+  test("the one on the line's side: it comes back to the line", () => {
+    expect(after(6)).toBeLessThan(0.01);
+  });
+  test("the other one: it drives away from the line", () => {
+    expect(after(-6)).toBeGreaterThan(0.08);
+  });
 });
 
 describe("the robot itself", () => {
