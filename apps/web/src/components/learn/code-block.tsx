@@ -259,13 +259,15 @@ export function CodeBlock(props: CodeBlockProps) {
     },
   });
 
+  const { edited: runnerEdited } = runner;
+  const { changed: draftChanged } = draft;
   const onChange = useCallback(
     (next: string) => {
       code.current = next;
-      runner.edited(next);
-      draft.changed(next);
+      runnerEdited(next);
+      draftChanged(next);
     },
-    [runner.edited, draft.changed],
+    [runnerEdited, draftChanged],
   );
 
   /** Replace the code as one undoable step (or directly, before the editor loads). */

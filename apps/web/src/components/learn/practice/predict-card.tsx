@@ -109,13 +109,14 @@ export function PredictCard({
     if (outcome) setSpoken(outcome.status);
   };
 
+  const { edited: runnerEdited } = runner;
   const onChange = useCallback(
     (next: string) => {
       current.current = next;
-      runner.edited(next);
+      runnerEdited(next);
       setEdited(next !== code);
     },
-    [runner.edited, code],
+    [runnerEdited, code],
   );
 
   const predict = (choice: Prediction) => {

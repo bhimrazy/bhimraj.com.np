@@ -256,9 +256,10 @@ describe("references through the real MDX pipeline", () => {
   });
 
   const cited = (n: number) =>
-    Array.from({ length: n }, (_, i) => `Claim[^r${i}].`).join(" ") +
-    "\n\n" +
-    Array.from({ length: n }, (_, i) => `[^r${i}]: Source ${i}.`).join("\n");
+    [
+      Array.from({ length: n }, (_, i) => `Claim[^r${i}].`).join(" "),
+      Array.from({ length: n }, (_, i) => `[^r${i}]: Source ${i}.`).join("\n"),
+    ].join("\n\n");
 
   it("keeps a short list whole, with no control", async () => {
     const html = await render(cited(4));
