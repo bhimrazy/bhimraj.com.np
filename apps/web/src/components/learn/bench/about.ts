@@ -1,7 +1,7 @@
 import { bands, inOhms, ohms } from "@/lib/lab/resistor";
 import type { Card } from "./card";
 
-/** What each part is, for its card. Figures: the building-lab-lessons skill's facts.md. */
+/** What each part is, for its card. Figures are from the parts' datasheets. */
 export const about = {
   battery: {
     title: "Battery",
