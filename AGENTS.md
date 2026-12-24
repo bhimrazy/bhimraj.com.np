@@ -37,6 +37,7 @@ Before work in these areas, use the skill if it is installed; if not, follow its
 
 - Next.js and React: `next-best-practices`, `next-cache-components` ([vercel-labs/next-skills](https://github.com/vercel-labs/next-skills)); `vercel-react-best-practices`, `vercel-composition-patterns` ([vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills)); `shadcn` for `components/ui`.
 - UI: `web-design-guidelines` (vercel-labs/agent-skills), `frontend-design` ([anthropics/skills](https://github.com/anthropics/skills)), then a design critique, an accessibility check and a copy review for visible changes.
+- Interactive labs under `/learn`: `building-lab-lessons` for a lesson or its simulation, `modelling-lab-parts` for a 3D part. Both live in [.claude/skills](.claude/skills).
 - SEO: `seo-audit` ([coreyhaines31/marketingskills](https://github.com/coreyhaines31/marketingskills)) for pages, metadata, structured data and the sitemap. Dates are easy to get wrong: mark up only a page's own date with `<time>`, since Google shows any `<time>` it finds as the page date, and take sitemap `lastmod` from content, never the build time.
 
 ## Pull requests
