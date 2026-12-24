@@ -9,7 +9,7 @@ import {
   CourseProgressLine,
   StartButton,
 } from "@/components/learn/course-home-client";
-import { type Course, courses } from "@/components/learn/courses";
+import { type Course, courses, rustCourse } from "@/components/learn/courses";
 import { LabPreview } from "@/components/learn/lab-preview";
 import { LabStart } from "@/components/learn/lab-progress";
 import { type Lab, labs } from "@/components/learn/labs";
@@ -109,6 +109,11 @@ function Card({
   );
 }
 
+/** By course. Left out on phones, so the second course shows without scrolling. */
+const PICTURES: Record<string, ReactNode> = {
+  [rustCourse.id]: <TokenPreview className="aspect-2/1 max-md:hidden" />,
+};
+
 function CourseCard({ course }: { course: Course }) {
   const stages = getOutline(course);
   return (
@@ -116,8 +121,7 @@ function CourseCard({ course }: { course: Course }) {
       <Card
         of={course}
         kind={`Course · ${course.level}`}
-        // Left out on phones, so the second course shows without scrolling.
-        picture={<TokenPreview className="aspect-2/1 max-md:hidden" />}
+        picture={PICTURES[course.id]}
         start={
           <>
             <CourseProgressLine stages={stages} />
