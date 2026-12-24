@@ -1,8 +1,8 @@
 "use client";
 
 import {
-  type ComponentType,
   cloneElement,
+  type ComponentType,
   type PointerEvent,
   type ReactElement,
   useCallback,

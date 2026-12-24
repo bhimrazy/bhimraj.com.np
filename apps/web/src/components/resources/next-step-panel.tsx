@@ -5,7 +5,7 @@ import { type ReactNode, useState } from "react";
 import { focusRing, surface } from "@/components/surface";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
-import { type CourseStatus, continueHref, inProgress } from "./course-progress";
+import { continueHref, type CourseStatus, inProgress } from "./course-progress";
 import { PREVIEW_STEPS } from "./paths";
 import { useCourseStatuses } from "./progress-provider";
 

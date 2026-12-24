@@ -63,20 +63,20 @@ import {
 import { fileURLToPath } from "node:url";
 import {
   LessonCodeError,
-  type LessonItem,
   lessonFiles,
+  type LessonItem,
   parseLessonCode,
   splitCommand,
   type TerminalItem,
 } from "../src/components/learn/lesson-code";
 import {
   applyFiles,
-  DOWNLOADS,
   download,
+  DOWNLOADS,
   type LessonFiles,
-  type ProjectFile,
   pathClash,
   projectBefore,
+  type ProjectFile,
 } from "../src/components/learn/project";
 import { parseStderr } from "../src/components/learn/runner/output";
 

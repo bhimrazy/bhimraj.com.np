@@ -4,7 +4,7 @@
 # e.g. ["next@16.4.6"], and remove it once the version is 7 days old.
 minimumReleaseAge = 604800
 
-# bun fmt formats code; Biome lints and sorts imports.
+# bun fmt formats code and sorts imports; Biome lints.
 # Prettier's defaults (2 spaces, width 80, double quotes) are the repo style.
 [fmt]
 # Markdown and YAML stay as written for now, so content branches don't churn.
@@ -16,6 +16,10 @@ ignorePatterns = [
   "apps/web/public/",
   "**/data/snapshot.json",
 ]
+
+# Packages, then @/ aliases, then relative paths, with no blank lines between.
+[fmt.sortImports]
+newlinesBetween = false
 
 # Sorts class, className and cn/clsx/cva strings with the site's Tailwind.
 # A class prop with another name must be added to `attributes`.

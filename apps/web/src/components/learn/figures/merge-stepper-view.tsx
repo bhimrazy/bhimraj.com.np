@@ -6,8 +6,8 @@ import { Narration } from "@/components/mdx/figure";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
-  type MergeStep,
   mergeNarration,
+  type MergeStep,
   mergeTies,
   type TableRow,
   tableText,

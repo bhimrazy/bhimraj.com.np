@@ -16,8 +16,8 @@ import { siteConfig } from "@/config/site";
 import { capture } from "@/lib/analytics";
 import { closeNudges } from "@/lib/feedback-nudge";
 import {
-  COURSE_REASON,
   contextTopic,
+  COURSE_REASON,
   GENERAL_REASONS,
   isReason,
   LESSON_REASON,

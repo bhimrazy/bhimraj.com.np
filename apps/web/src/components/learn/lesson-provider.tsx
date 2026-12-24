@@ -14,8 +14,8 @@ import {
   openLesson,
   readItems,
   requestPersistence,
-  type StorageProblem,
   setLessonDone,
+  type StorageProblem,
   storageProblem,
   subscribe,
 } from "@/components/resources/learning-db";

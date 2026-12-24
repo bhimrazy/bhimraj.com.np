@@ -2,8 +2,8 @@ import { MDXContent } from "@content-collections/mdx/react";
 import { createElement, Fragment, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
-  CHAPTERS,
   type ChapterId,
+  CHAPTERS,
   type Level,
   levelLabel,
   TRY_IT,

@@ -18,8 +18,8 @@ import {
   problemMessage,
   readCourse,
   requestPersistence,
-  type StorageProblem,
   saveLecture,
+  type StorageProblem,
   storageProblem,
   subscribe,
 } from "./learning-db";

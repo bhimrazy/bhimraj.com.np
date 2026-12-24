@@ -6,8 +6,8 @@ import { capture } from "@/lib/analytics";
 import {
   mayNudge,
   NUDGE_TIMING,
-  type NudgeTrigger,
   nudgeLine,
+  type NudgeTrigger,
   nudgeWait,
   readVisit,
   recordNudge,

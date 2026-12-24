@@ -2,9 +2,9 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   errorTutorPrompt,
+  recordedResult,
   type RunContext,
   type RunOutcome,
-  recordedResult,
   runOutcome,
   stdoutDifference,
 } from "@/components/learn/run-view";

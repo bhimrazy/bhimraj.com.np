@@ -3,8 +3,8 @@
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import {
   problemMessage,
-  type StorageProblem,
   saveItem,
+  type StorageProblem,
   storageProblem,
 } from "@/components/resources/learning-db";
 import { focusRing } from "@/components/surface";
@@ -13,8 +13,8 @@ import { cn } from "@/lib/utils";
 import { useCourseProgress, useLesson } from "../lesson-provider";
 import {
   decodeExplain,
-  type ExplainAnswer,
   encodeExplain,
+  type ExplainAnswer,
 } from "./explain-answer";
 import { frameProse, PracticeFrame, reveal } from "./frame";
 import { inlineCode } from "./inline-code";
