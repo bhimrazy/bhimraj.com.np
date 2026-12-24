@@ -6,8 +6,14 @@ import {
   allResources,
 } from "content-collections";
 import type { MetadataRoute } from "next";
-import { learnIndexPaths, sitemapPaths } from "@/components/learn/catalog";
+import {
+  courseHref,
+  learnIndexPaths,
+  liveCourses,
+  sitemapPaths,
+} from "@/components/learn/catalog";
 import { courses, rustCourse } from "@/components/learn/courses";
+import { labs } from "@/components/learn/labs";
 import { groupsOf } from "@/components/resources/catalogue";
 import { TOPIC_GROUPS } from "@/components/resources/taxonomy";
 import { siteConfig } from "@/config/site";
@@ -79,10 +85,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     url: `${baseUrl}/resources/paths/${path._meta.path}`,
   }));
 
-  // Empty while the course is a draft.
+  // Drafts stay out.
   const courseUrls = [
-    ...learnIndexPaths(courses),
+    ...learnIndexPaths([...courses, ...labs]),
     ...sitemapPaths(rustCourse, allLessons),
+    ...liveCourses(labs).map(courseHref),
   ].map((path) => ({
     url: `${baseUrl}${path}`,
   }));

@@ -1,8 +1,9 @@
 import { allLessons } from "content-collections";
 import { cacheLife } from "next/cache";
 import { sortedPosts } from "@/components/blog/posts";
-import { llmsCourses } from "@/components/learn/catalog";
+import { liveCourses, llmsCourses } from "@/components/learn/catalog";
 import { rustCourse } from "@/components/learn/courses";
+import { lab } from "@/components/learn/robotics";
 import { getSortedProjects } from "@/components/projects/projects";
 import { getPaths } from "@/components/resources/resources";
 import { buildLlmsTxt } from "@/lib/llms";
@@ -30,7 +31,15 @@ async function getLlmsTxt() {
     steps: path.steps.map((s) => s.resource.title),
   }));
 
-  const courses = llmsCourses([rustCourse], allLessons);
+  const courses = [
+    ...llmsCourses([rustCourse], allLessons),
+    ...liveCourses([lab]).map(({ title, promise, path, steps }) => ({
+      title,
+      promise,
+      path,
+      lessons: steps.map((s) => s.name),
+    })),
+  ];
 
   return buildLlmsTxt({ posts, projects, paths, courses });
 }

@@ -11,16 +11,13 @@ import {
 } from "react";
 import {
   type ItemKind,
-  openLesson,
   readItems,
-  requestPersistence,
-  setLessonDone,
   type StorageProblem,
   storageProblem,
   subscribe,
 } from "@/components/resources/learning-db";
-import { capture } from "@/lib/analytics";
 import type { AiMode } from "./catalog";
+import { recordDone, recordVisit } from "./lesson-record";
 import type { Items } from "./progress";
 
 /**
@@ -118,9 +115,6 @@ type LessonValue = {
 
 const LessonContext = createContext<LessonValue | null>(null);
 
-// Asked once per page load, after the first deliberate save.
-let askedPersistence = false;
-
 /**
  * Wraps a lesson page (sidebar, body, completion block) with the course's
  * progress and the lesson's identity. Records the visit, which also picks
@@ -143,24 +137,10 @@ export function LessonProvider({
   ai?: AiMode | null;
   children: ReactNode;
 }) {
-  useEffect(() => {
-    openLesson(course, lesson)
-      .then((first) => {
-        if (first) capture("lesson_started", { course, lesson });
-      })
-      // No storage: every visit is new, so count it.
-      .catch(() => capture("lesson_started", { course, lesson }));
-  }, [course, lesson]);
+  useEffect(() => recordVisit(course, lesson), [course, lesson]);
 
   const setDone = useCallback(
-    async (done: boolean) => {
-      const first = await setLessonDone(course, lesson, done);
-      if (first) capture("lesson_completed", { course, lesson });
-      if (!askedPersistence) {
-        askedPersistence = true;
-        requestPersistence();
-      }
-    },
+    (done: boolean) => recordDone(course, lesson, done),
     [course, lesson],
   );
 
