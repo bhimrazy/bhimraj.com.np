@@ -117,6 +117,7 @@
    below works these out once, on :root, so they are needed again here. */
 .light-scheme {
   color-scheme: light;
+  color: var(--site-text);
   --color-site-bg: var(--site-bg);
   --color-site-bg-secondary: var(--site-bg-secondary);
   --color-site-bg-tertiary: var(--site-bg-tertiary);

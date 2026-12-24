@@ -80,13 +80,20 @@ export function useLabDialog() {
     /** Closes onto a section of the page. */
     closeAt(section: string) {
       setOpened(null);
-      clearAddress();
       // Once the page can scroll and take the focus again.
-      requestAnimationFrame(() => {
-        const heading = document.getElementById(section);
-        heading?.scrollIntoView();
-        heading?.focus({ preventScroll: true });
-      });
+      const show = () =>
+        requestAnimationFrame(() => {
+          const heading = document.getElementById(section);
+          heading?.scrollIntoView();
+          heading?.focus({ preventScroll: true });
+        });
+      if (backCloses()) {
+        addEventListener("popstate", show, { once: true });
+        history.back();
+      } else {
+        clearAddress();
+        show();
+      }
     },
   };
 }

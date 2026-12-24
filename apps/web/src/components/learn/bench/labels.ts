@@ -465,8 +465,14 @@ export function createLabels({
     (e) => {
       down = [e.clientX, e.clientY];
       spent = false;
-      // A second finger: they meant to pinch the view.
-      if (held || tug) return void putBack();
+      // A second finger: they meant to pinch the view. The camera controls
+      // missed the first one and would turn it, so they rest until one lifts.
+      if (held || tug) {
+        putBack();
+        controls.enabled = false;
+        return;
+      }
+      if (!e.isPrimary) return;
       // A right-click, or Ctrl and click, belongs to the browser's menu.
       if (e.button !== 0 || e.ctrlKey) return;
       const over = all.find((l) => l.el.contains(e.target as Node));
@@ -589,6 +595,7 @@ export function createLabels({
     item?.onto?.[partAt(at)?.label.id ?? ""] ?? {};
   const release = (e: PointerEvent) => {
     const hand = held ?? tug;
+    if (!hand) controls.enabled = true;
     if (!hand || e.pointerId !== hand.pointer) return;
     const { moved } = hand;
     const el = held ? find(held.item)?.el : tug?.l.el;

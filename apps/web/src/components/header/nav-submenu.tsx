@@ -41,7 +41,8 @@ export function NavSubmenu({
     clearTimeout(timer.current);
     setOpen(false);
   };
-  // On the document: opened by hovering, the focus can be anywhere.
+  // On the document: opened by hovering, the focus can be anywhere, and Safari
+  // doesn't focus a button that is tapped, so no blur follows.
   useEffect(() => {
     if (!open) return;
     const escape = (e: KeyboardEvent) => {
@@ -51,8 +52,17 @@ export function NavSubmenu({
       const inside = root.current?.contains(document.activeElement);
       if (inside) button.current?.focus();
     };
+    const outside = (e: PointerEvent) => {
+      if (root.current?.contains(e.target as Node)) return;
+      clearTimeout(timer.current);
+      setOpen(false);
+    };
     document.addEventListener("keydown", escape);
-    return () => document.removeEventListener("keydown", escape);
+    document.addEventListener("pointerdown", outside);
+    return () => {
+      document.removeEventListener("keydown", escape);
+      document.removeEventListener("pointerdown", outside);
+    };
   }, [open]);
 
   return (

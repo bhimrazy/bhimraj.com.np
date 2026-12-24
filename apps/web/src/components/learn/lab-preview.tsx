@@ -10,11 +10,11 @@ import lap from "./lab-preview-lap.json";
 import robot from "./lab-preview-robot.webp";
 import track from "./lab-preview-track.webp";
 
-/** One lap of the lab's own simulation: across and down in % of the robot's picture, then degrees. */
+/** The lab's own simulation, on a shorter track that fills a wide card: across and down in % of the robot's picture, then degrees. */
 const LAP = lap.map(([x, y, turn]) => ({
   transform: `translate(${x}%, ${y}%) rotate(${turn}deg)`,
 }));
-/** Slower than the real 7 seconds, so it doesn't pull the eye from the text. */
+/** Slower than the simulated 7 seconds, so it doesn't pull the eye from the text. */
 const LAP_MS = 10_000;
 
 /** The finished robot driving its track, seen from above. */
