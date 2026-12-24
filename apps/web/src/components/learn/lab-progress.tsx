@@ -42,7 +42,7 @@ export function LabStart({
 }) {
   const { count, next, action, line } = useLabProgress(ids, minutes);
   return (
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-5">
+    <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-5">
       <Link
         href={count > 0 && next >= 0 ? `${href}#${ids[next]}` : href}
         className={cn(

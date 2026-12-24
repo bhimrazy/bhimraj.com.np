@@ -3,11 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { Container } from "@/components/container";
-import {
-  courseHref,
-  liveCourses,
-  requiredLessons,
-} from "@/components/learn/catalog";
+import { courseHref, liveCourses } from "@/components/learn/catalog";
 import { kicker } from "@/components/learn/chrome";
 import {
   CourseProgressLine,
@@ -19,6 +15,7 @@ import { LabStart } from "@/components/learn/lab-progress";
 import { type Lab, labs } from "@/components/learn/labs";
 import { CourseProgressProvider } from "@/components/learn/lesson-provider";
 import { getOutline } from "@/components/learn/lessons";
+import { TokenPreview } from "@/components/learn/token-preview";
 import { focusRing, surface } from "@/components/surface";
 import { pageMetadata } from "@/lib/metadata";
 import { cn } from "@/lib/utils";
@@ -52,7 +49,7 @@ export default function LearnPage() {
             {DESCRIPTION}
           </p>
         </header>
-        <ul className="mt-12 grid gap-6">
+        <ul className="mt-10 grid gap-6 md:mt-12 md:grid-cols-2">
           {listed[0].map((course) => (
             <li key={course.id}>
               <CourseCard course={course} />
@@ -69,28 +66,29 @@ export default function LearnPage() {
   );
 }
 
-/** What it is and where to start on the left; what's inside on the right. */
+/** A picture, what it is, and where to start. */
 function Card({
   of,
   kind,
+  picture,
   start,
-  children,
 }: {
   of: Pick<Course, "id" | "slug" | "title" | "promise">;
   kind: string;
+  picture: ReactNode;
   start: ReactNode;
-  children: ReactNode;
 }) {
   return (
     <article
       aria-labelledby={`learn-${of.slug}`}
-      className={cn(surface, "grid lg:grid-cols-2")}
+      className={cn(surface, "flex h-full flex-col")}
     >
-      <div className="flex flex-col items-start p-5 sm:p-8">
+      {picture}
+      <div className="flex flex-1 flex-col items-start p-5 lg:p-8">
         <p className={cn(kicker, "text-site-text-tertiary")}>{kind}</p>
         <h2
           id={`learn-${of.slug}`}
-          className="mt-3 font-display text-2xl font-semibold tracking-tight text-balance text-site-text sm:text-3xl"
+          className="mt-3 font-display text-2xl font-semibold tracking-tight text-balance text-site-text lg:text-3xl"
         >
           <Link
             href={courseHref(of)}
@@ -105,54 +103,28 @@ function Card({
         <p className="mt-3 max-w-measure leading-relaxed text-pretty text-site-text-secondary">
           {of.promise}
         </p>
-        <div className="mt-6 space-y-3 lg:mt-auto lg:pt-8">{start}</div>
+        <div className="mt-auto space-y-3 pt-6 lg:pt-8">{start}</div>
       </div>
-      {children}
     </article>
   );
 }
 
 function CourseCard({ course }: { course: Course }) {
   const stages = getOutline(course);
-  const written = stages.filter((s) => !s.planned);
-  const planned = stages.filter((s) => s.planned && !s.writing && !s.optional);
   return (
     <CourseProgressProvider course={course.id}>
       <Card
         of={course}
         kind={`Course · ${course.level}`}
+        // Left out on phones, so the second course shows without scrolling.
+        picture={<TokenPreview className="aspect-2/1 max-md:hidden" />}
         start={
           <>
             <CourseProgressLine stages={stages} />
             <StartButton stages={stages} courseSlug={course.slug} />
           </>
         }
-      >
-        <div className="border-t border-site-border p-5 sm:p-8 lg:border-t-0 lg:border-l dark:border-white/8">
-          <ol className="space-y-2 text-sm">
-            {written.map((stage) => (
-              <li key={stage.n} className="flex gap-3">
-                <span className="w-4 shrink-0 font-mono text-xs leading-5 text-site-text-tertiary">
-                  {stage.n}
-                </span>
-                <span className="text-site-text">
-                  {stage.title}
-                  <span className="text-site-text-tertiary">
-                    {" "}
-                    · {requiredLessons(stage).length} lessons · {stage.minutes}{" "}
-                    min
-                  </span>
-                </span>
-              </li>
-            ))}
-          </ol>
-          {planned.length > 0 && (
-            <p className="mt-3 ml-7 text-sm leading-relaxed text-pretty text-site-text-tertiary">
-              Planned next: {planned.map((s) => s.title).join(" → ")}
-            </p>
-          )}
-        </div>
-      </Card>
+      />
     </CourseProgressProvider>
   );
 }
@@ -163,6 +135,7 @@ function LabCard({ lab }: { lab: Lab }) {
       <Card
         of={lab}
         kind="Virtual lab · Beginner"
+        picture={<LabPreview href={courseHref(lab)} className="aspect-2/1" />}
         start={
           <LabStart
             href={courseHref(lab)}
@@ -170,12 +143,7 @@ function LabCard({ lab }: { lab: Lab }) {
             minutes={lab.minutes}
           />
         }
-      >
-        <LabPreview
-          href={courseHref(lab)}
-          className="aspect-video max-lg:order-first lg:aspect-auto lg:min-h-80"
-        />
-      </Card>
+      />
     </CourseProgressProvider>
   );
 }
