@@ -86,7 +86,7 @@ type Note = Omit<Label, "text"> & {
 };
 
 const chip =
-  "pointer-events-auto absolute top-0 left-0 inline-flex min-h-8 touch-none items-center gap-1.5 rounded-lg border border-site-border-hover bg-site-bg px-2.5 text-sm font-medium whitespace-nowrap text-site-text select-none";
+  "pointer-events-auto absolute top-0 left-0 inline-flex min-h-8 touch-none items-center gap-1.5 rounded-lg border border-site-border-hover bg-site-bg px-2.5 text-sm font-medium whitespace-nowrap text-site-text select-none low:min-h-7 low:px-2 low:text-xs";
 const button =
   "cursor-pointer after:absolute after:-inset-x-1 after:-inset-y-2 hover:border-site-text data-over:border-site-text data-fault:border-site-danger focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-site-accent focus-visible:ring-6 focus-visible:ring-site-bg aria-pressed:border-site-text aria-pressed:bg-site-bg-tertiary aria-pressed:inset-ring aria-pressed:inset-ring-site-text aria-expanded:border-site-text aria-expanded:inset-ring aria-expanded:inset-ring-site-text forced-colors:aria-pressed:forced-color-adjust-none forced-colors:aria-pressed:bg-[Highlight] forced-colors:aria-pressed:text-[HighlightText]";
 const styles = {
@@ -99,13 +99,13 @@ const styles = {
   control: cn(
     chip,
     button,
-    "min-h-9 px-3 data-ready:border-site-accent data-ready:bg-site-accent data-ready:font-semibold data-ready:text-site-on-accent",
+    "min-h-9 px-3 data-ready:border-site-accent data-ready:bg-site-accent data-ready:font-semibold data-ready:text-site-on-accent low:min-h-8 low:px-2.5",
   ),
   part: cn(chip, button),
   tag: cn(
     chip,
     button,
-    "min-h-6 rounded-md border-transparent px-1.5 text-xs text-site-text-secondary",
+    "min-h-6 rounded-md border-transparent px-1.5 text-xs text-site-text-secondary low:min-h-5 low:px-1",
   ),
   note: cn(chip, "pointer-events-none data-bad:border-site-danger"),
 };
@@ -416,12 +416,12 @@ export function createLabels({
     }
     return best;
   };
+  /** How far a label is, where it's drawn now. On it is no distance at all. */
   const away = (el: HTMLElement, x: number, y: number) => {
     const [r, h] = [el.getBoundingClientRect(), host.getBoundingClientRect()];
-    return Math.hypot(
-      r.left - h.left + r.width / 2 - x,
-      r.top - h.top + r.height / 2 - y,
-    );
+    const dx = Math.abs(r.left - h.left + r.width / 2 - x);
+    const dy = Math.abs(r.top - h.top + r.height / 2 - y);
+    return dx < r.width / 2 && dy < r.height / 2 ? 0 : Math.hypot(dx, dy);
   };
   /** The nearest place that fits. Its hole, its label and the label of a part that is in it all count. */
   const placeNear = ([x, y]: Offset, within: number) => {
@@ -430,10 +430,9 @@ export function createLabels({
     for (const l of all) {
       if (!fits(held?.item ?? picked, l, !!held)) continue;
       const at = toScreen(l.label.at());
-      const [ox, oy] = offset(l.label);
       const d = Math.min(
         Math.hypot(at.x - x, at.y - y),
-        Math.hypot(at.x + ox - x, at.y + oy - y),
+        away(l.el, x, y),
         ...items()
           .filter((q) => (q.label as Item).inside?.() === l.label.id)
           .map((q) => away(q.el, x, y)),

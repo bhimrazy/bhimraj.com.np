@@ -39,12 +39,12 @@ export function LabPanel({
     <section
       aria-label="This lesson"
       data-tone={result?.past ? undefined : result?.tone}
-      className="flex h-66 flex-col gap-2 overflow-y-auto overscroll-contain border-t border-site-border px-4 pt-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] data-[tone=bad]:inset-shadow-[0_3px_var(--color-site-danger)] data-[tone=ok]:inset-shadow-[0_3px_var(--color-site-success)] lg:grid lg:h-44 lg:grid-cols-[minmax(18rem,25rem)_minmax(0,38rem)_minmax(max-content,1fr)] lg:gap-x-10 lg:px-6 lg:py-5 short:flex short:h-auto short:min-h-0 short:border-t-0 short:border-r short:py-3 short:pr-4 short:pl-[max(1rem,env(safe-area-inset-left))] tiny:h-auto"
+      className="flex h-66 flex-col gap-2 overflow-y-auto overscroll-contain border-t border-site-border px-4 pt-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] data-[tone=bad]:inset-shadow-[0_3px_var(--color-site-danger)] data-[tone=ok]:inset-shadow-[0_3px_var(--color-site-success)] lg:grid lg:h-44 lg:grid-cols-[minmax(18rem,25rem)_minmax(0,38rem)_minmax(max-content,1fr)] lg:gap-x-10 lg:px-6 lg:py-5 short:flex short:h-auto short:min-h-0 short:border-t-0 short:border-r short:py-3 short:pr-4 short:pl-[max(1rem,env(safe-area-inset-left))] low:h-57 low:gap-1.5 low:pt-2.5 low:pb-2.5 tiny:h-auto"
     >
       <div className="relative pr-9">
         <Dialog.Title
           className={cn(
-            "mb-1.5 text-site-text-tertiary",
+            "mb-1.5 text-site-text-tertiary low:mb-1",
             result
               ? "text-xs leading-[1.1rem]"
               : cn(kicker, "short:tracking-normal"),
@@ -63,7 +63,7 @@ export function LabPanel({
           ref={headline}
           tabIndex={-1}
           className={cn(
-            "flex gap-2 font-display text-xl leading-tight font-semibold tracking-tight text-balance outline-none lg:text-2xl short:text-lg",
+            "flex gap-2 font-display text-xl leading-tight font-semibold tracking-tight text-balance outline-none lg:text-2xl short:text-lg low:text-lg",
             result?.past && "text-site-text-secondary",
           )}
         >
@@ -84,7 +84,7 @@ export function LabPanel({
       </div>
       <div
         className={cn(
-          "leading-snug text-pretty text-site-text-secondary short:pt-0",
+          "leading-snug text-pretty text-site-text-secondary short:pt-0 low:text-sm",
           // Level with the headline, but the summary needs the height.
           !finished && "lg:pt-6.5",
         )}
@@ -92,7 +92,7 @@ export function LabPanel({
         {card ? (
           <Part card={card} />
         ) : finished ? (
-          <ul className="text-sm lg:space-y-0.5 short:leading-4.5">
+          <ul className="text-sm lg:space-y-0.5 short:leading-4.5 low:leading-4.5">
             {recap.learned.map((fact) => (
               <li key={fact} className="flex gap-2">
                 <CheckIcon
