@@ -70,7 +70,7 @@ export function useBench({
 
   // `cacheComponents` keeps a page that was left mounted, so the graphics
   // context has to go in a layout effect, which is cleaned up when it hides.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a new `attempt` starts it again.
+  // `attempt` is here to start it again.
   useLayoutEffect(() => {
     let live = true;
     const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;

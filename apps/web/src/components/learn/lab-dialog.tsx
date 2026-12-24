@@ -273,7 +273,7 @@ function TaskLine({
   hidden: boolean;
 }) {
   const words = useRef<HTMLSpanElement>(null);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: new words draw the eye.
+  // `text` is here so new words draw the eye.
   useEffect(() => {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     words.current?.animate(
@@ -474,8 +474,7 @@ function Acts({
     >
       {acts.map(({ text, run }, i) => (
         <Button
-          // Kept by place, so a button whose words change keeps the focus.
-          // biome-ignore lint/suspicious/noArrayIndexKey: see above.
+          // eslint-disable-next-line react/no-array-index-key -- a button whose words change keeps the focus.
           key={i}
           variant="outline-strong"
           size="touch"

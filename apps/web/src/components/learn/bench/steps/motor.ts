@@ -1,8 +1,8 @@
 import * as THREE from "three";
 import {
   BLACK,
-  MOTOR_BASE,
   motor as motorDoes,
+  MOTOR_BASE,
   plug as plugLead,
   RED,
   type Wire,
@@ -13,7 +13,7 @@ import type { Card } from "../card";
 import type { V3 } from "../geo";
 import { createLoom, type Port } from "../loom";
 import { brain as createBrain } from "../parts/controller";
-import { cradle, wheel as createWheel, ttMotor } from "../parts/drive";
+import { cradle, ttMotor, wheel as createWheel } from "../parts/drive";
 import { driver as createDriver } from "../parts/driver";
 import { battery, rocker } from "../parts/power";
 import { SEAT } from "./driving";

@@ -620,7 +620,7 @@ export function createLabels({
         if (l.kind !== "place" || l.el.hidden) continue;
         const { x, y } = toScreen(l.label.at());
         // A ring the card would hide is one the learner can't find.
-        clear.push(...Array(6).fill({ cx: x, cy: y, w: 60, h: 60 }));
+        for (let i = 0; i < 6; i++) clear.push({ cx: x, cy: y, w: 60, h: 60 });
       }
       const at = cardSpot(
         { w: el.offsetWidth, h: el.offsetHeight },

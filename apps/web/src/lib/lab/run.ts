@@ -4,11 +4,11 @@ import {
   loopTrack,
   nearest,
   pointOn,
+  readSensors,
   ROBOT,
+  robotAt,
   type RobotParams,
   type RobotState,
-  readSensors,
-  robotAt,
   step,
   type Track,
 } from "./robot";

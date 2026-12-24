@@ -7,9 +7,9 @@ import { box, mesh, weld } from "../geo";
 import { createLoom, type Port } from "../loom";
 import { M } from "../materials";
 import {
+  brain as createBrain,
   breadboard,
   breadboardHole,
-  brain as createBrain,
 } from "../parts/controller";
 import { led as createLed } from "../parts/led";
 import { resistor } from "../parts/resistor";

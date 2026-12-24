@@ -37,7 +37,7 @@ export function NavSubmenu({
   };
 
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: hovering is a shortcut; the button does the same.
+    // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- hovering is a shortcut; the button does the same.
     <div
       className="relative flex items-center"
       onPointerEnter={(e) => e.pointerType === "mouse" && soon(true)}

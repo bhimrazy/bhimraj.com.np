@@ -6,8 +6,8 @@ import { focusRing } from "@/components/surface";
 import { Button } from "@/components/ui/button";
 import { ledCurrent, ledTakes } from "@/lib/lab/circuit";
 import {
-  BODY,
   bands,
+  BODY,
   COLOURS,
   css,
   digits,
