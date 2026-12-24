@@ -23,6 +23,7 @@ export default function BeyondSection() {
           eyebrow="Beyond code"
           title="A little more about me"
           description={PERSONAL.voiceLine}
+          action={{ href: "/about", label: "More about me" }}
         />
 
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-2 lg:gap-5">

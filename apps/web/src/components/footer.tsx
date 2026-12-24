@@ -62,6 +62,9 @@ export default async function Footer() {
             <Link href="/" className={linkClass}>
               Home
             </Link>
+            <Link href="/about" className={linkClass}>
+              About
+            </Link>
             {NAV_LINKS.map((link) => (
               <Link key={link.href} href={link.href} className={linkClass}>
                 {link.label}
