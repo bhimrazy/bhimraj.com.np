@@ -1,14 +1,14 @@
 {
-  "generatedAt": "2026-12-19T17:02:21.516Z",
-  "stars": 1130,
-  "contributions": 568,
-  "lightningCommits": 460,
+  "generatedAt": "2026-12-25T16:37:04.006Z",
+  "stars": 1132,
+  "contributions": 569,
+  "lightningCommits": 461,
   "featuredRepo": {
     "name": "receipt-ocr",
     "fullName": "bhimrazy/receipt-ocr",
     "description": "Receipt OCR: turn receipt photos into structured JSON with vision LLMs. CLI, library and API for any OpenAI-compatible provider.",
-    "stars": 774,
-    "forks": 92,
+    "stars": 776,
+    "forks": 93,
     "language": "Python",
     "url": "https://github.com/bhimrazy/receipt-ocr",
     "history": [
@@ -25,8 +25,8 @@
         "stars": 41
       },
       {
-        "t": 1740182400000,
-        "stars": 60
+        "t": 1740528000000,
+        "stars": 61
       },
       {
         "t": 1747958400000,
@@ -49,16 +49,16 @@
         "stars": 160
       },
       {
-        "t": 1768262400000,
-        "stars": 179
+        "t": 1768521600000,
+        "stars": 180
       },
       {
-        "t": 1772496000000,
-        "stars": 199
+        "t": 1772841600000,
+        "stars": 200
       },
       {
-        "t": 1776556800000,
-        "stars": 219
+        "t": 1776988800000,
+        "stars": 220
       },
       {
         "t": 1779926400000,
@@ -70,155 +70,155 @@
       },
       {
         "t": 1780012800000,
-        "stars": 278
+        "stars": 279
       },
       {
         "t": 1780012800000,
-        "stars": 298
+        "stars": 299
       },
       {
-        "t": 1780012800000,
-        "stars": 318
+        "t": 1780099200000,
+        "stars": 319
       },
       {
-        "t": 1780790400000,
-        "stars": 338
+        "t": 1780876800000,
+        "stars": 339
       },
       {
-        "t": 1783209600000,
-        "stars": 358
+        "t": 1783296000000,
+        "stars": 359
       },
       {
-        "t": 1786752000000,
-        "stars": 378
+        "t": 1787011200000,
+        "stars": 379
       },
       {
         "t": 1787270400000,
-        "stars": 397
+        "stars": 398
       },
       {
         "t": 1787961600000,
-        "stars": 417
+        "stars": 418
       },
       {
         "t": 1787961600000,
-        "stars": 437
+        "stars": 438
       },
       {
         "t": 1787961600000,
-        "stars": 457
+        "stars": 458
       },
       {
         "t": 1788048000000,
-        "stars": 477
+        "stars": 478
       },
       {
         "t": 1788048000000,
-        "stars": 497
+        "stars": 498
       },
       {
         "t": 1788048000000,
-        "stars": 516
+        "stars": 518
       },
       {
         "t": 1788048000000,
-        "stars": 536
+        "stars": 538
       },
       {
         "t": 1788048000000,
-        "stars": 556
+        "stars": 557
       },
       {
         "t": 1788048000000,
-        "stars": 576
+        "stars": 577
       },
       {
         "t": 1788134400000,
-        "stars": 596
+        "stars": 597
       },
       {
         "t": 1788134400000,
-        "stars": 615
+        "stars": 617
       },
       {
-        "t": 1788134400000,
-        "stars": 635
+        "t": 1788220800000,
+        "stars": 637
       },
       {
         "t": 1788307200000,
-        "stars": 655
+        "stars": 657
       },
       {
-        "t": 1788566400000,
-        "stars": 675
+        "t": 1788652800000,
+        "stars": 677
       },
       {
-        "t": 1789171200000,
-        "stars": 695
+        "t": 1789344000000,
+        "stars": 697
       },
       {
         "t": 1790035200000,
-        "stars": 715
+        "stars": 716
       },
       {
         "t": 1791417600000,
-        "stars": 734
+        "stars": 736
       },
       {
-        "t": 1794787200000,
-        "stars": 754
+        "t": 1795046400000,
+        "stars": 756
       },
       {
-        "t": 1797552000000,
-        "stars": 774
+        "t": 1797724800000,
+        "stars": 776
       }
     ]
   },
   "ossStats": {
-    "totalCommits": 568,
-    "totalPrs": 321
+    "totalCommits": 569,
+    "totalPrs": 322
   },
   "ossActivity": {
     "prsReviewed": 483,
     "issuesResolved": 71,
-    "prsOpen": 21,
+    "prsOpen": 20,
     "issuesHelped": 589,
     "issuesOpened": 416
   },
   "lightningEcosystem": {
-    "totalPrs": 308,
+    "totalPrs": 309,
     "repos": [
       {
         "name": "LitData",
         "fullName": "Lightning-AI/litdata",
         "description": "Speed up model training by fixing data loading.",
         "prs": 100,
-        "stars": 619,
-        "forks": 121
+        "stars": 620,
+        "forks": 132
       },
       {
         "name": "LitServe",
         "fullName": "Lightning-AI/LitServe",
         "description": "A minimal Python framework for building custom AI inference servers with full control over logic, batching, and scaling.",
         "prs": 65,
-        "stars": 4037,
-        "forks": 342
+        "stars": 4040,
+        "forks": 346
       },
       {
         "name": "PyTorch Lightning",
         "fullName": "Lightning-AI/pytorch-lightning",
         "description": "Pretrain, finetune ANY AI model of ANY size on 1 or 10,000+ GPUs with zero code changes.",
-        "prs": 58,
-        "stars": 31528,
-        "forks": 3915
+        "prs": 59,
+        "stars": 31563,
+        "forks": 3945
       },
       {
         "name": "LitGPT",
         "fullName": "Lightning-AI/litgpt",
         "description": "20+ high-performance LLMs with recipes to pretrain, finetune and deploy at scale.",
         "prs": 31,
-        "stars": 13791,
-        "forks": 1573
+        "stars": 13802,
+        "forks": 1576
       }
     ]
   },
@@ -230,18 +230,18 @@
       "description": "Speed up model training by fixing data loading.",
       "commits": 131,
       "prs": 100,
-      "stars": 619,
-      "forks": 121
+      "stars": 620,
+      "forks": 132
     },
     {
       "name": "pytorch-lightning",
       "fullName": "Lightning-AI/pytorch-lightning",
       "org": "Lightning-AI",
       "description": "Pretrain, finetune ANY AI model of ANY size on 1 or 10,000+ GPUs with zero code changes.",
-      "commits": 123,
-      "prs": 58,
-      "stars": 31528,
-      "forks": 3915
+      "commits": 124,
+      "prs": 59,
+      "stars": 31563,
+      "forks": 3945
     },
     {
       "name": "receipt-ocr",
@@ -250,8 +250,8 @@
       "description": "Receipt OCR: turn receipt photos into structured JSON with vision LLMs. CLI, library and API for any OpenAI-compatible provider.",
       "commits": 93,
       "prs": 48,
-      "stars": 774,
-      "forks": 92
+      "stars": 776,
+      "forks": 93
     },
     {
       "name": "LitServe",
@@ -260,8 +260,8 @@
       "description": "A minimal Python framework for building custom AI inference servers with full control over logic, batching, and scaling.",
       "commits": 86,
       "prs": 65,
-      "stars": 4037,
-      "forks": 342
+      "stars": 4040,
+      "forks": 346
     },
     {
       "name": "litgpt",
@@ -270,8 +270,8 @@
       "description": "20+ high-performance LLMs with recipes to pretrain, finetune and deploy at scale.",
       "commits": 49,
       "prs": 31,
-      "stars": 13791,
-      "forks": 1573
+      "stars": 13802,
+      "forks": 1576
     },
     {
       "name": "utilities",
@@ -290,8 +290,8 @@
       "description": "Machine learning metrics for distributed, scalable PyTorch applications.",
       "commits": 20,
       "prs": 14,
-      "stars": 2490,
-      "forks": 633
+      "stars": 2494,
+      "forks": 657
     },
     {
       "name": "lightning-thunder",
@@ -301,7 +301,7 @@
       "commits": 19,
       "prs": 18,
       "stars": 1476,
-      "forks": 126
+      "forks": 127
     },
     {
       "name": "datasketch",
@@ -310,8 +310,8 @@
       "description": "MinHash, LSH, LSH Forest, Weighted MinHash, HyperLogLog, HyperLogLog++, LSH Ensemble and HNSW",
       "commits": 15,
       "prs": 13,
-      "stars": 3002,
-      "forks": 341
+      "stars": 3004,
+      "forks": 357
     },
     {
       "name": "LitModels",
@@ -722,12 +722,17 @@
       "label": "Dec",
       "year": 2026,
       "month": 11,
-      "commits": 22,
+      "commits": 23,
       "byRepo": [
         {
           "repo": "bhimrazy/receipt-ocr",
           "name": "receipt-ocr",
           "commits": 22
+        },
+        {
+          "repo": "Lightning-AI/pytorch-lightning",
+          "name": "pytorch-lightning",
+          "commits": 1
         }
       ]
     }
