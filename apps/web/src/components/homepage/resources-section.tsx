@@ -4,6 +4,7 @@ import { courses } from "@/components/learn/courses";
 import { PathCard } from "@/components/resources/path-card";
 import { getPaths } from "@/components/resources/resources";
 import { SectionHeading } from "@/components/section-heading";
+import { cn } from "@/lib/utils";
 import { CourseCard } from "./course-card";
 
 /**
@@ -31,8 +32,16 @@ export default function ResourcesSection({ index }: { index: string }) {
               <CourseCard course={course} />
             </li>
           ))}
-          {paths.map((path) => (
-            <li key={path.slug}>
+          {paths.map((path, i) => (
+            // With an odd count, the last card fills its row.
+            <li
+              key={path.slug}
+              className={cn(
+                paths.length % 2 === 1 &&
+                  i === paths.length - 1 &&
+                  "md:col-span-2",
+              )}
+            >
               <PathCard path={path} />
             </li>
           ))}

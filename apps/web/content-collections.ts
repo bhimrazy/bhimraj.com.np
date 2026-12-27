@@ -29,6 +29,7 @@ import {
   RESOURCE_STATUSES,
   RESOURCE_TOPICS,
 } from "./src/components/resources/taxonomy";
+import { allFilesLoaded } from "./src/lib/content-files";
 
 const rehypePlugins: Pluggable[] = [
   rehypeSlug,
@@ -57,6 +58,7 @@ const BlogPost = defineCollection({
   name: "BlogPost",
   directory: "src/content/blog",
   include: "*.mdx",
+  onSuccess: (docs) => allFilesLoaded("src/content/blog", ".mdx", docs.length),
   schema: z.object({
     content: z.string(),
     title: z.string(),
@@ -154,6 +156,8 @@ const Project = defineCollection({
   name: "Project",
   directory: "src/content/projects",
   include: "*.md",
+  onSuccess: (docs) =>
+    allFilesLoaded("src/content/projects", ".md", docs.length),
   schema: z.object({
     content: z.string(),
     title: z.string(),
@@ -235,6 +239,8 @@ const Resource = defineCollection({
   name: "Resource",
   directory: "src/content/resources",
   include: "*.md",
+  onSuccess: (docs) =>
+    allFilesLoaded("src/content/resources", ".md", docs.length),
   schema: z.object({
     content: z.string(),
     title: z.string(),
@@ -358,6 +364,7 @@ const LearningPath = defineCollection({
   name: "LearningPath",
   directory: "src/content/paths",
   include: "*.md",
+  onSuccess: (docs) => allFilesLoaded("src/content/paths", ".md", docs.length),
   schema: z.object({
     content: z.string(),
     title: z.string(),

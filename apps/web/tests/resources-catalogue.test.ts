@@ -231,6 +231,7 @@ describe("filters", () => {
       q: "dspy",
     });
     expect(parseFilters("?topic=sre", ["book"]).topic).toBe("reliability");
+    expect(parseFilters("?topic=security", ["book"]).topic).toBe("security");
     expect(parseFilters("?topic=constructor", ["book"]).topic).toBeNull();
   });
 

@@ -345,7 +345,11 @@ function FilterChip({
       )}
     >
       {label}
-      <span className={cn(!active && "text-site-text-tertiary")}>{count}</span>
+      {/* From xl the count is hidden so every topic fits without scrolling;
+          the section headings show it too. */}
+      <span className={cn("xl:sr-only", !active && "text-site-text-tertiary")}>
+        {count}
+      </span>
     </button>
   );
 }

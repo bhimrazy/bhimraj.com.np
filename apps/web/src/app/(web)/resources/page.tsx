@@ -26,7 +26,7 @@ import { cn } from "@/lib/utils";
 
 const TITLE = "Free AI and systems courses, books, talks and blogs";
 const DESCRIPTION =
-  "Free courses, books, talks and blogs on LLMs, agents, efficient AI, ML systems and reliability, from Stanford, MIT, Harvard and Google, with a short summary of each.";
+  "Free courses, books, talks and blogs on LLMs, agents, ML systems, reliability and security, from Stanford, MIT, Harvard and Google, with a short summary of each.";
 
 export const metadata: Metadata = pageMetadata({
   title: TITLE,
@@ -39,6 +39,7 @@ export const metadata: Metadata = pageMetadata({
     "efficient AI",
     "ML systems",
     "SRE book",
+    "security roadmap",
     "learning resources",
   ],
 });
@@ -76,7 +77,7 @@ export default function Resources() {
             <PageHeader
               eyebrow="Resources"
               title="Courses, books, talks and blogs I keep coming back to"
-              description="The material I learn from on LLMs, agents, efficient AI and running systems. Nearly all of it is free, and each entry says in a line what it covers."
+              description="The material I learn from on LLMs, agents, efficient AI, running systems and security. Nearly all of it is free, and each entry says in a line what it covers."
             >
               <p className="mt-4.5 font-mono text-xs text-site-text-tertiary">
                 {[
