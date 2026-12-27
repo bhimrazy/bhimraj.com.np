@@ -1,26 +1,27 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import type { ReactNode } from "react";
 import { Container } from "@/components/container";
-import {
-  courseHref,
-  liveCourses,
-  requiredLessons,
-} from "@/components/learn/catalog";
+import { courseHref, liveCourses } from "@/components/learn/catalog";
 import { kicker } from "@/components/learn/chrome";
 import {
   CourseProgressLine,
   StartButton,
 } from "@/components/learn/course-home-client";
-import { type Course, courses } from "@/components/learn/courses";
+import { type Course, courses, rustCourse } from "@/components/learn/courses";
+import { LabPreview } from "@/components/learn/lab-preview";
+import { LabStart } from "@/components/learn/lab-progress";
+import { type Lab, labs } from "@/components/learn/labs";
 import { CourseProgressProvider } from "@/components/learn/lesson-provider";
 import { getOutline } from "@/components/learn/lessons";
+import { TokenPreview } from "@/components/learn/token-preview";
 import { focusRing, surface } from "@/components/surface";
 import { pageMetadata } from "@/lib/metadata";
 import { cn } from "@/lib/utils";
 
 const DESCRIPTION =
-  "Free courses with short lessons, real code you run, and progress kept on your device.";
+  "Free courses where you make something that works, one small step at a time. No account: your progress stays on your device.";
 
 export function generateMetadata(): Metadata {
   return pageMetadata({
@@ -31,10 +32,10 @@ export function generateMetadata(): Metadata {
   });
 }
 
-/** Lists the live courses. A 404 while every course is a draft, so nothing leaks. */
+/** Lists what is live. A 404 while everything is a draft, so nothing leaks. */
 export default function LearnPage() {
-  const listed = liveCourses(courses);
-  if (listed.length === 0) notFound();
+  const listed = [liveCourses(courses), liveCourses(labs)] as const;
+  if (listed.flat().length === 0) notFound();
 
   return (
     <main className="pb-24">
@@ -42,16 +43,21 @@ export default function LearnPage() {
         <header className="max-w-2xl">
           <p className={cn(kicker, "text-site-accent-text")}>Learn</p>
           <h1 className="mt-3 font-display text-[2rem] leading-[1.1] font-bold tracking-tight text-balance text-site-text sm:text-5xl">
-            Courses
+            Learn by building
           </h1>
           <p className="mt-5 leading-relaxed text-pretty text-site-text-secondary sm:text-[17px]">
             {DESCRIPTION}
           </p>
         </header>
-        <ul className="mt-12 grid gap-6">
-          {listed.map((course) => (
+        <ul className="mt-10 grid gap-6 md:mt-12 md:grid-cols-2">
+          {listed[0].map((course) => (
             <li key={course.id}>
               <CourseCard course={course} />
+            </li>
+          ))}
+          {listed[1].map((lab) => (
+            <li key={lab.id}>
+              <LabCard lab={lab} />
             </li>
           ))}
         </ul>
@@ -60,62 +66,88 @@ export default function LearnPage() {
   );
 }
 
-function CourseCard({ course }: { course: Course }) {
-  const stages = getOutline(course);
-  const written = stages.filter((s) => !s.planned);
-  const planned = stages.filter((s) => s.planned && !s.writing && !s.optional);
+/** A picture, what it is, and where to start. */
+function Card({
+  of,
+  kind,
+  picture,
+  start,
+}: {
+  of: Pick<Course, "id" | "slug" | "title" | "promise">;
+  kind: string;
+  picture: ReactNode;
+  start: ReactNode;
+}) {
   return (
-    <CourseProgressProvider course={course.id}>
-      <article
-        aria-labelledby={`course-${course.slug}`}
-        className={cn(surface, "p-5 sm:p-8")}
-      >
+    <article
+      aria-labelledby={`learn-${of.slug}`}
+      className={cn(surface, "flex h-full flex-col")}
+    >
+      {picture}
+      <div className="flex flex-1 flex-col items-start p-5 lg:p-8">
+        <p className={cn(kicker, "text-site-text-tertiary")}>{kind}</p>
         <h2
-          id={`course-${course.slug}`}
-          className="font-display text-2xl font-semibold tracking-tight text-balance text-site-text"
+          id={`learn-${of.slug}`}
+          className="mt-3 font-display text-2xl font-semibold tracking-tight text-balance text-site-text lg:text-3xl"
         >
           <Link
-            href={courseHref(course)}
+            href={courseHref(of)}
             className={cn(
               "rounded-sm transition-colors hover:text-site-accent-text",
               focusRing,
             )}
           >
-            {course.title}
+            {of.title}
           </Link>
         </h2>
-        <p className="mt-2 max-w-measure leading-relaxed text-pretty text-site-text-secondary">
-          {course.promise}
+        <p className="mt-3 max-w-measure leading-relaxed text-pretty text-site-text-secondary">
+          {of.promise}
         </p>
+        <div className="mt-auto space-y-3 pt-6 lg:pt-8">{start}</div>
+      </div>
+    </article>
+  );
+}
 
-        <ol className="mt-6 space-y-1 text-sm">
-          {written.map((stage) => (
-            <li key={stage.n} className="flex gap-3">
-              <span className="w-4 shrink-0 font-mono text-xs leading-5 text-site-text-tertiary">
-                {stage.n}
-              </span>
-              <span className="text-site-text">
-                {stage.title}
-                <span className="text-site-text-tertiary">
-                  {" "}
-                  · {requiredLessons(stage).length} lessons · {stage.minutes}{" "}
-                  min
-                </span>
-              </span>
-            </li>
-          ))}
-        </ol>
-        {planned.length > 0 && (
-          <p className="mt-2 ml-7 text-sm leading-relaxed text-pretty text-site-text-tertiary">
-            Planned next: {planned.map((s) => s.title).join(" → ")}
-          </p>
-        )}
+/** By course. Left out on phones, so the second course shows without scrolling. */
+const PICTURES: Record<string, ReactNode> = {
+  [rustCourse.id]: <TokenPreview className="aspect-2/1 max-md:hidden" />,
+};
 
-        <div className="mt-6 space-y-3">
-          <CourseProgressLine stages={stages} />
-          <StartButton stages={stages} courseSlug={course.slug} />
-        </div>
-      </article>
+function CourseCard({ course }: { course: Course }) {
+  const stages = getOutline(course);
+  return (
+    <CourseProgressProvider course={course.id}>
+      <Card
+        of={course}
+        kind={`Course · ${course.level}`}
+        picture={PICTURES[course.id]}
+        start={
+          <>
+            <CourseProgressLine stages={stages} />
+            <StartButton stages={stages} courseSlug={course.slug} />
+          </>
+        }
+      />
+    </CourseProgressProvider>
+  );
+}
+
+function LabCard({ lab }: { lab: Lab }) {
+  return (
+    <CourseProgressProvider course={lab.id}>
+      <Card
+        of={lab}
+        kind="Virtual lab · Beginner"
+        picture={<LabPreview href={courseHref(lab)} className="aspect-2/1" />}
+        start={
+          <LabStart
+            href={courseHref(lab)}
+            ids={lab.lessons}
+            minutes={lab.minutes}
+          />
+        }
+      />
     </CourseProgressProvider>
   );
 }
