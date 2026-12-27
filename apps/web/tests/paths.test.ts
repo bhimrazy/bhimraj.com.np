@@ -4,6 +4,7 @@ import {
   resolveSteps,
   stepName,
 } from "@/components/resources/paths";
+import { flattenStages, groupByStage } from "@/components/resources/stages";
 
 describe("resolveSteps", () => {
   const bySlug = new Map([
@@ -56,6 +57,56 @@ describe("resolveSteps", () => {
         bySlug,
       ),
     ).toThrow(/twice/);
+  });
+});
+
+describe("stages", () => {
+  const step = (resource: string) => ({ resource, why: "" });
+  const stages = [
+    { title: "One", goal: "g1", steps: [step("a"), step("b")] },
+    { title: "Two", goal: "g2", steps: [step("c")] },
+  ];
+
+  it("flattens stages into one numbered list and keeps each stage's size", () => {
+    const flat = flattenStages({ slug: "p", steps: [], stages });
+    expect(flat.steps.map((s) => s.resource)).toEqual(["a", "b", "c"]);
+    expect(flat.stages).toEqual([
+      { title: "One", goal: "g1", size: 2 },
+      { title: "Two", goal: "g2", size: 1 },
+    ]);
+  });
+
+  it("leaves a path without stages as it is", () => {
+    const flat = flattenStages({
+      slug: "p",
+      steps: [step("a"), step("b")],
+      stages: [],
+    });
+    expect(flat).toEqual({ steps: [step("a"), step("b")], stages: [] });
+  });
+
+  it("refuses a path with both steps and stages, or under two steps", () => {
+    expect(() =>
+      flattenStages({ slug: "p", steps: [step("x")], stages }),
+    ).toThrow(/both/);
+    expect(() =>
+      flattenStages({ slug: "p", steps: [step("x")], stages: [] }),
+    ).toThrow(/two steps/);
+  });
+
+  it("splits steps back into stages, numbering on from the stage before", () => {
+    const { stages: sized } = flattenStages({ slug: "p", steps: [], stages });
+    const groups = groupByStage(["a", "b", "c"], sized);
+    expect(groups.map((g) => [g.stage?.title, g.first, g.steps])).toEqual([
+      ["One", 1, ["a", "b"]],
+      ["Two", 3, ["c"]],
+    ]);
+  });
+
+  it("treats a path without stages as one untitled group", () => {
+    expect(groupByStage(["a", "b"], [])).toEqual([
+      { stage: null, first: 1, steps: ["a", "b"] },
+    ]);
   });
 });
 

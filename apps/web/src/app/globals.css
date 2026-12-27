@@ -72,13 +72,15 @@
   --site-card-bg: #ffffff;
   /* Topic colours on /resources (edges and dots, not text). Amber and green
      are darkened toward the text colour; each is at least 4.2:1 on
-     bg-secondary. Violet is info mixed with danger, so red stays for errors. */
+     bg-secondary. Violet is info mixed with danger, so red stays for errors;
+     rose is a pink, not a red. */
   --site-topic-amber: #ab611a;
   --site-topic-blue: #3a5f95;
   --site-topic-green: #228540;
   --site-topic-violet: #804496;
   --site-topic-teal: #2a7a74;
   --site-topic-stone: #66605a;
+  --site-topic-rose: #a3366f;
   --site-radius: 12px;
   --site-radius-sm: 8px;
 }
@@ -111,6 +113,7 @@
   --site-topic-violet: #bb89d8;
   --site-topic-teal: #5cb8ad;
   --site-topic-stone: #968e79;
+  --site-topic-rose: #e487b4;
 }
 
 /* What lies over the lab's 3D scene, which is bright in both themes. The theme
@@ -162,6 +165,7 @@
   --color-site-topic-violet: var(--site-topic-violet);
   --color-site-topic-teal: var(--site-topic-teal);
   --color-site-topic-stone: var(--site-topic-stone);
+  --color-site-topic-rose: var(--site-topic-rose);
 
   /* Animations */
   --animate-pulse-dot: pulse-dot 2s ease infinite;

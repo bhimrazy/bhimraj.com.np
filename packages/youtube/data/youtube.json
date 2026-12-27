@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-19T10:13:52.122Z",
+  "generatedAt": "2026-12-27T18:08:52.558Z",
   "playlists": {
     "PL57nT7tSGAAUDnli1LhTOoCxlEPGS19vH": {
       "id": "PL57nT7tSGAAUDnli1LhTOoCxlEPGS19vH",
@@ -1943,6 +1943,203 @@
           "rawTitle": "CMU Advanced NLP 2024 (23): Multilingual NLP",
           "durationSec": 4426,
           "publishedAt": "2024-05-15T11:38:04Z",
+          "embeddable": true
+        }
+      ]
+    },
+    "PLA6Ht2dJt3SId7vE9P5mppWdj65_l6hl7": {
+      "id": "PLA6Ht2dJt3SId7vE9P5mppWdj65_l6hl7",
+      "title": "MIT 6.566: Computer Systems Security (Spring 2026)",
+      "channel": "Nickolai Zeldovich",
+      "lectures": [
+        {
+          "id": "-Z-Z_lmA7nE",
+          "title": "Introduction",
+          "number": 1,
+          "speakers": null,
+          "rawTitle": "6.566 Spring 2026 Lecture 1: Introduction",
+          "durationSec": 5220,
+          "publishedAt": "2026-05-19T15:46:02Z",
+          "embeddable": true
+        },
+        {
+          "id": "qwSPXRBp-XQ",
+          "title": "OS and VM isolation",
+          "number": 2,
+          "speakers": null,
+          "rawTitle": "6.566 Spring 2026 Lecture 2: OS and VM isolation",
+          "durationSec": 5027,
+          "publishedAt": "2026-05-18T15:05:58Z",
+          "embeddable": true
+        },
+        {
+          "id": "TVYB-Et4hmw",
+          "title": "Software fault isolation",
+          "number": 3,
+          "speakers": null,
+          "rawTitle": "6.566 Spring 2026 Lecture 3: Software fault isolation",
+          "durationSec": 5220,
+          "publishedAt": "2026-05-18T15:04:50Z",
+          "embeddable": true
+        },
+        {
+          "id": "Nxm46Qi61Jg",
+          "title": "Trusted hardware",
+          "number": 4,
+          "speakers": null,
+          "rawTitle": "6.566 Spring 2026 Lecture 4: Trusted hardware",
+          "durationSec": 5261,
+          "publishedAt": "2026-05-18T15:04:43Z",
+          "embeddable": true
+        },
+        {
+          "id": "ABHyM2gJ5Bw",
+          "title": "Privilege separation",
+          "number": 5,
+          "speakers": null,
+          "rawTitle": "6.566 Spring 2026 Lecture 5: Privilege separation",
+          "durationSec": 5350,
+          "publishedAt": "2026-05-18T15:06:06Z",
+          "embeddable": true
+        },
+        {
+          "id": "68o0a6DvwiQ",
+          "title": "Data center infrastructure",
+          "number": 6,
+          "speakers": null,
+          "rawTitle": "6.566 Spring 2026 Lecture 6: Data center infrastructure",
+          "durationSec": 5232,
+          "publishedAt": "2026-05-18T15:06:04Z",
+          "embeddable": true
+        },
+        {
+          "id": "ThrnsQ-Fnrw",
+          "title": "Mobile phone security",
+          "number": 7,
+          "speakers": null,
+          "rawTitle": "6.566 Spring 2026 Lecture 7: Mobile phone security",
+          "durationSec": 5291,
+          "publishedAt": "2026-05-18T15:07:41Z",
+          "embeddable": true
+        },
+        {
+          "id": "KDKbXNKSoxI",
+          "title": "Web security model",
+          "number": 8,
+          "speakers": null,
+          "rawTitle": "6.566 Spring 2026 Lecture 8: Web security model",
+          "durationSec": 5219,
+          "publishedAt": "2026-05-18T15:07:10Z",
+          "embeddable": true
+        },
+        {
+          "id": "_95SDvnHjKI",
+          "title": "Buffer overflow defenses",
+          "number": 9,
+          "speakers": null,
+          "rawTitle": "6.566 Spring 2026 Lecture 9: Buffer overflow defenses",
+          "durationSec": 5519,
+          "publishedAt": "2026-05-18T15:08:46Z",
+          "embeddable": true
+        },
+        {
+          "id": "PTIUQhbDzCE",
+          "title": "Symbolic execution",
+          "number": 10,
+          "speakers": null,
+          "rawTitle": "6.566 Spring 2026 Lecture 10: Symbolic execution",
+          "durationSec": 5196,
+          "publishedAt": "2026-05-18T15:09:13Z",
+          "embeddable": true
+        },
+        {
+          "id": "BNLdRJt_1Us",
+          "title": "Supply chain security (Russ Cox)",
+          "number": 11,
+          "speakers": null,
+          "rawTitle": "6.566 Spring 2026 Lecture 11: Supply chain security (Russ Cox)",
+          "durationSec": 5219,
+          "publishedAt": "2026-05-18T15:09:26Z",
+          "embeddable": true
+        },
+        {
+          "id": "_6xCZsnRae0",
+          "title": "Network security",
+          "number": 12,
+          "speakers": null,
+          "rawTitle": "6.566 Spring 2026 Lecture 12: Network security",
+          "durationSec": 5219,
+          "publishedAt": "2026-05-18T15:09:21Z",
+          "embeddable": true
+        },
+        {
+          "id": "sZhfEEUaL6c",
+          "title": "Secure channels",
+          "number": 13,
+          "speakers": null,
+          "rawTitle": "6.566 Spring 2026 Lecture 13: Secure channels",
+          "durationSec": 5519,
+          "publishedAt": "2026-05-18T15:10:03Z",
+          "embeddable": true
+        },
+        {
+          "id": "_lkyCPRE6_8",
+          "title": "Certificates",
+          "number": 14,
+          "speakers": null,
+          "rawTitle": "6.566 Spring 2026 Lecture 14: Certificates",
+          "durationSec": 5089,
+          "publishedAt": "2026-05-18T15:12:10Z",
+          "embeddable": true
+        },
+        {
+          "id": "fE4PZu5Pwts",
+          "title": "User authentication",
+          "number": 15,
+          "speakers": null,
+          "rawTitle": "6.566 Spring 2026 Lecture 15: User authentication",
+          "durationSec": 5263,
+          "publishedAt": "2026-05-18T15:13:05Z",
+          "embeddable": true
+        },
+        {
+          "id": "JW_wlirzJZ0",
+          "title": "Decentralized key management (Max Krohn)",
+          "number": 16,
+          "speakers": null,
+          "rawTitle": "6.566 Spring 2026 Lecture 16: Decentralized key management (Max Krohn)",
+          "durationSec": 5220,
+          "publishedAt": "2026-05-18T15:12:01Z",
+          "embeddable": true
+        },
+        {
+          "id": "kaxh-zH_G0k",
+          "title": "AI agent security (Anish Athalye)",
+          "number": 17,
+          "speakers": null,
+          "rawTitle": "6.566 Spring 2026 Lecture 17: AI agent security (Anish Athalye)",
+          "durationSec": 5097,
+          "publishedAt": "2026-05-21T16:14:26Z",
+          "embeddable": true
+        },
+        {
+          "id": "29T8TshmiJY",
+          "title": "Messaging security",
+          "number": 18,
+          "speakers": null,
+          "rawTitle": "6.566 Spring 2026 Lecture 18: Messaging security",
+          "durationSec": 5455,
+          "publishedAt": "2026-05-18T15:12:11Z",
+          "embeddable": true
+        },
+        {
+          "id": "qnLY9XAmqgw",
+          "title": "Anonymous communication",
+          "number": 20,
+          "speakers": null,
+          "rawTitle": "6.566 Spring 2026 Lecture 20: Anonymous communication",
+          "durationSec": 5162,
+          "publishedAt": "2026-05-18T15:14:25Z",
           "embeddable": true
         }
       ]
@@ -4167,6 +4364,393 @@
           "rawTitle": "EfficientML.ai Lecture 19 - Distributed-Training (Part II) (MIT 6.5940 Fall 2026)",
           "durationSec": 3621,
           "publishedAt": "2026-12-02T16:40:59Z",
+          "embeddable": true
+        }
+      ]
+    },
+    "PLJTQO2r98KU8": {
+      "id": "PLJTQO2r98KU8",
+      "title": "[CS161 FA26] Lectures",
+      "channel": "CS 161 (Computer Security) at UC Berkeley",
+      "lectures": [
+        {
+          "id": "9gzmFcPmpbY",
+          "title": "Introduction and Security Principles",
+          "number": 1,
+          "speakers": null,
+          "rawTitle": "[CS161 FA26] Lecture 1: Introduction and Security Principles",
+          "durationSec": 3077,
+          "publishedAt": "2026-08-31T23:47:30Z",
+          "embeddable": true
+        },
+        {
+          "id": "Nk_nKhXT-vQ",
+          "title": "x86 Assembly and Call Stack",
+          "number": 2,
+          "speakers": null,
+          "rawTitle": "[CS161 FA26] Lecture 2: x86 Assembly and Call Stack",
+          "durationSec": 3240,
+          "publishedAt": "2026-08-31T23:56:55Z",
+          "embeddable": true
+        },
+        {
+          "id": "M_pKOL8GG_E",
+          "title": "Memory Safety Vulnerabilities",
+          "number": 3,
+          "speakers": null,
+          "rawTitle": "[CS161 FA26] Lecture 3: Memory Safety Vulnerabilities",
+          "durationSec": 3240,
+          "publishedAt": "2026-08-31T23:57:51Z",
+          "embeddable": true
+        },
+        {
+          "id": "HBNJNYP7GoA",
+          "title": "Memory Safety Vulnerabilities (continued)",
+          "number": 4,
+          "speakers": null,
+          "rawTitle": "[CS161 FA26] Lecture 4: Memory Safety Vulnerabilities (continued)",
+          "durationSec": 3097,
+          "publishedAt": "2026-09-02T20:08:26Z",
+          "embeddable": true
+        },
+        {
+          "id": "xzsESLGJBc4",
+          "title": "Mitigating Memory Safety Vulnerabilites",
+          "number": 5,
+          "speakers": null,
+          "rawTitle": "[CS161 FA26] Lecture 5: Mitigating Memory Safety Vulnerabilites",
+          "durationSec": 3041,
+          "publishedAt": "2026-09-04T20:24:58Z",
+          "embeddable": true
+        },
+        {
+          "id": "hAwJdf9tcTk",
+          "title": "Mitigating Memory Safety Vulnerabilities (continued)",
+          "number": 6,
+          "speakers": null,
+          "rawTitle": "[CS161 FA26] Lecture 6: Mitigating Memory Safety Vulnerabilities (continued)",
+          "durationSec": 2974,
+          "publishedAt": "2026-09-09T22:41:17Z",
+          "embeddable": true
+        },
+        {
+          "id": "PZAXOZySk8I",
+          "title": "Authentication, Cryptographic Hashes",
+          "number": 7,
+          "speakers": null,
+          "rawTitle": "[CS161 FA26] Lecture 7: Authentication, Cryptographic Hashes",
+          "durationSec": 3240,
+          "publishedAt": "2026-09-14T23:17:00Z",
+          "embeddable": true
+        },
+        {
+          "id": "XuB2JzQTjak",
+          "title": "MACs",
+          "number": 8,
+          "speakers": null,
+          "rawTitle": "[CS161 FA26] Lecture 8: MACs",
+          "durationSec": 3240,
+          "publishedAt": "2026-09-14T23:17:47Z",
+          "embeddable": true
+        },
+        {
+          "id": "NqPES5fFafM",
+          "title": "Signatures",
+          "number": 9,
+          "speakers": null,
+          "rawTitle": "[CS161 FA26] Lecture 9: Signatures",
+          "durationSec": 3006,
+          "publishedAt": "2026-09-16T22:51:32Z",
+          "embeddable": true
+        },
+        {
+          "id": "sCpAPMTBR6o",
+          "title": "Public-Key Infrastructure",
+          "number": 10,
+          "speakers": null,
+          "rawTitle": "[CS161 FA26] Lecture 10: Public-Key Infrastructure",
+          "durationSec": 2947,
+          "publishedAt": "2026-09-21T20:20:20Z",
+          "embeddable": true
+        },
+        {
+          "id": "OkXSr5FTmZ4",
+          "title": "Public-Key Infrastructure (continued)",
+          "number": 11,
+          "speakers": null,
+          "rawTitle": "[CS161 FA26] Lecture 11: Public-Key Infrastructure (continued)",
+          "durationSec": 2892,
+          "publishedAt": "2026-09-21T20:21:44Z",
+          "embeddable": true
+        },
+        {
+          "id": "TPdKPuhAzW4",
+          "title": "Symmetric-Key Encryption",
+          "number": 12,
+          "speakers": null,
+          "rawTitle": "[CS161 FA26] Lecture 12: Symmetric-Key Encryption",
+          "durationSec": 3004,
+          "publishedAt": "2026-09-23T22:44:03Z",
+          "embeddable": true
+        },
+        {
+          "id": "m1KBB_93QSQ",
+          "title": "Symmetric-Key Encryption (continued)",
+          "number": 13,
+          "speakers": null,
+          "rawTitle": "[CS161 FA26] Lecture 13: Symmetric-Key Encryption (continued)",
+          "durationSec": 3074,
+          "publishedAt": "2026-09-25T21:41:43Z",
+          "embeddable": true
+        },
+        {
+          "id": "hxRLHmcYsEA",
+          "title": "Authenticated Encryption",
+          "number": 14,
+          "speakers": null,
+          "rawTitle": "[CS161 FA26] Lecture 14: Authenticated Encryption",
+          "durationSec": 2971,
+          "publishedAt": "2026-09-29T03:33:18Z",
+          "embeddable": true
+        },
+        {
+          "id": "ByK63-M7KJs",
+          "title": "Diffie-Hellman Key Exchange, Public-Key Encryption",
+          "number": 15,
+          "speakers": null,
+          "rawTitle": "[CS161 FA26] Lecture 15: Diffie-Hellman Key Exchange, Public-Key Encryption",
+          "durationSec": 3059,
+          "publishedAt": "2026-09-30T22:53:13Z",
+          "embeddable": true
+        },
+        {
+          "id": "tH4nfPz7XKc",
+          "title": "How the Internet Works",
+          "number": 16,
+          "speakers": null,
+          "rawTitle": "[CS161 FA26] Lecture 16: How the Internet Works",
+          "durationSec": 2990,
+          "publishedAt": "2026-10-05T22:55:28Z",
+          "embeddable": true
+        },
+        {
+          "id": "JHAhJOIqAj4",
+          "title": "Low-Level Network Attacks",
+          "number": 17,
+          "speakers": null,
+          "rawTitle": "[CS161 FA26] Lecture 17: Low-Level Network Attacks",
+          "durationSec": 3080,
+          "publishedAt": "2026-10-05T22:54:37Z",
+          "embeddable": true
+        },
+        {
+          "id": "0Tu3Oun9S1Y",
+          "title": "TLS",
+          "number": 18,
+          "speakers": null,
+          "rawTitle": "[CS161 FA26] Lecture 18: TLS",
+          "durationSec": 2981,
+          "publishedAt": "2026-10-08T00:47:52Z",
+          "embeddable": true
+        },
+        {
+          "id": "KnBQVH2KfDE",
+          "title": "What TLS Doesn't Solve",
+          "number": 19,
+          "speakers": null,
+          "rawTitle": "[CS161 FA26] Lecture 19: What TLS Doesn't Solve",
+          "durationSec": 3240,
+          "publishedAt": "2026-10-13T20:24:23Z",
+          "embeddable": true
+        },
+        {
+          "id": "_yOCAX0tTu4",
+          "title": "End-to-End Security",
+          "number": 20,
+          "speakers": null,
+          "rawTitle": "[CS161 FA26] Lecture 20: End-to-End Security",
+          "durationSec": 3240,
+          "publishedAt": "2026-10-13T20:25:12Z",
+          "embeddable": true
+        },
+        {
+          "id": "oTHRO3QRbm0",
+          "title": "End-to-End Security (continued)",
+          "number": 21,
+          "speakers": null,
+          "rawTitle": "[CS161 FA26] Lecture 21: End-to-End Security (continued)",
+          "durationSec": 3240,
+          "publishedAt": "2026-10-19T19:35:24Z",
+          "embeddable": true
+        },
+        {
+          "id": "FqE9skvXAf0",
+          "title": "Network Defense",
+          "number": 22,
+          "speakers": null,
+          "rawTitle": "[CS161 FA26] Lecture 22: Network Defense",
+          "durationSec": 3240,
+          "publishedAt": "2026-10-19T19:38:41Z",
+          "embeddable": true
+        },
+        {
+          "id": "Uox_lSq0jxM",
+          "title": "Intro to Web Applications",
+          "number": 23,
+          "speakers": null,
+          "rawTitle": "[CS161 FA26] Lecture 23: Intro to Web Applications",
+          "durationSec": 3240,
+          "publishedAt": "2026-10-20T18:15:47Z",
+          "embeddable": true
+        },
+        {
+          "id": "6riZN8EOdLU",
+          "title": "SQL Injection",
+          "number": 24,
+          "speakers": null,
+          "rawTitle": "[CS161 FA26] Lecture 24: SQL Injection",
+          "durationSec": 3240,
+          "publishedAt": "2026-10-26T22:56:56Z",
+          "embeddable": true
+        },
+        {
+          "id": "dg8a95IQ9vI",
+          "title": "XSS",
+          "number": 25,
+          "speakers": null,
+          "rawTitle": "[CS161 FA26] Lecture 25: XSS",
+          "durationSec": 3240,
+          "publishedAt": "2026-10-26T22:57:06Z",
+          "embeddable": true
+        },
+        {
+          "id": "JEuOpwtr2bk",
+          "title": "Web Authentication, CSRF",
+          "number": 26,
+          "speakers": null,
+          "rawTitle": "[CS161 FA26] Lecture 26: Web Authentication, CSRF",
+          "durationSec": 3240,
+          "publishedAt": "2026-10-26T22:57:27Z",
+          "embeddable": true
+        },
+        {
+          "id": "NAJ1k84YydQ",
+          "title": "UI Security",
+          "number": 27,
+          "speakers": null,
+          "rawTitle": "[CS161 FA26] Lecture 27: UI Security",
+          "durationSec": 3029,
+          "publishedAt": "2026-10-30T19:19:55Z",
+          "embeddable": true
+        },
+        {
+          "id": "tblDAchaz_4",
+          "title": "Isolation I: Benefits",
+          "number": 28,
+          "speakers": null,
+          "rawTitle": "[CS161 FA26] Lecture 28: Isolation I: Benefits",
+          "durationSec": 3240,
+          "publishedAt": "2026-11-05T00:53:44Z",
+          "embeddable": true
+        },
+        {
+          "id": "juZTuRTrQj8",
+          "title": "Isolation II: Techniques",
+          "number": 29,
+          "speakers": null,
+          "rawTitle": "[CS161 FA26] Lecture 29: Isolation II: Techniques",
+          "durationSec": 3240,
+          "publishedAt": "2026-11-05T00:53:56Z",
+          "embeddable": true
+        },
+        {
+          "id": "WUvPuFU_2oA",
+          "title": "Access Control",
+          "number": 30,
+          "speakers": null,
+          "rawTitle": "[CS161 FA26] Lecture 30: Access Control",
+          "durationSec": 3240,
+          "publishedAt": "2026-11-05T00:54:14Z",
+          "embeddable": true
+        },
+        {
+          "id": "OziSfPMTTRw",
+          "title": "Hardware Security",
+          "number": 31,
+          "speakers": null,
+          "rawTitle": "[CS161 FA26] Lecture 31: Hardware Security",
+          "durationSec": 3240,
+          "publishedAt": "2026-11-09T22:27:10Z",
+          "embeddable": true
+        },
+        {
+          "id": "W9AITXoW2nM",
+          "title": "Hardware Security (continued), AI Security 1",
+          "number": 32,
+          "speakers": null,
+          "rawTitle": "[CS161 FA26] Lecture 32: Hardware Security (continued), AI Security 1",
+          "durationSec": 3240,
+          "publishedAt": "2026-11-09T22:27:32Z",
+          "embeddable": true
+        },
+        {
+          "id": "kSX3FsUK9qY",
+          "title": "AI Security 2",
+          "number": 33,
+          "speakers": null,
+          "rawTitle": "[CS161 FA26] Lecture 33: AI Security 2",
+          "durationSec": 3240,
+          "publishedAt": "2026-11-16T20:46:41Z",
+          "embeddable": true
+        },
+        {
+          "id": "eGYRJpkOTd4",
+          "title": "AI Security 3",
+          "number": 34,
+          "speakers": null,
+          "rawTitle": "[CS161 FA26] Lecture 34: AI Security 3",
+          "durationSec": 3240,
+          "publishedAt": "2026-11-16T21:38:07Z",
+          "embeddable": true
+        },
+        {
+          "id": "Up4oX01aMiA",
+          "title": "AI Security 4",
+          "number": 35,
+          "speakers": null,
+          "rawTitle": "[CS161 FA26] Lecture 35: AI Security 4",
+          "durationSec": 3240,
+          "publishedAt": "2026-11-20T21:14:42Z",
+          "embeddable": true
+        },
+        {
+          "id": "9mSx2GmBPq0",
+          "title": "Randomness, Crypto Implementation Bugs",
+          "number": 36,
+          "speakers": null,
+          "rawTitle": "[CS161 FA26] Lecture 36: Randomness, Crypto Implementation Bugs",
+          "durationSec": 3060,
+          "publishedAt": "2026-11-20T21:15:43Z",
+          "embeddable": true
+        },
+        {
+          "id": "nrD9vv4QcIY",
+          "title": "Case study: Secure messaging",
+          "number": 37,
+          "speakers": null,
+          "rawTitle": "[CS161 FA26] Lecture 37: Case study: Secure messaging",
+          "durationSec": 3240,
+          "publishedAt": "2026-12-10T22:58:04Z",
+          "embeddable": true
+        },
+        {
+          "id": "4ZSezxdadyk",
+          "title": "Ask me anything",
+          "number": 38,
+          "speakers": null,
+          "rawTitle": "[CS161 FA26] Lecture 38: Ask me anything",
+          "durationSec": 3240,
+          "publishedAt": "2026-12-10T22:58:11Z",
           "embeddable": true
         }
       ]

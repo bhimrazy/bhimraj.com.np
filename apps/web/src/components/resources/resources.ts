@@ -23,6 +23,7 @@ import {
   keepVideo,
 } from "./editions";
 import { pathVideo, resolveSteps, stepName } from "./paths";
+import type { PathStage } from "./stages";
 import type { TopicGroup } from "./taxonomy";
 
 /** Featured first, then newest added. */
@@ -167,6 +168,8 @@ export type ResolvedPath = {
   forWho: string;
   intro: string | null;
   steps: PathStep[];
+  /** Headings over runs of steps; empty for a path without stages. */
+  stages: PathStage[];
   /** Synced lecture time across all steps. */
   totalSec: number;
   /** Steps with no synced lectures, left out of `totalSec`. */
@@ -191,6 +194,7 @@ function resolvePath(path: LearningPath): ResolvedPath {
     forWho: path.forWho,
     intro: path.intro,
     steps,
+    stages: path.stages,
     ...pathVideo(steps.map((s) => s.resource)),
   };
 }

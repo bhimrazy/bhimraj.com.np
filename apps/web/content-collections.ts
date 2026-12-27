@@ -22,6 +22,7 @@ import { rehypeTableLabels } from "./src/components/learn/rehype-table-labels";
 import { remarkLessonCode } from "./src/components/learn/remark-lesson-code";
 import { codeTransformers } from "./src/components/mdx/shiki-transformers";
 import { normaliseEditions } from "./src/components/resources/editions";
+import { flattenStages } from "./src/components/resources/stages";
 import {
   MATERIAL_KINDS,
   RESOURCE_KINDS,
@@ -342,6 +343,13 @@ const Resource = defineCollection({
   },
 });
 
+const pathStep = z.object({
+  /** A resource's file name, without `.md`. */
+  resource: z.string(),
+  /** One line on why it comes at this point. */
+  why: z.string(),
+});
+
 /**
  * A route through resources in an order I chose. `getPaths()` checks each
  * step's slug against the resources, so a typo fails the build.
@@ -358,22 +366,28 @@ const LearningPath = defineCollection({
     forWho: z.string(),
     /** Position on /resources, lowest first. */
     order: z.number().int().default(100),
-    steps: z
+    steps: z.array(pathStep).default([]),
+    /** In place of `steps`, for a longer path: steps under headings. */
+    stages: z
       .array(
         z.object({
-          /** A resource's file name, without `.md`. */
-          resource: z.string(),
-          /** One line on why it comes at this point. */
-          why: z.string(),
+          title: z.string(),
+          /** One sentence on what you can do after the stage. */
+          goal: z.string(),
+          steps: z.array(pathStep).min(1),
         }),
       )
-      .min(2),
+      .default([]),
   }),
   transform: async (document, context) => {
     const intro = document.content.trim()
       ? await compileMarkdown(context, document, { rehypePlugins })
       : null;
-    return { ...document, intro };
+    return {
+      ...document,
+      ...flattenStages({ slug: document._meta.path, ...document }),
+      intro,
+    };
   },
 });
 
