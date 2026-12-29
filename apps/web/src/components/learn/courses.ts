@@ -26,6 +26,8 @@ export type Course = {
   slug: string;
   title: string;
   promise: string;
+  /** Its entry in the Learn menu. */
+  menu: { label: string; note: string };
   forWho: string;
   /** For structured data: the level and what to know before starting. */
   level: "Beginner" | "Intermediate" | "Advanced";
@@ -48,6 +50,7 @@ export const rustCourse: Course = {
   title: "Learn Rust by building a tokenizer",
   promise:
     "For Python developers. You build a byte-pair tokenizer, the kind behind GPT-style models, one small step at a time, and finish by importing it from Python.",
+  menu: { label: "Rust", note: "For Python developers" },
   forWho:
     "You write Python and are at home with functions, dicts and classes. No C or systems background needed.",
   level: "Beginner",

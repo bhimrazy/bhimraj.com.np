@@ -1,4 +1,5 @@
 import GithubSlugger from "github-slugger";
+import { splitReferences } from "@/lib/references";
 
 /**
  * Turns GFM footnotes (`text[^id]` … `[^id]: source`) into the article's
@@ -10,6 +11,9 @@ import GithubSlugger from "github-slugger";
  * - Each marker gets an accessible name ("Reference 2") and a plain-text
  *   preview of its source, shown on hover or keyboard focus by CSS.
  * - Links whose text is a bare URL show host + path, so they fit a phone.
+ * - A long list keeps its first entries and tucks the rest into a native
+ *   <details> (works without JS; feeds open it). Entries keep their ids, so
+ *   every marker still points at its item.
  *
  * Types are declared locally, like rehypeArticle, to avoid `@types/hast`.
  */
@@ -183,6 +187,54 @@ function fixHeadingIds(tree: Parent) {
   }
 }
 
+/** Moves entries past the first few into a closed <details> after the list. */
+function collapseLong(section: Element) {
+  const index = section.children.findIndex((c) => isElement(c, "ol"));
+  const list = section.children[index] as Element | undefined;
+  if (!list) return;
+  const items = list.children.filter((c) => isElement(c, "li"));
+  const split = splitReferences(items.length);
+  if (!split) return;
+
+  const rest = items.slice(split.shown);
+  const first = list.children.indexOf(rest[0]);
+  list.children.splice(first);
+  const text = (value: string): Text => ({ type: "text", value });
+  const span = (className: string, value: string): Element => ({
+    type: "element",
+    tagName: "span",
+    properties: { className: [className] },
+    children: [text(value)],
+  });
+  section.children.splice(index + 1, 0, {
+    type: "element",
+    tagName: "details",
+    properties: { className: ["ref-more"] },
+    children: [
+      {
+        type: "element",
+        tagName: "summary",
+        properties: {},
+        children: [
+          span("ref-more-closed", split.label),
+          span("ref-more-open", "Show fewer"),
+        ],
+      },
+      {
+        type: "element",
+        tagName: "ol",
+        properties: {
+          role: "list",
+          start: split.shown + 1,
+          // CSS numbers entries with a counter, which ignores `start`.
+          style: `counter-reset: reference ${split.shown}`,
+        },
+        children: rest,
+      },
+    ],
+  });
+}
+
 export function references(tree: Parent) {
   let section: Element | undefined;
   for (const el of elements(tree)) {
@@ -223,6 +275,8 @@ export function references(tree: Parent) {
       );
     }
   }
+
+  collapseLong(section);
 
   const markUp = (parent: Parent) => {
     parent.children.forEach((sup, i) => {

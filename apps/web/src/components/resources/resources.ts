@@ -18,8 +18,8 @@ import type { ProgressCourse } from "./course-progress";
 import {
   byNumber,
   dropSeriesPrefix,
-  type Edition,
   earlierLine,
+  type Edition,
   keepVideo,
 } from "./editions";
 import { pathVideo, resolveSteps, stepName } from "./paths";

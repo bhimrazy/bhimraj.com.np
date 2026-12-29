@@ -68,10 +68,10 @@ export function ResourceExplorer({
     resources.some((r) => groupsOf(r.topics).includes(g)),
   );
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: runs once, on mount
   useEffect(() => {
     setFilters(parseFilters(window.location.search, allKinds));
     setReady(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once, on mount
   }, []);
 
   const texts = useMemo(

@@ -19,6 +19,27 @@
   }
 }
 
+/* A phone on its side, or a very low window: no room to stack things. */
+@custom-variant short {
+  @media (max-height: 520px) and (min-width: 640px) {
+    @slot;
+  }
+}
+
+/* A small phone, once the browser's own bars have taken their share. */
+@custom-variant low {
+  @media (min-height: 521px) and (max-height: 620px) and (max-width: 639px) {
+    @slot;
+  }
+}
+
+/* A desktop zoomed to 400%: no room for anything without scrolling. */
+@custom-variant tiny {
+  @media (max-height: 520px) and (max-width: 639px) {
+    @slot;
+  }
+}
+
 :root {
   /* Tab bar: gap below it, and the total bottom space it takes. */
   --tab-bar-offset: max(0.5rem, env(safe-area-inset-bottom));
@@ -26,7 +47,8 @@
 }
 
 /* ── Design tokens ───────────────────────────────────────────────── */
-:root {
+:root,
+.light-scheme {
   /* Light theme */
   --site-bg: #fafaf9;
   --site-bg-secondary: #f5f5f4;
@@ -89,6 +111,24 @@
   --site-topic-violet: #bb89d8;
   --site-topic-teal: #5cb8ad;
   --site-topic-stone: #968e79;
+}
+
+/* What lies over the lab's 3D scene, which is bright in both themes. The theme
+   below works these out once, on :root, so they are needed again here. */
+.light-scheme {
+  color-scheme: light;
+  color: var(--site-text);
+  --color-site-bg: var(--site-bg);
+  --color-site-bg-secondary: var(--site-bg-secondary);
+  --color-site-bg-tertiary: var(--site-bg-tertiary);
+  --color-site-text: var(--site-text);
+  --color-site-text-secondary: var(--site-text-secondary);
+  --color-site-text-tertiary: var(--site-text-tertiary);
+  --color-site-accent: var(--site-accent);
+  --color-site-on-accent: var(--site-on-accent);
+  --color-site-danger: var(--site-danger);
+  --color-site-border: var(--site-border);
+  --color-site-border-hover: var(--site-border-hover);
 }
 
 /* ── Tailwind theme ─────────────────────────────────────────────── */
@@ -185,6 +225,13 @@
   html {
     scroll-behavior: smooth;
     scrollbar-gutter: stable;
+  }
+
+  /* A dialog over the whole window takes the scrollbar's strip too. Base UI
+     keeps that strip with inline styles, so these have to be !important. */
+  html:has([data-full-window]) {
+    scrollbar-gutter: auto !important;
+    overflow-y: hidden !important;
   }
 
   body {
@@ -664,11 +711,9 @@
   content: "#";
 }
 .article-prose :is(h2, h3):hover .heading-anchor,
-/* biome-ignore lint/style/noDescendingSpecificity: the states set different properties, so order does not matter */
 .article-prose .heading-anchor:focus-visible {
   opacity: 1;
 }
-/* biome-ignore lint/style/noDescendingSpecificity: sets only colour, no overlap with the rule above */
 .article-prose .heading-anchor:hover {
   color: var(--site-accent);
 }
@@ -703,7 +748,6 @@
   color: var(--site-accent);
   text-decoration-color: var(--site-accent);
 }
-/* biome-ignore lint/style/noDescendingSpecificity: sets only the outline, no overlap with the hover rule */
 .article-prose a:focus-visible {
   border-radius: 0.125rem;
   outline: 2px solid var(--site-accent);
@@ -1136,6 +1180,15 @@
   }
 }
 
+/* Escape (see reference-behavior.tsx) hides a preview until the pointer or
+   focus moves. */
+.ref-preview-dismissed
+  .article-prose
+  a[data-footnote-ref]:is(:hover, :focus-visible)
+  + .ref-preview {
+  display: none;
+}
+
 .article-prose section[data-footnotes] {
   margin-top: 3.5rem;
   padding-top: 1.25rem;
@@ -1155,11 +1208,58 @@
   text-transform: uppercase;
   color: var(--site-text-tertiary);
 }
-.article-prose section[data-footnotes] > ol {
+.article-prose section[data-footnotes] > ol,
+.article-prose section[data-footnotes] > details > ol {
   margin: 0;
   padding: 0;
   list-style: none;
   counter-reset: reference;
+}
+.article-prose section[data-footnotes] > .ref-more > summary {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin: 0.5rem 0;
+  padding: 0.25rem 0;
+  width: fit-content;
+  cursor: pointer;
+  list-style: none;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--site-text-tertiary);
+}
+.article-prose
+  section[data-footnotes]
+  > .ref-more
+  > summary::-webkit-details-marker {
+  display: none;
+}
+.article-prose section[data-footnotes] > .ref-more > summary::before {
+  content: "";
+  width: 0.4rem;
+  height: 0.4rem;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  rotate: 45deg;
+  translate: 0 -0.1rem;
+}
+.article-prose section[data-footnotes] > .ref-more[open] > summary::before {
+  rotate: 225deg;
+  translate: 0 0.1rem;
+}
+.article-prose section[data-footnotes] > .ref-more > summary:hover {
+  color: var(--site-accent-text);
+}
+.article-prose section[data-footnotes] > .ref-more > summary:focus-visible {
+  outline: 2px solid var(--site-accent);
+  outline-offset: 2px;
+  border-radius: 0.25rem;
+}
+.article-prose section[data-footnotes] > .ref-more[open] .ref-more-closed,
+.article-prose section[data-footnotes] > .ref-more:not([open]) .ref-more-open {
+  display: none;
 }
 /* Negative inline margin lets the :target tint bleed past the text while
    the numbers stay on the article's left edge. */
@@ -1227,6 +1327,19 @@
 }
 .article-prose a[data-footnote-backref] + a[data-footnote-backref] {
   margin-left: 0.125em;
+}
+/* On touch, each back-link is as wide as its 24px tap area, so the a b c of
+   one source don't share taps. Rows are taller than 24px, so neighbouring
+   entries don't either. */
+@media (pointer: coarse) {
+  .article-prose a[data-footnote-backref] {
+    display: inline-block;
+    min-width: 1.5rem;
+    text-align: center;
+  }
+  .article-prose a[data-footnote-backref] + a[data-footnote-backref] {
+    margin-left: 0;
+  }
 }
 .article-prose .ref-backarrow {
   margin-right: 0.25em;

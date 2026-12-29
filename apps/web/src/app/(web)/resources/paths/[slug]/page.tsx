@@ -108,7 +108,7 @@ export default async function PathPage({ params }: Props) {
             {path.intro && (
               <div
                 className="prose mt-6 max-w-none dark:prose-invert prose-p:leading-relaxed prose-p:text-site-text-secondary dark:prose-p:text-site-text-secondary prose-a:text-site-accent-text"
-                // biome-ignore lint/security/noDangerouslySetInnerHtml: compiled from my own markdown at build time
+                // eslint-disable-next-line react/no-danger -- compiled from my own markdown at build time
                 dangerouslySetInnerHTML={{ __html: path.intro }}
               />
             )}

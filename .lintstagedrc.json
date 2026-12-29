@@ -1,6 +1,0 @@
-{
-  "*.{js,jsx,mjs,ts,tsx,json,css,toml}": [
-    "biome check --write --no-errors-on-unmatched",
-    "bun fmt"
-  ]
-}

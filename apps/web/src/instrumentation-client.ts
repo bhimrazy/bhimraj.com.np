@@ -1,3 +1,4 @@
+import { isAnalyticsHost } from "@/lib/analytics-host";
 import { setPosthog } from "@/lib/posthog-client";
 
 const posthogKey = process.env.NEXT_PUBLIC_POSTHOG_KEY;
@@ -35,7 +36,7 @@ function loadGoogleAnalytics(id: string) {
   w.dataLayer = w.dataLayer || [];
   // gtag.js needs `arguments` objects in the dataLayer, not arrays.
   function gtag(..._args: unknown[]) {
-    // biome-ignore lint/complexity/noArguments: gtag.js requires Arguments
+    // eslint-disable-next-line prefer-rest-params -- gtag.js requires Arguments
     w.dataLayer?.push(arguments);
   }
   gtag("js", new Date());
@@ -60,7 +61,7 @@ function afterIdle() {
   }
 }
 
-if (posthogKey || gaId) {
+if ((posthogKey || gaId) && isAnalyticsHost(window.location.hostname)) {
   if (document.readyState === "complete") afterIdle();
   else window.addEventListener("load", afterIdle, { once: true });
 }
