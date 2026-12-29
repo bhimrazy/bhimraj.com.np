@@ -58,7 +58,8 @@ declare module "content-collections" {
       | "Multimodal LLMs"
       | "Model Serving"
       | "Computer Vision & Medical AI";
-    html: string;
+    mdx: string;
+    toc: import("@/lib/toc").TocItem[];
   }
 
   export interface Resource {
