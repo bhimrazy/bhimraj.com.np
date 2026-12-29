@@ -9,13 +9,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import MobileToc from "@/components/blog/mobile-toc";
+import ShareSidebar from "@/components/blog/share-sidebar";
 import Toc from "@/components/blog/toc";
 import { Chip } from "@/components/chip";
 import { Container } from "@/components/container";
 import ContactSection from "@/components/homepage/contact-section";
 import { JsonLd } from "@/components/json-ld";
 import { Pre } from "@/components/mdx/pre";
-import { CopyLinkButton } from "@/components/projects/copy-link-button";
 import { withUtm } from "@/components/projects/link-utils";
 import { ProjectFacts } from "@/components/projects/project-facts";
 import { ProjectHero } from "@/components/projects/project-hero";
@@ -103,6 +103,12 @@ export default async function ProjectDetail({
   const next = projects[index + 1];
   const stats = getRepoStats(project.githubLink);
   const showToc = projectHasToc(project.toc);
+  const share = {
+    title: project.tagline
+      ? `${project.title}: ${project.tagline}`
+      : project.title,
+    url: `${siteConfig.url}/projects/${project._meta.path}`,
+  };
 
   return (
     <main id="top">
@@ -194,9 +200,6 @@ export default async function ProjectDetail({
                     View on GitHub
                   </ArrowLink>
                 )}
-                <CopyLinkButton
-                  url={`${siteConfig.url}/projects/${project._meta.path}`}
-                />
               </div>
 
               {project.tags.length > 0 && (
@@ -216,6 +219,11 @@ export default async function ProjectDetail({
 
             <div className="prose max-w-none overflow-hidden text-[1.0625rem] wrap-break-word whitespace-normal dark:prose-invert prose-headings:scroll-mt-6 prose-headings:font-display prose-headings:font-bold prose-headings:tracking-tight dark:prose-headings:text-site-text prose-h2:text-2xl prose-h3:text-xl prose-p:leading-relaxed prose-p:text-site-text-secondary dark:prose-p:text-site-text-secondary prose-a:text-site-accent-text prose-a:no-underline hover:prose-a:underline prose-blockquote:border-l-site-accent prose-blockquote:not-italic dark:prose-strong:text-site-text prose-code:rounded prose-code:px-1.5 prose-code:py-0.5 prose-code:font-mono prose-code:text-[13px] prose-code:before:content-none prose-code:after:content-none dark:prose-code:text-site-text prose-pre:rounded-xl prose-pre:border prose-pre:text-[13px] dark:prose-pre:border-site-border prose-li:text-site-text-secondary dark:prose-li:text-site-text-secondary prose-img:rounded-xl prose-img:border dark:prose-img:border-site-border">
               <MDXContent code={project.mdx} components={{ pre: Pre }} />
+            </div>
+
+            {/* xl+ has the sticky share rail beside the page instead. */}
+            <div className="mt-12 xl:hidden">
+              <ShareSidebar {...share} orientation="horizontal" />
             </div>
 
             {(prev || next) && (
@@ -264,6 +272,12 @@ export default async function ProjectDetail({
               </nav>
             )}
           </div>
+
+          <aside className="hidden xl:block">
+            <div className="sticky top-28 w-fit">
+              <ShareSidebar {...share} />
+            </div>
+          </aside>
         </div>
       </Container>
       <ContactSection />
