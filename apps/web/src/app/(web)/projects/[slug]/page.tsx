@@ -22,7 +22,6 @@ import { ProjectHero } from "@/components/projects/project-hero";
 import {
   getRepoStats,
   getSortedProjects,
-  hasToc,
   liveLabel,
 } from "@/components/projects/projects";
 import { ArrowLink, PageHeader } from "@/components/section-heading";
@@ -33,6 +32,7 @@ import {
   buildBreadcrumbJsonLd,
   buildSoftwareSourceCodeJsonLd,
 } from "@/lib/structured-data";
+import { projectHasToc } from "@/lib/toc";
 import { cn } from "@/lib/utils";
 
 export async function generateMetadata({
@@ -102,7 +102,7 @@ export default async function ProjectDetail({
   const prev = projects[index - 1];
   const next = projects[index + 1];
   const stats = getRepoStats(project.githubLink);
-  const showToc = hasToc(project);
+  const showToc = projectHasToc(project.toc);
 
   return (
     <main id="top">

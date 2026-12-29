@@ -57,6 +57,12 @@ export function tocGroups(
 export const sectionCount = (items: TocItem[]) =>
   items.filter((i) => i.level === 2).length;
 
+/** A project page lists its contents only when long; most have two or three sections. */
+const PROJECT_TOC_FROM = 5;
+
+export const projectHasToc = (items: TocItem[]) =>
+  sectionCount(items) >= PROJECT_TOC_FROM;
+
 /** The h2 the active heading sits in, or null before the first heading. */
 export function currentChapter(
   items: TocItem[],
