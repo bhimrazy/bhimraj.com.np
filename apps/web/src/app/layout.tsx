@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { ActiveTabBar, TabBar } from "@/components/header/tab-bar";
 import { Pwa } from "@/components/pwa";
 import { ThemeProvider } from "@/components/theme-provider";
+import { blog } from "@/config/blog";
 import { siteConfig } from "@/config/site";
 import { BRAND_COLORS } from "@/lib/brand";
 import { startupImages } from "@/lib/ios-splash";
@@ -102,8 +103,8 @@ export default function RootLayout({
         <link
           rel="alternate"
           type="application/rss+xml"
-          title={`${siteConfig.author.name}: RSS feed`}
-          href="/feed.xml"
+          title={blog.feed.title}
+          href={blog.feed.path}
         />
         {/* Older iOS home-screen apps don't match display-mode: standalone;
             flag them before paint for the `installed` CSS variant. */}

@@ -128,6 +128,12 @@ const nextConfig: NextConfig = {
         ["/site.webmanifest", "/manifest.webmanifest"],
         ["/opengraph-image.jpg", "/opengraph-image"],
         ["/blog-opengraph.jpg", "/opengraph-image"],
+        // Addresses people and feed readers try when looking for the feed.
+        ["/rss", "/feed.xml"],
+        ["/rss.xml", "/feed.xml"],
+        ["/feed", "/feed.xml"],
+        ["/atom.xml", "/feed.xml"],
+        ["/index.xml", "/feed.xml"],
       ].map(([source, destination]) => ({
         source,
         destination,

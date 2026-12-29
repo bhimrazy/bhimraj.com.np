@@ -1,4 +1,7 @@
 import { compileMDX } from "@content-collections/mdx";
+import { MDXContent } from "@content-collections/mdx/react";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import rehypeSlug from "rehype-slug";
 import remarkGfm from "remark-gfm";
 import { describe, expect, it } from "vitest";
@@ -198,8 +201,8 @@ describe("shortUrl", () => {
 
 describe("references through the real MDX pipeline", () => {
   // The same plugins as the blog collection, with remark-gfm's own output.
-  async function render(content: string) {
-    const mdx = await compileMDX(
+  async function compile(content: string) {
+    return compileMDX(
       { cache: (key, fn) => fn(key) } as Parameters<typeof compileMDX>[0],
       {
         content,
@@ -216,8 +219,13 @@ describe("references through the real MDX pipeline", () => {
         rehypePlugins: [rehypeSlug, rehypeArticle],
       },
     );
-    return feedHtml(mdx, "/blog/x");
   }
+  const render = async (content: string) =>
+    renderToStaticMarkup(
+      createElement(MDXContent, { code: await compile(content) }),
+    );
+  const renderFeed = async (content: string) =>
+    feedHtml(await compile(content), "/blog/x");
   const sups = (html: string) =>
     [...html.matchAll(/<sup( class="[^"]*")?>/g)].map((m) => m[1] ?? "");
 
@@ -278,15 +286,15 @@ describe("references through the real MDX pipeline", () => {
     expect(after).toContain('style="counter-reset:reference 5"');
   });
 
-  it("gives feed readers the long list already open, with one label", async () => {
-    const html = await render(cited(12));
-    expect(html).toContain('<details open="" class="ref-more"');
-    expect(html).toContain("Show all 12 references");
-    expect(html).not.toContain("Show fewer");
+  it("gives feed readers the whole long list, with no control", async () => {
+    const html = await renderFeed(cited(12));
+    expect(html.match(/<li /g)).toHaveLength(12);
+    expect(html).toContain('start="6"');
+    expect(html).not.toMatch(/<details|Show all|Show fewer/);
   });
 
   it("opens the post's own folds in the feed too", async () => {
-    const html = await render(
+    const html = await renderFeed(
       "<details>\n<summary>More detail</summary>\n\nHidden text.\n\n</details>\n",
     );
     expect(html).toContain('<details open=""><summary>More detail</summary>');
