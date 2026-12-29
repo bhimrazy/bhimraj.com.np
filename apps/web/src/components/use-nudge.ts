@@ -14,9 +14,9 @@ import {
 } from "@/lib/feedback-nudge";
 import { readMemory } from "@/lib/feedback-widget-storage";
 
-/** Same rule as the launcher's `max-sm:[body:has([data-no-chat-launcher])_&]:hidden`. */
+/** Same rule as the launcher's `max-sm:` and `short:` classes. */
 const launcherHidden = () =>
-  window.matchMedia("(width < 40rem)").matches &&
+  window.matchMedia("(width < 40rem), (height <= 520px)").matches &&
   document.querySelector("[data-no-chat-launcher]") !== null;
 
 /** Text entry has focus; a quiz radio or a button doesn't count. An iframe
@@ -32,6 +32,9 @@ const labInView = () =>
     const { top, bottom } = lab.getBoundingClientRect();
     return top < window.innerHeight && bottom > 0;
   });
+
+/** The note would come up behind a full-window dialog, unseen. */
+const covered = () => document.querySelector("[data-full-window]") !== null;
 
 type Note = { line: string; trigger: NudgeTrigger; nth: number };
 
@@ -108,7 +111,8 @@ export function useNudge(pathname: string, isOpen: () => boolean) {
       const wait = nudgeWait(visit);
       if (wait > 0) return arm(wait, trigger);
       if (document.visibilityState !== "visible") return; // onVisibility rearms
-      if (isTyping() || labInView()) return arm(NUDGE_TIMING.retryMs, trigger);
+      if (isTyping() || labInView() || covered())
+        return arm(NUDGE_TIMING.retryMs, trigger);
       stop();
       const nth = recordNudge(pathname);
       setNote({

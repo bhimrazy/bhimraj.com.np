@@ -110,15 +110,18 @@ describe("listing a course", () => {
 
     expect(liveCourses([draft, live])).toEqual([live]);
     expect(learnIndexPaths([draft, live])).toEqual(["/learn"]);
-    // One live course: straight to it. More: the index.
+    // One live course: straight to it. More: the index, with a menu of them.
     expect(navLinks([draft, live]).at(-1)).toEqual({
       label: "Learn",
       href: "/learn/rust",
       section: "/learn",
     });
-    expect(navLinks([live, { ...live, slug: "python" }]).at(-1)?.href).toBe(
-      "/learn",
-    );
+    const both = navLinks([live, { ...live, slug: "python" }, draft]).at(-1);
+    expect(both?.href).toBe("/learn");
+    expect(both?.items?.map((i) => i.href)).toEqual([
+      "/learn/rust",
+      "/learn/python",
+    ]);
     const text = buildLlmsTxt({
       posts: [],
       projects: [],

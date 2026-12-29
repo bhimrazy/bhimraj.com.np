@@ -83,8 +83,8 @@ function InlineField({
 /**
  * Chat-style feedback box. Besides the launcher and its nudge, any element
  * with `data-open-chat` opens it; a value naming a topic picks that topic.
- * On phones, a `data-no-chat-launcher` element (video player, lesson) hides
- * the launcher, and the nudge waits.
+ * On phones, either way up, a `data-no-chat-launcher` element (video player,
+ * lesson) hides the launcher, and the nudge waits.
  */
 export default function FeedbackWidget() {
   // On a lesson or course page, its topic is offered first.
@@ -463,7 +463,7 @@ function Launcher({
   onDismissNudge: () => void;
 }) {
   return (
-    <div className="relative max-sm:[body:has([data-no-chat-launcher])_&]:hidden">
+    <div className="relative max-sm:[body:has([data-no-chat-launcher])_&]:hidden short:[body:has([data-no-chat-launcher])_&]:hidden">
       {/* Announces only the line, once; the note's buttons stay out of it. */}
       <p aria-live="polite" className="sr-only">
         {line ?? ""}
