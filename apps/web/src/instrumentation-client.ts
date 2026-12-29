@@ -1,3 +1,4 @@
+import { isAnalyticsHost } from "@/lib/analytics-host";
 import { setPosthog } from "@/lib/posthog-client";
 
 const posthogKey = process.env.NEXT_PUBLIC_POSTHOG_KEY;
@@ -60,7 +61,7 @@ function afterIdle() {
   }
 }
 
-if (posthogKey || gaId) {
+if ((posthogKey || gaId) && isAnalyticsHost(window.location.hostname)) {
   if (document.readyState === "complete") afterIdle();
   else window.addEventListener("load", afterIdle, { once: true });
 }
