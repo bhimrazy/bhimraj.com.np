@@ -34,7 +34,7 @@ export const metadata: Metadata = {
     url: siteConfig.url,
     title: siteConfig.name,
     description: siteConfig.description,
-    siteName: siteConfig.name,
+    siteName: siteConfig.author.name,
   },
   appleWebApp: {
     capable: true,
@@ -102,7 +102,7 @@ export default function RootLayout({
         <link
           rel="alternate"
           type="application/rss+xml"
-          title={`${siteConfig.name} — RSS Feed`}
+          title={`${siteConfig.author.name}: RSS feed`}
           href="/feed.xml"
         />
         {/* Older iOS home-screen apps don't match display-mode: standalone;

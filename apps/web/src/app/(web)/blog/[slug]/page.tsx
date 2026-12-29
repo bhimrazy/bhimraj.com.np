@@ -45,7 +45,7 @@ export async function generateMetadata({
       title,
       description,
       url: blogURL,
-      siteName: siteConfig.name,
+      siteName: siteConfig.author.name,
       authors: siteConfig.author.name,
       publishedTime: post.publishedAt,
       modifiedTime: post.updatedAt,

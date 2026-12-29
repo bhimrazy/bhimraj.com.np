@@ -1356,8 +1356,12 @@
   }
   /* Lessons keep them inset like the cards beside them; only their
      editors run edge to edge. */
+  .article-prose:not(.lesson-prose) :is(.shiki, .code-block) {
+    --code-px: 1rem;
+  }
+  /* The page's own side padding, so the page doesn't scroll sideways. */
   .article-prose:not(.lesson-prose) > :is(pre.shiki, .code-block) {
-    margin-inline: -1.25rem;
+    margin-inline: -1rem;
     border-inline: 0;
     border-radius: 0;
   }
