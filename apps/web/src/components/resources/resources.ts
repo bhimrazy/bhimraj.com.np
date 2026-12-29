@@ -5,12 +5,11 @@ import {
   type LearningPath,
   type Resource,
 } from "content-collections";
-import { formatHours } from "@/lib/format";
+import { formatHours, formatShortDate } from "@/lib/format";
 import {
   coverWord,
   groupOf,
   isRecommended,
-  kindSummary,
   sizeLabel,
   titleWithoutCode,
 } from "./catalogue";
@@ -132,25 +131,23 @@ export function getProgressCourses(): ProgressCourse[] {
   });
 }
 
-/** The line under the intro: counts, lecture hours and the last addition. */
-export function getCatalogueStats(resources: ResourceCardData[]): {
-  kinds: string;
-  hours: string | null;
-  updated: string | null;
-} {
+/** "36 entries · 322h of lectures · updated Dec 19, 2026". */
+export function catalogueOverview(resources: ResourceCardData[]): string {
   const totalSec = resources.reduce((sum, r) => sum + r.totalSec, 0);
   const updated =
     resources
       .map((r) => r.added)
       .sort()
       .at(-1) ?? null;
-  return {
-    kinds: kindSummary(resources.map((r) => r.kind)),
-    hours: totalSec > 0 ? formatHours(totalSec) : null,
+  return [
+    `${resources.length} entries`,
+    totalSec > 0 && `${formatHours(totalSec)} of lectures`,
     // The date alone: "2026-12-17T00:04" parses as local time, which the
     // UTC formatter can turn into the day before.
-    updated: updated?.slice(0, 10) ?? null,
-  };
+    updated && `updated ${formatShortDate(updated.slice(0, 10))}`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 }
 
 export type PathStep = {
@@ -165,6 +162,7 @@ export type ResolvedPath = {
   title: string;
   promise: string;
   forWho: string;
+  startIf: string;
   intro: string | null;
   steps: PathStep[];
   /** Synced lecture time across all steps. */
@@ -189,6 +187,7 @@ function resolvePath(path: LearningPath): ResolvedPath {
     title: path.title,
     promise: path.promise,
     forWho: path.forWho,
+    startIf: path.startIf,
     intro: path.intro,
     steps,
     ...pathVideo(steps.map((s) => s.resource)),

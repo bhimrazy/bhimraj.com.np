@@ -93,3 +93,10 @@ export function continueHref(s: CourseStatus): string {
   params.set("v", s.current.id);
   return `/resources/${s.slug}?${params}`;
 }
+
+/** "7 of 23 watched", or null before the first lecture is done. */
+export function watchedLabel(status?: CourseStatus): string | null {
+  return status && status.watched > 0
+    ? `${status.watched} of ${status.total} watched`
+    : null;
+}

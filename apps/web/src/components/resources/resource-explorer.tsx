@@ -14,6 +14,7 @@ import { capture } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
 import { CardGrid } from "./card-grid";
 import {
+  alsoCovers,
   countBy,
   type Filters,
   filtersToSearch,
@@ -21,7 +22,6 @@ import {
   groupsOf,
   haystack,
   hueOf,
-  INDEX_CAP,
   isFiltered,
   kindFiltersOf,
   kindLabel,
@@ -31,6 +31,7 @@ import {
   recommendedFirst,
   yearsOf,
 } from "./catalogue";
+import { ResourceRows } from "./resource-rows";
 import type { ResourceCardData } from "./resources";
 import {
   GROUP_INFO,
@@ -41,14 +42,17 @@ import {
 } from "./taxonomy";
 
 /**
- * The toolbar and the grid. The full list renders on the server; filtering
- * happens here, in memory. At this size an index or search library would
- * only add weight.
+ * The toolbar and the list: every entry as a row, or cards for the few a
+ * filter leaves. The full list renders on the server; filtering happens here,
+ * in memory. At this size an index or search library would only add weight.
  */
 export function ResourceExplorer({
   resources,
+  overview,
 }: {
   resources: ResourceCardData[];
+  /** The line above the full list: its size and last update. */
+  overview: string;
 }) {
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   // False until filters are restored from the URL; until then, writing the
@@ -132,11 +136,6 @@ export function ResourceExplorer({
   const topicCounts = countBy(without({ topic: null }), (r) =>
     groupsOf(r.topics),
   );
-  // What a topic page lists, for its "All N" link.
-  const topicTotals = useMemo(
-    () => countBy(resources, (r) => groupsOf(r.topics)),
-    [resources],
-  );
   const kindCounts = countBy(without({ kind: null }), (r) =>
     kindFiltersOf(r.kind),
   );
@@ -165,7 +164,7 @@ export function ResourceExplorer({
       ]
         .filter(Boolean)
         .join("")
-    : `All ${resources.length} entries, grouped by topic`;
+    : overview;
 
   return (
     <>
@@ -257,7 +256,7 @@ export function ResourceExplorer({
           aria-live="polite"
           className={cn(
             "pt-5.5 pb-5 font-mono text-xs text-site-text-tertiary",
-            (!filtered || visible.length === 0) && "sr-only",
+            visible.length === 0 && "sr-only",
           )}
         >
           {summary}
@@ -283,36 +282,50 @@ export function ResourceExplorer({
           <CardGrid items={ordered} showStar className="-mt-1" />
         ) : (
           groupForAll(visible).map((group, i) => {
-            // Hand-picked entries all show; a topic shows its first few and
-            // links to its page.
-            const total =
-              group.id === "recommended" ? 0 : (topicTotals.get(group.id) ?? 0);
-            const items =
+            const more =
               group.id === "recommended"
-                ? group.items
-                : group.items.slice(0, INDEX_CAP);
+                ? null
+                : alsoCovers(resources, group.id, group.items.length);
             return (
               <section
                 key={group.id}
                 aria-labelledby={`group-${group.id}`}
-                className={cn(i > 0 && "pt-8 sm:pt-12")}
+                className={cn(i > 0 && "pt-7 sm:pt-8")}
               >
-                <GroupHeading
-                  id={group.id}
-                  count={group.id === "recommended" ? items.length : total}
-                />
-                <CardGrid items={items} />
-                {group.id !== "recommended" && total > items.length && (
-                  <TopicLink group={group.id} total={total} />
+                <GroupHeading id={group.id} count={group.items.length} />
+                <ResourceRows items={group.items} />
+                {more && (
+                  <Link
+                    href={`/resources/topics/${group.id}`}
+                    className={cn(
+                      "inline-flex items-center gap-1.5 rounded-sm py-3 font-mono text-xs text-site-text-secondary transition-colors hover:text-site-accent-text",
+                      focusRing,
+                    )}
+                  >
+                    {more}
+                    <span aria-hidden>→</span>
+                  </Link>
                 )}
               </section>
             );
           })
         )}
+        {filtered && (
+          <p className="mt-8 text-sm text-site-text-secondary">
+            Looking for something hands-on? See my own courses in{" "}
+            <Link href="/learn" className={cn(textLink, focusRing)}>
+              Learn
+            </Link>
+            .
+          </p>
+        )}
       </Container>
     </>
   );
 }
+
+const textLink =
+  "rounded-sm font-medium text-site-accent-text transition-colors hover:text-site-text";
 
 /** Reloaded or reached with Back: the browser puts the reader where they were. */
 function isReturn(): boolean {
@@ -427,7 +440,7 @@ function GroupHeading({
   return (
     <h2
       id={`group-${id}`}
-      className="flex items-center gap-2.5 pt-4 pb-4 font-mono text-xs font-medium tracking-[0.06em] text-site-text-secondary uppercase after:h-px after:flex-1 after:bg-site-border sm:pt-8 sm:pb-5"
+      className="flex items-center gap-2.5 py-2 font-mono text-xs font-medium tracking-[0.06em] text-site-text-secondary uppercase after:h-px after:flex-1 after:bg-site-border"
     >
       {id === "recommended" ? (
         <StarFilledIcon aria-hidden className="size-3 text-site-accent-text" />
@@ -438,24 +451,21 @@ function GroupHeading({
         />
       )}
       <span>
-        {id === "recommended" ? "Recommended" : GROUP_INFO[id].heading}
+        {id === "recommended" ? (
+          "Recommended"
+        ) : (
+          <Link
+            href={`/resources/topics/${id}`}
+            className={cn(
+              "-my-3.5 inline-block rounded-sm py-3.5 transition-colors hover:text-site-accent-text",
+              focusRing,
+            )}
+          >
+            {GROUP_INFO[id].heading}
+          </Link>
+        )}
         <span className="text-site-text-tertiary"> · {count}</span>
       </span>
     </h2>
-  );
-}
-
-function TopicLink({ group, total }: { group: TopicGroup; total: number }) {
-  return (
-    <Link
-      href={`/resources/topics/${group}`}
-      className={cn(
-        "mt-4 inline-flex items-center gap-1.5 rounded-sm py-2 font-mono text-xs text-site-text-secondary transition-colors hover:text-site-accent-text sm:mt-5",
-        focusRing,
-      )}
-    >
-      All {total} in {GROUP_INFO[group].label}
-      <span aria-hidden>→</span>
-    </Link>
   );
 }

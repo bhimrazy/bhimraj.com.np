@@ -61,6 +61,19 @@ export default function LearnPage() {
             </li>
           ))}
         </ul>
+        <p className="mt-10 text-sm text-site-text-secondary">
+          Want courses and books by other people? See the{" "}
+          <Link
+            href="/resources"
+            className={cn(
+              "rounded-sm font-medium text-site-accent-text transition-colors hover:text-site-text",
+              focusRing,
+            )}
+          >
+            resources I learn from
+          </Link>
+          .
+        </p>
       </Container>
     </main>
   );
