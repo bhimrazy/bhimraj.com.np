@@ -34,11 +34,21 @@ declare module "content-collections" {
     seoTitle?: string;
     seoDescription?: string;
     description: string;
+    tagline?: string;
+    facts: { label: string; value: string }[];
     publishedAt: string;
     updatedAt?: string;
     tags: string[];
     /** `/projects/<slug>/cover.webp`; see content-collections.ts. */
     image?: string;
+    /** Wide README banner; see content-collections.ts. */
+    banner?: {
+      src: string;
+      lightSrc?: string;
+      width: number;
+      height: number;
+      alt: string;
+    };
     githubLink?: string;
     liveLink?: string;
     liveLabel?: string;

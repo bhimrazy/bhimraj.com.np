@@ -5,7 +5,6 @@ import {
 } from "@radix-ui/react-icons";
 import { allProjects } from "content-collections";
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Chip } from "@/components/chip";
@@ -13,7 +12,8 @@ import { Container } from "@/components/container";
 import ContactSection from "@/components/homepage/contact-section";
 import { JsonLd } from "@/components/json-ld";
 import { withUtm } from "@/components/projects/link-utils";
-import { ProjectCover } from "@/components/projects/project-cover";
+import { ProjectFacts } from "@/components/projects/project-facts";
+import { ProjectHero } from "@/components/projects/project-hero";
 import {
   getRepoStats,
   getSortedProjects,
@@ -133,9 +133,17 @@ export default async function ProjectDetail({
           <PageHeader
             eyebrow={project.category}
             title={project.title}
+            tagline={project.tagline}
             description={project.description}
           >
-            <p className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 font-mono text-xs text-site-text-tertiary">
+            <ProjectFacts facts={project.facts} />
+
+            <p
+              className={cn(
+                "flex flex-wrap items-center gap-x-5 gap-y-2 font-mono text-xs text-site-text-tertiary",
+                project.facts.length > 0 ? "mt-4" : "mt-6",
+              )}
+            >
               <time dateTime={project.publishedAt}>
                 {formatShortDate(project.publishedAt)}
               </time>
@@ -184,26 +192,7 @@ export default async function ProjectDetail({
             )}
           </PageHeader>
 
-          {project.image ? (
-            // The mat keeps the card's dark art off the light page. Empty alt:
-            // the card repeats the heading and description above it.
-            <figure className="my-10 rounded-xl border border-site-border bg-site-card p-1.5 sm:p-2 dark:border-white/5">
-              <Image
-                src={project.image}
-                alt=""
-                width={1600}
-                height={900}
-                loading="eager"
-                fetchPriority="high"
-                className="h-auto w-full rounded-lg"
-              />
-            </figure>
-          ) : (
-            <ProjectCover
-              slug={project._meta.path}
-              className="my-10 rounded-xl border border-site-border dark:border-white/5"
-            />
-          )}
+          <ProjectHero project={project} />
 
           <div
             className="prose max-w-none overflow-hidden text-[1.0625rem] wrap-break-word whitespace-normal dark:prose-invert prose-headings:scroll-mt-6 prose-headings:font-display prose-headings:font-bold prose-headings:tracking-tight dark:prose-headings:text-site-text prose-h2:text-2xl prose-h3:text-xl prose-p:leading-relaxed prose-p:text-site-text-secondary dark:prose-p:text-site-text-secondary prose-a:text-site-accent-text prose-a:no-underline hover:prose-a:underline prose-blockquote:border-l-site-accent prose-blockquote:not-italic dark:prose-strong:text-site-text prose-code:rounded prose-code:px-1.5 prose-code:py-0.5 prose-code:font-mono prose-code:text-[13px] prose-code:before:content-none prose-code:after:content-none dark:prose-code:text-site-text prose-pre:rounded-xl prose-pre:border prose-pre:text-[13px] dark:prose-pre:border-site-border prose-li:text-site-text-secondary dark:prose-li:text-site-text-secondary prose-img:rounded-xl prose-img:border dark:prose-img:border-site-border"
