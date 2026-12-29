@@ -113,9 +113,12 @@ export function feedHtml(mdx: string, postPath: string): string {
       },
     }),
   );
-  // Feed readers have no CSS or JS: open every fold (the reference list and
-  // the authored "More detail" ones) and keep only the list's closed label.
+  // Feed readers have no CSS or JS: take the reference list out of its "Show
+  // all" fold and open the authored "More detail" ones.
   return html
-    .replace(/<details(?![^>]*\sopen)/g, '<details open=""')
-    .replace(/<span class="ref-more-open">[^<]*<\/span>/g, "");
+    .replace(
+      /<details class="ref-more"[^>]*><summary>.*?<\/summary>(.*?)<\/details>/gs,
+      "$1",
+    )
+    .replace(/<details(?![^>]*\sopen)/g, '<details open=""');
 }

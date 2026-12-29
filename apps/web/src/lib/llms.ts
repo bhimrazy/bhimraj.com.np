@@ -1,3 +1,4 @@
+import { blog } from "@/config/blog";
 import { siteConfig } from "@/config/site";
 
 export type LlmsPost = { title: string; description: string; slug: string };
@@ -47,7 +48,7 @@ export function buildLlmsTxt(input: {
     `- [Blog](${baseUrl}/blog): Writing on engineering, open source, and AI.`,
     `- [Research](${baseUrl}/research): An IEEE Access paper and a reading list.`,
     `- [Resources](${baseUrl}/resources): Free courses, books and talks on LLMs, agents, efficient AI, ML systems and SRE, each with a one-line summary.`,
-    `- [RSS Feed](${baseUrl}/feed.xml)`,
+    `- [RSS Feed](${baseUrl}${blog.feed.path})`,
   ];
 
   if (input.posts.length > 0) {
