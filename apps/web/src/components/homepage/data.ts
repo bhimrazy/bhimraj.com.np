@@ -83,8 +83,8 @@ export const SELECTED_WORK = [
     terminal: [
       { cmd: "sudo vps-ready audit", out: "21 passed · 5 failed · 1 unknown" },
       {
-        cmd: "sudo vps-ready apply",
-        out: "Confirm from a new SSH login, or it rolls back",
+        cmd: "sudo vps-ready apply --profile minimal",
+        out: "Confirm in a new login, or it rolls back",
       },
     ],
   },

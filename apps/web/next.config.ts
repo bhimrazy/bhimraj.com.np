@@ -121,6 +121,17 @@ const nextConfig: NextConfig = {
         destination: "/blog",
         permanent: true,
       },
+      // Four small pages, now one.
+      ...[
+        "chat-with-llama-3-2-vision",
+        "chat-with-phi-3-vision",
+        "chat-with-qwen2-vl",
+        "chat-with-minicpm",
+      ].map((slug) => ({
+        source: `/projects/${slug}`,
+        destination: "/projects/vision-llm-chat",
+        permanent: true,
+      })),
       // Old static brand assets: browsers still probe some of these paths.
       ...[
         ["/apple-touch-icon.png", "/apple-icon.png"],
