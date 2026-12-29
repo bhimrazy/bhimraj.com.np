@@ -10,8 +10,8 @@
     "knip": "knip",
     "check:rust": "bun scripts/check-rust.ts",
     "email:preview": "bun run src/emails/preview.ts",
-    "test": "vitest run",
-    "test:watch": "vitest"
+    "test": "bun test --parallel",
+    "test:watch": "bun test --watch"
   },
   "dependencies": {
     "@base-ui/react": "1.10.0",
@@ -61,13 +61,17 @@
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "@types/three": "0.187.0",
+    "bun-types": "1.5.0",
     "fake-indexeddb": "6.2.9",
     "knip": "6.57.0",
     "postcss": "8.5.35",
     "tailwindcss": "4.3.5",
     "typescript": "7.1.2",
-    "unified": "11.0.5",
-    "vite": "8.4.5",
-    "vitest": "5.1.2"
+    "unified": "11.0.5"
+  },
+  "knip": {
+    "ignoreDependencies": [
+      "vitest"
+    ]
   }
 }
