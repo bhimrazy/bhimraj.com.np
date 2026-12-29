@@ -85,8 +85,8 @@ jobs:
       # elsewhere, so it is skipped too.
       # theregister.com and sygnia.co answer GitHub runners with 403 but load
       # in a browser, so they are skipped too.
-      # Links to /learn pages are routes, not files in public/; the
-      # learn-links test checks them against the lesson files instead.
+      # Links to /learn and /projects pages are routes, not files in public/;
+      # the learn-links and project-links tests check them instead.
       - name: Check documentation links
         uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
         with:
@@ -108,6 +108,7 @@ jobs:
             --exclude "theregister\.com"
             --exclude "sygnia\.co"
             --exclude "^file://.*/apps/web/public/learn(/|$)"
+            --exclude "^file://.*/apps/web/public/projects/[^/.]+$"
             "**/*.md"
             "**/*.mdx"
           fail: true
