@@ -5,8 +5,8 @@ import { ControlBar, Segmented } from "@/components/mdx/controls";
 import { Narration } from "@/components/mdx/figure";
 import { cn } from "@/lib/utils";
 import {
-  ENVS,
   type Env,
+  ENVS,
   type Sharing,
   TEAM,
   toRotate,

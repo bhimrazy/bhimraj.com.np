@@ -35,7 +35,7 @@ function loadGoogleAnalytics(id: string) {
   w.dataLayer = w.dataLayer || [];
   // gtag.js needs `arguments` objects in the dataLayer, not arrays.
   function gtag(..._args: unknown[]) {
-    // biome-ignore lint/complexity/noArguments: gtag.js requires Arguments
+    // eslint-disable-next-line prefer-rest-params -- gtag.js requires Arguments
     w.dataLayer?.push(arguments);
   }
   gtag("js", new Date());

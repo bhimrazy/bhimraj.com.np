@@ -18,7 +18,7 @@ on:
 
 permissions: {}
 
-# The PR commit must not trigger the lint-staged pre-commit hook.
+# The PR commit only has generated data, so it skips the pre-commit hook.
 env:
   HUSKY: "0"
   NEXT_TELEMETRY_DISABLED: "1"

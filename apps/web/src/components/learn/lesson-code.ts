@@ -15,7 +15,7 @@ import type { Code, Nodes, Root, RootContent } from "mdast";
 import remarkMdx from "remark-mdx";
 import remarkParse from "remark-parse";
 import { unified } from "unified";
-import { download, type ProjectFile, pathClash } from "./project";
+import { download, pathClash, type ProjectFile } from "./project";
 import { testNames } from "./runner/harness";
 
 type JsxElement = Extract<Nodes, { type: "mdxJsxFlowElement" }>;

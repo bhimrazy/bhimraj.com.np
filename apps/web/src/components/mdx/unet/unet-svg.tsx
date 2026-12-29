@@ -287,7 +287,7 @@ export function UNetSvg({
           }
         };
         return (
-          // biome-ignore lint/a11y/useSemanticElements: SVG can't contain <button>; this group is focusable and keyboard operable
+          // SVG can't contain <button>; this group is focusable and keyboard operable
           <g
             key={stage.id}
             role="button"

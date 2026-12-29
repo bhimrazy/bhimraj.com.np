@@ -277,7 +277,7 @@ export default async function ResourcePage({ params }: Props) {
             {resource.notes && (
               <div
                 className="prose mt-4 max-w-none dark:prose-invert prose-headings:font-display prose-headings:tracking-tight prose-headings:text-site-text dark:prose-headings:text-site-text prose-p:leading-relaxed prose-p:text-site-text-secondary dark:prose-p:text-site-text-secondary prose-a:text-site-accent-text dark:prose-strong:text-site-text prose-li:text-site-text-secondary dark:prose-li:text-site-text-secondary"
-                // biome-ignore lint/security/noDangerouslySetInnerHtml: compiled from my own markdown at build time
+                // eslint-disable-next-line react/no-danger -- compiled from my own markdown at build time
                 dangerouslySetInnerHTML={{ __html: resource.notes }}
               />
             )}

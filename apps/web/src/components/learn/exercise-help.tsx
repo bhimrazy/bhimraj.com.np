@@ -217,7 +217,7 @@ function ReadOnlyCode({ code, label }: { code: string; label: string }) {
         <code>
           {lines.map((line, i) => (
             <span
-              // biome-ignore lint/suspicious/noArrayIndexKey: lines are positional.
+              // eslint-disable-next-line react/no-array-index-key -- lines are positional.
               key={i}
             >
               <span className="line" data-line={i + 1}>

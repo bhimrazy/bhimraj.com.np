@@ -1,4 +1,4 @@
-import { FEWER_WAYS_IN, type Fix, HABITS, type Habit } from "./guide-data";
+import { FEWER_WAYS_IN, type Fix, type Habit, HABITS } from "./guide-data";
 import { Card, CardText, CardTitle, Icon, type IconName } from "./kit";
 
 const HABIT_ICON: Record<Habit["id"], IconName> = {

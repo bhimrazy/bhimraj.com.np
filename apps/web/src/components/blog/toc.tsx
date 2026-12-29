@@ -50,7 +50,7 @@ export default function Toc({ items }: { items: TocItem[] }) {
   const scroller = useRef<HTMLDivElement>(null);
 
   // Keep the current entry visible inside the rail without moving the page.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: runs when the current entry changes; it reads the DOM, not activeId.
+  // Runs when the current entry changes; it reads the DOM, not activeId.
   useEffect(() => {
     const box = scroller.current;
     if (!box) return;

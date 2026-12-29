@@ -5,7 +5,7 @@ import { ControlBar } from "@/components/mdx/controls";
 import { Narration } from "@/components/mdx/figure";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { type SlotStep, slotNarration } from "./model";
+import { slotNarration, type SlotStep } from "./model";
 
 const fade = "transition-colors duration-200 motion-reduce:transition-none";
 

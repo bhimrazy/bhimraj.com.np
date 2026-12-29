@@ -21,7 +21,7 @@ coverage
 .content-collections
 
 # TypeScript build info
-tsconfig.tsbuildinfo
+*.tsbuildinfo
 
 # email template previews
 .email-preview/
