@@ -1,5 +1,6 @@
 import { getContributedRepos, getFeaturedRepoStats } from "@bhimrazy/github";
 import { allProjects } from "content-collections";
+import { sectionCount } from "@/lib/toc";
 import type { Project } from "@/lib/types";
 
 /** Featured first, then newest: the order of the list and of prev/next. */
@@ -28,6 +29,12 @@ export function getRepoStats(githubLink?: string): RepoStats | null {
     ) ?? null;
   return repo && { stars: repo.stars, forks: repo.forks };
 }
+
+/** A contents list helps on long pages only; most have two or three sections. */
+const TOC_FROM_SECTIONS = 5;
+
+export const hasToc = ({ toc }: Pick<Project, "toc">) =>
+  sectionCount(toc) >= TOC_FROM_SECTIONS;
 
 export const liveLabel = (project: Pick<Project, "liveLabel" | "liveLink">) =>
   project.liveLabel ??

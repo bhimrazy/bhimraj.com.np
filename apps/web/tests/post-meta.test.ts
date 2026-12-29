@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { postMeta } from "@/components/blog/post-meta";
+import { contentToc, postMeta } from "@/components/blog/post-meta";
 
 describe("postMeta", () => {
   it("takes a leading ## as the dek and leaves it out of the TOC", () => {
@@ -63,5 +63,14 @@ describe("postMeta with a References heading of its own", () => {
       "",
     );
     expect(meta.toc.map((t) => t.id)).toEqual(["references", "references-1"]);
+  });
+});
+
+describe("contentToc", () => {
+  it("keeps a leading ## as a section, unlike a post's dek", () => {
+    expect(contentToc("## Overview\n\nText.\n\n## Setup\n")).toEqual([
+      { id: "overview", text: "Overview", level: 2 },
+      { id: "setup", text: "Setup", level: 2 },
+    ]);
   });
 });

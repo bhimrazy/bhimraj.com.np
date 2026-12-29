@@ -1,12 +1,16 @@
 "use client";
 
-import { Popover } from "@base-ui/react/popover";
-import { ChevronDownIcon, ListBulletIcon } from "@radix-ui/react-icons";
+import { ChevronDownIcon } from "@radix-ui/react-icons";
+import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { currentChapter, sectionCount, type TocItem } from "@/lib/toc";
 import { cn } from "@/lib/utils";
 import { useActiveHeading } from "./toc";
+import { focusHeading } from "./toc-focus";
 import TocList from "./toc-list";
+
+// The popover code is only for readers who scroll past the card.
+const TocMenu = dynamic(() => import("./toc-menu"), { ssr: false });
 
 /**
  * Table of contents for screens without the side rail: a collapsible card
@@ -27,7 +31,6 @@ export default function MobileToc({
   const card = useRef<HTMLDetailsElement>(null);
   const [cardGone, setCardGone] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const picked = useRef(false);
 
   useEffect(() => {
     const el = card.current;
@@ -37,7 +40,8 @@ export default function MobileToc({
     // still crosses an edge and fires.
     const observer = new IntersectionObserver(
       ([entry]) => {
-        const gone = !entry.isIntersecting;
+        // Beside the side rail the card is display: none, not scrolled away.
+        const gone = !entry.isIntersecting && el.getClientRects().length > 0;
         setCardGone(gone);
         // The button unmounts with the menu's state; don't reopen it later.
         if (!gone) setMenuOpen(false);
@@ -89,68 +93,14 @@ export default function MobileToc({
       </details>
 
       {cardGone && (
-        <Popover.Root
+        <TocMenu
+          items={items}
+          activeId={activeId}
+          label={chapter?.text}
           open={menuOpen}
-          onOpenChange={(open) => {
-            if (open) picked.current = false;
-            setMenuOpen(open);
-          }}
-        >
-          <Popover.Trigger
-            className={cn(
-              "fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-[max(1rem,env(safe-area-inset-left))] z-40 flex min-h-11 max-w-[calc(100vw-6rem)] items-center gap-2 rounded-full border border-site-border bg-site-card py-2.5 pr-4 pl-3.5 text-left shadow-lg shadow-black/10 xl:hidden dark:border-white/10 dark:shadow-black/40",
-              "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-site-accent installed:bottom-[calc(var(--tab-bar-space)+0.75rem)]",
-            )}
-          >
-            <ListBulletIcon className="size-4 shrink-0 text-site-accent" />
-            <span className="truncate text-[13px] font-medium text-site-text">
-              {chapter ? (
-                <>
-                  <span className="sr-only">Contents: </span>
-                  {chapter.text}
-                </>
-              ) : (
-                "Contents"
-              )}
-            </span>
-          </Popover.Trigger>
-          <Popover.Portal>
-            <Popover.Positioner
-              side="top"
-              align="start"
-              sideOffset={8}
-              collisionPadding={16}
-              className="isolate z-50"
-            >
-              <Popover.Popup
-                aria-label="Table of contents"
-                // After picking an entry, focus stays on its heading.
-                finalFocus={() => !picked.current}
-                className="max-h-(--available-height) w-[min(calc(100vw-2rem),22rem)] origin-(--transform-origin) overflow-y-auto overscroll-contain rounded-xl border border-site-border bg-site-card px-4 py-3 text-site-text shadow-xl outline-none data-closed:animate-out data-closed:fade-out-0 data-open:animate-in data-open:fade-in-0 motion-reduce:animate-none dark:border-white/10"
-              >
-                <TocList
-                  items={items}
-                  activeId={activeId}
-                  variant="menu"
-                  onNavigate={(id) => {
-                    picked.current = true;
-                    focusHeading(id);
-                    setMenuOpen(false);
-                  }}
-                />
-              </Popover.Popup>
-            </Popover.Positioner>
-          </Popover.Portal>
-        </Popover.Root>
+          onOpenChange={setMenuOpen}
+        />
       )}
     </>
   );
-}
-
-/** Moves focus to the chosen heading, so Tab carries on from there. */
-function focusHeading(id: string) {
-  const heading = document.getElementById(id);
-  if (!heading) return;
-  if (!heading.hasAttribute("tabindex")) heading.setAttribute("tabindex", "-1");
-  heading.focus({ preventScroll: true });
 }

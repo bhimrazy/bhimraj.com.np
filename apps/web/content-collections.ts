@@ -9,7 +9,11 @@ import type { Pluggable } from "unified";
 import { z } from "zod";
 import { feedHtml } from "./src/components/blog/feed-html";
 import { publicImageSize } from "./src/components/blog/image-size";
-import { postMeta, remarkDropDek } from "./src/components/blog/post-meta";
+import {
+  contentToc,
+  postMeta,
+  remarkDropDek,
+} from "./src/components/blog/post-meta";
 import rehypeArticle from "./src/components/blog/rehype-article";
 import { AI_MODES } from "./src/components/learn/catalog";
 import {
@@ -208,11 +212,11 @@ const Project = defineCollection({
   }),
   transform: async (document, context) => {
     // GFM for tables, which project pages use.
-    const html = await compileMarkdown(context, document, {
+    const mdx = await compileMDX(context, document, {
       remarkPlugins: [remarkGfm],
       rehypePlugins,
     });
-    return { ...document, html };
+    return { ...document, mdx, toc: contentToc(document.content) };
   },
 });
 

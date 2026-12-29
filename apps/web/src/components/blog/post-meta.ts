@@ -42,30 +42,45 @@ function* walk(node: Nodes): Generator<Nodes> {
   }
 }
 
+/** The h2s and h3s, with the ids rehype-slug gives them. */
+function tocOf(tree: Root, dek?: Heading): TocItem[] {
+  // Slug every heading in order, like rehype-slug, so duplicates get the same suffixes.
+  const slugger = new GithubSlugger();
+  const toc: TocItem[] = [];
+  let cites = false;
+  for (const node of walk(tree)) {
+    if (node.type === "footnoteReference") cites = true;
+    if (node.type !== "heading" || node === dek) continue;
+    const text = textOf(node, { includeImageAlt: false });
+    const id = slugger.slug(text);
+    if (node.depth === 2 || node.depth === 3)
+      toc.push({
+        id,
+        text: text.trim().replace(/\s*:$/, ""),
+        level: node.depth,
+      });
+  }
+  // GFM renders the References list only when the text cites it.
+  // A heading of the post's own named "References" takes the plain id first.
+  if (cites)
+    toc.push({ id: slugger.slug(REFERENCES_ID), text: "References", level: 2 });
+  return toc;
+}
+
+/** For pages without a dek, where a leading `##` is a section like any other. */
+export const contentToc = (content: string): TocItem[] =>
+  tocOf(parser.parse(content));
+
 const countWords = (text: string) => text.split(/\s+/).filter(Boolean).length;
 
 export function postMeta(content: string, image: string): PostMeta {
   const tree = parser.parse(content);
   const dek = leadingDek(tree);
-  // Slug every heading in order, like rehype-slug, so duplicates get the same suffixes.
-  const slugger = new GithubSlugger();
-  const toc: TocItem[] = [];
   let words = 0;
   let coverInBody = false;
-  let cites = false;
 
   for (const node of walk(tree)) {
-    if (node.type === "heading" && node !== dek) {
-      const text = textOf(node, { includeImageAlt: false });
-      const id = slugger.slug(text);
-      if (node.depth === 2 || node.depth === 3) {
-        toc.push({
-          id,
-          text: text.trim().replace(/\s*:$/, ""),
-          level: node.depth,
-        });
-      }
-    } else if (
+    if (
       node.type === "text" ||
       node.type === "inlineCode" ||
       node.type === "code"
@@ -73,19 +88,13 @@ export function postMeta(content: string, image: string): PostMeta {
       words += countWords(node.value);
     } else if (node.type === "image" && node.url === image) {
       coverInBody = true;
-    } else if (node.type === "footnoteReference") {
-      cites = true;
     }
   }
-  // GFM renders the References list only when the text cites it.
-  // A heading of the post's own named "References" takes the plain id first.
-  if (cites)
-    toc.push({ id: slugger.slug(REFERENCES_ID), text: "References", level: 2 });
 
   const minutes = Math.max(1, Math.ceil(words / WORDS_PER_MINUTE));
   return {
     dek: dek ? textOf(dek).trim() : null,
-    toc,
+    toc: tocOf(tree, dek),
     readingTime: `${minutes} min read`,
     coverInBody,
   };
