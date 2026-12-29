@@ -1,13 +1,14 @@
 import { Container } from "@/components/container";
 import { liveCourses } from "@/components/learn/catalog";
 import { courses } from "@/components/learn/courses";
+import { lab } from "@/components/learn/robotics";
 import { PathCard } from "@/components/resources/path-card";
 import { getPaths } from "@/components/resources/resources";
 import { SectionHeading } from "@/components/section-heading";
-import { CourseCard } from "./course-card";
+import { CourseCard, LabCard } from "./course-card";
 
 /**
- * A teaser for /resources built only from his live courses and the paths,
+ * A teaser for /resources built only from his live courses, the lab and the paths,
  * so it needs no upkeep and can't go stale. Renders nothing if both are empty.
  */
 export default function ResourcesSection({ index }: { index: string }) {
@@ -31,6 +32,11 @@ export default function ResourcesSection({ index }: { index: string }) {
               <CourseCard course={course} />
             </li>
           ))}
+          {lab.status === "live" && (
+            <li className="md:col-span-2">
+              <LabCard />
+            </li>
+          )}
           {paths.map((path) => (
             <li key={path.slug}>
               <PathCard path={path} />

@@ -126,6 +126,11 @@ export const HERO_CHIPS = {
       href: "/learn/rust",
     },
     {
+      text: "Robotics lab",
+      note: "Build a line follower",
+      href: "/learn/robotics",
+    },
+    {
       text: "vps-ready",
       note: "Harden a fresh VPS, safely",
       href: "https://vps-ready.bhimraj.com.np",

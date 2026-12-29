@@ -54,7 +54,7 @@ export async function generateMetadata({
       title,
       description,
       url: projectURL,
-      siteName: siteConfig.name,
+      siteName: siteConfig.author.name,
       type: "article",
       locale: "en_US",
     },
