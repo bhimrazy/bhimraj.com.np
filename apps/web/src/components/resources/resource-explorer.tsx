@@ -23,6 +23,8 @@ import {
   hueOf,
   INDEX_CAP,
   isFiltered,
+  kindFiltersOf,
+  kindLabel,
   matches,
   NO_FILTERS,
   parseFilters,
@@ -32,15 +34,11 @@ import {
 import type { ResourceCardData } from "./resources";
 import {
   GROUP_INFO,
-  KIND_LABELS,
   RESOURCE_KINDS,
+  SHORT_KINDS,
   TOPIC_GROUPS,
   type TopicGroup,
 } from "./taxonomy";
-
-// Courses are most of the list, so "All" stands in for a Courses chip.
-// Kind chips are for phones; wider screens get the Type menu.
-const CHIP_KINDS = RESOURCE_KINDS.filter((k) => k !== "course");
 
 /**
  * The toolbar and the grid. The full list renders on the server; filtering
@@ -59,11 +57,12 @@ export function ResourceExplorer({
   const [ready, setReady] = useState(false);
   // The restored state is not a filter action, so it sends no event.
   const isRestore = useRef(true);
+  const startRef = useRef<HTMLDivElement>(null);
 
   const allKinds = RESOURCE_KINDS.filter((k) =>
     resources.some((r) => r.kind === k),
   );
-  const kinds = CHIP_KINDS.filter((k) => allKinds.includes(k));
+  const hasShort = allKinds.some((k) => SHORT_KINDS.includes(k));
   const topics = TOPIC_GROUPS.filter((g) =>
     resources.some((r) => groupsOf(r.topics).includes(g)),
   );
@@ -93,6 +92,18 @@ export function ResourceExplorer({
   const without = (drop: Partial<Filters>) =>
     queried.filter((r) => matches(r, { ...filters, q: "", ...drop }));
   const filtered = isFiltered(filters);
+
+  // A filter shortens the page, which can leave the reader at the footer, and
+  // on phones a filtered link opens above its results. Runs before the next
+  // effect, which clears `isRestore`.
+  useEffect(() => {
+    const start = startRef.current;
+    if (!ready || !start) return;
+    const hidden = isRestore.current
+      ? isFiltered(filters) && window.scrollY === 0 && !isReturn()
+      : start.getBoundingClientRect().top < 0;
+    if (hidden) start.scrollIntoView({ block: "start", behavior: "instant" });
+  }, [ready, filters]);
 
   useEffect(() => {
     if (!ready) return;
@@ -126,7 +137,9 @@ export function ResourceExplorer({
     () => countBy(resources, (r) => groupsOf(r.topics)),
     [resources],
   );
-  const kindCounts = countBy(without({ kind: null }), (r) => [r.kind]);
+  const kindCounts = countBy(without({ kind: null }), (r) =>
+    kindFiltersOf(r.kind),
+  );
   const yearCounts = countBy(without({ year: null }), (r) => yearsOf(r.terms));
   const allCount = without({ topic: null, kind: null }).length;
 
@@ -136,7 +149,7 @@ export function ResourceExplorer({
   const q = filters.q.trim();
   const ordered = recommendedFirst(visible);
   const noun = filters.kind
-    ? KIND_LABELS[filters.kind][
+    ? kindLabel(filters.kind)[
         visible.length === 1 ? "one" : "many"
       ].toLowerCase()
     : visible.length === 1
@@ -156,6 +169,7 @@ export function ResourceExplorer({
 
   return (
     <>
+      <div ref={startRef} className="-scroll-mt-2" />
       <div className="sticky top-[calc(4rem+env(safe-area-inset-top))] z-30 border-y border-site-border bg-site-bg/92 backdrop-blur-md max-sm:top-[calc(env(safe-area-inset-top)+0.5rem)]">
         <Container className="flex items-center gap-3 px-4 py-3 max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:gap-x-2 max-sm:gap-y-0.5 max-sm:pt-2.5 max-sm:pb-1 sm:px-8">
           <label className="relative block shrink-0 sm:w-44">
@@ -177,18 +191,16 @@ export function ResourceExplorer({
             />
           </label>
           {/* The scroller clips, so py-1.5 leaves room for the focus ring and
-              each chip's taller tap area. On phones the kind chips come right
-              after All. Below xl the row can overflow, so it fades out at the
-              right edge to show it scrolls. */}
+              each chip's taller tap area. Below xl the row can overflow, so it
+              fades out at the right edge to show it scrolls. */}
           <fieldset className="min-w-0 border-0 p-0 max-sm:col-span-2 max-sm:row-start-2">
-            <legend className="sr-only">Filter by topic or kind</legend>
+            <legend className="sr-only">Filter by topic</legend>
             <div className="flex min-w-0 [scrollbar-width:none] gap-1.5 overflow-x-auto py-1.5 max-xl:mask-r-from-[calc(100%-3rem)] max-xl:pr-10 max-sm:-mx-4 max-sm:px-4 [&::-webkit-scrollbar]:hidden">
               <FilterChip
                 label="All"
                 count={allCount}
                 active={!filters.topic && !filters.kind}
                 onClick={() => pick({ topic: null, kind: null })}
-                className="max-sm:order-first"
               />
               {topics.map((g) => (
                 <FilterChip
@@ -201,22 +213,6 @@ export function ResourceExplorer({
                   }
                 />
               ))}
-              {kinds.length > 0 && (
-                <span
-                  aria-hidden
-                  className="mx-1 h-5 w-px shrink-0 self-center bg-site-border max-sm:-order-1 sm:hidden"
-                />
-              )}
-              {kinds.map((k) => (
-                <FilterChip
-                  key={k}
-                  label={KIND_LABELS[k].many}
-                  count={kindCounts.get(k) ?? 0}
-                  active={filters.kind === k}
-                  onClick={() => pick({ kind: filters.kind === k ? null : k })}
-                  className="max-sm:-order-2 sm:hidden"
-                />
-              ))}
             </div>
           </fieldset>
           <div className="flex shrink-0 gap-2 max-sm:col-start-2 max-sm:row-start-1 sm:ml-auto">
@@ -224,11 +220,14 @@ export function ResourceExplorer({
               <PillSelect
                 label="Type"
                 all="Any type"
-                className="max-sm:hidden"
                 value={filters.kind}
-                options={allKinds.map((k) => ({
+                options={[
+                  ...(hasShort ? (["short"] as const) : []),
+                  ...allKinds,
+                ].map((k) => ({
                   value: k,
-                  label: KIND_LABELS[k].many,
+                  // The longest option sets the menu's width.
+                  label: k === "short" ? "Short" : kindLabel(k).many,
                   count: kindCounts.get(k) ?? 0,
                 }))}
                 onChange={(kind) => pick({ kind })}
@@ -238,6 +237,8 @@ export function ResourceExplorer({
               <PillSelect
                 label="Year"
                 all="Any year"
+                // No room on phones; a year from a link shows, to be cleared.
+                className={cn(filters.year === null && "max-sm:hidden")}
                 value={filters.year}
                 options={years.map((y) => ({
                   value: y,
@@ -313,18 +314,24 @@ export function ResourceExplorer({
   );
 }
 
+/** Reloaded or reached with Back: the browser puts the reader where they were. */
+function isReturn(): boolean {
+  const [nav] = performance.getEntriesByType(
+    "navigation",
+  ) as PerformanceNavigationTiming[];
+  return nav?.type === "reload" || nav?.type === "back_forward";
+}
+
 function FilterChip({
   label,
   count,
   active,
   onClick,
-  className,
 }: {
   label: string;
   count: number;
   active: boolean;
   onClick: () => void;
-  className?: string;
 }) {
   // An empty chip stays so the row doesn't jump, but can't be picked
   // unless it's the active one.
@@ -341,7 +348,6 @@ function FilterChip({
         active
           ? "border-site-accent bg-site-accent text-site-on-accent"
           : "border-site-border bg-site-card text-site-text-secondary enabled:hover:border-site-border-hover enabled:hover:text-site-text",
-        className,
       )}
     >
       {label}

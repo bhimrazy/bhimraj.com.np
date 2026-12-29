@@ -234,10 +234,41 @@ describe("filters", () => {
     expect(parseFilters("?topic=constructor", ["book"]).topic).toBeNull();
   });
 
-  it("takes one chip: a kind only without a topic, and only one with a chip", () => {
+  it("reads a kind only when the list has it", () => {
     expect(parseFilters("?kind=book", ["book"]).kind).toBe("book");
     expect(parseFilters("?kind=course", ["book"]).kind).toBeNull();
     expect(parseFilters("?topic=llms&kind=book", ["book"]).kind).toBe("book");
+  });
+
+  it("finds articles, papers and talks as short pieces, with a topic too", () => {
+    const list = (
+      ["course", "book", "blog", "article", "paper", "talk"] as const
+    )
+      .map((kind) => entry(kind, { kind, topics: ["security"] }))
+      .concat(entry("llm-article", { kind: "article" }));
+    const found = (f: Partial<typeof NO_FILTERS>) =>
+      list
+        .filter((e) => matches(e, { ...NO_FILTERS, ...f }))
+        .map((e) => e.slug);
+    expect(found({ kind: "short" })).toEqual([
+      "article",
+      "paper",
+      "talk",
+      "llm-article",
+    ]);
+    expect(found({ kind: "short", topic: "reliability" })).toEqual([
+      "article",
+      "paper",
+      "talk",
+    ]);
+  });
+
+  it("keeps short pieces in the URL, when the list has any", () => {
+    const short = parseFilters("?topic=sre&kind=short", ["course", "article"]);
+    expect(short.kind).toBe("short");
+    expect(filtersToSearch(short)).toBe("?topic=reliability&kind=short");
+    expect(parseFilters("?kind=short", ["course", "book"]).kind).toBeNull();
+    expect(parseFilters("?kind=long", ["article"]).kind).toBeNull();
   });
 
   it("writes only what is set", () => {
