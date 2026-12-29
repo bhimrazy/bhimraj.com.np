@@ -61,7 +61,6 @@ function ProjectBanner({
           alt={alt}
           width={width}
           height={height}
-          loading="eager"
           className="h-auto w-full dark:hidden"
         />
       )}
@@ -70,7 +69,6 @@ function ProjectBanner({
         alt={alt}
         width={width}
         height={height}
-        loading="eager"
         className={cn("h-auto w-full", lightSrc && "hidden dark:block")}
       />
     </>

@@ -75,6 +75,7 @@ describe("project banners", () => {
   it.each(banners)(
     "$slug has local SVGs the size its frontmatter says",
     ({ slug, files, size }) => {
+      expect(files.length).toBeGreaterThan(0);
       for (const path of files) {
         expect(path).toMatch(new RegExp(`^/projects/${slug}/[\\w-]+\\.svg$`));
         const svg = readFileSync(`${publicDir}${path}`, "utf8");

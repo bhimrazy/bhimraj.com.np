@@ -10,7 +10,7 @@ facts:
   - { label: "Python", value: "3.11–3.15" }
   - { label: "License", value: "MIT" }
 publishedAt: "2023-12-01"
-updatedAt: "2026-12-21"
+updatedAt: "2026-12-29"
 tags: [Python, OCR, Vision LLMs, FastAPI]
 category: "Developer Tools"
 githubLink: "https://github.com/bhimrazy/receipt-ocr"
@@ -22,7 +22,7 @@ banner:
   lightSrc: "/projects/receipt-ocr/banner-light.svg"
   width: 1000
   height: 240
-  alt: "ReceiptOCR, the hosted app: a sample receipt next to the fields read from it. Start free with 50 scans a month, no card needed."
+  alt: "ReceiptOCR, the hosted app: a sample receipt next to the fields read from it. Free plan, 50 scans a month, no card."
 featured: true
 ---
 
@@ -72,15 +72,23 @@ Sample output for the repo's synthetic test receipt (values vary by model):
 
 ## Providers
 
-Set `OPENAI_API_KEY` to the provider's key, plus a base URL for anything other than OpenAI. The CLI also reads a `.env` file in the folder you run it from.
+Set `OPENAI_API_KEY` to the provider's key. Anything other than OpenAI also needs a base URL and a model. The CLI reads a `.env` file in the folder you run it from; the Python library does not.
 
-| Provider | `OPENAI_BASE_URL`                                          |
-| -------- | ---------------------------------------------------------- |
-| OpenAI   | (not needed)                                               |
-| Gemini   | `https://generativelanguage.googleapis.com/v1beta/openai/` |
-| Groq     | `https://api.groq.com/openai/v1`                           |
+Gemini:
 
-Model names change often. If a request fails with "model not found", check the provider's model list and set `OPENAI_MODEL`.
+```bash
+export OPENAI_BASE_URL="https://generativelanguage.googleapis.com/v1beta/openai/"
+export OPENAI_MODEL="gemini-3.8-flash"
+```
+
+Groq:
+
+```bash
+export OPENAI_BASE_URL="https://api.groq.com/openai/v1"
+export OPENAI_MODEL="qwen/qwen3.8-27b"
+```
+
+Model names change often. If a request fails with "model not found", pick another from the provider's model list.
 
 ## Python
 
@@ -108,7 +116,7 @@ result = processor.process_receipt("path/to/receipt.jpg", schema)
 The FastAPI service in `app/` wraps the same processor. From a clone of the repo:
 
 ```bash
-cp app/.env.example app/.env   # then set OPENAI_API_KEY
+cp app/.env.example app/.env   # then set OPENAI_API_KEY, and the base URL and model if needed
 docker compose -f app/docker-compose.yml up
 
 curl -X POST "http://localhost:8000/ocr/" -F "file=@images/receipt.jpg"

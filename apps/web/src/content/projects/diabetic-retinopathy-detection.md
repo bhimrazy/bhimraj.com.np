@@ -54,10 +54,16 @@ A model factory swaps in other backbones by name: DenseNet-121, 161 and 201, Res
 
 - **Lightning Studio:** the [Studio](https://lightning.ai/bhimrajyadav/studios/diabetic-retinopathy-detection-utilizing-multiprocessing-for-processing-large-datasets-and-transfer-learning-to-fine-tune-deep-learning-models) has the dataset prepared, so you can duplicate it and start training.
 - **Demo:** a [Gradio app on Hugging Face Spaces](https://bhimrazy-diabetic-retinopathy-detection.hf.space) takes a retinal photo and returns a confidence for each grade.
-- **Locally:** with Python 3.9 to 3.12 (the pinned packages have no 3.13 builds), after downloading the data as the [README](https://github.com/bhimrazy/diabetic-retinopathy-detection#readme) describes:
+- **Locally:** from a clone of the [repo](https://github.com/bhimrazy/diabetic-retinopathy-detection), with Python 3.9 to 3.12 (the pinned packages have no 3.13 builds) and about 100 GB of free disk. The download needs a [Kaggle API key](https://www.kaggle.com/docs/api) and the competition's rules accepted on Kaggle.
 
 ```bash
-pip install -r requirements.txt
+pip install -r requirements.txt opencv-python-headless matplotlib
+
+# Download the parts, then merge and extract them
+bash scripts/download-dr-dataset.sh
+(cd data && bash ../scripts/merge_and_extract.sh)
+
+# Crop, split and train
 PYTHONPATH=. python scripts/crop_and_resize.py \
   --src data/diabetic-retinopathy-dataset/train \
   --dest data/diabetic-retinopathy-dataset/resized/train
@@ -68,4 +74,4 @@ tensorboard --logdir logs/
 
 ## Citation
 
-The code is archived on Zenodo with the DOI [10.5281/zenodo.15362035](https://doi.org/10.5281/zenodo.15362035), and the repo has a `CITATION.cff`.
+The code is archived on Zenodo with the DOI [10.5281/zenodo.15362035](https://doi.org/10.5281/zenodo.15362035), which covers all versions, and the repo has a `CITATION.cff`.
