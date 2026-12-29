@@ -10,7 +10,7 @@ stages:
       - resource: shostack-worlds-shortest-threat-modeling
         why: Half an hour on the four questions to ask of everything that follows. Start here.
       - resource: berkeley-cs161-computer-security
-        why: The main course of this stage. Watch the lectures and read the free textbook beside them, from principles and memory safety through crypto, web and network security. Project 1 is optional.
+        why: The main course of this stage. Watch the lectures and read the free textbook beside them. Project 1 is optional.
       - resource: pwn-college
         why: The hands-on half, as CS 161 reaches each topic. Do Linux Luminarium as far as you need it, then four modules of Intro to Cybersecurity, which are Web Security, Intercepting Communication, Cryptography and Access Control. Reverse Engineering, Binary Exploitation and Integrated Security are optional.
   - title: Building secure software
@@ -21,7 +21,7 @@ stages:
       - resource: oauth-2-simplified
         why: Sign-in with Google, and most API access between services, runs on OAuth. Read the flows here, then RFC 9700 for the current security advice.
       - resource: tour-of-webauthn
-        why: How passkeys work, down to what the server checks. passkeys.dev has the guides for adding them to an app.
+        why: A clear account of how passkeys work. passkeys.dev has the guides for adding them to an app.
       - resource: openssf-developing-secure-software
         why: Ties design, code review, testing and choosing dependencies into one process. Enrol when you're ready to finish it, since access lasts 90 days; the text stays free at lfd121.openssf.org.
   - title: Systems, cloud and production
@@ -30,9 +30,9 @@ stages:
       - resource: mit-6-5660-computer-systems-security
         why: A second pass on systems. Watch lectures 1 to 3, 5, 6, 11, 13 to 15 and 17, on threat models, isolation, privilege separation, supply chain, secure channels, authentication and agent security. The rest repeats CS 161 or is specialised.
       - resource: flaws-cloud
-        why: A misconfigured cloud account is a common way in. Play both games. The second also lets you play the defender, working from the logs.
+        why: A misconfigured cloud account is a common way in. Play both games, the attacker side first.
       - resource: xz-attack-timeline
-        why: Supply chain attacks through people. An attacker spent two years earning the trust to become a maintainer. Russ Cox wrote this timeline, and his guest lecture in 6.5660 (lecture 11) covers supply chains more widely.
+        why: Supply chain attacks through people. Russ Cox wrote this timeline, and his guest lecture in 6.5660 (lecture 11) covers supply chains more widely.
       - resource: tanstack-supply-chain-postmortem
         why: Supply chain attacks through CI. The maintainer's own account, from a fork's pull request to 84 published versions. The CI section of the field guide covers the defences.
       - resource: building-secure-reliable-systems
@@ -41,9 +41,9 @@ stages:
     goal: Threat-model an agent with tools, say which combinations are unsafe, and review an LLM feature against the OWASP lists. About 15 to 20 hours.
     steps:
       - resource: willison-lethal-trifecta
-        why: Three conditions that are dangerous together. Check every AI feature you build for them, and use the rest of this stage to take one away.
+        why: Three things an agent can have that are dangerous together. Check every AI feature you build for all three. The rest of this stage is about removing one of them.
       - resource: owasp-top-10-llm-applications
-        why: A common checklist of LLM risks. Two entries matter most if you train or load models, which are supply chain, including model files that run code when you load them, and poisoned data. Read the Top 10 for Agentic Applications with it.
+        why: A common checklist of LLM risks. If you train or load models, read two entries closely. One is supply chain, which covers model files that run code when you load them. The other is data and model poisoning. Read the Top 10 for Agentic Applications with it.
       - resource: portswigger-web-llm-attacks
         why: The practice for this stage. Attack LLM features through their tools and through text they read, then do the MCP server vulnerabilities topic, also in the Academy.
       - resource: design-patterns-securing-llm-agents
@@ -58,9 +58,9 @@ stages:
       - resource: ncsc-vulnerability-patch-wave
         why: The other side of AI finding bugs. Fixes will arrive faster than before, and this is how to keep up.
       - resource: cloudflare-post-quantum-2025
-        why: How the move to post-quantum cryptography works, and why signatures are the harder half. It dates from October 2025; the next step has the update.
+        why: Background for the next step, on how the move to post-quantum cryptography works. It dates from October 2025; the next step has the update.
       - resource: cloudflare-fully-post-quantum-2027
-        why: A short update. Cloudflare moved its target from 2029 to 2027, and no longer treats signatures as the part that can wait.
+        why: A short update to the step before, now that the deadlines have moved closer.
       - resource: rust-in-android
         why: Numbers from a large codebase on what changed after new code moved to Rust. The Rust course on this site is one way to start.
 ---

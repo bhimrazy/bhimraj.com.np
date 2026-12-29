@@ -10,12 +10,12 @@ export async function allFilesLoaded(
   extension: string,
   loaded: number,
 ) {
-  const files = (await readdir(directory)).filter((file) =>
-    file.endsWith(extension),
+  const files = (await readdir(directory)).filter(
+    (file) => file.endsWith(extension) && !file.startsWith("."),
   );
   if (files.length !== loaded) {
     throw new Error(
-      `${directory} has ${files.length} files but ${loaded} loaded. Check the front matter for invalid YAML, such as an unquoted ": ".`,
+      `${directory} has ${files.length} files but ${loaded} loaded. Look for an error above, or for invalid YAML in the front matter, such as an unquoted ": ".`,
     );
   }
 }

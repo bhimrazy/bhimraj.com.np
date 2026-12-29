@@ -8,7 +8,7 @@ describe("allFilesLoaded", () => {
   let directory: string;
   beforeEach(async () => {
     directory = await mkdtemp(join(tmpdir(), "content-"));
-    for (const file of ["a.md", "b.md", ".DS_Store"]) {
+    for (const file of ["a.md", "b.md", ".DS_Store", ".draft.md"]) {
       await writeFile(join(directory, file), "");
     }
   });

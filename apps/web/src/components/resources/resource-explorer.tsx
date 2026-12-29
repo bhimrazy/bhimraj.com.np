@@ -158,7 +158,7 @@ export function ResourceExplorer({
     <>
       <div className="sticky top-[calc(4rem+env(safe-area-inset-top))] z-30 border-y border-site-border bg-site-bg/92 backdrop-blur-md max-sm:top-[calc(env(safe-area-inset-top)+0.5rem)]">
         <Container className="flex items-center gap-3 px-4 py-3 max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:gap-x-2 max-sm:gap-y-0.5 max-sm:pt-2.5 max-sm:pb-1 sm:px-8">
-          <label className="relative block shrink-0 sm:w-44">
+          <label className="relative block shrink-0 sm:w-40">
             <span className="sr-only">Search resources</span>
             <MagnifyingGlassIcon
               aria-hidden
