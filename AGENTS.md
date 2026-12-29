@@ -6,7 +6,7 @@ Personal site of Bhimraj Yadav: Next.js 16 (App Router) in a Bun + Turborepo mon
 
 Scripts are in the root `package.json`. Worth knowing:
 
-- `bun run test`, not `bun test` (that is Bun's own runner).
+- `bun run test`, not `bun test` from the root: some tests read files relative to their workspace. Tests import from `vitest`, a module built into `bun test`; the Vitest package isn't installed.
 - Before a PR, run what CI runs: `bun run lint:versions`, `bun run typecheck` (`bun check` per workspace), `bun fmt --check`, `bun run lint` (`bun lint`), `bun run test`, `bun run build`.
 - `bun run format` (`bun fmt`) formats code, JSON, CSS and TOML and sorts imports and Tailwind classes (Markdown and YAML are left alone). `bun run lint:fix` applies the safe lint fixes; nothing lints CSS. Both are configured in `bunfig.toml`. Silence a rule with `// eslint-disable-next-line <rule> -- <why>`.
 - The pre-commit hook lints and formats staged files. If a partly staged file needs a fix, it stops and names the file: stage the rest, or put it away with `git stash --keep-index`.
