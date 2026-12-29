@@ -76,19 +76,24 @@ function ProjectBanner({
     </>
   );
 
-  if (!href) return <div className="my-10 hidden sm:block">{images}</div>;
-
+  // The margin is on the wrapper so phones keep the gap above the text.
   return (
-    <a
-      href={withUtm(href)}
-      target="_blank"
-      rel="noopener noreferrer"
-      className={cn(
-        "my-10 hidden rounded-xl transition-opacity hover:opacity-90 sm:block",
-        focusRing,
+    <div className="my-10">
+      {href ? (
+        <a
+          href={withUtm(href)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={cn(
+            "hidden rounded-xl transition-opacity hover:opacity-90 sm:block",
+            focusRing,
+          )}
+        >
+          {images}
+        </a>
+      ) : (
+        <div className="hidden sm:block">{images}</div>
       )}
-    >
-      {images}
-    </a>
+    </div>
   );
 }

@@ -54,7 +54,7 @@ A model factory swaps in other backbones by name: DenseNet-121, 161 and 201, Res
 
 - **Lightning Studio:** the [Studio](https://lightning.ai/bhimrajyadav/studios/diabetic-retinopathy-detection-utilizing-multiprocessing-for-processing-large-datasets-and-transfer-learning-to-fine-tune-deep-learning-models) has the dataset prepared, so you can duplicate it and start training.
 - **Demo:** a [Gradio app on Hugging Face Spaces](https://bhimrazy-diabetic-retinopathy-detection.hf.space) takes a retinal photo and returns a confidence for each grade.
-- **Locally:** after downloading the data as the [README](https://github.com/bhimrazy/diabetic-retinopathy-detection#readme) describes:
+- **Locally:** with Python 3.9 to 3.12 (the pinned packages have no 3.13 builds), after downloading the data as the [README](https://github.com/bhimrazy/diabetic-retinopathy-detection#readme) describes:
 
 ```bash
 pip install -r requirements.txt
