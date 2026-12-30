@@ -109,8 +109,8 @@ export const SELECTED_WORK = [
 export type NowItem = { text: string; note?: string; href?: string };
 
 /**
- * Chips under the hero buttons. The first always shows; the rest take turns,
- * one per visit, starting with the first of them. Keep notes to ~5 words.
+ * Chips under the hero buttons. The first always shows; the rest take turns
+ * in one chip, a few seconds each. Keep notes to ~5 words.
  * Site paths open in the same tab.
  */
 export const HERO_CHIPS = {

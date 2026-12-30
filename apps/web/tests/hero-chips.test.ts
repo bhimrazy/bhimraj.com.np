@@ -1,26 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { inTurn, withUtm } from "@/lib/hero-chips";
-
-describe("hero chips that take turns", () => {
-  const items = ["rust", "vps"] as const;
-
-  it("starts with the first item, which is what the server renders", () => {
-    expect(inTurn(items, 0)).toBe("rust");
-  });
-
-  it("moves to the next item on each visit and wraps around", () => {
-    expect([1, 2, 3].map((v) => inTurn(items, v))).toEqual([
-      "vps",
-      "rust",
-      "vps",
-    ]);
-  });
-
-  it("copes with a bad stored count", () => {
-    expect(inTurn(items, -1)).toBe("vps");
-    expect(inTurn(items, 2.7)).toBe("rust");
-  });
-});
+import { withUtm } from "@/lib/hero-chips";
 
 describe("links to the owner's own products", () => {
   it("say they came from the home page", () => {

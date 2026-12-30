@@ -1,39 +1,62 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { inTurn } from "@/lib/hero-chips";
+import { cn } from "@/lib/utils";
 import type { NowItem } from "./data";
-import { HeroChip } from "./hero-chip";
+import { HeroChip, heroChipFrame } from "./hero-chip";
 
-const VISITS_KEY = "hero_chip_visits";
+const SECONDS_EACH = 5;
 
 /**
- * Shows the next item on each visit. The server renders the first one, so a
- * first visit never changes; later visits swap after hydration with a fade.
+ * One chip whose text slides up to the next item every few seconds. It waits
+ * while hovered or focused, and stays on the first item for reduced motion.
  */
 export function RotatingChip({
   items,
 }: {
   items: readonly Required<NowItem>[];
 }) {
-  const [visit, setVisit] = useState(0);
+  const [active, setActive] = useState(0);
+  const [paused, setPaused] = useState(false);
 
   useEffect(() => {
-    try {
-      const seen = Number(localStorage.getItem(VISITS_KEY)) || 0;
-      localStorage.setItem(VISITS_KEY, String(seen + 1));
-      setVisit(seen);
-    } catch {
-      // Storage blocked: keep the first item.
-    }
-  }, []);
+    if (paused || matchMedia("(prefers-reduced-motion: reduce)").matches)
+      return;
+    const timer = setInterval(
+      () => setActive((i) => (i + 1) % items.length),
+      SECONDS_EACH * 1000,
+    );
+    return () => clearInterval(timer);
+  }, [paused, items.length]);
 
-  const item = inTurn(items, visit);
+  const previous = (active + items.length - 1) % items.length;
+
   return (
-    <HeroChip
-      key={item.href}
-      item={item}
-      className="transition-[opacity,border-color] duration-500 motion-reduce:transition-none starting:opacity-0"
-    />
+    <div
+      // All items share one grid cell, so the chip keeps the widest one's size.
+      className={cn(
+        heroChipFrame,
+        "grid overflow-hidden has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-site-accent",
+      )}
+      onPointerEnter={() => setPaused(true)}
+      onPointerLeave={() => setPaused(false)}
+      onFocus={() => setPaused(true)}
+      onBlur={() => setPaused(false)}
+    >
+      {items.map((item, i) => (
+        <div
+          key={item.href}
+          inert={i !== active}
+          className={cn(
+            "grid transition-[translate,opacity] duration-500 ease-out [grid-area:1/1] motion-reduce:transition-none",
+            i !== active && "opacity-0",
+            i !== active &&
+              (i === previous ? "-translate-y-full" : "translate-y-full"),
+          )}
+        >
+          <HeroChip item={item} framed={false} />
+        </div>
+      ))}
+    </div>
   );
 }
