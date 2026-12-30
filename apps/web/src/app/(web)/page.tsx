@@ -19,8 +19,8 @@ export const metadata: Metadata = {
 
 /*
  * Who he is (hero), the lines of work side by side (01), the evidence across
- * all of them (02), how he thinks (03), what he learns from (04), the person
- * behind it (05), and how to reach him (06).
+ * all of them (02), how he thinks (03), what he learns from (04), what others say
+ * and life away from work (05), and how to reach him (06).
  */
 export default function Home() {
   return (

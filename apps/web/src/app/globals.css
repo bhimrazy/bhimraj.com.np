@@ -165,8 +165,6 @@
 
   /* Animations */
   --animate-pulse-dot: pulse-dot 2s ease infinite;
-  --animate-flow: flow 26s linear infinite;
-  --animate-flow-slow: flow 40s linear infinite;
   --animate-accordion-down: accordion-down 0.2s ease-out;
   --animate-accordion-up: accordion-up 0.2s ease-out;
   /* A run in flight: a bar that slides along the result panel's top edge. */
@@ -186,12 +184,6 @@
     }
     to {
       height: 0;
-    }
-  }
-  /* Shifts a wave drawn with a 300-unit period by two periods, so it loops seamlessly. */
-  @keyframes flow {
-    to {
-      translate: -50% 0;
     }
   }
   @keyframes indeterminate {

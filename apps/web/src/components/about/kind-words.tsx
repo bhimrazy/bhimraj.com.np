@@ -1,9 +1,8 @@
 import { journeyQuotes } from "@/components/oss/journey-data";
+import { type Quote, QuoteCaption, QuoteCard } from "@/components/quote-card";
 import { surface } from "@/components/surface";
 import { cn } from "@/lib/utils";
 import { ABOUT_QUOTES, SKIPPED_JOURNEY_QUOTES } from "./data";
-
-type Quote = (typeof ABOUT_QUOTES)[number];
 
 export function KindWords() {
   const quotes: Quote[] = [
@@ -43,58 +42,13 @@ export function KindWords() {
       {/* Masonry, so one-liners don't sit in tall, half-empty cards. */}
       <div className="columns-1 gap-4 md:columns-2 lg:columns-3">
         {rest.map((quote) => (
-          <figure
+          <QuoteCard
             key={`${quote.author}-${quote.text}`}
-            className={cn(surface, "mb-4 break-inside-avoid p-6")}
-          >
-            <blockquote>
-              <p className="text-[15px] leading-relaxed text-site-text">
-                &ldquo;{quote.text}&rdquo;
-              </p>
-            </blockquote>
-            <QuoteCaption quote={quote} className="mt-4" />
-          </figure>
+            quote={quote}
+            className="mb-4 break-inside-avoid"
+          />
         ))}
       </div>
     </div>
-  );
-}
-
-function QuoteCaption({
-  quote,
-  className,
-}: {
-  quote: Quote;
-  className?: string;
-}) {
-  return (
-    <figcaption className={cn("relative", className)}>
-      <span className="block text-sm font-medium text-site-text">
-        {quote.author}
-        <span className="font-normal text-site-text-secondary">
-          {" "}
-          · {quote.role}
-        </span>
-      </span>
-      {quote.context && quote.href ? (
-        <a
-          href={quote.href}
-          {...(!quote.href.startsWith("/") && {
-            target: "_blank",
-            rel: "noopener noreferrer",
-          })}
-          className="mt-0.5 inline-block rounded-sm font-mono text-[11px] text-site-text-secondary transition-colors hover:text-site-accent-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-site-accent"
-        >
-          {quote.context}&nbsp;
-          <span aria-hidden>{quote.href.startsWith("/") ? "→" : "↗"}</span>
-        </a>
-      ) : (
-        quote.context && (
-          <span className="mt-0.5 block font-mono text-[11px] text-site-text-secondary">
-            {quote.context}
-          </span>
-        )
-      )}
-    </figcaption>
   );
 }

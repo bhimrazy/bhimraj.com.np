@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { withUtm } from "@/lib/hero-chips";
 import { cn } from "@/lib/utils";
-import type { NowItem } from "./data";
+import type { HeroItem } from "./data";
 
 export const heroChipFrame =
   "rounded-full border border-site-border bg-site-card/70 text-[13px] backdrop-blur-sm transition-colors hover:border-site-accent/40 dark:border-white/8";
@@ -14,7 +14,7 @@ export function HeroChip({
   item,
   framed = true,
 }: {
-  item: Required<NowItem>;
+  item: HeroItem;
   /** False inside RotatingChip, which draws the frame and focus ring itself. */
   framed?: boolean;
 }) {

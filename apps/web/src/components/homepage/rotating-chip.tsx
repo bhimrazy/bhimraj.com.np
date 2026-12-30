@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
-import type { NowItem } from "./data";
+import type { HeroItem } from "./data";
 import { HeroChip, heroChipFrame } from "./hero-chip";
 
 const SECONDS_EACH = 5;
@@ -11,11 +11,7 @@ const SECONDS_EACH = 5;
  * One chip whose text slides up to the next item every few seconds. It waits
  * while hovered or focused, and stays on the first item for reduced motion.
  */
-export function RotatingChip({
-  items,
-}: {
-  items: readonly Required<NowItem>[];
-}) {
+export function RotatingChip({ items }: { items: readonly HeroItem[] }) {
   const [active, setActive] = useState(0);
   const [paused, setPaused] = useState(false);
 

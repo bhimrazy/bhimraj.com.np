@@ -105,8 +105,8 @@ export const SELECTED_WORK = [
   },
 ] as const;
 
-/** One entry in a "Currently" row: a short name, an optional note, a link. */
-export type NowItem = { text: string; note?: string; href?: string };
+/** A chip under the hero buttons. */
+export type HeroItem = { text: string; note: string; href: string };
 
 /**
  * Chips under the hero buttons. The first always shows; the rest take turns
@@ -137,52 +137,9 @@ export const HERO_CHIPS = {
     },
   ],
 } as const satisfies {
-  fixed: Required<NowItem>;
-  inTurn: readonly Required<NowItem>[];
+  fixed: HeroItem;
+  inTurn: readonly HeroItem[];
 };
 
-export const PERSONAL = {
-  interests: ["Travelling", "Exploring new things", "Working out", "Music"],
-  /** Things he's into at work, shown with the interests in Off the clock. */
-  curiosities: ["LLMs", "Agents", "Open source", "Rust"],
-  currently: {
-    building: [
-      {
-        text: "vps-ready",
-        note: "make a fresh VPS ready and secure",
-        href: "https://vps-ready.bhimraj.com.np",
-      },
-      {
-        text: "Receipt OCR",
-        note: "structured data from receipts with OCR and LLMs",
-        href: "https://receipt-ocr.bhimraj.com.np",
-      },
-    ],
-    learning: [
-      {
-        text: "CME 295: Transformers & LLMs",
-        note: "Stanford",
-        href: "https://cme295.stanford.edu/",
-      },
-      {
-        text: "6.5940: TinyML and Efficient AI Computing",
-        note: "MIT",
-        href: "https://hanlab.mit.edu/courses/2026-fall-65940",
-      },
-    ],
-    reading: [
-      {
-        text: "Building Secure & Reliable Systems",
-        note: "Google",
-        href: "https://google.github.io/building-secure-and-reliable-systems/raw/toc.html",
-      },
-      {
-        text: "Site Reliability Engineering",
-        note: "Google",
-        href: "https://sre.google/sre-book/table-of-contents/",
-      },
-    ],
-  },
-  voiceLine:
-    "Away from the keyboard, you'll find me travelling, exploring new things, working out, or lost in a good playlist.",
-} as const;
+export const OFF_THE_CLOCK =
+  "Away from the keyboard, you'll find me travelling, exploring new things, working out, or lost in a good playlist.";
