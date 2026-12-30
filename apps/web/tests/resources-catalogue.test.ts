@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  alsoCovers,
   type CatalogueEntry,
   courseCode,
   coverWord,
@@ -161,6 +162,19 @@ describe("groupForAll", () => {
       ["agents", ["agents-course", "talk"]],
       ["reliability", ["book"]],
     ]);
+  });
+
+  it("lists every entry exactly once", () => {
+    const listed = groupForAll(entries).flatMap((g) => g.items);
+    expect(listed.map((e) => e.slug).sort()).toEqual(
+      entries.map((e) => e.slug).sort(),
+    );
+  });
+
+  it("points to entries filed under another topic, when there are any", () => {
+    expect(alsoCovers(entries, "llms", 1)).toBe("1 more also covers LLMs");
+    expect(alsoCovers(entries, "agents", 1)).toBe("2 more also cover Agents");
+    expect(alsoCovers(entries, "reliability", 1)).toBeNull();
   });
 
   it("leaves out empty groups, Recommended included", () => {

@@ -386,6 +386,8 @@ const LearningPath = defineCollection({
     /** One sentence on where the path gets you. */
     promise: z.string(),
     forWho: z.string(),
+    /** Who should start here, in one short line for the /resources panel. */
+    startIf: z.string().max(45),
     /** Position on /resources, lowest first. */
     order: z.number().int().default(100),
     steps: z

@@ -101,6 +101,7 @@ declare module "content-collections" {
     title: string;
     promise: string;
     forWho: string;
+    startIf: string;
     order: number;
     steps: { resource: string; why: string }[];
     /** The body as HTML, or null when empty. */

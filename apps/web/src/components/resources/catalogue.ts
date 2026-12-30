@@ -84,6 +84,13 @@ export function sizeLabel(entry: {
   return KIND_LABELS[entry.kind].one;
 }
 
+/** The size, or "Video" for a recording whose lectures aren't synced. */
+export const shortSize = (entry: {
+  video: boolean;
+  lectureCount: number;
+  size: string;
+}): string => (entry.video && entry.lectureCount === 0 ? "Video" : entry.size);
+
 /** The group an entry sits in: its first topic's. */
 export function groupOf(topics: readonly ResourceTopic[]): TopicGroup {
   const [first] = topics;
@@ -201,9 +208,6 @@ export function matches(
   return words.every((w) => all.includes(w));
 }
 
-/** How many entries each topic shows on the index before "All N". */
-export const INDEX_CAP = 4;
-
 /** A topic page's entries, in sections by kind: courses first. */
 export function kindSections<T extends { kind: ResourceKind }>(
   entries: T[],
@@ -252,6 +256,21 @@ export function groupForAll<
     })),
   ];
   return groups.filter((g) => g.items.length > 0);
+}
+
+/**
+ * "2 more also cover LLMs": what a topic's page lists beyond the rows under
+ * its heading, since an entry is listed once, under its first topic.
+ */
+export function alsoCovers(
+  entries: readonly { topics: ResourceTopic[] }[],
+  group: TopicGroup,
+  shown: number,
+): string | null {
+  const total = entries.filter((e) => groupsOf(e.topics).includes(group));
+  const more = total.length - shown;
+  if (more <= 0) return null;
+  return `${more} more also ${more === 1 ? "covers" : "cover"} ${GROUP_INFO[group].label}`;
 }
 
 /** Map key → count, for the chips. */

@@ -22,8 +22,8 @@ export default function ResourcesSection({ index }: { index: string }) {
         <SectionHeading
           index={index}
           eyebrow="Learning"
-          title="Resources"
-          description="Courses, books and talks I'd point a friend to, and the order I'd take them in."
+          title="Courses and resources"
+          description="My own courses, then the courses, books and talks I'd point a friend to."
           action={{ href: "/resources", label: "Browse all resources" }}
         />
         <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:gap-5">
