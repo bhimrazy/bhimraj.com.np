@@ -121,6 +121,12 @@ const nextConfig: NextConfig = {
         destination: "/blog",
         permanent: true,
       },
+      // Removed: the model never worked well enough to show.
+      {
+        source: "/projects/lung-tumours-segmentation",
+        destination: "/projects",
+        permanent: true,
+      },
       // Four small pages, now one.
       ...[
         "chat-with-llama-3-2-vision",
