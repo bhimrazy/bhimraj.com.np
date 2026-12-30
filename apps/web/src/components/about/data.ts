@@ -1,5 +1,3 @@
-import type { Quote } from "@/components/quote-card";
-
 type Link = { label: string; href: string };
 
 type PathEntry = {
@@ -73,24 +71,27 @@ export const PATH: readonly PathEntry[] = [
   },
 ];
 
+type Quote = {
+  text: string;
+  author: string;
+  role: string;
+  context?: string;
+  href?: string;
+};
+
 /** Quotes from outside the OSS journey: verbatim, with cuts marked "…", swaps in [brackets] and hashtags written as plain words. */
-export const ABOUT_QUOTES: readonly (Quote & {
-  /** Also shown on the homepage, which has room for two. */
-  onHome?: true;
-})[] = [
+export const ABOUT_QUOTES: readonly Quote[] = [
   {
     text: "Over the past few months, he has been the invisible force keeping the open-source stack (PyTorch Lightning ⚡ and several others) running smoothly—reviewing contributions, jumping in to resolve critical issues, and coordinating with code owners on what needs approval.",
     author: "Jiri Borovec",
     role: "Research engineer, open source",
     context: "On LinkedIn · Feb 2026",
     href: "https://www.linkedin.com/feed/update/urn:li:activity:7427789453596745728/",
-    onHome: true,
   },
   {
     text: "THANK YOU x a million for being an incredible developer, leader, and person. You have saved [us] over and over again in a pinch… You are a unique talent, and I'm so excited to see where you go in your career!",
     author: "Founder and CEO",
     role: "a former client, since acquired",
-    onHome: true,
   },
   {
     text: "@bhimrazyadav knows how to ship 🔥",
