@@ -29,6 +29,7 @@ const HUE_CLASSES: Record<TopicHue, { edge: string; dot: string }> = {
   violet: { edge: "border-t-site-topic-violet", dot: "bg-site-topic-violet" },
   teal: { edge: "border-t-site-topic-teal", dot: "bg-site-topic-teal" },
   stone: { edge: "border-t-site-topic-stone", dot: "bg-site-topic-stone" },
+  rose: { edge: "border-t-site-topic-rose", dot: "bg-site-topic-rose" },
 };
 
 export const hueOf = (group: TopicGroup) => HUE_CLASSES[GROUP_INFO[group].hue];

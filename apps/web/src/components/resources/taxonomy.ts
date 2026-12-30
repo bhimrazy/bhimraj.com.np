@@ -65,11 +65,13 @@ export const TOPIC_GROUPS = [
   "ml-systems",
   "system-design",
   "reliability",
+  "security",
 ] as const;
 export type TopicGroup = (typeof TOPIC_GROUPS)[number];
 
 /** Colours from the site tokens (`--site-topic-*` in globals.css). */
-export type TopicHue = "amber" | "blue" | "green" | "violet" | "teal" | "stone";
+export type TopicHue =
+  "amber" | "blue" | "green" | "violet" | "teal" | "stone" | "rose";
 
 /** `about` opens the group's page at /resources/topics/<group>. */
 export const GROUP_INFO: Record<
@@ -113,10 +115,17 @@ export const GROUP_INFO: Record<
   },
   reliability: {
     label: "Reliability",
-    heading: "Reliability and security",
+    heading: "Reliability",
     hue: "stone",
     about:
-      "Running systems people depend on: SLOs, on-call, incidents, postmortems and security.",
+      "Running systems people depend on: SLOs, on-call, incidents and postmortems.",
+  },
+  security: {
+    label: "Security",
+    heading: "Security",
+    hue: "rose",
+    about:
+      "How attacks work and how to build and run software that holds up against them, including AI systems.",
   },
 };
 
@@ -132,7 +141,7 @@ export const TOPIC_GROUP: Record<ResourceTopic, TopicGroup> = {
   "research-skills": "deep-learning",
   "system-design": "system-design",
   sre: "reliability",
-  security: "reliability",
+  security: "security",
 };
 
 /** Kinds to finish in one sitting; the "short" filter finds them all. */

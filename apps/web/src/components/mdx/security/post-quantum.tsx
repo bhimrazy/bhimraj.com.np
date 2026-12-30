@@ -13,13 +13,13 @@ const STEPS = [
     highlight: true,
   },
   {
-    when: "Later",
+    when: "Next",
     title: "Keys and certificates",
     text: "Post-quantum SSH keys are stable in OpenSSH 10.6. Public certificates are expected in 2027.",
   },
 ];
 
-/** What post-quantum crypto asks of you: done, to check, and later. */
+/** What post-quantum crypto asks of you: done, to check, and next. */
 export function PostQuantum() {
   return (
     <div>

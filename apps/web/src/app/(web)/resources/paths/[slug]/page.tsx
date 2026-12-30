@@ -3,6 +3,7 @@ import { allLearningPaths } from "content-collections";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Fragment } from "react";
 import { EndMark } from "@/components/blog/post-end";
 import { Chip } from "@/components/chip";
 import { Container } from "@/components/container";
@@ -13,6 +14,7 @@ import {
   getPaths,
   type PathStep,
 } from "@/components/resources/resources";
+import { groupByStage } from "@/components/resources/stages";
 import { StepMarker } from "@/components/resources/step-marker";
 import { KIND_LABELS } from "@/components/resources/taxonomy";
 import { focusRing, surface } from "@/components/surface";
@@ -50,9 +52,11 @@ export default async function PathPage({ params }: Props) {
   const hasLectures = path.steps.some((s) => s.lectureIds.length > 0);
   const facts = [
     "Learning path",
+    path.stages.length > 0 && `${path.stages.length} stages`,
     `${path.steps.length} steps`,
     path.totalSec > 0 && `${formatHours(path.totalSec)} of lectures`,
-  ].filter(Boolean);
+  ].filter((fact): fact is string => Boolean(fact));
+  const groups = groupByStage(path.steps, path.stages);
 
   return (
     <main>
@@ -89,7 +93,13 @@ export default async function PathPage({ params }: Props) {
 
           <header className="mt-6">
             <p className="font-mono text-xs tracking-[1.5px] text-site-accent-text uppercase">
-              {facts.join(" · ")}
+              {facts.map((fact, i) => (
+                <Fragment key={fact}>
+                  {/* The no-break space keeps the dot at the line's end. */}
+                  {i > 0 && "\u00a0· "}
+                  <span className="whitespace-nowrap">{fact}</span>
+                </Fragment>
+              ))}
             </p>
             <h1 className="mt-3 font-display text-3xl leading-[1.1] font-bold tracking-tight text-balance text-site-text sm:text-5xl">
               {path.title}
@@ -107,37 +117,95 @@ export default async function PathPage({ params }: Props) {
             </dl>
             {path.intro && (
               <div
-                className="prose mt-6 max-w-none dark:prose-invert prose-p:leading-relaxed prose-p:text-site-text-secondary dark:prose-p:text-site-text-secondary prose-a:text-site-accent-text"
+                className="prose mt-6 max-w-none dark:prose-invert prose-p:leading-relaxed prose-p:text-site-text-secondary dark:prose-p:text-site-text-secondary prose-a:text-site-accent-text prose-li:text-site-text-secondary dark:prose-li:text-site-text-secondary"
                 // eslint-disable-next-line react/no-danger -- compiled from my own markdown at build time
                 dangerouslySetInnerHTML={{ __html: path.intro }}
               />
+            )}
+            {path.stages.length > 0 && (
+              <nav aria-label="Stages" className="mt-8">
+                <ol className="divide-y divide-site-border border-y border-site-border dark:divide-white/8 dark:border-white/8">
+                  {groups.map(({ stage, first, steps }, index) => (
+                    <li key={first}>
+                      <a
+                        href={`#stage-${index + 1}`}
+                        className={cn(
+                          "group/link flex items-baseline gap-4 rounded-sm py-3 transition-colors hover:text-site-accent-text",
+                          focusRing,
+                        )}
+                      >
+                        <span
+                          aria-hidden
+                          className="font-mono text-xs text-site-accent-text"
+                        >
+                          {index + 1}
+                        </span>
+                        <span className="font-medium">{stage?.title}</span>
+                        <span className="ml-auto shrink-0 font-mono text-xs text-site-text-tertiary">
+                          {steps.length > 1
+                            ? `Steps ${first}–${first + steps.length - 1}`
+                            : `Step ${first}`}
+                        </span>
+                      </a>
+                    </li>
+                  ))}
+                </ol>
+              </nav>
             )}
           </header>
         </div>
       </Container>
 
       <Container className="px-4 pb-16 sm:px-8">
-        <section aria-labelledby="route-heading" className="mx-auto max-w-3xl">
-          <h2 id="route-heading" className="sr-only">
-            The route, in order
-          </h2>
-          <ol>
-            {path.steps.map((step, index) => (
-              <Step
-                key={step.resource.slug}
-                step={step}
-                position={index + 1}
-                last={index === path.steps.length - 1}
-              />
-            ))}
-          </ol>
+        <div className="mx-auto max-w-3xl">
+          {groups.map(({ stage, first, steps }, index) => {
+            const headingId = stage ? `stage-${index + 1}` : "route-heading";
+            return (
+              <section
+                key={headingId}
+                aria-labelledby={headingId}
+                className="mt-14 first:mt-0"
+              >
+                {stage ? (
+                  <header className="mb-6">
+                    <p className="font-mono text-xs tracking-[1.5px] text-site-accent-text uppercase">
+                      Stage {index + 1}
+                    </p>
+                    <h2
+                      id={headingId}
+                      className="mt-2 scroll-mt-12 font-display text-2xl font-semibold tracking-tight text-balance text-site-text"
+                    >
+                      {stage.title}
+                    </h2>
+                    <p className="mt-2 max-w-2xl leading-relaxed text-pretty text-site-text-secondary">
+                      {stage.goal}
+                    </p>
+                  </header>
+                ) : (
+                  <h2 id={headingId} className="sr-only">
+                    The route, in order
+                  </h2>
+                )}
+                <ol start={first}>
+                  {steps.map((step, i) => (
+                    <Step
+                      key={step.resource.slug}
+                      step={step}
+                      position={first + i}
+                      last={i === steps.length - 1}
+                    />
+                  ))}
+                </ol>
+              </section>
+            );
+          })}
           <p className="mt-8 max-w-2xl text-xs leading-relaxed text-pretty text-site-text-tertiary sm:ml-14">
             {path.totalSec > 0 &&
               `Hours count only the lectures posted on YouTube so far${path.untimed > 0 ? `; ${path.untimed === 1 ? "one step has" : `${path.untimed} steps have`} no recordings to count` : ""}. `}
             {hasLectures &&
               "Tick lectures on a course page and its step fills in here. That progress stays in your browser."}
           </p>
-        </section>
+        </div>
       </Container>
 
       <Container className="px-4 pb-20 sm:px-8">

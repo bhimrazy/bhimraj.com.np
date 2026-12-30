@@ -26,12 +26,14 @@ import { rehypeTableLabels } from "./src/components/learn/rehype-table-labels";
 import { remarkLessonCode } from "./src/components/learn/remark-lesson-code";
 import { codeTransformers } from "./src/components/mdx/shiki-transformers";
 import { normaliseEditions } from "./src/components/resources/editions";
+import { flattenStages } from "./src/components/resources/stages";
 import {
   MATERIAL_KINDS,
   RESOURCE_KINDS,
   RESOURCE_STATUSES,
   RESOURCE_TOPICS,
 } from "./src/components/resources/taxonomy";
+import { allFilesLoaded } from "./src/lib/content-files";
 
 const rehypePlugins: Pluggable[] = [
   rehypeSlug,
@@ -60,6 +62,7 @@ const BlogPost = defineCollection({
   name: "BlogPost",
   directory: "src/content/blog",
   include: "*.mdx",
+  onSuccess: (docs) => allFilesLoaded("src/content/blog", ".mdx", docs.length),
   schema: z.object({
     content: z.string(),
     title: z.string(),
@@ -157,6 +160,8 @@ const Project = defineCollection({
   name: "Project",
   directory: "src/content/projects",
   include: "*.md",
+  onSuccess: (docs) =>
+    allFilesLoaded("src/content/projects", ".md", docs.length),
   schema: z.object({
     content: z.string(),
     title: z.string(),
@@ -264,6 +269,8 @@ const Resource = defineCollection({
   name: "Resource",
   directory: "src/content/resources",
   include: "*.md",
+  onSuccess: (docs) =>
+    allFilesLoaded("src/content/resources", ".md", docs.length),
   schema: z.object({
     content: z.string(),
     title: z.string(),
@@ -372,6 +379,13 @@ const Resource = defineCollection({
   },
 });
 
+const pathStep = z.object({
+  /** A resource's file name, without `.md`. */
+  resource: z.string(),
+  /** One line on why it comes at this point. */
+  why: z.string(),
+});
+
 /**
  * A route through resources in an order I chose. `getPaths()` checks each
  * step's slug against the resources, so a typo fails the build.
@@ -380,6 +394,7 @@ const LearningPath = defineCollection({
   name: "LearningPath",
   directory: "src/content/paths",
   include: "*.md",
+  onSuccess: (docs) => allFilesLoaded("src/content/paths", ".md", docs.length),
   schema: z.object({
     content: z.string(),
     title: z.string(),
@@ -390,22 +405,28 @@ const LearningPath = defineCollection({
     startIf: z.string().max(45),
     /** Position on /resources, lowest first. */
     order: z.number().int().default(100),
-    steps: z
+    steps: z.array(pathStep).default([]),
+    /** In place of `steps`, for a longer path: steps under headings. */
+    stages: z
       .array(
         z.object({
-          /** A resource's file name, without `.md`. */
-          resource: z.string(),
-          /** One line on why it comes at this point. */
-          why: z.string(),
+          title: z.string(),
+          /** One sentence on what you can do after the stage. */
+          goal: z.string(),
+          steps: z.array(pathStep).min(1),
         }),
       )
-      .min(2),
+      .default([]),
   }),
   transform: async (document, context) => {
     const intro = document.content.trim()
       ? await compileMarkdown(context, document, { rehypePlugins })
       : null;
-    return { ...document, intro };
+    return {
+      ...document,
+      ...flattenStages({ slug: document._meta.path, ...document }),
+      intro,
+    };
   },
 });
 

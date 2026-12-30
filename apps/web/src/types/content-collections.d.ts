@@ -103,7 +103,10 @@ declare module "content-collections" {
     forWho: string;
     startIf: string;
     order: number;
+    /** Every step in order; a staged path's stages flattened. */
     steps: { resource: string; why: string }[];
+    /** Empty for a path without stages. */
+    stages: import("@/components/resources/stages").PathStage[];
     /** The body as HTML, or null when empty. */
     intro: string | null;
   }
