@@ -16,7 +16,10 @@ tags:
   ]
 image: "/blog/security/developer-security-field-guide.png"
 imageDark: "/blog/security/developer-security-field-guide-dark.png"
+coverOnPage: false
 ---
+
+## Practical fixes for your laptop, repos and servers, so one stolen token does less damage. The first three take a few minutes.
 
 October 2026 was a hard month to be a developer reading the news.
 
@@ -24,11 +27,7 @@ On 29 October, about $6.3 billion left Binance, most of it in 20 minutes. Binanc
 
 Nobody broke any encryption. In each case the attackers got in through something developers trust every day: a laptop, an extension update, a release token.
 
-That's the part that stayed with me. These are well-run companies and projects, using the same tools most of us use: an editor that updates itself, a package manager, a CI pipeline, a token sitting in the terminal. The doors they left open are probably open on my machine too. And it wasn't one bad month. Over October and early November, Wiz listed incidents at 17 AI developer platforms.[^wiz-oct]
-
-This guide is my attempt to close those doors. It's for working developers, whether you've never thought about any of this or you already run the pipeline for your team.
-
-<UseThisGuide />
+This guide is my attempt to close those openings on my own machine and projects. It's for working developers, whether you've never thought about any of this or you already run the pipeline for your team.
 
 ## Three first steps
 
@@ -46,9 +45,13 @@ A change travels a path before it reaches users. It starts on your device, pulls
 
 Each chapter covers one stop. Secrets and AI agents get chapters of their own, because they turn up at every stop. Every chapter opens with a real incident, then the fixes. Each fix starts with what to do and the command, then explains why. A "Done when" line closes the chapter.
 
+<UseThisGuide />
+
 ## Why the old habits stopped working
 
 Older advice assumed that bugs were found slowly, that attackers needed days to use them, and that your own machine was safe if you avoided strange downloads. Those assumptions are weaker now.
+
+The companies and projects in the October attacks are well run, and they use the same tools most of us do: an editor that updates itself, a package manager, a CI pipeline, a token sitting in the terminal. The openings they left are probably on my machine too. And it wasn't one bad month. Over October and early November, Wiz listed incidents at 17 AI developer platforms.[^wiz-oct]
 
 The tools developers use have become targets, and one theft often feeds the next. In 2026, two chains of stolen tokens each crossed several projects within days.[^trivy][^litellm-mar][^nx-console][^github-breach]
 

@@ -14,6 +14,7 @@ declare module "content-collections" {
     tags: string[];
     image: string;
     imageDark?: string;
+    coverOnPage: boolean;
     featured: boolean;
     /** Compiled MDX body (rendered with `<MDXContent>`). */
     mdx: string;
