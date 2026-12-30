@@ -2,11 +2,13 @@ import { getContributedRepos, getFeaturedRepoStats } from "@bhimrazy/github";
 import { allProjects } from "content-collections";
 import type { Project } from "@/lib/types";
 
-/** Featured first, then newest: the order of the list and of prev/next. */
+/** Featured first, then by `order`, then newest: the list and prev/next. */
 export function getSortedProjects(): Project[] {
   return [...allProjects].sort(
     (a, b) =>
       Number(b.featured) - Number(a.featured) ||
+      // Two pages without an order give NaN, which falls through to the date.
+      (a.order ?? Infinity) - (b.order ?? Infinity) ||
       Number(new Date(b.publishedAt)) - Number(new Date(a.publishedAt)),
   );
 }

@@ -53,11 +53,9 @@ declare module "content-collections" {
     liveLink?: string;
     liveLabel?: string;
     featured: boolean;
+    order?: number;
     category:
-      | "Developer Tools"
-      | "Multimodal LLMs"
-      | "Model Serving"
-      | "Computer Vision & Medical AI";
+      "Developer Tools" | "Model Serving" | "Computer Vision & Medical AI";
     mdx: string;
     toc: import("@/lib/toc").TocItem[];
   }

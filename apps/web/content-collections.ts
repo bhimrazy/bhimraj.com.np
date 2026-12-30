@@ -203,9 +203,10 @@ const Project = defineCollection({
     /** CTA text for `liveLink`; see `liveLabel()` for the default. */
     liveLabel: z.string().optional(),
     featured: z.boolean().default(false),
+    /** Place on /projects, lowest first. Pages without one come last, newest first. */
+    order: z.number().int().positive().optional(),
     category: z.enum([
       "Developer Tools",
-      "Multimodal LLMs",
       "Model Serving",
       "Computer Vision & Medical AI",
     ]),

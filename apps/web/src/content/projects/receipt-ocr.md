@@ -13,6 +13,7 @@ publishedAt: "2023-12-01"
 updatedAt: "2026-12-29"
 tags: [Python, OCR, Vision LLMs, FastAPI]
 category: "Developer Tools"
+order: 1
 githubLink: "https://github.com/bhimrazy/receipt-ocr"
 liveLink: "https://receipt-ocr.bhimraj.com.np"
 liveLabel: "Try the hosted app"
