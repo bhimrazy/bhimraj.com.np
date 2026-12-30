@@ -2,10 +2,17 @@ import { Container } from "@/components/container";
 import { liveCourses } from "@/components/learn/catalog";
 import { courses } from "@/components/learn/courses";
 import { lab } from "@/components/learn/robotics";
-import { PathCard } from "@/components/resources/path-card";
 import { getPaths } from "@/components/resources/resources";
 import { SectionHeading } from "@/components/section-heading";
+import { ColumnTitle } from "./column-title";
 import { CourseCard, LabCard } from "./course-card";
+import { PathRows } from "./path-rows";
+
+/**
+ * Three shared rows (text, lessons, action), so cards side by side line up. A
+ * row gap would also open around the hidden lessons, so the space is a margin.
+ */
+const OWN_ITEM = "row-span-3 mb-4 grid grid-rows-subgrid lg:mb-5";
 
 /**
  * A teaser for /resources built only from his live courses, the lab and the paths,
@@ -26,23 +33,24 @@ export default function ResourcesSection({ index }: { index: string }) {
           description="My own courses, then the courses, books and talks I'd point a friend to."
           action={{ href: "/resources", label: "Browse all resources" }}
         />
-        <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:gap-5">
+        <ul className="grid grid-cols-1 gap-x-4 md:grid-cols-2 lg:gap-x-5">
           {own.map((course) => (
-            <li key={course.id} className="md:col-span-2">
+            <li key={course.id} className={OWN_ITEM}>
               <CourseCard course={course} />
             </li>
           ))}
           {lab.status === "live" && (
-            <li className="md:col-span-2">
+            <li className={OWN_ITEM}>
               <LabCard />
             </li>
           )}
-          {paths.map((path) => (
-            <li key={path.slug}>
-              <PathCard path={path} />
-            </li>
-          ))}
         </ul>
+        {paths.length > 0 && (
+          <div className="mt-6">
+            <ColumnTitle title="Learning paths" />
+            <PathRows paths={paths} />
+          </div>
+        )}
       </Container>
     </section>
   );
