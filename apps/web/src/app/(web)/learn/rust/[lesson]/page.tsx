@@ -143,7 +143,10 @@ export default async function LessonPage({ params }: Props) {
               className="mx-auto w-full max-w-wide min-w-0"
             >
               <LessonHeader course={course} lesson={lesson} place={place} />
-              <div className="article-prose lesson-prose prose max-w-none">
+              <div
+                data-reading
+                className="article-prose lesson-prose prose max-w-none"
+              >
                 {lesson.local && project.length > 0 && asOf && (
                   <ProjectSoFar files={project} asOf={asOf} />
                 )}

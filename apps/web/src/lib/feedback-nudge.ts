@@ -2,7 +2,9 @@
  * The launcher's nudge: a one-line note above it that hides itself. It opens
  * nothing, so it may show on more than one page, but within limits:
  *
- * - a page: after 30 s, or once read to the end (and 15 s have passed);
+ * - a post or lesson: once 40% of it has been on screen, never on time alone;
+ * - any other page: after 45 s, or once scrolled to the end (scrolling
+ *   counts from 15 s on, for these and posts);
  * - a visit (tab): two notes at most, each on its own page, two minutes
  *   apart; dismissing one or opening the chat ends them for the visit;
  * - across visits: three visits with notes, three days apart, or two weeks
@@ -17,9 +19,11 @@ import {
 } from "@/lib/feedback-widget-storage";
 
 export const NUDGE_TIMING = {
-  afterMs: 30_000,
+  afterMs: 45_000,
   endAt: 0.85,
-  endAfterMs: 15_000,
+  /** Share of a post or lesson. Its end is too late: few reach it in a long one. */
+  readAt: 0.4,
+  scrollAfterMs: 15_000,
   /** A note that can't show yet (typing, a background tab) tries again. */
   retryMs: 10_000,
   showMs: 8_000,
@@ -121,31 +125,39 @@ export function closeNudges(status: "dismissed" | "seen"): void {
   if (readMemory().status !== "submitted") writeMemory({ status });
 }
 
-export type NudgeTrigger = "time" | "end";
+/** `read`: far enough into a post or lesson. */
+export type NudgeTrigger = "time" | "end" | "read";
 
-type Lines = Record<NudgeTrigger, string>;
+type Lines = Record<Exclude<NudgeTrigger, "read">, string>;
+
+const READING_LINES: [RegExp, string][] = [
+  [LESSON_PATH, "Anything unclear so far? Ask me."],
+  [/^\/blog\/[^/]+\/?$/, "Questions about this post? Ask me."],
+];
+
+const readingLine = (pathname: string) =>
+  READING_LINES.find(([path]) => path.test(pathname))?.[1];
+
+/** A post or lesson: its note waits for `readAt`. */
+export const isReadingPage = (pathname: string) =>
+  readingLine(pathname) !== undefined;
+
+/** How much of an element has been on screen, 0 to 1, from its box in the window. */
+export const shareSeen = (
+  box: { top: number; height: number },
+  windowHeight: number,
+): number =>
+  box.height > 0
+    ? Math.min(1, Math.max(0, (windowHeight - box.top) / box.height))
+    : 0;
 
 // First match wins; anything else (home, about, 404) gets HOME.
 const PAGE_LINES: [RegExp, Lines][] = [
-  [
-    LESSON_PATH,
-    {
-      time: "Anything unclear so far? Ask me.",
-      end: "How did this lesson go? Tell me.",
-    },
-  ],
   [
     COURSE_PATH,
     {
       time: "Not sure this course fits? Ask me.",
       end: "Spot a broken video or link? Tell me.",
-    },
-  ],
-  [
-    /^\/blog\/[^/]+\/?$/,
-    {
-      time: "Questions about this post? Ask me.",
-      end: "Thanks for reading. What did you think?",
     },
   ],
   [
@@ -189,8 +201,11 @@ export function nudgeLine(
   trigger: NudgeTrigger,
   returning = false,
 ): string {
+  const reading = readingLine(pathname);
+  if (reading) return reading;
+  const moment = trigger === "end" ? "end" : "time";
   const lines = PAGE_LINES.find(([path]) => path.test(pathname))?.[1];
-  if (lines) return lines[trigger];
-  if (returning && trigger === "time") return "Good to see you again. Say hi?";
-  return HOME[trigger];
+  if (lines) return lines[moment];
+  if (returning && moment === "time") return "Good to see you again. Say hi?";
+  return HOME[moment];
 }

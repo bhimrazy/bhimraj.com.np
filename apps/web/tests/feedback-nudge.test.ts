@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  isReadingPage,
   mayNudge,
   nudgeLine,
   nudgeWait,
+  shareSeen,
   shouldNudge,
   type Visit,
 } from "@/lib/feedback-nudge";
@@ -103,14 +105,33 @@ describe("nudgeWait", () => {
   });
 });
 
+describe("a post or lesson", () => {
+  it("waits for reading, unlike the pages that list them", () => {
+    expect(isReadingPage("/blog/some-post")).toBe(true);
+    expect(isReadingPage("/learn/rust/ownership")).toBe(true);
+    for (const path of ["/", "/blog", "/learn/rust", "/resources/cs336"])
+      expect(isReadingPage(path)).toBe(false);
+  });
+
+  it("counts the part that has been on screen", () => {
+    const seen = (top: number) => shareSeen({ top, height: 10_000 }, 1_000);
+    expect(seen(1_200)).toBe(0); // still below the window
+    expect(seen(0)).toBe(0.1);
+    expect(seen(-3_000)).toBe(0.4);
+    expect(seen(-20_000)).toBe(1); // past it, in the comments
+  });
+
+  it("has nothing to count before it is laid out", () => {
+    expect(shareSeen({ top: 0, height: 0 }, 1_000)).toBe(0);
+  });
+});
+
 describe("nudgeLine", () => {
   it.each([
-    ["/learn/rust/ownership", /unclear/],
     ["/learn/rust", /course/],
     ["/learn", /course/],
     ["/resources/cs336", /this course fits/],
     ["/resources", /where to start/],
-    ["/blog/some-post", /this post/],
     ["/blog", /Looking for a post/],
     ["/projects", /my work/],
     ["/oss", /my work/],
@@ -124,14 +145,17 @@ describe("nudgeLine", () => {
   it.each([
     "/",
     "/blog",
-    "/blog/x",
     "/learn",
-    "/learn/rust/ownership",
     "/resources",
     "/resources/cs336",
     "/projects",
   ])("says something else at the end of %s", (path) => {
     expect(nudgeLine(path, "end")).not.toBe(nudgeLine(path, "time"));
+  });
+
+  it("asks about the post or lesson while it's being read", () => {
+    expect(nudgeLine("/blog/x", "read")).toMatch(/this post/);
+    expect(nudgeLine("/learn/rust/ownership", "read")).toMatch(/unclear/);
   });
 
   it("thanks home visitors for stopping by, not for reading", () => {
@@ -141,6 +165,6 @@ describe("nudgeLine", () => {
   it("welcomes a returning visitor on home, and only there", () => {
     expect(nudgeLine("/", "time", true)).toMatch(/see you again/);
     expect(nudgeLine("/", "end", true)).toMatch(/stopping by/);
-    expect(nudgeLine("/blog/x", "time", true)).toMatch(/this post/);
+    expect(nudgeLine("/blog", "time", true)).toMatch(/Looking for a post/);
   });
 });

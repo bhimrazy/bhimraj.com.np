@@ -1,3 +1,4 @@
+import type { NudgeTrigger } from "@/lib/feedback-nudge";
 import { capturePosthog } from "@/lib/posthog-client";
 
 /**
@@ -7,16 +8,16 @@ import { capturePosthog } from "@/lib/posthog-client";
  */
 type EventProps = {
   /** The launcher's note showed; `nth`: its place in the visit (1 or 2). */
-  feedback_nudged: { trigger: "time" | "end"; nth: number };
+  feedback_nudged: { trigger: NudgeTrigger; nth: number };
   /** From a note, `trigger` and `nth` say which one. */
   feedback_opened: {
     from: "launcher" | "nudge" | "link";
-    trigger?: "time" | "end";
+    trigger?: NudgeTrigger;
     nth?: number;
   };
   feedback_dismissed: {
     from: "nudge" | "panel";
-    trigger?: "time" | "end";
+    trigger?: NudgeTrigger;
     nth?: number;
   };
   feedback_submitted: { reason: string | null; has_email: boolean };

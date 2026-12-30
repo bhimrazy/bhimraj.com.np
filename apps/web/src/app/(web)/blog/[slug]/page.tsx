@@ -147,7 +147,11 @@ export default async function BlogPostPage({
 
             <MobileToc items={post.toc} className="xl:hidden" />
 
-            <div id="post-body" className="article-prose prose max-w-none">
+            <div
+              id="post-body"
+              data-reading
+              className="article-prose prose max-w-none"
+            >
               <MDXContent code={post.mdx} components={mdxComponents} />
             </div>
 
