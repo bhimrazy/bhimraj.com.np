@@ -66,16 +66,13 @@ export function LabCard() {
       <Steps
         label="In your browser"
         steps={lab.steps.map((s, i) => ({ n: i + 1, title: s.name }))}
+        wide
       />
     </OwnCard>
   );
 }
 
-/**
- * One of his own courses, above the paths. Padding and the column gap match
- * the path cards, so the lesson list starts on the same edge as the
- * right-hand card below.
- */
+/** One of his own courses. Its three parts sit on the rows of the section's grid. */
 function OwnCard({
   href,
   kind,
@@ -106,10 +103,10 @@ function OwnCard({
     <article
       className={cn(
         surfaceInteractive,
-        "group grid gap-6 p-5 sm:p-6 md:grid-cols-2 md:gap-4 lg:gap-5",
+        "group row-span-3 grid grid-rows-subgrid p-5 sm:p-6",
       )}
     >
-      <div className="flex flex-col">
+      <div>
         <p className="font-mono text-2xs tracking-wider text-site-text-tertiary uppercase">
           <span className="text-site-accent-text">{kind}</span> · free ·{" "}
           <span className="whitespace-nowrap">{lessons} lessons</span> ·{" "}
@@ -125,27 +122,28 @@ function OwnCard({
         </h3>
         <p className={text}>{promise}</p>
         {more && <p className={text}>{more}</p>}
-        <div className="mt-auto pt-5 text-sm font-medium text-site-accent-text">
-          {actionHref ? (
-            // Above the title's stretched link.
-            <ArrowLink href={actionHref} className="relative z-10">
-              {action}
-            </ArrowLink>
-          ) : (
-            <span className="inline-flex items-center gap-1.5">
-              {action}
-              <span
-                aria-hidden
-                className="transition-transform group-hover:translate-x-0.5"
-              >
-                →
-              </span>
-            </span>
-          )}
-        </div>
       </div>
-      <div className="hidden space-y-4 sm:block md:border-l md:border-site-border md:pl-6 dark:md:border-white/8">
+      {/* From lg up, where two short columns fit. */}
+      <div className="hidden lg:mt-5 lg:grid lg:grid-cols-2 lg:gap-4 lg:border-t lg:border-site-border lg:pt-5 dark:lg:border-white/8">
         {children}
+      </div>
+      <div className="row-start-3 mt-5 text-sm font-medium text-site-accent-text">
+        {actionHref ? (
+          // Above the title's stretched link.
+          <ArrowLink href={actionHref} className="relative z-10">
+            {action}
+          </ArrowLink>
+        ) : (
+          <span className="inline-flex items-center gap-1.5">
+            {action}
+            <span
+              aria-hidden
+              className="transition-transform group-hover:translate-x-0.5"
+            >
+              →
+            </span>
+          </span>
+        )}
       </div>
     </article>
   );
@@ -154,16 +152,19 @@ function OwnCard({
 function Steps({
   label,
   steps,
+  wide,
 }: {
   label: string;
   steps: { n: number; title: string }[];
+  /** The only list on its card: takes both columns. */
+  wide?: boolean;
 }) {
   return (
-    <div>
+    <div className={cn(wide && "col-span-2")}>
       <p className="font-mono text-2xs tracking-wider text-site-text-tertiary uppercase">
         {label}
       </p>
-      <ol className="mt-2 space-y-1 text-sm">
+      <ol className={cn("mt-2 space-y-1 text-sm", wide && "columns-2 gap-4")}>
         {steps.map((step) => (
           <li key={step.n} className="flex gap-3">
             <span className="w-4 shrink-0 font-mono text-xs leading-5 text-site-text-tertiary">
