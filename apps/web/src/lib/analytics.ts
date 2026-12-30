@@ -21,6 +21,8 @@ type EventProps = {
     nth?: number;
   };
   feedback_submitted: { reason: string | null; has_email: boolean };
+  /** A message didn't send: the bot check, our API's answer, or no answer. */
+  feedback_failed: { at: "check" | "server" | "network"; status?: number };
   newsletter_submitted: { result: "success" | "error" };
   code_copied: { slug: string };
   blog_link_copied: { slug: string };
@@ -63,6 +65,8 @@ type EventProps = {
     lesson: string;
     reason: "network" | "timeout" | "rate-limited" | "server";
   };
+  /** The robotics lab didn't open: no WebGL, or its code failed to load or start. */
+  lab_failed: { lab: string; reason: "unsupported" | "failed" };
   /** Debounced; `query` is trimmed, lowercased and capped at 60 chars. */
   resources_filtered: {
     kind: string | null;

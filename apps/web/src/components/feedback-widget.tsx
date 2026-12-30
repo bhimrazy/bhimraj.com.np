@@ -219,11 +219,13 @@ export default function FeedbackWidget() {
     setLoading(true);
     const check = await turnstile.getToken();
     if (check.error !== undefined) {
+      capture("feedback_failed", { at: "check" });
       toast.error(check.error);
       setLoading(false);
       return;
     }
 
+    let status: number | undefined;
     try {
       const res = await fetch("/api/feedback", {
         method: "POST",
@@ -243,6 +245,7 @@ export default function FeedbackWidget() {
           referrer: document.referrer,
         }),
       });
+      status = res.status;
       const data = await res.json();
 
       if (res.ok) {
@@ -259,9 +262,12 @@ export default function FeedbackWidget() {
         setEmail("");
         toast.success(data?.message ?? "Thanks — I read every note 🙏");
       } else {
+        capture("feedback_failed", { at: "server", status });
         toast.error(data?.error ?? "Something went wrong. Please try again.");
       }
     } catch {
+      // A status with an unreadable body is the server's failure, not the network's.
+      capture("feedback_failed", { at: status ? "server" : "network", status });
       toast.error("Something went wrong. Please try again.");
     } finally {
       turnstile.reset();
