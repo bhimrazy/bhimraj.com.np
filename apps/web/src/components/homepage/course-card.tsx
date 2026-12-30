@@ -1,10 +1,16 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { courseHref, courseLength } from "@/components/learn/catalog";
+import {
+  courseHref,
+  courseLength,
+  lessonHref,
+  requiredLessons,
+} from "@/components/learn/catalog";
 import type { Course } from "@/components/learn/courses";
 import { getOutline } from "@/components/learn/lessons";
 import { lab } from "@/components/learn/robotics";
-import { focusRing, surfaceInteractive } from "@/components/surface";
+import { ArrowLink } from "@/components/section-heading";
+import { surfaceInteractive } from "@/components/surface";
 import { cn } from "@/lib/utils";
 
 const WHERE = [
@@ -16,6 +22,7 @@ const WHERE = [
 export function CourseCard({ course }: { course: Course }) {
   const stages = getOutline(course).filter((s) => !s.optional && !s.planned);
   const { lessons, hours } = courseLength(stages);
+  const first = stages[0] && requiredLessons(stages[0])[0];
 
   return (
     <OwnCard
@@ -27,7 +34,10 @@ export function CourseCard({ course }: { course: Course }) {
       promise={course.promise}
       // The speed-up is from lesson 7.3.
       more="On my machine the finished tokenizer trains about 8× faster than the pure-Python one and encodes about 80× faster."
-      action="Start the course"
+      action={
+        first ? `Try the first lesson · ${first.minutes} min` : "See the course"
+      }
+      actionHref={first && lessonHref(course, first.slug)}
     >
       {WHERE.map(([where, label]) => (
         <Steps
@@ -75,6 +85,7 @@ function OwnCard({
   promise,
   more,
   action,
+  actionHref,
   children,
 }: {
   href: string;
@@ -85,17 +96,17 @@ function OwnCard({
   promise: string;
   more?: string;
   action: string;
+  /** Set when the action opens another page than the rest of the card. */
+  actionHref?: string;
   children: ReactNode;
 }) {
   const text =
     "mt-2 text-sm leading-relaxed text-pretty text-site-text-secondary";
   return (
-    <Link
-      href={href}
+    <article
       className={cn(
         surfaceInteractive,
         "group grid gap-6 p-5 sm:p-6 md:grid-cols-2 md:gap-4 lg:gap-5",
-        focusRing,
       )}
     >
       <div className="flex flex-col">
@@ -105,24 +116,38 @@ function OwnCard({
           <span className="whitespace-nowrap">{time}</span>
         </p>
         <h3 className="mt-2 font-display text-xl leading-snug font-semibold tracking-tight text-pretty text-site-text transition-colors group-hover:text-site-accent-text">
-          {title}
+          <Link
+            href={href}
+            className="rounded-sm after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-site-accent"
+          >
+            {title}
+          </Link>
         </h3>
         <p className={text}>{promise}</p>
         {more && <p className={text}>{more}</p>}
-        <span className="mt-auto inline-flex items-center gap-1.5 pt-5 text-sm font-medium text-site-accent-text">
-          {action}
-          <span
-            aria-hidden
-            className="transition-transform group-hover:translate-x-0.5"
-          >
-            →
-          </span>
-        </span>
+        <div className="mt-auto pt-5 text-sm font-medium text-site-accent-text">
+          {actionHref ? (
+            // Above the title's stretched link.
+            <ArrowLink href={actionHref} className="relative z-10">
+              {action}
+            </ArrowLink>
+          ) : (
+            <span className="inline-flex items-center gap-1.5">
+              {action}
+              <span
+                aria-hidden
+                className="transition-transform group-hover:translate-x-0.5"
+              >
+                →
+              </span>
+            </span>
+          )}
+        </div>
       </div>
       <div className="hidden space-y-4 sm:block md:border-l md:border-site-border md:pl-6 dark:md:border-white/8">
         {children}
       </div>
-    </Link>
+    </article>
   );
 }
 
