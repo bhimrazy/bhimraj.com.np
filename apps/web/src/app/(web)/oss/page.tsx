@@ -116,7 +116,7 @@ export default async function OSSPage() {
           <PageHeader
             eyebrow="Open source"
             title="My open-source journey"
-            description="Contributing to open source has shaped how I write software, think about APIs, and collaborate at scale. Here's the story — with numbers synced daily from GitHub."
+            description="Open source has shaped how I write software, design APIs and work with other people. This is how it went, with numbers synced daily from GitHub."
           />
 
           <dl className={cn(surface, "mt-12 grid grid-cols-2 sm:grid-cols-4")}>
@@ -158,7 +158,7 @@ export default async function OSSPage() {
               index={index("beyond")}
               eyebrow="Maintainer work"
               title="Beyond the merge button"
-              description="Reviews, resolved issues, and support threads across the same repos — each number links to the GitHub search behind it."
+              description="Reviews, resolved issues, and support threads across the same repos. Each number links to the GitHub search behind it."
             />
             <ActivityBreakdown />
           </Section>
@@ -181,7 +181,7 @@ export default async function OSSPage() {
           index={index("contributions")}
           eyebrow="Repositories"
           title="Key contributions"
-          description="Every repo where I have more than one commit — synced daily from GitHub."
+          description="Every repo where I have more than one commit, synced daily from GitHub."
         />
         <div
           className={cn(

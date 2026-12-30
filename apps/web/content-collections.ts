@@ -9,7 +9,11 @@ import type { Pluggable } from "unified";
 import { z } from "zod";
 import { feedHtml } from "./src/components/blog/feed-html";
 import { publicImageSize } from "./src/components/blog/image-size";
-import { postMeta, remarkDropDek } from "./src/components/blog/post-meta";
+import {
+  contentToc,
+  postMeta,
+  remarkDropDek,
+} from "./src/components/blog/post-meta";
 import rehypeArticle from "./src/components/blog/rehype-article";
 import { AI_MODES } from "./src/components/learn/catalog";
 import {
@@ -199,20 +203,21 @@ const Project = defineCollection({
     /** CTA text for `liveLink`; see `liveLabel()` for the default. */
     liveLabel: z.string().optional(),
     featured: z.boolean().default(false),
+    /** Place on /projects, lowest first. Pages without one come last, newest first. */
+    order: z.number().int().positive().optional(),
     category: z.enum([
       "Developer Tools",
-      "Multimodal LLMs",
       "Model Serving",
       "Computer Vision & Medical AI",
     ]),
   }),
   transform: async (document, context) => {
     // GFM for tables, which project pages use.
-    const html = await compileMarkdown(context, document, {
+    const mdx = await compileMDX(context, document, {
       remarkPlugins: [remarkGfm],
       rehypePlugins,
     });
-    return { ...document, html };
+    return { ...document, mdx, toc: contentToc(document.content) };
   },
 });
 
@@ -381,6 +386,8 @@ const LearningPath = defineCollection({
     /** One sentence on where the path gets you. */
     promise: z.string(),
     forWho: z.string(),
+    /** Who should start here, in one short line for the /resources panel. */
+    startIf: z.string().max(45),
     /** Position on /resources, lowest first. */
     order: z.number().int().default(100),
     steps: z

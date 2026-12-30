@@ -4,10 +4,11 @@ import { Chip } from "@/components/chip";
 import { focusRing, surface } from "@/components/surface";
 import { capture } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
-import { hueOf } from "./catalogue";
-import type { CourseStatus } from "./course-progress";
+import { hueOf, shortSize } from "./catalogue";
+import { type CourseStatus, watchedLabel } from "./course-progress";
 import type { ResourceCardData } from "./resources";
 import { STATUS_LABELS, TOPIC_LABELS } from "./taxonomy";
+import { TitleLink } from "./title-link";
 
 /** A dot grid, as on a cutting mat. */
 const dots =
@@ -30,10 +31,7 @@ export function ResourceCard({
 }) {
   const hue = hueOf(r.group);
   const posts = r.posts.length > 0;
-  const watched =
-    status && status.watched > 0
-      ? `${status.watched} of ${status.total} watched`
-      : null;
+  const watched = watchedLabel(status);
   const share = status?.total ? status.watched / status.total : 0;
 
   const meta = (
@@ -57,7 +55,7 @@ export function ResourceCard({
     <article
       className={cn(
         surface,
-        "group/card flex h-full flex-col transition-colors hover:border-site-border-hover has-[[data-card-link]:focus-visible]:outline-2 has-[[data-card-link]:focus-visible]:outline-offset-2 has-[[data-card-link]:focus-visible]:outline-site-accent dark:hover:border-white/10",
+        "group/entry flex h-full flex-col transition-colors hover:border-site-border-hover has-[[data-entry-link]:focus-visible]:outline-2 has-[[data-entry-link]:focus-visible]:outline-offset-2 has-[[data-entry-link]:focus-visible]:outline-site-accent dark:hover:border-white/10",
         "p-5 sm:p-6",
         posts && "gap-6 md:flex-row md:gap-8",
       )}
@@ -86,7 +84,7 @@ export function ResourceCard({
               <span className="sr-only">Recommended. </span>
             </>
           )}
-          <TitleLink resource={r} />
+          <TitleLink resource={r} className="after:rounded-2xl" />
         </h3>
         {r.people.length > 0 && (
           <p className="mt-1 text-xs text-site-text-tertiary">
@@ -203,58 +201,10 @@ function SizeChips({
         className={cn("gap-1", watched && "text-site-accent-text")}
       >
         {r.video && <VideoIcon aria-hidden className="size-3" />}
-        {watched ?? (r.video && r.lectureCount === 0 ? "Video" : r.size)}
+        {watched ?? shortSize(r)}
       </Chip>
       {r.status && <Chip>{STATUS_LABELS[r.status]}</Chip>}
     </span>
-  );
-}
-
-const linkClass =
-  "transition-colors group-hover/card:text-site-accent-text focus-visible:outline-none after:absolute after:inset-0 after:rounded-2xl";
-
-/** The title is the card's link; its ::after covers the whole card. */
-function TitleLink({ resource: r }: { resource: ResourceCardData }) {
-  const onClick = () =>
-    capture("resource_opened", { slug: r.slug, kind: r.kind });
-  const arrow = "text-sm text-site-accent-text";
-  if (r.hasPage) {
-    return (
-      <Link
-        href={`/resources/${r.slug}`}
-        onClick={onClick}
-        data-card-link
-        className={linkClass}
-      >
-        {r.title}
-        {/* The no-break space keeps the arrow with the last word. */}
-        <span
-          aria-hidden
-          className={cn(
-            arrow,
-            "ml-1 inline-block transition-transform group-hover/card:translate-x-0.5",
-          )}
-        >
-          {"\u00a0→"}
-        </span>
-      </Link>
-    );
-  }
-  return (
-    <a
-      href={r.url}
-      target="_blank"
-      rel="noopener noreferrer"
-      onClick={onClick}
-      data-card-link
-      className={linkClass}
-    >
-      {r.title}
-      <span aria-hidden className={cn(arrow, "ml-1")}>
-        {"\u00a0↗"}
-      </span>
-      <span className="sr-only"> (opens in a new tab)</span>
-    </a>
   );
 }
 

@@ -1,3 +1,4 @@
+import { blog } from "@/config/blog";
 import { siteConfig } from "@/config/site";
 
 export type FeedPost = {
@@ -27,18 +28,47 @@ function toRfc822(dateString: string): string {
   return date.toUTCString();
 }
 
-/**
- * Feed readers resolve relative URLs against their own origin, so make every
- * root-relative `src`/`href` absolute. Heading permalink anchors, reference
- * hover previews (readers would show them inline) and the `<link>` tags
- * React hoists mean nothing outside the page, so they go.
- */
-function absolutizeHtml(html: string, baseUrl: string): string {
+const KEPT_ATTRIBUTES = new Set([
+  "href",
+  "src",
+  "alt",
+  "title",
+  "width",
+  "height",
+  "start",
+  "open",
+  "colSpan",
+  "rowSpan",
+]);
+
+/** Drops what only the page's CSS and JS use: classes, code colours, ids. */
+function plainTags(html: string): string {
   return html
+    .replace(/<\/?span\b[^>]*>/g, "")
+    .replace(/<([a-z][a-z0-9]*)(\s[^>]*)>/g, (_, tag, attributes) => {
+      const kept = (attributes.match(/[\w-]+="[^"]*"/g) ?? []).filter(
+        (a: string) => KEPT_ATTRIBUTES.has(a.slice(0, a.indexOf("="))),
+      );
+      return `<${[tag, ...kept].join(" ")}>`;
+    });
+}
+
+/**
+ * A post's HTML as a feed reader needs it. Heading permalinks, reference hover
+ * previews, "back to text" arrows and the `<link>` tags React hoists mean
+ * nothing outside the page, so they go. Readers resolve relative URLs against
+ * their own origin, so every link and image gets its full address, including
+ * links to a place in the same post.
+ */
+function readerHtml(html: string, baseUrl: string, postUrl: string): string {
+  const onlyContent = html
     .replace(/<a class="heading-anchor"[^>]*><\/a>/g, "")
-    .replace(/<span class="ref-preview"[^>]*>[^<]*<\/span>/g, "")
-    .replace(/<link\b[^>]*>/g, "")
-    .replace(/\b(src|href)="\/(?!\/)/g, `$1="${baseUrl}/`);
+    .replace(/<span class="ref-(?:preview|backarrow)"[^>]*>[^<]*<\/span>/g, "")
+    .replace(/\s*<a [^>]*data-footnote-backref[^>]*>[^<]*<\/a>/g, "")
+    .replace(/<link\b[^>]*>/g, "");
+  return plainTags(onlyContent)
+    .replace(/\b(src|href)="\/(?!\/)/g, `$1="${baseUrl}/`)
+    .replace(/\bhref="#/g, `href="${postUrl}#`);
 }
 
 /**
@@ -47,7 +77,7 @@ function absolutizeHtml(html: string, baseUrl: string): string {
  */
 export function buildRssFeed(posts: FeedPost[]): string {
   const baseUrl = siteConfig.url.replace(/\/$/, "");
-  const feedUrl = `${baseUrl}/feed.xml`;
+  const feedUrl = `${baseUrl}${blog.feed.path}`;
 
   const sorted = [...posts].sort(
     (a, b) =>
@@ -75,7 +105,7 @@ export function buildRssFeed(posts: FeedPost[]): string {
       <pubDate>${toRfc822(post.publishedAt)}</pubDate>
       <description>${escapeXml(post.description)}</description>
       ${post.tags.map((tag) => `<category>${escapeXml(tag)}</category>`).join("\n      ")}
-      <content:encoded><![CDATA[${absolutizeHtml(post.html, baseUrl).replaceAll("]]>", "]]]]><![CDATA[>")}]]></content:encoded>
+      <content:encoded><![CDATA[${readerHtml(post.html, baseUrl, url).replaceAll("]]>", "]]]]><![CDATA[>")}]]></content:encoded>
       <dc:creator>${escapeXml(siteConfig.author.name)}</dc:creator>
     </item>`;
     })
@@ -84,10 +114,10 @@ export function buildRssFeed(posts: FeedPost[]): string {
   return `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
-    <title>${escapeXml(siteConfig.name)}</title>
-    <link>${baseUrl}</link>
+    <title>${escapeXml(blog.feed.title)}</title>
+    <link>${baseUrl}${blog.url}</link>
     <atom:link href="${feedUrl}" rel="self" type="application/rss+xml" />
-    <description>${escapeXml(siteConfig.description)}</description>
+    <description>${escapeXml(blog.feed.description)}</description>
     <language>en-us</language>
     <lastBuildDate>${lastBuildDate}</lastBuildDate>
     <generator>bhimraj.com.np</generator>

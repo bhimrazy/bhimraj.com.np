@@ -12,6 +12,7 @@ facts:
 publishedAt: "2024-03-29"
 tags: [PyTorch, Medical Imaging, Transfer Learning, Gradio]
 category: "Computer Vision & Medical AI"
+order: 4
 # Title card from the repo README, https://github.com/bhimrazy/diabetic-retinopathy-detection/assets/46085301/bb45b4cf-9441-435f-819a-176226e1ac00 (fetched 2026-12-21)
 image: "/projects/diabetic-retinopathy-detection/cover.webp"
 githubLink: "https://github.com/bhimrazy/diabetic-retinopathy-detection"

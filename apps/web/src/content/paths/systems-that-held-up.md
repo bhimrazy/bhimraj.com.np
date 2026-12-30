@@ -2,6 +2,7 @@
 title: Systems that held up in production
 promise: Twelve write-ups from teams running real systems, on what they were up against, what they chose and what it cost them.
 forWho: Engineers who build or run backend systems and want to learn from real decisions rather than diagrams. Each step is an article, paper or talk you can finish in an evening.
+startIf: If you build or run backend systems
 order: 4
 steps:
   - resource: dean-ladis-2009-keynote

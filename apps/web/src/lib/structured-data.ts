@@ -350,7 +350,7 @@ export function buildLearnCourseJsonLd(course: {
   /** Ideas from the stages that are written, not planned ones. */
   teaches: string[];
   educationalLevel: string;
-  prerequisites: string[];
+  prerequisites?: string[];
 }): JsonLdObject {
   const url = absoluteUrl(course.path);
   return {
@@ -364,7 +364,9 @@ export function buildLearnCourseJsonLd(course: {
     isAccessibleForFree: true,
     educationalLevel: course.educationalLevel,
     ...(course.teaches.length > 0 && { teaches: course.teaches }),
-    coursePrerequisites: course.prerequisites,
+    ...(course.prerequisites && {
+      coursePrerequisites: course.prerequisites,
+    }),
     author: personRef,
     provider: personRef,
     offers: { "@type": "Offer", category: "Free", price: 0 },

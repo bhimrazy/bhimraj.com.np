@@ -135,6 +135,15 @@ export const TOPIC_GROUP: Record<ResourceTopic, TopicGroup> = {
   security: "reliability",
 };
 
+/** Kinds to finish in one sitting; the "short" filter finds them all. */
+export const SHORT_KINDS: readonly ResourceKind[] = [
+  "talk",
+  "article",
+  "paper",
+];
+
+export const SHORT_LABEL = { one: "Short piece", many: "Short pieces" };
+
 export const RESOURCE_STATUSES = [
   "recommended",
   "revisiting",

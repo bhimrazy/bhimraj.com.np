@@ -3,8 +3,10 @@ import BlogSection from "@/components/blog/blog-section";
 import { sortedPosts } from "@/components/blog/posts";
 import { Container } from "@/components/container";
 import { PageHeader } from "@/components/section-heading";
+import { focusRing } from "@/components/surface";
 import { blog } from "@/config/blog";
 import { pageMetadata } from "@/lib/metadata";
+import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = pageMetadata({
   title: blog.title,
@@ -42,7 +44,16 @@ export default function Blog() {
             <p className="font-mono text-xs text-site-text-tertiary md:text-right">
               {sortedPosts.length}{" "}
               {sortedPosts.length === 1 ? "article" : "articles"}
-              {span && <> · {span}</>}
+              {span && <> · {span}</>} ·{" "}
+              <a
+                href={blog.feed.path}
+                className={cn(
+                  "rounded-sm text-site-text-secondary underline underline-offset-4 transition-colors hover:text-site-accent-text",
+                  focusRing,
+                )}
+              >
+                RSS feed
+              </a>
             </p>
           )}
         </div>

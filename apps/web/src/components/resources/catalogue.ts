@@ -12,6 +12,8 @@ import {
   type ResourceKind,
   type ResourceStatus,
   type ResourceTopic,
+  SHORT_KINDS,
+  SHORT_LABEL,
   TOPIC_GROUP,
   TOPIC_GROUPS,
   TOPIC_LABELS,
@@ -82,6 +84,13 @@ export function sizeLabel(entry: {
   return KIND_LABELS[entry.kind].one;
 }
 
+/** The size, or "Video" for a recording whose lectures aren't synced. */
+export const shortSize = (entry: {
+  video: boolean;
+  lectureCount: number;
+  size: string;
+}): string => (entry.video && entry.lectureCount === 0 ? "Video" : entry.size);
+
 /** The group an entry sits in: its first topic's. */
 export function groupOf(topics: readonly ResourceTopic[]): TopicGroup {
   const [first] = topics;
@@ -118,13 +127,20 @@ export type CatalogueEntry = {
   posts?: { title: string }[];
 };
 
-/**
- * One chip at a time: a topic group, a kind, or neither (All). The year and
- * the search narrow the list under whichever chip is on.
- */
+/** One kind, or every short one at once. */
+export type KindFilter = ResourceKind | "short";
+
+export const kindLabel = (kind: KindFilter) =>
+  kind === "short" ? SHORT_LABEL : KIND_LABELS[kind];
+
+/** Every kind filter that finds the entry. */
+export const kindFiltersOf = (kind: ResourceKind): KindFilter[] =>
+  SHORT_KINDS.includes(kind) ? ["short", kind] : [kind];
+
+/** What narrows the list: a topic group, a kind, a year and the search. */
 export type Filters = {
   topic: TopicGroup | null;
-  kind: ResourceKind | null;
+  kind: KindFilter | null;
   year: number | null;
   q: string;
 };
@@ -183,7 +199,7 @@ export function matches(
   /** The entry's `haystack`, when the caller keeps them. */
   text?: string,
 ): boolean {
-  if (f.kind && r.kind !== f.kind) return false;
+  if (f.kind && !kindFiltersOf(r.kind).includes(f.kind)) return false;
   if (f.topic && !groupsOf(r.topics).includes(f.topic)) return false;
   if (f.year && !yearsOf(r.terms).includes(f.year)) return false;
   const words = f.q.toLowerCase().split(/\s+/).filter(Boolean);
@@ -191,9 +207,6 @@ export function matches(
   const all = text ?? haystack(r);
   return words.every((w) => all.includes(w));
 }
-
-/** How many entries each topic shows on the index before "All N". */
-export const INDEX_CAP = 4;
 
 /** A topic page's entries, in sections by kind: courses first. */
 export function kindSections<T extends { kind: ResourceKind }>(
@@ -245,6 +258,21 @@ export function groupForAll<
   return groups.filter((g) => g.items.length > 0);
 }
 
+/**
+ * "2 more also cover LLMs": what a topic's page lists beyond the rows under
+ * its heading, since an entry is listed once, under its first topic.
+ */
+export function alsoCovers(
+  entries: readonly { topics: ResourceTopic[] }[],
+  group: TopicGroup,
+  shown: number,
+): string | null {
+  const total = entries.filter((e) => groupsOf(e.topics).includes(group));
+  const more = total.length - shown;
+  if (more <= 0) return null;
+  return `${more} more also ${more === 1 ? "covers" : "cover"} ${GROUP_INFO[group].label}`;
+}
+
 /** Map key → count, for the chips. */
 export function countBy<T, K>(
   items: T[],
@@ -287,7 +315,7 @@ export function parseFilters(
       : null;
   return {
     topic: group,
-    kind: kinds.includes(kind as ResourceKind) ? (kind as ResourceKind) : null,
+    kind: kinds.flatMap(kindFiltersOf).find((k) => k === kind) ?? null,
     year: year && /^\d{4}$/.test(year) ? Number(year) : null,
     q: params.get("q") ?? "",
   };

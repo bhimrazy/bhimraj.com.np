@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Container } from "@/components/container";
+import { JsonLd } from "@/components/json-ld";
 import { kicker } from "@/components/learn/chrome";
 import { LabLauncher } from "@/components/learn/lab-launcher";
 import { LessonLink, LessonMark } from "@/components/learn/lab-progress";
@@ -11,6 +12,10 @@ import { lab } from "@/components/learn/robotics";
 import { focusRing, surface } from "@/components/surface";
 import { keepUnits } from "@/lib/lab/units";
 import { pageMetadata } from "@/lib/metadata";
+import {
+  buildBreadcrumbJsonLd,
+  buildLearnCourseJsonLd,
+} from "@/lib/structured-data";
 import { cn } from "@/lib/utils";
 
 export function generateMetadata(): Metadata {
@@ -18,6 +23,7 @@ export function generateMetadata(): Metadata {
     title: lab.title,
     description: lab.promise,
     path: lab.path,
+    ownCard: true,
     noindex: lab.status === "draft",
   });
 }
@@ -50,6 +56,22 @@ export default function RoboticsPage() {
     <CourseProgressProvider course={lab.id}>
       {/* The feedback launcher would cover the lab's buttons on phones. */}
       <main data-no-chat-launcher className="pb-24">
+        <JsonLd
+          data={[
+            buildLearnCourseJsonLd({
+              title: lab.title,
+              description: lab.promise,
+              path: lab.path,
+              teaches: lab.steps.map((step) => step.name),
+              educationalLevel: "Beginner",
+            }),
+            buildBreadcrumbJsonLd([
+              { name: "Home", path: "/" },
+              { name: "Learn", path: "/learn" },
+              { name: lab.title, path: lab.path },
+            ]),
+          ]}
+        />
         <Container className="px-5 pt-28 sm:px-8 sm:pt-32 short:pt-20">
           {/* Side by side on a phone on its side, or the button is off screen. */}
           <div

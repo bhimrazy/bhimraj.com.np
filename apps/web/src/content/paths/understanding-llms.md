@@ -2,6 +2,7 @@
 title: LLMs, from the Transformer to the data center
 promise: How a Transformer becomes an LLM, how to make one cheap enough to run, and the hardware and energy it runs on.
 forWho: Engineers who already use LLMs and want to know what happens underneath, from attention to serving.
+startIf: If you want to know how LLMs work
 order: 1
 steps:
   - resource: cme295-transformers-llms

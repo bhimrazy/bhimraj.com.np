@@ -99,9 +99,8 @@ function FeaturedPost({
             </span>
           )}
           <span className="whitespace-nowrap">
-            <time dateTime={post.publishedAt}>
-              {formatDate(post.publishedAt)}
-            </time>
+            {/* No <time>: Google may take it as this page's date. */}
+            {formatDate(post.publishedAt)}
             <span aria-hidden> · </span>
             {post.readingTime}
           </span>
@@ -140,9 +139,7 @@ function ArchiveRow({ post }: { post: BlogPost }) {
     <article className="group relative grid items-start gap-6 sm:grid-cols-[minmax(0,1fr)_11rem]">
       <div className="min-w-0">
         <p className="mb-2 font-mono text-xs text-site-text-tertiary">
-          <time dateTime={post.publishedAt}>
-            {formatMonthDay(post.publishedAt)}
-          </time>
+          {formatMonthDay(post.publishedAt)}
           <span aria-hidden> · </span>
           {post.readingTime}
         </p>

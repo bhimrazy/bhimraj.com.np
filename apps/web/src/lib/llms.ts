@@ -1,3 +1,4 @@
+import { blog } from "@/config/blog";
 import { siteConfig } from "@/config/site";
 
 export type LlmsPost = { title: string; description: string; slug: string };
@@ -37,17 +38,17 @@ export function buildLlmsTxt(input: {
     "",
     `> ${siteConfig.description}`,
     "",
-    `${siteConfig.author.name} (${siteConfig.author.handle}) is a Software Engineer at Fetchly Labs and a Tier 2 open-source contributor at Lightning AI, working on PyTorch Lightning, LitServe, LitData, and LitGPT. IEEE-published researcher in computer vision and deep learning, based in Kathmandu, Nepal.`,
+    `${siteConfig.author.name} (${siteConfig.author.handle}) is a software engineer at Fetchly Labs and an open-source contributor at Lightning AI, working on PyTorch Lightning, LitServe, LitData and LitGPT. IEEE-published researcher in computer vision and deep learning, based in Kathmandu, Nepal.`,
     "",
     "## Pages",
     "",
     `- [Home](${baseUrl}/): Overview, experience, and highlights.`,
     `- [Open Source](${baseUrl}/oss): OSS contribution history and stats across Lightning AI projects.`,
-    `- [Projects](${baseUrl}/projects): Open-source AI projects — multimodal LLMs, model serving, computer vision, dev tools.`,
+    `- [Projects](${baseUrl}/projects): Open-source AI projects: multimodal LLMs, model serving, computer vision, dev tools.`,
     `- [Blog](${baseUrl}/blog): Writing on engineering, open source, and AI.`,
     `- [Research](${baseUrl}/research): An IEEE Access paper and a reading list.`,
     `- [Resources](${baseUrl}/resources): Free courses, books and talks on LLMs, agents, efficient AI, ML systems and SRE, each with a one-line summary.`,
-    `- [RSS Feed](${baseUrl}/feed.xml)`,
+    `- [RSS Feed](${baseUrl}${blog.feed.path})`,
   ];
 
   if (input.posts.length > 0) {
