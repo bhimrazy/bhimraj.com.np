@@ -8,7 +8,12 @@ import remarkGfm from "remark-gfm";
 import type { Pluggable } from "unified";
 import { z } from "zod";
 import { feedHtml } from "./src/components/blog/feed-html";
-import { postMeta, remarkDropDek } from "./src/components/blog/post-meta";
+import { publicImageSize } from "./src/components/blog/image-size";
+import {
+  contentToc,
+  postMeta,
+  remarkDropDek,
+} from "./src/components/blog/post-meta";
 import rehypeArticle from "./src/components/blog/rehype-article";
 import { AI_MODES } from "./src/components/learn/catalog";
 import {
@@ -66,6 +71,8 @@ const BlogPost = defineCollection({
     updatedAt: z.string(),
     tags: z.array(z.string()),
     image: z.string(),
+    /** Cover for the dark theme; `image` stays the default and the social image. */
+    imageDark: z.string().optional(),
     featured: z.boolean().default(false),
   }),
   transform: async (document, context) => {
@@ -77,6 +84,8 @@ const BlogPost = defineCollection({
     return {
       ...document,
       ...postMeta(document.content, document.image),
+      // Light and dark covers share one size.
+      coverSize: publicImageSize(document.image),
       mdx,
       feedHtml: feedHtml(mdx, `/blog/${document._meta.path}`),
     };
@@ -155,6 +164,16 @@ const Project = defineCollection({
     seoTitle: z.string().optional(),
     seoDescription: z.string().optional(),
     description: z.string(),
+    /** One line between the title and the description on the project page. */
+    tagline: z.string().optional(),
+    /**
+     * README-style badges as text, under the description. Only facts that
+     * change with a release (version, Python range, license): CI status and
+     * coverage go stale between edits.
+     */
+    facts: z
+      .array(z.object({ label: z.string(), value: z.string() }))
+      .default([]),
     publishedAt: z.string(),
     updatedAt: z.string().optional(),
     tags: z.array(z.string()),
@@ -164,25 +183,41 @@ const Project = defineCollection({
      * generated art.
      */
     image: z.string().optional(),
+    /**
+     * A wide README banner, drawn with its own frame, for the hero when there
+     * is no `image`. `lightSrc` replaces `src` in the light theme. Files live
+     * in `/projects/<slug>/`; `width` and `height` match the SVG's viewBox.
+     * It links to `liveLink` and is hidden on phones, where its text is too small.
+     */
+    banner: z
+      .object({
+        src: z.string(),
+        lightSrc: z.string().optional(),
+        width: z.number().int().positive(),
+        height: z.number().int().positive(),
+        alt: z.string(),
+      })
+      .optional(),
     githubLink: z.string().optional(),
     liveLink: z.string().optional(),
     /** CTA text for `liveLink`; see `liveLabel()` for the default. */
     liveLabel: z.string().optional(),
     featured: z.boolean().default(false),
+    /** Place on /projects, lowest first. Pages without one come last, newest first. */
+    order: z.number().int().positive().optional(),
     category: z.enum([
       "Developer Tools",
-      "Multimodal LLMs",
       "Model Serving",
       "Computer Vision & Medical AI",
     ]),
   }),
   transform: async (document, context) => {
     // GFM for tables, which project pages use.
-    const html = await compileMarkdown(context, document, {
+    const mdx = await compileMDX(context, document, {
       remarkPlugins: [remarkGfm],
       rehypePlugins,
     });
-    return { ...document, html };
+    return { ...document, mdx, toc: contentToc(document.content) };
   },
 });
 
@@ -255,6 +290,17 @@ const Resource = defineCollection({
     /** Lecture or talk recordings are public. */
     video: z.boolean().default(false),
     featured: z.boolean().default(false),
+    /** Blogs: the posts to start with, newest first. */
+    posts: z
+      .array(
+        z.object({
+          title: z.string(),
+          url: z.url(),
+          date: z.iso.date(),
+          tldr: z.string(),
+        }),
+      )
+      .default([]),
     /**
      * The big word on the card's cover, for entries whose title doesn't
      * start with a course code: an acronym ("SRE") or an author's surname.
@@ -340,6 +386,8 @@ const LearningPath = defineCollection({
     /** One sentence on where the path gets you. */
     promise: z.string(),
     forWho: z.string(),
+    /** Who should start here, in one short line for the /resources panel. */
+    startIf: z.string().max(45),
     /** Position on /resources, lowest first. */
     order: z.number().int().default(100),
     steps: z

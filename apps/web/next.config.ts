@@ -121,6 +121,23 @@ const nextConfig: NextConfig = {
         destination: "/blog",
         permanent: true,
       },
+      // Removed: the model never worked well enough to show.
+      {
+        source: "/projects/lung-tumours-segmentation",
+        destination: "/projects",
+        permanent: true,
+      },
+      // Four small pages, now one.
+      ...[
+        "chat-with-llama-3-2-vision",
+        "chat-with-phi-3-vision",
+        "chat-with-qwen2-vl",
+        "chat-with-minicpm",
+      ].map((slug) => ({
+        source: `/projects/${slug}`,
+        destination: "/projects/vision-llm-chat",
+        permanent: true,
+      })),
       // Old static brand assets: browsers still probe some of these paths.
       ...[
         ["/apple-touch-icon.png", "/apple-icon.png"],
@@ -128,6 +145,12 @@ const nextConfig: NextConfig = {
         ["/site.webmanifest", "/manifest.webmanifest"],
         ["/opengraph-image.jpg", "/opengraph-image"],
         ["/blog-opengraph.jpg", "/opengraph-image"],
+        // Addresses people and feed readers try when looking for the feed.
+        ["/rss", "/feed.xml"],
+        ["/rss.xml", "/feed.xml"],
+        ["/feed", "/feed.xml"],
+        ["/atom.xml", "/feed.xml"],
+        ["/index.xml", "/feed.xml"],
       ].map(([source, destination]) => ({
         source,
         destination,

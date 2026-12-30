@@ -67,7 +67,7 @@ function Mono({
 }) {
   return (
     <section
-      // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrolling region must be focusable to scroll by keyboard.
+      // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a scrolling region must be focusable to scroll by keyboard.
       tabIndex={0}
       aria-label={name}
       className={cn(
@@ -84,12 +84,12 @@ function Mono({
 /** Compiler output in rustc's colours, still plain text. */
 function RustcText({ text }: { text: string }) {
   return text.split("\n").map((line, i) => (
-    // biome-ignore lint/suspicious/noArrayIndexKey: lines are positional.
+    // eslint-disable-next-line react/no-array-index-key -- lines are positional.
     <span key={i}>
       {i > 0 && "\n"}
       {rustcLine(line).map((part, j) =>
         part.kind ? (
-          // biome-ignore lint/suspicious/noArrayIndexKey: parts are positional.
+          // eslint-disable-next-line react/no-array-index-key -- parts are positional.
           <span key={j} className={RUSTC_STYLE[part.kind].className}>
             {part.text}
           </span>
@@ -105,7 +105,7 @@ function RustcText({ text }: { text: string }) {
 function Prose({ text }: { text: string }) {
   return text.split(/(`[^`]+`)/).map((part, i) =>
     part.startsWith("`") && part.endsWith("`") && part.length > 2 ? (
-      // biome-ignore lint/suspicious/noArrayIndexKey: parts are positional.
+      // eslint-disable-next-line react/no-array-index-key -- parts are positional.
       <code key={i}>{part.slice(1, -1)}</code>
     ) : (
       part
@@ -126,7 +126,7 @@ function Warnings({ warnings }: { warnings: DiagnosticView[] }) {
       <div className="space-y-2">
         {warnings.map((w, i) => (
           <Mono
-            // biome-ignore lint/suspicious/noArrayIndexKey: warnings have no identity and never reorder.
+            // eslint-disable-next-line react/no-array-index-key -- warnings have no identity and never reorder.
             key={i}
             name="Compiler warning"
           >
@@ -286,7 +286,7 @@ function CompileErrors({
           <div id={id} hidden={!all} className="space-y-4 self-stretch">
             {rest.map((e, i) => (
               <ErrorCard
-                // biome-ignore lint/suspicious/noArrayIndexKey: errors never reorder within one result.
+                // eslint-disable-next-line react/no-array-index-key -- errors never reorder within one result.
                 key={i}
                 error={e}
                 expected={false}
@@ -417,7 +417,7 @@ function Lines({
     <Mono name={name}>
       {lines.map((l, i) => (
         <span
-          // biome-ignore lint/suspicious/noArrayIndexKey: lines are positional.
+          // eslint-disable-next-line react/no-array-index-key -- lines are positional.
           key={i}
           className={cn(
             "block",

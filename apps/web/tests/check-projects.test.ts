@@ -6,9 +6,9 @@ import { afterAll, describe, expect, it } from "vitest";
 import { lessonFiles, parseLessonCode } from "@/components/learn/lesson-code";
 import { download } from "@/components/learn/project";
 import {
-  type CommandRun,
   checkLesson,
   checkProjects,
+  type CommandRun,
   disallowed,
   judgeTerminal,
   lessonPlace,

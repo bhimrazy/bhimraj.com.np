@@ -112,11 +112,14 @@ export function SectionHeading({
 export function PageHeader({
   eyebrow,
   title,
+  tagline,
   description,
   children,
 }: {
   eyebrow: string;
   title: ReactNode;
+  /** A one-line lead between the title and the description. */
+  tagline?: ReactNode;
   description?: ReactNode;
   children?: ReactNode;
 }) {
@@ -128,8 +131,18 @@ export function PageHeader({
       <h1 className="mt-4 font-display text-4xl leading-[1.08] font-bold tracking-tight text-balance text-site-text sm:text-5xl">
         {title}
       </h1>
+      {tagline && (
+        <p className="mt-4 max-w-2xl font-display text-xl leading-snug font-semibold tracking-tight text-balance text-site-text sm:text-2xl">
+          {tagline}
+        </p>
+      )}
       {description && (
-        <p className="mt-5 max-w-2xl text-base leading-relaxed text-pretty text-site-text-secondary sm:text-[17px]">
+        <p
+          className={cn(
+            "max-w-2xl text-base leading-relaxed text-pretty text-site-text-secondary sm:text-[17px]",
+            tagline ? "mt-3" : "mt-5",
+          )}
+        >
           {description}
         </p>
       )}

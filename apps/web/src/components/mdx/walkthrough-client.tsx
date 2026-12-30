@@ -72,7 +72,7 @@ export function WalkthroughClient({
       {selector ? (
         <style>{`${selector}{opacity:1;background:var(--site-accent-subtle);box-shadow:inset 2px 0 var(--site-accent)}`}</style>
       ) : null}
-      {/* biome-ignore lint/a11y/noStaticElementInteractions: arrow-key shortcuts for the step buttons inside */}
+      {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions -- arrow-key shortcuts for the step buttons inside */}
       <div onKeyDown={onKeyDown}>
         <div className="flex items-center gap-3 border-b border-site-border px-4 py-3 sm:px-5">
           <p className="min-w-0 flex-1 truncate font-mono text-2xs text-site-text-tertiary">
@@ -85,7 +85,7 @@ export function WalkthroughClient({
             {steps.map((s, i) => (
               // A 24px hit area around an 8px dot (WCAG 2.5.8).
               <button
-                // biome-ignore lint/suspicious/noArrayIndexKey: a fixed list whose titles can repeat
+                // eslint-disable-next-line react/no-array-index-key -- a fixed list whose titles can repeat
                 key={i}
                 type="button"
                 onClick={() => go(i)}
@@ -134,7 +134,7 @@ export function WalkthroughClient({
               tallest step and the code below never jumps. */}
           {steps.map((s, i) => (
             <div
-              // biome-ignore lint/suspicious/noArrayIndexKey: a fixed list whose titles can repeat
+              // eslint-disable-next-line react/no-array-index-key -- a fixed list whose titles can repeat
               key={i}
               aria-hidden={i !== index}
               className={cn(

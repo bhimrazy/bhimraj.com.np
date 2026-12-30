@@ -2,6 +2,7 @@
 title: Building with AI agents
 promise: From using AI tools well to engineering agents and building software with them.
 forWho: Developers who use coding assistants and want to build agentic systems of their own. If Transformers are new to you, start with the LLM path.
+startIf: If you want to build agents
 order: 2
 steps:
   - resource: cs193t-thinking-with-ai

@@ -58,7 +58,7 @@ export function pageMetadata({
       url: path,
       title: socialTitle,
       description,
-      siteName: siteConfig.name,
+      siteName: siteConfig.author.name,
       ...images,
     },
     twitter: {

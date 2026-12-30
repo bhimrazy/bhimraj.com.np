@@ -3,16 +3,18 @@ import { cacheLife } from "next/cache";
 import Link from "next/link";
 import { Container } from "@/components/container";
 import { NAV_LINKS } from "@/components/header/nav-links";
+import { blog } from "@/config/blog";
 import { siteConfig } from "@/config/site";
 import { formatShortDate } from "@/lib/format";
 
 const REPO_URL = `${siteConfig.links.github}/bhimraj.com.np`;
 
-const SOCIAL_LINKS = [
+const CONNECT_LINKS = [
   { label: "GitHub", href: siteConfig.links.github },
   { label: "LinkedIn", href: siteConfig.links.linkedin },
   { label: "X / Twitter", href: siteConfig.links.twitter },
   { label: "YouTube", href: siteConfig.links.youtube },
+  { label: "RSS feed", href: blog.feed.path },
 ];
 
 const linkClass =
@@ -74,7 +76,7 @@ export default async function Footer() {
 
           <div className="flex flex-col gap-2.5">
             <ColumnLabel>Connect</ColumnLabel>
-            {SOCIAL_LINKS.map((link) => (
+            {CONNECT_LINKS.map((link) => (
               <a
                 key={link.href}
                 href={link.href}

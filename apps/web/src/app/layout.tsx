@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { ActiveTabBar, TabBar } from "@/components/header/tab-bar";
 import { Pwa } from "@/components/pwa";
 import { ThemeProvider } from "@/components/theme-provider";
+import { blog } from "@/config/blog";
 import { siteConfig } from "@/config/site";
 import { BRAND_COLORS } from "@/lib/brand";
 import { startupImages } from "@/lib/ios-splash";
@@ -34,7 +35,7 @@ export const metadata: Metadata = {
     url: siteConfig.url,
     title: siteConfig.name,
     description: siteConfig.description,
-    siteName: siteConfig.name,
+    siteName: siteConfig.author.name,
   },
   appleWebApp: {
     capable: true,
@@ -102,13 +103,13 @@ export default function RootLayout({
         <link
           rel="alternate"
           type="application/rss+xml"
-          title={`${siteConfig.name} — RSS Feed`}
-          href="/feed.xml"
+          title={blog.feed.title}
+          href={blog.feed.path}
         />
         {/* Older iOS home-screen apps don't match display-mode: standalone;
             flag them before paint for the `installed` CSS variant. */}
         <script
-          // biome-ignore lint/security/noDangerouslySetInnerHtml: static string
+          // eslint-disable-next-line react/no-danger -- static string
           dangerouslySetInnerHTML={{
             __html:
               'if(navigator.standalone)document.documentElement.dataset.standalone=""',

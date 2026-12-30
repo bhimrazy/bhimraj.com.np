@@ -24,7 +24,7 @@ export function CardGrid({
       )}
     >
       {items.map((r) => (
-        <li key={r.slug}>
+        <li key={r.slug} className={cn(r.posts.length > 0 && "md:col-span-2")}>
           <ResourceCard
             resource={r}
             status={statuses?.get(r.slug)}

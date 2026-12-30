@@ -8,6 +8,7 @@ export const RESOURCE_KINDS = [
   "course",
   "book",
   "talk",
+  "blog",
   "paper",
   "article",
 ] as const;
@@ -18,6 +19,7 @@ export const KIND_LABELS: Record<ResourceKind, { one: string; many: string }> =
     course: { one: "Course", many: "Courses" },
     book: { one: "Book", many: "Books" },
     talk: { one: "Talk", many: "Talks" },
+    blog: { one: "Blog", many: "Blogs" },
     paper: { one: "Paper", many: "Papers" },
     article: { one: "Article", many: "Articles" },
   };
@@ -132,6 +134,15 @@ export const TOPIC_GROUP: Record<ResourceTopic, TopicGroup> = {
   sre: "reliability",
   security: "reliability",
 };
+
+/** Kinds to finish in one sitting; the "short" filter finds them all. */
+export const SHORT_KINDS: readonly ResourceKind[] = [
+  "talk",
+  "article",
+  "paper",
+];
+
+export const SHORT_LABEL = { one: "Short piece", many: "Short pieces" };
 
 export const RESOURCE_STATUSES = [
   "recommended",

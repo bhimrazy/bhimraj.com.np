@@ -59,6 +59,7 @@ export function LessonPre({
           className,
         )}
         {...props}
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a scrolling region must be focusable to scroll by keyboard.
         tabIndex={scrolls ? 0 : -1}
         {...(scrolls && { role: "region", "aria-label": label })}
       >

@@ -53,7 +53,7 @@ export function plainCode(code: string): ReactNode {
   return (
     <code>
       {lines.map((line, i) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: lines are positional.
+        // eslint-disable-next-line react/no-array-index-key -- lines are positional.
         <span key={i}>
           <span className="line" data-line={i + 1}>
             {line}

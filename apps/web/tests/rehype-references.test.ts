@@ -1,4 +1,7 @@
 import { compileMDX } from "@content-collections/mdx";
+import { MDXContent } from "@content-collections/mdx/react";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import rehypeSlug from "rehype-slug";
 import remarkGfm from "remark-gfm";
 import { describe, expect, it } from "vitest";
@@ -198,8 +201,8 @@ describe("shortUrl", () => {
 
 describe("references through the real MDX pipeline", () => {
   // The same plugins as the blog collection, with remark-gfm's own output.
-  async function render(content: string) {
-    const mdx = await compileMDX(
+  async function compile(content: string) {
+    return compileMDX(
       { cache: (key, fn) => fn(key) } as Parameters<typeof compileMDX>[0],
       {
         content,
@@ -216,8 +219,13 @@ describe("references through the real MDX pipeline", () => {
         rehypePlugins: [rehypeSlug, rehypeArticle],
       },
     );
-    return feedHtml(mdx, "/blog/x");
   }
+  const render = async (content: string) =>
+    renderToStaticMarkup(
+      createElement(MDXContent, { code: await compile(content) }),
+    );
+  const renderFeed = async (content: string) =>
+    feedHtml(await compile(content), "/blog/x");
   const sups = (html: string) =>
     [...html.matchAll(/<sup( class="[^"]*")?>/g)].map((m) => m[1] ?? "");
 
@@ -253,5 +261,42 @@ describe("references through the real MDX pipeline", () => {
     );
     expect(html.match(/id="references"/g)).toHaveLength(1);
     expect(html).toContain('id="references-1"');
+  });
+
+  const cited = (n: number) =>
+    [
+      Array.from({ length: n }, (_, i) => `Claim[^r${i}].`).join(" "),
+      Array.from({ length: n }, (_, i) => `[^r${i}]: Source ${i}.`).join("\n"),
+    ].join("\n\n");
+
+  it("keeps a short list whole, with no control", async () => {
+    const html = await render(cited(4));
+    expect(html).not.toContain("ref-more");
+  });
+
+  it("puts the later entries of a long list behind one control and keeps every id", async () => {
+    const html = await render(cited(12));
+    expect(html).toContain("Show all 12 references");
+    const [before, after] = html.split('class="ref-more"');
+    expect(before.match(/<li /g)).toHaveLength(5);
+    expect(after.match(/<li /g)).toHaveLength(7);
+    for (let i = 0; i < 12; i++) {
+      expect(html).toContain(`id="user-content-fn-r${i}"`);
+    }
+    expect(after).toContain('style="counter-reset:reference 5"');
+  });
+
+  it("gives feed readers the whole long list, with no control", async () => {
+    const html = await renderFeed(cited(12));
+    expect(html.match(/<li /g)).toHaveLength(12);
+    expect(html).toContain('start="6"');
+    expect(html).not.toMatch(/<details|Show all|Show fewer/);
+  });
+
+  it("opens the post's own folds in the feed too", async () => {
+    const html = await renderFeed(
+      "<details>\n<summary>More detail</summary>\n\nHidden text.\n\n</details>\n",
+    );
+    expect(html).toContain('<details open=""><summary>More detail</summary>');
   });
 });

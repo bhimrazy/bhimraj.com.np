@@ -35,7 +35,7 @@ jobs:
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           # Matches packageManager in the root package.json.
-          bun-version: 1.4.5
+          bun-version: 1.5.0
           no-cache: true
 
       # CI publishes nothing (Vercel builds deploys itself), so a poisoned
@@ -60,8 +60,8 @@ jobs:
       - name: Format
         run: bun fmt --check
 
-      - name: Lint (Biome)
-        run: bun run biome ci .
+      - name: Lint
+        run: bun run lint
 
       - name: Test
         run: bun run test
@@ -83,8 +83,10 @@ jobs:
       # bots, so they are skipped until that settles.
       # cme295.stanford.edu times out from GitHub runners but loads fine
       # elsewhere, so it is skipped too.
-      # Links to /learn pages are routes, not files in public/; the
-      # learn-links test checks them against the lesson files instead.
+      # theregister.com and sygnia.co answer GitHub runners with 403 but load
+      # in a browser, so they are skipped too.
+      # Links to /learn and /projects pages are routes, not files in public/;
+      # the learn-links and project-links tests check them instead.
       - name: Check documentation links
         uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
         with:
@@ -103,7 +105,10 @@ jobs:
             --exclude "lightning\.ai/[^/]+/(studios|templates)/"
             --exclude "cme295\.stanford\.edu"
             --exclude "diffusion\.csail\.mit\.edu"
+            --exclude "theregister\.com"
+            --exclude "sygnia\.co"
             --exclude "^file://.*/apps/web/public/learn(/|$)"
+            --exclude "^file://.*/apps/web/public/projects/[^/.]+$"
             "**/*.md"
             "**/*.mdx"
           fail: true

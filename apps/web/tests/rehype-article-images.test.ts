@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { imageSize } from "@/components/blog/image-size";
+import { imageSize, publicImageSize } from "@/components/blog/image-size";
 import rehypeArticle from "@/components/blog/rehype-article";
 
 type El = {
@@ -30,6 +30,25 @@ describe("imageSize", () => {
     ["public/projects/chatterbox-tts/cover.webp", 1600, 900],
   ])("reads %s", (file, width, height) => {
     expect(imageSize(file)).toEqual({ width, height });
+  });
+});
+
+describe("publicImageSize", () => {
+  const publicDir = mkdtempSync(join(tmpdir(), "public-"));
+  mkdirSync(join(publicDir, "blog"));
+  writeFileSync(join(publicDir, "blog", "cover.png"), png(1200, 675));
+
+  it("sizes a site image from its file in public/", () => {
+    expect(publicImageSize("/blog/cover.png", publicDir)).toEqual({
+      width: 1200,
+      height: 675,
+    });
+  });
+
+  it("reads nothing outside public/ or from another site", () => {
+    expect(publicImageSize("/../package.json")).toBeNull();
+    expect(publicImageSize("//example.com/x.png")).toBeNull();
+    expect(publicImageSize("/blog/missing.png")).toBeNull();
   });
 });
 
@@ -74,7 +93,15 @@ describe("post images", () => {
   });
 });
 
-// Hand-built headers for the formats no file in public/ uses.
+// Hand-built headers, so tests don't depend on real files.
+function png(width: number, height: number) {
+  const buf = Buffer.alloc(24);
+  buf.write("\x89PNG\r\n\x1a\n", 0, "latin1");
+  buf.write("IHDR", 12, "latin1");
+  buf.writeUInt32BE(width, 16);
+  buf.writeUInt32BE(height, 20);
+  return buf;
+}
 function gif(width: number, height: number) {
   const buf = Buffer.alloc(13);
   buf.write("GIF89a", 0, "latin1");

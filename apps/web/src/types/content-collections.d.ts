@@ -13,6 +13,7 @@ declare module "content-collections" {
     updatedAt?: string;
     tags: string[];
     image: string;
+    imageDark?: string;
     featured: boolean;
     /** Compiled MDX body (rendered with `<MDXContent>`). */
     mdx: string;
@@ -21,6 +22,8 @@ declare module "content-collections" {
     toc: { id: string; text: string; level: number }[];
     readingTime: string;
     coverInBody: boolean;
+    /** From the cover file in `public/`; null when it can't be read. */
+    coverSize: { width: number; height: number } | null;
     /** Body as static HTML for the RSS feed; figures link to the post. */
     feedHtml: string;
   }
@@ -31,21 +34,30 @@ declare module "content-collections" {
     seoTitle?: string;
     seoDescription?: string;
     description: string;
+    tagline?: string;
+    facts: { label: string; value: string }[];
     publishedAt: string;
     updatedAt?: string;
     tags: string[];
     /** `/projects/<slug>/cover.webp`; see content-collections.ts. */
     image?: string;
+    /** Wide README banner; see content-collections.ts. */
+    banner?: {
+      src: string;
+      lightSrc?: string;
+      width: number;
+      height: number;
+      alt: string;
+    };
     githubLink?: string;
     liveLink?: string;
     liveLabel?: string;
     featured: boolean;
+    order?: number;
     category:
-      | "Developer Tools"
-      | "Multimodal LLMs"
-      | "Model Serving"
-      | "Computer Vision & Medical AI";
-    html: string;
+      "Developer Tools" | "Model Serving" | "Computer Vision & Medical AI";
+    mdx: string;
+    toc: import("@/lib/toc").TocItem[];
   }
 
   export interface Resource {
@@ -65,6 +77,8 @@ declare module "content-collections" {
     note?: string;
     video: boolean;
     featured: boolean;
+    /** Blogs: the posts to start with, newest first. */
+    posts: { title: string; url: string; date: string; tldr: string }[];
     /** Cover word when the title has no course code. */
     cover?: string;
     watched?: number;
@@ -87,6 +101,7 @@ declare module "content-collections" {
     title: string;
     promise: string;
     forWho: string;
+    startIf: string;
     order: number;
     steps: { resource: string; why: string }[];
     /** The body as HTML, or null when empty. */

@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { activeNavHref, CROWDED, MENU_LINKS } from "./nav-links";
+import { NavSubmenu } from "./nav-submenu";
 
 /**
  * Reads the URL, so it only resolves at request time — render it inside a
@@ -56,7 +57,7 @@ export function NavIsland({
   return (
     <ul
       onMouseLeave={() => moveIndicator(activeHref)}
-      className="absolute left-1/2 hidden w-max -translate-x-1/2 items-center gap-1 rounded-full border border-site-border p-1 backdrop-blur-md md:flex"
+      className="absolute left-1/2 hidden w-max -translate-x-1/2 items-center rounded-full border border-site-border p-1 backdrop-blur-md md:flex lg:gap-1"
       style={{
         background: "color-mix(in srgb, var(--site-card-bg) 70%, transparent)",
         boxShadow: "0 8px 30px rgba(0,0,0,0.12)",
@@ -77,15 +78,8 @@ export function NavIsland({
         }}
       />
 
-      {MENU_LINKS.map((link) => (
-        <li
-          key={link.href}
-          ref={(el) => {
-            itemRefs.current[link.href] = el;
-          }}
-          onMouseEnter={() => moveIndicator(link.href)}
-          className={cn(CROWDED && link.href === "/" && "max-lg:hidden")}
-        >
+      {MENU_LINKS.map(({ items, ...link }) => {
+        const anchor = (
           <Link
             href={link.href}
             aria-current={link.href === activeHref ? "page" : undefined}
@@ -110,8 +104,24 @@ export function NavIsland({
               link.label
             )}
           </Link>
-        </li>
-      ))}
+        );
+        return (
+          <li
+            key={link.href}
+            ref={(el) => {
+              itemRefs.current[link.href] = el;
+            }}
+            onMouseEnter={() => moveIndicator(link.href)}
+            className={cn(CROWDED && link.href === "/" && "max-lg:hidden")}
+          >
+            {items ? (
+              <NavSubmenu link={{ ...link, items }}>{anchor}</NavSubmenu>
+            ) : (
+              anchor
+            )}
+          </li>
+        );
+      })}
     </ul>
   );
 }

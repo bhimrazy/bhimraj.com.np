@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { join, resolve, sep } from "node:path";
 
 /**
  * Pixel size of a PNG, JPEG, WebP or GIF, read from the file header. Post
@@ -63,4 +64,26 @@ export function imageSize(
     }
   }
   return null;
+}
+
+/**
+ * Size of a site image (`/blog/…`) from its file in `publicDir`. Null for
+ * another site's image or any problem reading the file.
+ */
+export function publicImageSize(
+  src: string,
+  publicDir = join(process.cwd(), "public"),
+): { width: number; height: number } | null {
+  // Site paths only; `//host/…` is another site.
+  if (!src.startsWith("/") || src.startsWith("//")) return null;
+  try {
+    const root = resolve(publicDir);
+    const file = join(root, decodeURIComponent(src.replace(/[?#].*$/, "")));
+    // join() resolves `..`, so this keeps reads inside publicDir.
+    if (!file.startsWith(root + sep)) return null;
+    return imageSize(file);
+  } catch {
+    // Missing, unreadable or truncated file: a broken image, not a failed build.
+    return null;
+  }
 }

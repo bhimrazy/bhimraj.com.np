@@ -1,7 +1,7 @@
 "use client";
 
-import Script from "next/script";
 import { useTheme } from "next-themes";
+import Script from "next/script";
 import {
   type RefObject,
   useCallback,
