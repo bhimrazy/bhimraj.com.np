@@ -16,7 +16,7 @@ import {
 } from "@/lib/structured-data";
 
 const DESCRIPTION =
-  "Bhimraj Yadav is a software engineer in Kathmandu, Nepal. He leads product teams at Fetchly Labs, helps maintain Lightning AI's open-source tools, and has published in IEEE Access.";
+  "Bhimraj Yadav is a software engineer in Kathmandu, Nepal, who builds products at Fetchly Labs, helps maintain PyTorch Lightning, LitServe and LitData, and has published in IEEE Access.";
 
 export const metadata: Metadata = pageMetadata({
   title: "About",
@@ -73,7 +73,7 @@ export default function AboutPage() {
           index="04"
           eyebrow="Kind words"
           title="From the people I build with"
-          description="A few words from clients, the Lightning AI team and fellow maintainers."
+          description="A few words from a client, the Lightning AI team and fellow maintainers."
         />
         <KindWords />
       </PageSection>

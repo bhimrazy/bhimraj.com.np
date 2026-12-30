@@ -28,10 +28,10 @@ export function AboutIntro() {
                 <strong className="font-semibold text-site-text">
                   Lightning AI
                 </strong>{" "}
-                open-source ecosystem: I&apos;m on the LitData core team, a Tier
-                2 open-source contributor, and I&apos;ve cut releases of
-                LitData, LitServe and PyTorch Lightning. I also advise teams on
-                cloud infrastructure and deployment with StableCluster.
+                open-source ecosystem: I&apos;m on the LitData core team, I help
+                maintain LitServe and PyTorch Lightning, and I&apos;ve cut
+                releases of all three. I also advise teams on cloud
+                infrastructure and deployment with StableCluster.
               </p>
               <p>
                 On the research side, I co-authored a study of segmentation

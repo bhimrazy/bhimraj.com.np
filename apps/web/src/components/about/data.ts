@@ -28,7 +28,6 @@ export const PATH: readonly PathChapter[] = [
         date: "Apr 2022",
         title: "3D lung tumour segmentation with MONAI",
         body: "Segmenting lung tumours from CT scans, trained with PyTorch Lightning.",
-        link: { label: "Project", href: "/projects/lung-tumours-segmentation" },
       },
       {
         date: "2022",
