@@ -3,7 +3,6 @@ import { AboutIntro } from "@/components/about/about-intro";
 import { Education } from "@/components/about/education";
 import { KindWords } from "@/components/about/kind-words";
 import { PathTimeline } from "@/components/about/path-timeline";
-import { Toolbox } from "@/components/about/toolbox";
 import ContactSection from "@/components/homepage/contact-section";
 import { JsonLd } from "@/components/json-ld";
 import { PageSection } from "@/components/page-section";
@@ -46,21 +45,14 @@ export default function AboutPage() {
           eyebrow="The path so far"
           title="Where I am now, and how I got here"
           description="The short version, newest first."
-          action={{ href: "/oss", label: "The full open-source journey" }}
         />
         <PathTimeline />
       </PageSection>
 
       <SectionSeparator />
-      <PageSection id="toolbox">
-        <SectionHeading index="02" eyebrow="Toolbox" title="What I reach for" />
-        <Toolbox />
-      </PageSection>
-
-      <SectionSeparator />
       <PageSection id="education">
         <SectionHeading
-          index="03"
+          index="02"
           eyebrow="Education"
           title="Where I studied"
         />
@@ -70,7 +62,7 @@ export default function AboutPage() {
       <SectionSeparator />
       <PageSection id="kind-words">
         <SectionHeading
-          index="04"
+          index="03"
           eyebrow="Kind words"
           title="From the people I build with"
           description="A few words from a client, the Lightning AI team and fellow maintainers."
@@ -78,7 +70,7 @@ export default function AboutPage() {
         <KindWords />
       </PageSection>
 
-      <ContactSection index="05" />
+      <ContactSection index="04" />
     </main>
   );
 }

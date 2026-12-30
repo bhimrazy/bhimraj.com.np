@@ -85,7 +85,7 @@ function QuoteCaption({
           })}
           className="mt-0.5 inline-block rounded-sm font-mono text-[11px] text-site-text-secondary transition-colors hover:text-site-accent-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-site-accent"
         >
-          {quote.context}{" "}
+          {quote.context}&nbsp;
           <span aria-hidden>{quote.href.startsWith("/") ? "→" : "↗"}</span>
         </a>
       ) : (

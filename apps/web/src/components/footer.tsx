@@ -64,14 +64,14 @@ export default async function Footer() {
             <Link href="/" className={linkClass}>
               Home
             </Link>
-            <Link href="/about" className={linkClass}>
-              About
-            </Link>
             {NAV_LINKS.map((link) => (
               <Link key={link.href} href={link.href} className={linkClass}>
                 {link.label}
               </Link>
             ))}
+            <Link href="/research" className={linkClass}>
+              Research
+            </Link>
           </nav>
 
           <div className="flex flex-col gap-2.5">

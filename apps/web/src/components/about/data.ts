@@ -1,5 +1,3 @@
-import { OSS_START_LABEL } from "@/components/oss/start-date";
-
 type Link = { label: string; href: string };
 
 type PathEntry = {
@@ -9,172 +7,67 @@ type PathEntry = {
   link?: Link;
 };
 
-type PathChapter = {
-  year: string;
-  heading: string;
-  entries: readonly PathEntry[];
-};
-
 /**
- * The /about story. Facts are copied from the homepage, the OSS journey,
- * research and projects; edit them together.
+ * The /about path, newest first. Open-source milestones belong on the /oss
+ * journey; here they get one entry.
  */
-export const PATH: readonly PathChapter[] = [
+export const PATH: readonly PathEntry[] = [
   {
-    year: "2022",
-    heading: "Client work by day, medical imaging on the side",
-    entries: [
-      {
-        date: "Apr 2022",
-        title: "3D lung tumour segmentation with MONAI",
-        body: "Segmenting lung tumours from CT scans, trained with PyTorch Lightning.",
-      },
-      {
-        date: "2022",
-        title: "Joined Fetchly Labs as a Software Engineer",
-        body: "Taking products and features from idea to launch.",
-      },
-    ],
+    date: "Oct 2026",
+    title: "Released vps-ready",
+    body: "A Rust CLI that makes a fresh VPS ready and secure, without locking yourself out.",
+    link: { label: "Project", href: "/projects/vps-ready" },
   },
   {
-    year: "2023",
-    heading: "Writing it down, open-sourcing it",
-    entries: [
-      {
-        date: "Apr 2023",
-        title: "Wrote a from-scratch UNet guide in PyTorch",
-        link: {
-          label: "Read it",
-          href: "/blog/pytorch-unet-image-segmentation-implementation",
-        },
-      },
-      {
-        date: "Dec 2023",
-        title: "Open-sourced Receipt OCR",
-        body: "Receipts to structured data: a Python package, and a web app to scan, check and export them.",
-        link: { label: "Project", href: "/projects/receipt-ocr" },
-      },
-    ],
+    date: "Mar 2026",
+    title: "Shipped RF-DETR and Chatterbox TTS APIs with LitServe",
+    link: { label: "Projects", href: "/projects" },
   },
   {
-    year: "2024",
-    heading: "Lightning AI, a paper, and consulting",
-    entries: [
-      {
-        // Same source as the OSS journey and the "Active since" stat.
-        date: OSS_START_LABEL,
-        title: "Joined the Lightning AI Studios Publisher Program",
-        body: "Published my first Lightning Studio the same month.",
-      },
-      {
-        date: "May 2024",
-        title: "First PR to LitServe",
-        link: {
-          label: "LitServe #113",
-          href: "https://github.com/Lightning-AI/LitServe/pull/113",
-        },
-      },
-      {
-        date: "Aug 2024",
-        title: "Joined the LitData core team",
-        body: "Then cut my first release, LitData v0.2.24, end to end.",
-        link: {
-          label: "v0.2.24 notes",
-          href: "https://github.com/Lightning-AI/litdata/releases/tag/v0.2.24",
-        },
-      },
-      {
-        date: "2024",
-        title: "Co-authored a paper in IEEE Access",
-        body: "A comparative study of deep learning models for segmenting pores in SEM images.",
-        link: { label: "Research", href: "/research" },
-      },
-      {
-        date: "2024",
-        title: "Started consulting with StableCluster",
-        body: "Cloud infrastructure, deployment workflows and production-ready systems for AI and software teams.",
-      },
-    ],
+    date: "2025",
+    title: "Handed over a client product at acquisition",
+    body: "Saw it through the handover after the client was acquired.",
   },
   {
-    year: "2025",
-    heading: "From contributor to release owner",
-    entries: [
-      {
-        date: "Feb 2025",
-        title: "Became a Tier 2 open-source contributor at Lightning AI",
-      },
-      {
-        date: "2025",
-        title: "Handed over a client product at acquisition",
-        body: "Saw it through the handover after the client was acquired.",
-      },
-      {
-        date: "Dec 2025",
-        title: "Cut my first LitServe release",
-        link: {
-          label: "v0.2.17 notes",
-          href: "https://github.com/Lightning-AI/LitServe/releases/tag/v0.2.17",
-        },
-      },
-    ],
+    date: "May 2024",
+    title: "Started contributing to Lightning AI's open-source tools",
+    body: "First LitServe, then LitData, where I joined the core team that August. LitGPT and PyTorch Lightning came later.",
+    link: { label: "The full open-source journey", href: "/oss#journey" },
   },
   {
-    year: "2026",
-    heading: "Core framework releases, and tools of my own",
-    entries: [
-      {
-        date: "Jan 2026",
-        title: "Cut PyTorch Lightning v2.6.1",
-        body: "My first release of the core framework, owned end to end.",
-        link: {
-          label: "Release notes",
-          href: "https://github.com/Lightning-AI/pytorch-lightning/releases/tag/2.6.1",
-        },
-      },
-      {
-        date: "Mar 2026",
-        title: "Shipped RF-DETR and Chatterbox TTS APIs with LitServe",
-        link: { label: "Projects", href: "/projects" },
-      },
-      {
-        date: "Aug 2026",
-        title: "Reached 250 merged PRs across Lightning AI",
-        link: {
-          label: "LitServe #727",
-          href: "https://github.com/Lightning-AI/LitServe/pull/727",
-        },
-      },
-      {
-        date: "Oct 2026",
-        title: "Released vps-ready",
-        body: "A Rust CLI that makes a fresh VPS ready and secure, without locking yourself out.",
-        link: { label: "Project", href: "/projects/vps-ready" },
-      },
-    ],
-  },
-];
-
-export const TOOLBOX: readonly { group: string; items: readonly string[] }[] = [
-  {
-    group: "ML & AI",
-    items: [
-      "PyTorch",
-      "PyTorch Lightning",
-      "LitServe",
-      "LitData",
-      "LitGPT",
-      "MONAI",
-      "Tesseract OCR",
-    ],
+    date: "2024",
+    title: "Co-authored a paper in IEEE Access",
+    body: "A comparative study of deep learning models for segmenting pores in SEM images.",
+    link: { label: "Research", href: "/research" },
   },
   {
-    group: "Product & web",
-    items: ["Python", "FastAPI", "TypeScript", "React", "Next.js", "Rust"],
+    date: "2024",
+    title: "Started consulting with StableCluster",
+    body: "Cloud infrastructure, deployment workflows and production-ready systems for AI and software teams.",
   },
   {
-    group: "Infra & delivery",
-    items: ["AWS", "Docker", "Lightning Studios"],
+    date: "Dec 2023",
+    title: "Open-sourced Receipt OCR",
+    body: "Receipts to structured data: a Python package, and a web app to scan, check and export them.",
+    link: { label: "Project", href: "/projects/receipt-ocr" },
+  },
+  {
+    date: "Apr 2023",
+    title: "Wrote a from-scratch UNet guide in PyTorch",
+    link: {
+      label: "Read it",
+      href: "/blog/pytorch-unet-image-segmentation-implementation",
+    },
+  },
+  {
+    date: "2022",
+    title: "Joined Fetchly Labs as a Software Engineer",
+    body: "Taking products and features from idea to launch.",
+  },
+  {
+    date: "Apr 2022",
+    title: "3D lung tumour segmentation with MONAI",
+    body: "Segmenting lung tumours from CT scans, trained with PyTorch Lightning.",
   },
 ];
 
@@ -196,7 +89,6 @@ export const ABOUT_QUOTES: readonly Quote[] = [
     href: "https://www.linkedin.com/feed/update/urn:li:activity:7427789453596745728/",
   },
   {
-    // A private note, so neither the person nor the company is named.
     text: "THANK YOU x a million for being an incredible developer, leader, and person. You have saved [us] over and over again in a pinch… You are a unique talent, and I'm so excited to see where you go in your career!",
     author: "Founder and CEO",
     role: "a former client, since acquired",

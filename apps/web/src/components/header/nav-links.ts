@@ -12,9 +12,9 @@ export type NavLink = {
 };
 
 const BASE_LINKS: NavLink[] = [
+  { label: "About", href: "/about" },
   { label: "Open Source", href: "/oss" },
   { label: "Blog", href: "/blog" },
-  { label: "Research", href: "/research" },
   { label: "Projects", href: "/projects" },
   { label: "Resources", href: "/resources" },
 ];
