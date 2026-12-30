@@ -3,17 +3,25 @@ import { withUtm } from "@/lib/hero-chips";
 import { cn } from "@/lib/utils";
 import type { NowItem } from "./data";
 
-const chip =
-  "group inline-flex items-center gap-2 rounded-full border border-site-border bg-site-card/70 py-1.5 pr-3 pl-3.5 text-[13px] backdrop-blur-sm transition-colors hover:border-site-accent/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-site-accent dark:border-white/8";
+export const heroChipFrame =
+  "rounded-full border border-site-border bg-site-card/70 text-[13px] backdrop-blur-sm transition-colors hover:border-site-accent/40 dark:border-white/8";
+
+const outline =
+  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-site-accent";
 
 /** One hero chip. Outside links are the owner's own products, so they keep the referrer and carry UTM tags. */
 export function HeroChip({
   item,
-  className,
+  framed = true,
 }: {
   item: Required<NowItem>;
-  className?: string;
+  /** False inside RotatingChip, which draws the frame and focus ring itself. */
+  framed?: boolean;
 }) {
+  const className = cn(
+    "group inline-flex items-center gap-2 py-1.5 pr-3 pl-3.5",
+    framed ? [heroChipFrame, outline] : "outline-none",
+  );
   const external = item.href.startsWith("http");
   const content = (
     <>
@@ -24,7 +32,7 @@ export function HeroChip({
       <span className="text-site-text-secondary">{item.note}</span>
       <span
         aria-hidden
-        className="text-site-accent-text transition-transform group-hover:translate-x-0.5"
+        className="ml-auto text-site-accent-text transition-transform group-hover:translate-x-0.5"
       >
         {external ? "↗" : "→"}
       </span>
@@ -35,12 +43,12 @@ export function HeroChip({
       href={withUtm(item.href, "home_hero")}
       target="_blank"
       rel="noopener"
-      className={cn(chip, className)}
+      className={className}
     >
       {content}
     </a>
   ) : (
-    <Link href={item.href} className={cn(chip, className)}>
+    <Link href={item.href} className={className}>
       {content}
     </Link>
   );
