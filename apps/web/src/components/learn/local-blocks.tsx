@@ -64,7 +64,8 @@ function Prompted({ text, windows }: { text: string; windows?: boolean }) {
  * `<Terminal>`: commands to type, then what they print. Each command gets a
  * `$` prompt that copy leaves out; a `powershell` form, where Windows
  * differs, is shown under the first. Anything else inside (what to do when
- * the output differs) folds into "If you see something else".
+ * the output differs) folds into "If you see something else". `fresh`: the
+ * output is one run's, and the learner's will differ.
  */
 export function Terminal({
   commands,
@@ -72,6 +73,7 @@ export function Terminal({
   output,
   expect,
   exit,
+  fresh,
   children,
 }: {
   commands: string;
@@ -79,6 +81,7 @@ export function Terminal({
   output?: string;
   expect?: string;
   exit?: string;
+  fresh?: boolean;
   children?: ReactNode;
 }) {
   const help = splitCode(children).rest.filter(
@@ -141,7 +144,9 @@ export function Terminal({
       )}
       {output !== undefined && (
         <div className="border-t border-site-border dark:border-white/8">
-          <p className={subLabel}>You should see</p>
+          <p className={subLabel}>
+            You should see{fresh && " something like this"}
+          </p>
           <LessonPre
             copy={false}
             label="Expected output"
@@ -228,8 +233,11 @@ export function Files({
 export function ProjectSoFar({
   files,
   asOf,
+  marker,
 }: {
   files: ProjectFile[];
+  /** A file at the top of the project, so the reader knows which folder is meant. */
+  marker: string;
   /** Number of the last lesson that changed the project, e.g. "5.2". */
   asOf: string;
 }) {
@@ -240,7 +248,7 @@ export function ProjectSoFar({
       <summary>Project so far: the files as of lesson {asOf}</summary>
       <p>
         Skipped a lesson, or starting on another computer? Copy these {pasted}{" "}
-        files into your project folder (the one with <code>Cargo.toml</code>)
+        files into your project folder (the one with <code>{marker}</code>)
         {fetched > 0 &&
           `, download the ${fetched === 1 ? "other one" : `other ${fetched}`}`}{" "}
         and carry on from here.

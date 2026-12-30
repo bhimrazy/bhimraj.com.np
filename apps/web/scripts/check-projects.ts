@@ -6,8 +6,8 @@
  * For each lesson with a Terminal, in course order:
  *   1. A fresh folder, at the same path on every run so cargo's build cache
  *      stays one entry per lesson. If earlier lessons built a project, it is written
- *      to `bpe/` and commands start there; otherwise they start in the empty
- *      folder, so `cargo new bpe` works.
+ *      to its folder (`PROJECTS`: `bpe/` for Rust) and commands start there;
+ *      otherwise they start in the empty folder, so `cargo new bpe` works.
  *   2. The course's committed locks in `project/` (`Cargo.lock`, and
  *      `bpe-py/Cargo.lock` for a crate inside it) are copied in once their
  *      crate exists, so every lesson builds with the same crate versions.
@@ -25,6 +25,9 @@
  * requirements file), pip installs only from that folder; without it, as
  * on a local run, pip fetches the pinned version from PyPI with no hash
  * check.
+ *
+ * A course whose project is plain Python runs it with `uv run <file>.py`, so
+ * uv must be installed to check that course.
  *
  * A Terminal passes when every command but the last exits 0; the last exits
  * 0, or `exit`, or nonzero when `expect` is set; the first error has the
@@ -71,17 +74,17 @@ import {
 } from "../src/components/learn/lesson-code";
 import {
   applyFiles,
+  type CourseProject,
+  courseProject,
   download,
   DOWNLOADS,
   type LessonFiles,
   pathClash,
   projectBefore,
   type ProjectFile,
+  PROJECTS,
 } from "../src/components/learn/project";
 import { parseStderr } from "../src/components/learn/runner/output";
-
-/** The folder lesson 5.1's `cargo new bpe` creates; Files paths start there. */
-const CRATE_DIR = "bpe";
 
 const COMMAND_TIMEOUT_MS = 10 * 60_000;
 /** For a whole `--local` run; CI's job timeout leaves room for two runs. */
@@ -103,8 +106,11 @@ const ALLOWED: Record<string, string[]> = {
   python3: ["-m", "-c", "--version"],
 };
 
-/** `python compare.py`: a script in the folder the command runs in. */
+/** `python compare.py` or `uv run compare.py`: a script in the folder the command runs in. */
 const SCRIPT = /^[\w.-]+\.py$/;
+
+/** A new folder's name: relative, one level, not hidden. */
+const FOLDER = /^[A-Za-z0-9][\w.-]*$/;
 
 /** `maturin==1.16.0`: no options, URLs, files or ranges. */
 const PIN = /^[A-Za-z0-9][\w.-]*==[\w.+!-]+$/;
@@ -154,9 +160,19 @@ export function disallowed(words: string[]): string | null {
   if (program.startsWith("python") && first === "-m") {
     return makesVenv(words) ? null : "python -m may run only venv <name>";
   }
+  if (program === "mkdir") {
+    return words.length === 2 && FOLDER.test(first)
+      ? null
+      : "mkdir may only make one folder, as mkdir <name>";
+  }
+  if (program === "uv") {
+    return first === "run" && SCRIPT.test(rest[0] ?? "")
+      ? null
+      : "uv may only run a script in the folder, as uv run <name>.py";
+  }
   const allowed = ALLOWED[program];
   if (!allowed) {
-    return `${program} is not one of ${["cd", "curl", "source", ...Object.keys(ALLOWED)].join(", ")}`;
+    return `${program} is not one of ${["cd", "curl", "mkdir", "source", "uv", ...Object.keys(ALLOWED)].join(", ")}`;
   }
   const script = program.startsWith("python") && SCRIPT.test(first);
   if (!allowed.includes(first) && !script) {
@@ -492,6 +508,8 @@ const exists = (path: string) =>
 
 export type LessonOptions = {
   targetDir: string;
+  /** The project's folder and marker file; the Rust course's unless given. */
+  project?: CourseProject;
   /** Where `DOWNLOADS` paths start; apps/web unless a test says otherwise. */
   webRoot?: string;
   /** The course's `project/` folder of committed locks. */
@@ -513,23 +531,23 @@ export async function checkLesson(
     venv,
     run,
     deadline,
+    project = PROJECTS.rust,
     webRoot = WEB_ROOT,
   }: LessonOptions,
   work: string,
 ): Promise<ProjectResult[]> {
-  const crate = join(work, CRATE_DIR);
+  const crate = join(work, project.folder);
   const before = projectBefore(lessons, lesson.slug);
   // The page's "Project so far" is built from Files blocks alone, so a file
   // only a command made (`cargo new`'s Cargo.toml) must also be in one.
-  if (before.length > 0 && !before.some((f) => f.path === "Cargo.toml")) {
+  if (before.length > 0 && !before.some((f) => f.path === project.marker)) {
     return [
       {
         file: lesson.file,
         line: 1,
         label: "Project so far",
         ok: false,
-        detail:
-          "the earlier lessons' <Files> have no Cargo.toml. Show it in a <Files> block where it first changes (after cargo new).",
+        detail: `the earlier lessons' <Files> have no ${project.marker}. Show it in a <Files> block where it first changes${project.marker === "Cargo.toml" ? " (after cargo new)" : ""}.`,
       },
     ];
   }
@@ -589,8 +607,8 @@ export async function checkLesson(
       }
       const fetched = download(words);
       if (fetched && cwd !== crate) {
-        // lessonFiles puts a download next to Cargo.toml for later lessons.
-        problem = `\`${command}\`: run it in the project folder (next to Cargo.toml)`;
+        // lessonFiles puts a download at the project's top for later lessons.
+        problem = `\`${command}\`: run it in the project folder (next to ${project.marker})`;
         break;
       }
       if (fetched) {
@@ -739,6 +757,7 @@ export async function checkProjects(
         }),
     ),
   );
+  const project = courseProject(basename(courseDir));
   const results: ProjectResult[] = [];
   let locks: Record<string, string> = {};
   for (const lesson of lessons) {
@@ -784,11 +803,11 @@ export async function checkProjects(
         ...(await checkLesson(
           lesson,
           lessons,
-          { targetDir, lockDir, venv, run, deadline },
+          { targetDir, project, lockDir, venv, run, deadline },
           work,
         )),
       );
-      const crate = join(work, CRATE_DIR);
+      const crate = join(work, project.folder);
       const found = await locksIn(crate);
       if (found.length > 0) {
         locks = {};

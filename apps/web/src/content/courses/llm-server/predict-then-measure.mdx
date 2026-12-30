@@ -1,0 +1,354 @@
+---
+title: Predict, then measure
+stage: 4
+order: 3
+summary: Predict a busy few seconds with your two numbers, measure the real thing, track down what the numbers left out, and use it to make the server faster.
+minutes: 25
+status: draft
+ai: ask
+goals:
+  - Compare a prediction with a measurement, and look for what causes the gap
+  - Explain why a step with 33 tokens can take as long as one with 64
+  - Change the plan so that a whole step stays within its limit
+---
+
+You have two numbers for your machine. If they are right, they can tell you how long a rush takes without running it. Let's see.
+
+`predict.py` serves 20 questions and 4 long reports with the real model, three times, and takes the middle run. Then it serves the same people with `MyModel`, which only knows your two numbers.
+
+<Files>
+
+```python title="watch.py" {13,19}
+"""A server that also counts. You don't need to read this file."""
+
+from notes import blocks_for
+from server import Server
+
+
+class Watched(Server):
+    most = 0  # the most people in seats at once
+    read = 0  # tokens of questions read, again and again if need be
+    thrown = 0  # how often someone lost their notes
+    lowest = 0  # the fewest free blocks, when it goes below zero
+    written = 0  # blocks with notes in them, added up over time
+    biggest = 0  # the most tokens in one step
+
+    def step(self, work):
+        start = self.now
+        blocks = sum(blocks_for(person.kept) for person in self.seated)
+        self.most = max(self.most, len(self.seated))
+        self.biggest = max(self.biggest, sum(tokens for _, tokens in work))
+        self.read += sum(tokens for _, tokens in work if tokens > 1)
+        if isinstance(self.notes.free, int):
+            self.lowest = min(self.lowest, self.notes.free)
+        super().step(work)
+        self.written += blocks * (self.now - start)
+
+    def throw_out(self, person):
+        self.thrown += 1
+        super().throw_out(person)
+
+    def seconds(self):
+        return self.now / 1000
+
+    def average_written(self):
+        return round(self.written / self.now)
+```
+
+```python title="predict.py"
+"""Serves the same people with the real model, and with your two numbers."""
+
+import sys
+
+from measure import time_step
+from mine import MyModel
+from people import Person
+from questions import QUESTIONS
+from real import OwnNotes, RealModel
+from watch import Watched
+
+REPORT = "The goat walks up the hill and looks at the river below. " * 30
+
+
+def everyone():
+    """20 questions and 4 long reports."""
+    people = [
+        Person(f"P{n}", real.read(question), write=80, at=n * 40)
+        for n, question in enumerate(QUESTIONS, start=1)
+    ]
+    report = real.read(REPORT)
+    return people + [Person(f"R{n}", report, 20, n * 300) for n in range(1, 5)]
+
+
+def serve(model, people):
+    server = Watched(model, seats=16, piece=128, notes=OwnNotes(blocks=256))
+    server.run(people)
+    return server, people
+
+
+def times(server, people):
+    first = [person.first_word() for person in people]
+    return {
+        "All done": server.seconds(),
+        "First word, average": sum(first) / len(first),
+        "Longest pause": max(person.longest_pause() for person in people),
+    }
+
+
+real = RealModel(sys.argv[1])
+time_step(real, 512)  # the first steps are always slow: don't count them
+
+# Other programs can slow a run down. Do three, and use the middle one.
+runs = [serve(real, everyone()) for _ in range(3)]
+server, people = sorted(runs, key=lambda run: run[0].now)[1]
+measured = times(server, people)
+
+# The same questions and the same number of words, on your numbers alone.
+copies = [Person(p.name, p.tokens[: -len(p.words)], len(p.words), p.at) for p in people]
+predicted = times(*serve(MyModel(), copies))
+
+print("                      Predicted   Measured")
+for name in measured:
+    print(f"{name:<21}{predicted[name]:>8.3f} s{measured[name]:>9.3f} s")
+print(f"Biggest step: {server.biggest} tokens")
+```
+
+</Files>
+
+<Terminal ignore fresh>
+
+```sh
+uv run predict.py qwen.gguf
+```
+
+```text output
+                      Predicted   Measured
+All done                2.213 s    2.714 s
+First word, average     0.140 s    0.220 s
+Longest pause           0.053 s    0.073 s
+Biggest step: 143 tokens
+```
+
+</Terminal>
+
+The rule is too quick. On my machine the real run took 2.7 seconds, about a fifth longer than predicted, and the longest pause was more than a third longer. So something costs time that your two numbers don't know about.
+
+## Where is the time going?
+
+The rule says each token adds the same. Check that, with steps of many sizes:
+
+<Files>
+
+```python title="stairs.py"
+"""Draws how long a step takes, for steps of more and more tokens."""
+
+import sys
+
+from measure import time_step
+from mine import STEP_MS, TOKEN_MS
+from real import RealModel
+
+model = RealModel(sys.argv[1])
+time_step(model, 1)  # the first step is always slow: don't count it
+
+print("Tokens   Time       (| is where your two numbers say it should end)")
+for tokens in (8, 16, 24, 32, 33, 48, 64, 65, 80, 96, 97, 112, 128, 129, 144, 160):
+    took = time_step(model, tokens)
+    scale = 40 / (STEP_MS + TOKEN_MS * 160)
+    bar = "#" * round(took * scale)
+    line = round((STEP_MS + TOKEN_MS * tokens) * scale)
+    bar = bar.ljust(line)
+    print(f"{tokens:>6}{took:>7.1f} ms {bar[:line]}|{bar[line:]}")
+```
+
+</Files>
+
+<Terminal ignore fresh>
+
+```sh
+uv run stairs.py qwen.gguf
+```
+
+```text output
+Tokens   Time       (| is where your two numbers say it should end)
+     8    9.9 ms #######|
+    16   12.6 ms #########|
+    24   16.0 ms ##########|#
+    32   16.2 ms ########### |
+    33   24.7 ms ############|#####
+    48   24.7 ms ################|#
+    64   25.3 ms #################  |
+    65   32.3 ms ###################|###
+    80   32.7 ms ###################### |
+    96   33.5 ms #######################   |
+    97   42.6 ms ##########################|###
+   112   43.2 ms ############################# |
+   128   43.8 ms ##############################   |
+   129   51.0 ms #################################|##
+   144   51.6 ms ###################################  |
+   160   52.3 ms ####################################    |
+```
+
+</Terminal>
+
+On my Mac it isn't a line. It is a **staircase**. From 33 to 64 tokens the time hardly changes. Then it jumps, and it jumps again after 96 and 128.
+
+A graphics chip works on many tokens at once, and here it takes them in groups of 32. After the first group, a group with one token in it takes as long as a full one. So 33 tokens cost as much as 64. (llama.cpp's code for the Mac [rounds up to whole groups](https://github.com/ggml-org/llama.cpp/blob/f5e6915c28f10330885fcb9243a93ae98d3115ab/ggml/src/ggml-metal/ggml-metal-ops.cpp#L2908). Inside the first group, fewer tokens do take less time. I haven't found out why.)
+
+**Yours may look different.** When I told the same Mac not to use its graphics chip, the stairs were gone. Whatever you see is a fact about your machine that two numbers can't hold.
+
+Now look at the last line of `predict.py`: my biggest step had 143 tokens. Your plan reads up to 128 tokens **and then adds a word for everyone who is writing**. Here those 15 words pushed the step into a fifth group, and it paid for all 32 places in it.
+
+## Your turn: count the words too
+
+Change `plan` in `server.py` so that `self.piece` is the limit for the **whole step**, words included. Everyone who is writing still gets their word. The reading gets what is left.
+
+<Hints>
+
+<Hint title="What to change">
+Only the start value of `room`. Count the people who have 1 token left, and take that number off `self.piece`.
+</Hint>
+
+<Hint title="Counting them">
+`len([person for person in self.seated if person.left() == 1])`
+</Hint>
+
+</Hints>
+
+<Files solution>
+
+```python title="server.py" {8,52-53}
+from notes import Notes
+
+
+class Server:
+    def __init__(self, model, seats=1, piece=512, notes=None):
+        self.model = model
+        self.seats = seats
+        self.piece = piece  # the most tokens in one step, words included
+        self.notes = notes or Notes(blocks=10_000)  # more than we ever need
+        self.waiting = []
+        self.seated = []
+        self.now = 0  # the server's clock, in ms
+
+    def run(self, people):
+        coming = sorted(people, key=lambda person: person.at)
+        while coming or self.waiting or self.seated:
+            while coming and coming[0].at <= self.now:
+                self.waiting.append(coming.pop(0))
+            self.fill_seats()
+            self.make_room()
+            if self.seated:
+                self.step(self.plan())
+            elif not self.waiting:
+                self.now = coming[0].at  # nobody here: skip to the next arrival
+
+    def fill_seats(self):
+        """Give free seats to the people first in line, while there is room."""
+        while self.waiting and len(self.seated) < self.seats:
+            if not self.notes.sit(self.waiting[0]):
+                if not self.seated:
+                    name = self.waiting[0].name
+                    raise MemoryError(f"{name} needs more than all the memory")
+                break
+            self.seated.append(self.waiting.pop(0))
+
+    def make_room(self):
+        """Get everyone the blocks for their next step. When none are left,
+        the last to sit down gives theirs up."""
+        for person in list(self.seated):
+            while person in self.seated and not self.notes.take(person):
+                self.throw_out(self.seated.pop())
+
+    def throw_out(self, person):
+        """Take this person's blocks away and put them first in line."""
+        self.notes.give_back(person)
+        self.model.forget(person)
+        self.waiting.insert(0, person)
+
+    def plan(self):
+        """Choose who gets how many tokens in the next step."""
+        work = []
+        writing = [person for person in self.seated if person.left() == 1]
+        room = self.piece - len(writing)
+        for person in self.seated:
+            if person.left() == 1:
+                work.append((person, 1))
+            elif room > 0:
+                tokens = min(person.left(), room)
+                work.append((person, tokens))
+                room -= tokens
+        return work
+
+    def step(self, work):
+        start = self.now
+        self.now += self.model.step(work)
+        for person, tokens in work:
+            person.got(tokens, start, self.now)
+            if tokens > 1:
+                self.notes.remember(person)  # others can use these now
+            if person.left() == 0:
+                person.add_word(self.model.word(person), self.now)
+        for person in [person for person in self.seated if person.done()]:
+            self.seated.remove(person)
+            self.notes.give_back(person)
+            self.model.forget(person)
+```
+
+</Files>
+
+## Done when
+
+<Terminal ignore fresh id="predict-then-measure-done">
+
+```sh
+uv run predict.py qwen.gguf
+```
+
+```text output
+                      Predicted   Measured
+All done                2.213 s    2.655 s
+First word, average     0.141 s    0.202 s
+Longest pause           0.049 s    0.063 s
+Biggest step: 128 tokens
+```
+
+</Terminal>
+
+Your biggest step is now 128 tokens. That part is the same on every machine. The times are not. On mine the longest pause got 10 ms shorter, and everyone was done a little sooner. Look at the pause first: the total moves around more when other programs are busy. If your steps have no stairs, expect little change in the total.
+
+Now look at "All done" under "Predicted", before and after. It didn't move. For your two numbers both plans take the same total time, so they could never have told you that everyone is done sooner. Only measuring did.
+
+vLLM counts this way too. `--max-num-batched-tokens`, the setting from 3.4, is for words and reading together.
+
+<details>
+<summary>Was that luck?</summary>
+
+I ran both versions five times, one run each, taking turns.
+
+| | Before | After |
+|---|---|---|
+| All done | 2.72 to 2.74 s | 2.62 to 2.64 s, once 2.74 s |
+| First word, average | 0.23 s | 0.20 s |
+| Longest pause | 0.074 s each time | 0.063 to 0.064 s |
+
+</details>
+
+<details>
+<summary>What is the rest of the gap?</summary>
+
+After the change, the rule is still about 0.4 s short. I looked for the rest and found three small costs, each around a millisecond or two in a step:
+
+- A step takes longer when its size differs from the step before.
+- A token takes longer when there are more notes to look back at.
+- Choosing the next word happens in Python, one person after the other. For 16 people that took 0.9 ms.
+
+There may be more. A real server's makers look for costs like these all the time.
+
+</details>
+
+<Explain id="predict-then-measure-gap" prompt="Your prediction said 2.2 seconds and the real run took 2.7. A friend says: “So your rule is useless.” What do you answer?" points={["It came within about a fifth, from only two timings", "It has limits: it said both plans would take the same total time", "The gap told you where to look, and that led to a faster server"]}>
+
+It is made from only two timings, and it came within about a fifth. That is enough for a first plan, such as how many people one machine can serve. But it has limits. It said both plans would take the same total time, and the real server was faster with one of them. The gap itself was useful too. Looking for its cause turned up the stairs, and the stairs showed how to save time.
+
+</Explain>

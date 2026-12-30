@@ -11,6 +11,7 @@ import remarkParse from "remark-parse";
 import { unified } from "unified";
 import { siteConfig } from "@/config/site";
 import { figureMarkdown } from "./figures/markdown";
+import { isLab, LABS } from "./llm-server/labs";
 import { testNames } from "./runner/harness";
 
 type JsxElement = Extract<
@@ -143,7 +144,7 @@ function terminal(node: JsxElement, source: string): string {
       );
     else if (roleOf(child) === "output") {
       parts.push(
-        `You should see:\n\n${fence("text", child.value.replaceAll("[..]", "…"))}`,
+        `You should see${attr(node, "fresh") ? " something like this" : ""}:\n\n${fence("text", child.value.replaceAll("[..]", "…"))}`,
       );
     }
   }
@@ -190,6 +191,8 @@ function component(node: JsxElement, source: string): string {
         code ? fence(code.lang ?? "", code.value) : "",
       );
     }
+    case "summary":
+      return `**${renderAll(children, source)}**`;
     case "Explain":
       return `**Explain:** ${text(attr(node, "prompt"))}`;
     case "Hints":
@@ -205,6 +208,10 @@ function component(node: JsxElement, source: string): string {
     case "Warmup":
       return ["**Warm-up**", renderAll(children, source)].join("\n\n");
     default:
+      if (node.name && isLab(node.name)) {
+        const { title, task } = LABS[node.name];
+        return `**Lab: ${title}** (on the page). ${task}`;
+      }
       // Lesson figures get a text form; Playground, Compare, Figure and the
       // like keep what they wrap.
       return figure(node) ?? renderAll(children, source);

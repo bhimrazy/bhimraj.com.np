@@ -1,0 +1,426 @@
+---
+title: Time your own machine
+stage: 4
+order: 1
+summary: Put a small real model on your computer, time its steps, and work out the two numbers that describe your machine.
+minutes: 25
+status: draft
+ai: ask
+goals:
+  - Install one package and one model, and check that you got the right files
+  - Work out from two timings what a step costs and what a token costs
+---
+
+So far your server used my two numbers, 37 and 2.9. Now you get a real model and find your own.
+
+You need about 1 GB of free disk space and 2 GB of free memory. A graphics card is not needed.
+
+## Get the program that runs the model
+
+[llama.cpp](https://github.com/ggml-org/llama.cpp) runs language models on ordinary computers. [llama-cpp-python](https://github.com/abetlen/llama-cpp-python) lets you call it from Python. We take one fixed version, 0.3.38.
+
+Installing a package means running someone else's code, so look before you add one. This file comes from the project's own release page, and that version had been out for a month when I wrote this. Both are good signs: a harmful release is often found within days.
+
+In your `tiny-server` folder, make a uv project:
+
+<Terminal ignore>
+
+```sh
+uv init --bare
+```
+
+</Terminal>
+
+The package needs five others, and uv fetches the newest ones it finds. Add these two lines at the end of `pyproject.toml`. They tell uv to take nothing newer than the versions I tested:
+
+```toml
+[tool.uv]
+exclude-newer = "2026-12-17"
+```
+
+Then add the file for your computer. On a **Mac with an Apple chip**:
+
+<Terminal ignore>
+
+```sh
+uv add https://github.com/abetlen/llama-cpp-python/releases/download/v0.3.38-metal/llama_cpp_python-0.3.38-py3-none-macosx_11_0_arm64.whl
+```
+
+</Terminal>
+
+On **Windows**:
+
+<Terminal ignore>
+
+```sh
+uv add https://github.com/abetlen/llama-cpp-python/releases/download/v0.3.38/llama_cpp_python-0.3.38-py3-none-win_amd64.whl
+```
+
+</Terminal>
+
+On **Linux**:
+
+<Terminal ignore>
+
+```sh
+uv add https://github.com/abetlen/llama-cpp-python/releases/download/v0.3.38/llama_cpp_python-0.3.38-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl
+```
+
+</Terminal>
+
+The package and the other five take up about 120 MB. They go into a folder called `.venv` inside your project, not into your system. `uv.lock` writes down exactly what you got. To undo it, delete `.venv`, `uv.lock` and `pyproject.toml`.
+
+<details>
+<summary>Check that you got the right file</summary>
+
+A **fingerprint** is a long number worked out from every byte of a file. Change one byte and it is a different number. Search `uv.lock` for `llama_cpp_python`. The `sha256` on that line should be the one GitHub shows on the release page:
+
+| | Starts with | Ends with |
+|---|---|---|
+| Mac | `268bc30e` | `6208e62b` |
+| Windows | `8c6a06b7` | `f9a4bdf4` |
+| Linux | `9a27213f` | `db033426` |
+
+</details>
+
+<details>
+<summary>Another kind of computer?</summary>
+
+The [release page](https://github.com/abetlen/llama-cpp-python/releases/tag/v0.3.38) has files for Linux on ARM too. There is none for a Mac with an Intel chip. There, `uv add llama-cpp-python==0.3.38` builds it from source, which needs a C++ compiler and takes a while.
+
+</details>
+
+## Get a small model
+
+[Qwen3-0.6B](https://huggingface.co/Qwen/Qwen3-0.6B-GGUF) is 639 MB, which is small for a language model. It gets plenty of facts wrong. That doesn't matter here: we want to know how fast it is.
+
+<Terminal ignore>
+
+```sh
+curl -L -o qwen.gguf https://huggingface.co/Qwen/Qwen3-0.6B-GGUF/resolve/23749fefcc72300e3a2ad315e1317431b06b590a/Qwen3-0.6B-Q8_0.gguf
+shasum -a 256 qwen.gguf
+```
+
+```powershell
+curl.exe -L -o qwen.gguf https://huggingface.co/Qwen/Qwen3-0.6B-GGUF/resolve/23749fefcc72300e3a2ad315e1317431b06b590a/Qwen3-0.6B-Q8_0.gguf
+Get-FileHash qwen.gguf
+```
+
+```text output
+9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031  qwen.gguf
+```
+
+</Terminal>
+
+The second command prints a fingerprint of the file. If yours is the same as this one, you have exactly the file I used. (Windows prints it in capital letters.)
+
+## A real model with the same methods
+
+`real.py` has the same `step` as the pretend model. It takes the same list of `(person, tokens)`, and the milliseconds it returns are real ones. You don't need to know the library's calls, but have a look at `step`. It puts the tokens of everyone in the list into **one batch**, and each token carries the number of its owner's seat.
+
+<Files>
+
+```python title="real.py"
+"""A real model with the same methods as the pretend one."""
+
+import atexit
+import time
+
+import llama_cpp as llama
+import numpy as np
+
+from notes import Notes
+
+PEOPLE = 16  # seats the model has room for
+BIGGEST_STEP = 1024  # tokens
+
+
+@llama.llama_log_callback
+def quiet(level, message, data):
+    """The library prints a lot while it loads. Drop it."""
+
+
+class RealModel:
+    def __init__(self, path, tokens=4096):
+        """`tokens` is how many tokens' notes fit in its memory."""
+        llama.llama_log_set(quiet, None)
+        llama.llama_backend_init()
+        options = llama.llama_model_default_params()
+        self.model = llama.llama_model_load_from_file(path.encode(), options)
+        if not self.model:
+            raise SystemExit(f"Can't load {path}. Is the file there?")
+        self.vocab = llama.llama_model_get_vocab(self.model)
+        self.vocab_size = llama.llama_vocab_n_tokens(self.vocab)
+
+        options = llama.llama_context_default_params()
+        options.n_ctx = tokens
+        options.n_batch = options.n_ubatch = BIGGEST_STEP
+        options.n_seq_max = PEOPLE
+        options.kv_unified = True  # one memory that everyone shares
+        self.context = llama.llama_init_from_model(self.model, options)
+        self.memory = llama.llama_get_memory(self.context)
+        self.batch = llama.llama_batch_init(BIGGEST_STEP, 0, 1)
+        self.seat = {}  # person -> the number the model knows them by
+        self.next = {}  # person -> the word it chose for them
+        atexit.register(self.close)
+
+    def step(self, work):
+        """Read these tokens for these people. Returns milliseconds."""
+        start = time.perf_counter()
+        batch = self.batch
+        batch.n_tokens = 0
+        last = {}
+        for person, tokens in work:
+            if person not in self.seat:
+                free = set(range(PEOPLE)) - set(self.seat.values())
+                if not free:
+                    raise MemoryError(f"all {PEOPLE} seats in the model are taken")
+                self.seat[person] = min(free)
+            for place in range(person.kept, person.kept + tokens):
+                i = batch.n_tokens
+                batch.token[i] = person.tokens[place]
+                batch.pos[i] = place
+                batch.n_seq_id[i] = 1
+                batch.seq_id[i][0] = self.seat[person]
+                # Only the newest token gives a next word.
+                batch.logits[i] = place == len(person.tokens) - 1
+                if batch.logits[i]:
+                    last[person] = i
+                batch.n_tokens += 1
+        if llama.llama_decode(self.context, batch) != 0:
+            raise MemoryError("the model has no room for these notes")
+        for person, i in last.items():
+            scores = llama.llama_get_logits_ith(self.context, i)
+            scores = np.ctypeslib.as_array(scores, (self.vocab_size,))
+            self.next[person] = int(scores.argmax())
+        llama.llama_synchronize(self.context)
+        return (time.perf_counter() - start) * 1000
+
+    def word(self, person):
+        """The word the last step chose for this person, as a token number."""
+        token = self.next.pop(person)
+        if llama.llama_vocab_is_eog(self.vocab, token):
+            person.ended = True
+        return token
+
+    def forget(self, person):
+        """Drop this person's notes."""
+        if person in self.seat:
+            llama.llama_memory_seq_rm(self.memory, self.seat.pop(person), -1, -1)
+
+    def close(self):
+        llama.llama_batch_free(self.batch)
+        llama.llama_free(self.context)
+        llama.llama_model_free(self.model)
+
+    def read(self, question):
+        """A question as tokens, in the form this model expects."""
+        text = (
+            f"<|im_start|>user\n{question}<|im_end|>\n"
+            "<|im_start|>assistant\n<think>\n\n</think>\n\n"
+        ).encode()
+        room = (llama.llama_token * (len(text) + 8))()
+        count = llama.llama_tokenize(
+            self.vocab, text, len(text), room, len(room), False, True
+        )
+        return list(room[:count])
+
+    def write(self, tokens):
+        """Tokens as text."""
+        text = b""
+        for token in tokens:
+            room = (llama.ctypes.c_char * 256)()
+            count = llama.llama_token_to_piece(self.vocab, token, room, 256, 0, False)
+            text += bytes(room[:count])
+        return text.decode(errors="replace")
+
+
+class OwnNotes(Notes):
+    """Notes without sharing. The real model keeps each person's apart."""
+
+    def find(self, person):
+        return []
+```
+
+```python title="measure.py" {23-26}
+"""Times the real model and works out your two numbers."""
+
+import sys
+from statistics import median
+
+from people import Person
+from real import RealModel
+
+TEXT = "The goat walks up the hill and looks at the river below. " * 60
+
+
+def time_step(model, tokens):
+    """Milliseconds for a step with this many tokens: the middle of 9 tries."""
+    words = model.read(TEXT)[:tokens]
+    times = []
+    for _ in range(9):
+        person = Person("test", words, write=1)
+        times.append(model.step([(person, tokens)]))
+        model.forget(person)
+    return median(times)
+
+
+def two_numbers(one, many, tokens):
+    """`one` is the time for 1 token, `many` the time for `tokens` tokens.
+    Returns what a step costs, and what each token in it costs."""
+    return 37, 2.9  # my Mac mini with a bigger model
+
+
+if __name__ == "__main__":
+    model = RealModel(sys.argv[1])
+    time_step(model, 1)  # the first step is always slow: don't count it
+    step_ms, token_ms = two_numbers(time_step(model, 1), time_step(model, 512), 512)
+    print(f"A step costs {step_ms:.1f} ms, and each token in it {token_ms:.2f} ms")
+    print("Tokens   Measured    The rule")
+    for tokens in (1, 16, 64, 128, 256, 512):
+        measured = time_step(model, tokens)
+        rule = step_ms + token_ms * tokens
+        print(f"{tokens:>6}{measured:>8.1f} ms{rule:>9.1f} ms")
+```
+
+</Files>
+
+<Terminal ignore fresh>
+
+```sh
+uv run measure.py qwen.gguf
+```
+
+```text output
+A step costs 37.0 ms, and each token in it 2.90 ms
+Tokens   Measured    The rule
+     1     9.9 ms     39.9 ms
+    16    15.2 ms     83.4 ms
+    64    26.3 ms    222.6 ms
+   128    44.3 ms    408.2 ms
+   256    83.2 ms    779.4 ms
+   512   169.2 ms   1521.8 ms
+```
+
+`No module named 'llama_cpp'`: you are in another folder, or `uv add` didn't finish. Go to `tiny-server` and run `uv add` again.
+
+</Terminal>
+
+This is my Mac mini, so your "Measured" column will differ. The rule is far off, because 37 and 2.9 belong to a model seven times as big.
+
+## Your turn: find your two numbers
+
+You know two times: `one`, for a step with 1 token, and `many`, for a step with 512. Both contain the cost of the step once. They differ only in the number of tokens.
+
+Rewrite `two_numbers` so that it works out both costs.
+
+<Hints>
+
+<Hint title="Start with the token">
+`many - one` is the time for the 511 extra tokens. So one token costs that, divided by 511. In the code, 511 is `tokens - 1`.
+</Hint>
+
+<Hint title="Then the step">
+A step with 1 token costs the step plus 1 token. Take the token away from `one` and the step is left.
+</Hint>
+
+</Hints>
+
+<Files solution>
+
+```python title="measure.py" {26-28}
+"""Times the real model and works out your two numbers."""
+
+import sys
+from statistics import median
+
+from people import Person
+from real import RealModel
+
+TEXT = "The goat walks up the hill and looks at the river below. " * 60
+
+
+def time_step(model, tokens):
+    """Milliseconds for a step with this many tokens: the middle of 9 tries."""
+    words = model.read(TEXT)[:tokens]
+    times = []
+    for _ in range(9):
+        person = Person("test", words, write=1)
+        times.append(model.step([(person, tokens)]))
+        model.forget(person)
+    return median(times)
+
+
+def two_numbers(one, many, tokens):
+    """`one` is the time for 1 token, `many` the time for `tokens` tokens.
+    Returns what a step costs, and what each token in it costs."""
+    token_ms = (many - one) / (tokens - 1)
+    step_ms = one - token_ms
+    return step_ms, token_ms
+
+
+if __name__ == "__main__":
+    model = RealModel(sys.argv[1])
+    time_step(model, 1)  # the first step is always slow: don't count it
+    step_ms, token_ms = two_numbers(time_step(model, 1), time_step(model, 512), 512)
+    print(f"A step costs {step_ms:.1f} ms, and each token in it {token_ms:.2f} ms")
+    print("Tokens   Measured    The rule")
+    for tokens in (1, 16, 64, 128, 256, 512):
+        measured = time_step(model, tokens)
+        rule = step_ms + token_ms * tokens
+        print(f"{tokens:>6}{measured:>8.1f} ms{rule:>9.1f} ms")
+```
+
+</Files>
+
+## Done when
+
+<Terminal ignore fresh id="time-your-machine-done">
+
+```sh
+uv run measure.py qwen.gguf
+```
+
+```text output
+A step costs 7.7 ms, and each token in it 0.32 ms
+Tokens   Measured    The rule
+     1     8.0 ms      8.0 ms
+    16    12.9 ms     12.8 ms
+    64    25.9 ms     28.0 ms
+   128    44.8 ms     48.3 ms
+   256    84.0 ms     88.8 ms
+   512   169.9 ms    169.9 ms
+```
+
+</Terminal>
+
+The first and last rows should agree almost exactly, because you made the rule from those two. In between, it should be within about 25%.
+
+Run it twice. The cost of a step can move by a millisecond or two, and any of those values will do. If it moves more, another program is busy. Close it and try again.
+
+Put your two numbers into this file. You need them in 4.3.
+
+<Files>
+
+```python title="mine.py" {5-6}
+"""Your machine, in two numbers. Put in what measure.py says."""
+
+from model import PretendModel
+
+STEP_MS = 7.7
+TOKEN_MS = 0.32
+
+
+class MyModel(PretendModel):
+    def step(self, work):
+        tokens = sum(tokens for person, tokens in work)
+        return STEP_MS + TOKEN_MS * tokens
+```
+
+</Files>
+
+<Quiz id="time-your-machine-many" question="On my machine a step costs about 8 ms and a token 0.32 ms. Someone writes alone, 1 token in each step. How much of their time goes into the step itself?" choices={["About half of it", "Nearly all of it", "Almost nothing"]} answer={1}>
+
+8 of 8.3 ms, or 96%. That is why seats matter so much: a second person in the same step adds only 0.32 ms.
+
+</Quiz>

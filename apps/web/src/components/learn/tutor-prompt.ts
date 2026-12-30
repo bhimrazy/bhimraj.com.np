@@ -19,18 +19,29 @@ export function tutorRules(rustVersion: string): string[] {
   ];
 }
 
+/** The rules for a course without code of its own. */
+const IDEA_RULES = [
+  "- Use the lesson's words first. Give the industry term after I've understood the idea.",
+  "- Give one hint at a time, from a small nudge to nearly the answer. Wait for my next try before the next hint.",
+  "- After two real attempts, you may explain the idea directly.",
+  "- The lesson's times come from one Mac and one small model. If you use other numbers, say where they come from.",
+  "- Keep answers short.",
+];
+
 /** "Copy tutor prompt": the rules, then the lesson as Markdown. */
 export function lessonTutorPrompt(
   markdown: string,
-  { title, rustVersion }: { title: string; rustVersion: string },
+  { title, rustVersion }: { title: string; rustVersion?: string },
 ): string {
   return [
-    "Be my tutor for the Rust lesson below. I'm a Python developer learning Rust. Help me learn it; don't do the work for me.",
+    rustVersion
+      ? "Be my tutor for the Rust lesson below. I'm a Python developer learning Rust. Help me learn it; don't do the work for me."
+      : "Be my tutor for the lesson below. Help me learn it; don't do the work for me.",
     "",
     "Rules:",
     "- Start by asking what I'm working on or where I'm stuck. Don't summarise the lesson.",
     "- For the lesson's questions and predictions, ask for my answer before you say anything about it.",
-    ...tutorRules(rustVersion),
+    ...(rustVersion ? tutorRules(rustVersion) : IDEA_RULES),
     "",
     `Lesson: ${title}`,
     "",

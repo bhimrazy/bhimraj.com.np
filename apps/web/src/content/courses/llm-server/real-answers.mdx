@@ -1,0 +1,358 @@
+---
+title: Answer real questions
+stage: 4
+order: 2
+summary: Put the real model behind your server, clear up after people who leave, and read twenty answers written side by side.
+minutes: 20
+status: draft
+ai: ask
+goals:
+  - Swap the pretend model for a real one without changing how the server decides
+  - Tell the model when a person's notes can go
+  - Check that an answer survives when its notes are lost
+---
+
+Your server never looked inside the model. It only calls `step` and `word`. So the real one can take the pretend one's place, and everything you wrote stays as it is.
+
+Two small things are new. A real model **decides when its answer is complete**, so a person can be done before the limit. And there is a method `forget`, which drops a person's notes from the model's memory.
+
+`talk.py` counts blocks with `OwnNotes`, which switches off the sharing from 3.3. `real.py` keeps each person's notes apart, so that it stays short.
+
+<Files>
+
+```python title="people.py" {15,33}
+def text(label, count):
+    """A made-up text of `count` tokens. The same label gives the same text."""
+    return [f"{label} {n}" for n in range(count)]
+
+
+class Person:
+    def __init__(self, name, read, write, at=0):
+        self.name = name
+        # The question, token by token. A number stands for a text of their own.
+        self.tokens = text(name, read) if isinstance(read, int) else list(read)
+        self.write = write  # words in the answer
+        self.at = at  # when they press send, in ms
+        self.kept = 0  # tokens the server has notes for
+        self.words = []  # when each word came, in ms
+        self.ended = False  # the model said the answer is complete
+        self.steps = []  # (start, end, "R" or "w"), for the picture
+
+    def left(self):
+        """Tokens to read before the next word: the question, then each word."""
+        return len(self.tokens) - self.kept
+
+    def got(self, tokens, start, end):
+        """The model read `tokens` for this person, from start to end."""
+        reading = self.left() > 1 or not self.words
+        self.steps.append((start, end, "R" if reading else "w"))
+        self.kept += tokens
+
+    def add_word(self, word, now):
+        self.tokens.append(word)
+        self.words.append(now)
+
+    def done(self):
+        return self.ended or len(self.words) == self.write
+
+    def first_word(self):
+        """Seconds from pressing send to the first word."""
+        return (self.words[0] - self.at) / 1000
+
+    def longest_pause(self):
+        """The longest gap between two words, in seconds."""
+        gaps = [b - a for a, b in zip(self.words, self.words[1:])]
+        return max(gaps, default=0) / 1000
+```
+
+```python title="model.py" {18-19}
+STEP_MS = 37  # every step costs this once
+TOKEN_MS = 2.9  # and this for each token in it
+
+
+class PretendModel:
+    """Writes no words. It only says how long a step takes."""
+
+    def step(self, work):
+        """work is a list of (person, tokens): who is in this step, and
+        how many tokens the model reads for them. Returns milliseconds."""
+        tokens = sum(tokens for person, tokens in work)
+        return STEP_MS + TOKEN_MS * tokens
+
+    def word(self, person):
+        """This person's next word. A made-up one, different every time."""
+        return f"{person.name} word {len(person.words) + 1}"
+
+    def forget(self, person):
+        """Nothing to do: this model has no notes of its own."""
+```
+
+```python title="questions.py"
+QUESTIONS = [
+    "Why is the sky blue? Answer in two sentences.",
+    "Name three animals that live in the mountains of Nepal.",
+    "Explain what a computer program is to a child.",
+    "Write a four-line poem about rain.",
+    "What is the difference between weather and climate?",
+    "How do I boil an egg?",
+    "Why do we have leap years?",
+    "Give me five names for a cat.",
+    "What does a bank do with my money?",
+    "How does a bicycle stay upright?",
+    "Tell me a short story about a lost key.",
+    "What is seven times eight?",
+    "Why do onions make people cry?",
+    "Describe the sea in one sentence.",
+    "What should I pack for a day of walking?",
+    "How are rainbows made?",
+    "Say thank you in five languages.",
+    "Why do cats purr?",
+    "What is a black hole? Keep it short.",
+    "Give me a tip for sleeping better.",
+]
+```
+
+```python title="talk.py"
+import sys
+
+from people import Person
+from questions import QUESTIONS
+from real import OwnNotes, RealModel
+from show import picture
+from watch import Watched
+
+model = RealModel(sys.argv[1])
+blocks = int(sys.argv[2]) if len(sys.argv) > 2 else 256
+
+people = [
+    Person(f"P{n}", model.read(question), write=80, at=n * 50)
+    for n, question in enumerate(QUESTIONS, start=1)
+]
+server = Watched(model, seats=8, piece=128, notes=OwnNotes(blocks))
+server.run(people)
+
+for question, person in zip(QUESTIONS, people):
+    answer = model.write(person.tokens[-len(person.words) :])
+    print(f"{person.name}: {question}\n   {' '.join(answer.split())[:70]}")
+picture(people)
+words = sum(len(person.words) for person in people)
+print(f"{words} words for {len(people)} people in {server.seconds():.2f} s")
+print(f"Lost their notes: {server.thrown} times")
+```
+
+</Files>
+
+<Terminal ignore exit="1">
+
+```sh
+uv run talk.py qwen.gguf
+```
+
+```text output
+Traceback (most recent call last):
+[..]
+MemoryError: all 16 seats in the model are taken
+```
+
+</Terminal>
+
+The model has room for the notes of 16 people. When number 17 came in, it still kept the notes of everyone before, even of people who had their answer and were gone.
+
+## Your turn: clear up
+
+Your server keeps count of the blocks, in `self.notes`. The model keeps the real notes, and nobody told it that people have left.
+
+In `server.py`, call `self.model.forget(person)` in every place where someone's blocks are given back.
+
+<Hints>
+
+<Hint title="How many places?">
+Two. Search for `self.notes.give_back`.
+</Hint>
+
+<Hint title="Which two">
+In `step`, when a person is done, and in `throw_out`, when someone loses their notes.
+</Hint>
+
+</Hints>
+
+<Files solution>
+
+```python title="server.py" {46,74}
+from notes import Notes
+
+
+class Server:
+    def __init__(self, model, seats=1, piece=512, notes=None):
+        self.model = model
+        self.seats = seats
+        self.piece = piece  # the most tokens of questions to read in one step
+        self.notes = notes or Notes(blocks=10_000)  # more than we ever need
+        self.waiting = []
+        self.seated = []
+        self.now = 0  # the server's clock, in ms
+
+    def run(self, people):
+        coming = sorted(people, key=lambda person: person.at)
+        while coming or self.waiting or self.seated:
+            while coming and coming[0].at <= self.now:
+                self.waiting.append(coming.pop(0))
+            self.fill_seats()
+            self.make_room()
+            if self.seated:
+                self.step(self.plan())
+            elif not self.waiting:
+                self.now = coming[0].at  # nobody here: skip to the next arrival
+
+    def fill_seats(self):
+        """Give free seats to the people first in line, while there is room."""
+        while self.waiting and len(self.seated) < self.seats:
+            if not self.notes.sit(self.waiting[0]):
+                if not self.seated:
+                    name = self.waiting[0].name
+                    raise MemoryError(f"{name} needs more than all the memory")
+                break
+            self.seated.append(self.waiting.pop(0))
+
+    def make_room(self):
+        """Get everyone the blocks for their next step. When none are left,
+        the last to sit down gives theirs up."""
+        for person in list(self.seated):
+            while person in self.seated and not self.notes.take(person):
+                self.throw_out(self.seated.pop())
+
+    def throw_out(self, person):
+        """Take this person's blocks away and put them first in line."""
+        self.notes.give_back(person)
+        self.model.forget(person)
+        self.waiting.insert(0, person)
+
+    def plan(self):
+        """Choose who gets how many tokens in the next step."""
+        work = []
+        room = self.piece
+        for person in self.seated:
+            if person.left() == 1:
+                work.append((person, 1))
+            elif room > 0:
+                tokens = min(person.left(), room)
+                work.append((person, tokens))
+                room -= tokens
+        return work
+
+    def step(self, work):
+        start = self.now
+        self.now += self.model.step(work)
+        for person, tokens in work:
+            person.got(tokens, start, self.now)
+            if tokens > 1:
+                self.notes.remember(person)  # others can use these now
+            if person.left() == 0:
+                person.add_word(self.model.word(person), self.now)
+        for person in [person for person in self.seated if person.done()]:
+            self.seated.remove(person)
+            self.notes.give_back(person)
+            self.model.forget(person)
+```
+
+</Files>
+
+## Done when
+
+<Terminal ignore fresh id="real-answers-done">
+
+```sh
+uv run talk.py qwen.gguf
+```
+
+```text output
+P1: Why is the sky blue? Answer in two sentences.
+   The sky is blue because it contains a mixture of nitrogen and oxygen m
+P2: Name three animals that live in the mountains of Nepal.
+   Three animals that live in the mountains of Nepal are: 1. **Bharal** –
+[..]
+P12: What is seven times eight?
+   Seven times eight is **56**.
+[..]
+  P1  wwwwwwwwwwwww
+  P2   wwwwwwwwwwwwwwwww
+  P3    wwwwwwwwwwwwwwwwwwww
+  P4     wwwwwwww
+  P5      wwwwwwwwwwwwwwwwwwww
+  P6       wwwwwwwwwwwwwwwwwwwww
+  P7        wwwwwwwwwwwwwwwwwwwww
+  P8         wwwwwwwwwwwwwww
+  P9          ..wwwwwwwwwwwwwwwwwwwww
+ P10           ...wwwwwwwwwwwwwwwwwwwww
+ P11            .......Rwwwwwwwwwwwwwwwwwwww
+ P12             ..........Rwww
+ P13              .........Rwwwwwwwwwwwwwwwwwwww
+ P14               ..........Rwwwwww
+ P15                ..........wwwwwwwwwwwwwwwwwwww
+ P16                 ..........wwwwwwwwwwwwwwwwwwww
+ P17                  ..........wwwwwwwwwwwwwwwwwww
+ P18                   ............Rwwwwwwwwwwwwwwwww
+ P19                    ............wwwwwww
+ P20                     .............wwwwwwwwwwwwwwwww
+     0 s                                         2.42 s
+     . no seat   R reading   w a word   _ no word yet
+1301 words for 20 people in 2.42 s
+Lost their notes: 0 times
+```
+
+</Terminal>
+
+Twenty real answers, written side by side by a server you wrote. Your times will differ. Some answers are wrong, because the model is so small. For a boiled egg, it told me to preheat the oven.
+
+## Now take its memory away
+
+So far there were 256 blocks, more than enough. 30 is far too few for eight people. Try it:
+
+<Terminal ignore fresh>
+
+```sh
+uv run talk.py qwen.gguf 30
+```
+
+```text output
+[..]
+  P9        ..wwwww.Rww.Rwwwwwwwwwww
+ P10         ...www.Rww.Rwwwwwwwwwwwwwww
+ P11          ..........Rwwwwwwwwwwwwwwwww
+ P12           .........Rwww
+ P13            ........RwRwwwwwwwwwwwwwwwww
+ P14             .........Rwwwww
+ P15              .........wwwwwwwwwwwwwwwwww
+ P16               ........Rwwwwwwwwwwwwwwwww
+ P17               .........RwwwwwwRww.Rwwwwwwwww
+ P18                ...........www.Rw..RwRwwwwwwwwwww
+ P19                 ..............Rw....Rwwwww
+ P20                  ...................Rwwwwwwwwwwwww
+     0 s                                         2.85 s
+     . no seat   R reading   w a word   _ no word yet
+1301 words for 20 people in 2.85 s
+Lost their notes: 13 times
+```
+
+If it stops with `the model has no room for these notes`, your `throw_out` doesn't call `forget` yet.
+
+</Terminal>
+
+People lost their notes 13 times, some in the middle of an answer. Your number will differ a little, because it depends on how long your steps take. Now compare the beginnings of the answers with those from before. They are the same.
+
+I compared the full answers too, in four runs with 30 blocks. In two of them **all 20 were the same, word for word**. In the other two, 19 were. That is what 3.2 promised: notes can always be made again from the text.
+
+<details>
+<summary>Why did one answer change?</summary>
+
+It was P18, the question about cats, and it changed at the 38th word. The model gives every possible next word a score, and your server takes the best one. There, the best two had the same score: 20.15 and 20.15. Usually they are about 2 apart.
+
+The model computes with rounded numbers, and the rounding depends a little on which tokens share the step. With a tie, that is enough to change the choice. Then the rest of the answer goes another way.
+
+</details>
+
+<Quiz id="real-answers-swap" question="You want to try a bigger model. What has to change in server.py?" choices={["The piece and the seats have to be rewritten", "Nothing", "The plan has to know the model's size"]} answer={1}>
+
+The server only needs `step`, `word` and `forget`. The best number of seats and the best piece may be different for a bigger model, but those are settings you pass in, not code.
+
+</Quiz>

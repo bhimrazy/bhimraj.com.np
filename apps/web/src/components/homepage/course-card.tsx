@@ -15,14 +15,14 @@ const WHERE = [
 /** Counts come from the outline, so they follow the lessons. */
 export function CourseCard({ course }: { course: Course }) {
   const stages = getOutline(course).filter((s) => !s.optional && !s.planned);
-  const { lessons, hours } = courseLength(stages);
+  const { lessons, time } = courseLength(stages);
 
   return (
     <OwnCard
       href={courseHref(course)}
       kind="My course"
       lessons={lessons}
-      time={`about ${hours} hours`}
+      time={`about ${time}`}
       title={course.title}
       promise={course.promise}
       // The speed-up is from lesson 7.3.

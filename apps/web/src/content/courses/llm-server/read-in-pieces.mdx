@@ -1,0 +1,237 @@
+---
+title: Read in pieces
+stage: 2
+order: 3
+summary: Let people arrive while others are writing, watch a long question freeze an answer, and write the plan that limits how much each step reads.
+minutes: 20
+status: draft
+ai: ask
+goals:
+  - Write a plan that puts words first and reads with what is left
+  - Choose a limit for one step, and say who waits when it is wrong
+---
+
+So far everyone was there from the start. Real people arrive in the middle of other people's answers, sometimes with a long report.
+
+`run` now lets people in when they press send. `plan` decides what goes into the next step. For now it puts in everything, as before.
+
+<Files>
+
+```python title="server.py" {5,10-20,27-29}
+class Server:
+    def __init__(self, model, seats=1, piece=512):
+        self.model = model
+        self.seats = seats
+        self.piece = piece  # the most tokens of questions to read in one step
+        self.waiting = []
+        self.seated = []
+        self.now = 0  # the server's clock, in ms
+
+    def run(self, people):
+        coming = sorted(people, key=lambda person: person.at)
+        while coming or self.waiting or self.seated:
+            while coming and coming[0].at <= self.now:
+                self.waiting.append(coming.pop(0))
+            self.fill_seats()
+            if self.seated:
+                self.step(self.plan())
+            elif not self.waiting:
+                self.now = coming[0].at  # nobody here: skip to the next arrival
+
+    def fill_seats(self):
+        """Give each free seat to the next person in line."""
+        while self.waiting and len(self.seated) < self.seats:
+            self.seated.append(self.waiting.pop(0))
+
+    def plan(self):
+        """Choose who gets how many tokens in the next step."""
+        return [(person, person.left()) for person in self.seated]
+
+    def step(self, work):
+        start = self.now
+        self.now += self.model.step(work)
+        for person, tokens in work:
+            person.got(tokens, start, self.now)
+        self.seated = [person for person in self.seated if not person.done()]
+```
+
+```python title="pieces.py"
+from model import PretendModel
+from people import Person
+from server import Server
+from show import picture
+
+
+def try_piece(piece):
+    ana = Person("Ana", read=20, write=91)
+    ben = Person("Ben", read=2048, write=12, at=1000)
+    Server(PretendModel(), seats=2, piece=piece).run([ana, ben])
+    return ana, ben
+
+
+for piece in (2048, 128):
+    print(f"At most {piece} tokens of questions in one step")
+    picture(try_piece(piece))
+
+print("Piece   Ana's longest pause   Ben's first word")
+for piece in (2048, 512, 128, 64, 32):
+    ana, ben = try_piece(piece)
+    print(f"{piece:>5}{ana.longest_pause():>20.2f} s{ben.first_word():>17.2f} s")
+```
+
+</Files>
+
+<Terminal>
+
+```sh
+uv run pieces.py
+```
+
+```text output
+At most 2048 tokens of questions in one step
+ Ana wwwwww______________________________wwwwwwwwwwwwww
+ Ben      RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRwww
+     0 s                                         9.66 s
+     . no seat   R reading   w a word   _ no word yet
+At most 128 tokens of questions in one step
+ Ana wwwwww______________________________wwwwwwwwwwwwww
+ Ben      RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRwww
+     0 s                                         9.66 s
+     . no seat   R reading   w a word   _ no word yet
+Piece   Ana's longest pause   Ben's first word
+ 2048                5.98 s             5.99 s
+  512                5.98 s             5.99 s
+  128                5.98 s             5.99 s
+   64                5.98 s             5.99 s
+   32                5.98 s             5.99 s
+```
+
+</Terminal>
+
+Ana is reading her answer when Ben sends 2,048 tokens. Both of them are in the next step, and it takes 6 seconds. The limit makes no difference yet, because `plan` never looks at `self.piece`.
+
+## Your turn: words first, then a piece
+
+Rewrite `plan`. In each step:
+
+1. Everyone with **1 token left** gets it. That is their next word, and it is cheap.
+2. The others share `self.piece` tokens of reading, first come, first served.
+
+Return the same kind of list: `(person, tokens)` pairs. Someone who gets nothing in this step doesn't have to be in it.
+
+<Hints>
+
+<Hint title="What to keep track of">
+Start with `work = []` and `room = self.piece`. Go through `self.seated` once. Each time you give someone tokens to read, take them off `room`.
+</Hint>
+
+<Hint title="How much to give">
+A person can use at most `person.left()`, and you can give at most `room`. So it is `min(person.left(), room)`.
+</Hint>
+
+<Hint title="Nearly the code">
+
+```python
+        work = []
+        room = self.piece
+        for person in self.seated:
+            if person.left() == 1:
+                ...  # their next word
+            elif room > 0:
+                ...  # a piece, then less room
+        return work
+```
+
+</Hint>
+
+</Hints>
+
+<Files solution>
+
+```python title="server.py" {27-37}
+class Server:
+    def __init__(self, model, seats=1, piece=512):
+        self.model = model
+        self.seats = seats
+        self.piece = piece  # the most tokens of questions to read in one step
+        self.waiting = []
+        self.seated = []
+        self.now = 0  # the server's clock, in ms
+
+    def run(self, people):
+        coming = sorted(people, key=lambda person: person.at)
+        while coming or self.waiting or self.seated:
+            while coming and coming[0].at <= self.now:
+                self.waiting.append(coming.pop(0))
+            self.fill_seats()
+            if self.seated:
+                self.step(self.plan())
+            elif not self.waiting:
+                self.now = coming[0].at  # nobody here: skip to the next arrival
+
+    def fill_seats(self):
+        """Give each free seat to the next person in line."""
+        while self.waiting and len(self.seated) < self.seats:
+            self.seated.append(self.waiting.pop(0))
+
+    def plan(self):
+        """Choose who gets how many tokens in the next step."""
+        work = []
+        room = self.piece
+        for person in self.seated:
+            if person.left() == 1:
+                work.append((person, 1))
+            elif room > 0:
+                tokens = min(person.left(), room)
+                work.append((person, tokens))
+                room -= tokens
+        return work
+
+    def step(self, work):
+        start = self.now
+        self.now += self.model.step(work)
+        for person, tokens in work:
+            person.got(tokens, start, self.now)
+        self.seated = [person for person in self.seated if not person.done()]
+```
+
+</Files>
+
+## Done when
+
+<Terminal id="read-in-pieces-done">
+
+```sh
+uv run pieces.py
+```
+
+```text output
+At most 2048 tokens of questions in one step
+ Ana wwwwww______________________________wwwwwwwwwwwwww
+ Ben      RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRwww
+     0 s                                         9.66 s
+     . no seat   R reading   w a word   _ no word yet
+At most 128 tokens of questions in one step
+ Ana wwwwww_w_w_w_w_w__w_w_w_w_w_w_w_w__w_w_wwwwwwwwwww
+ Ben      RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRwww
+     0 s                                         9.66 s
+     . no seat   R reading   w a word   _ no word yet
+Piece   Ana's longest pause   Ben's first word
+ 2048                5.98 s             5.99 s
+  512                1.52 s             6.11 s
+  128                0.41 s             6.59 s
+   64                0.23 s             7.23 s
+   32                0.13 s             8.51 s
+```
+
+</Terminal>
+
+With pieces of 128, Ana's longest pause falls from 6 seconds to 0.41, and Ben waits 0.6 seconds more. Below that, Ana gains little and Ben pays a lot: every extra step costs another 37 ms.
+
+Check that nothing else broke. `uv run seats.py` should still end at 5.19 s.
+
+<Quiz id="read-in-pieces-two" question="Ben and Cat both arrive with 2,048 tokens, and the piece is 128. What does your plan do?" choices={["It reads 64 tokens for each of them in every step", "It reads all of Ben's first, then Cat's", "It reads 128 for each of them in every step"]} answer={1}>
+
+Ben has the earlier seat, so he takes all 128 every time and `room` is 0 when the loop gets to Cat. Cat starts when Ben's question is read. Sharing the piece out would make both of them wait for the end.
+
+</Quiz>

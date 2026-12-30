@@ -1,0 +1,302 @@
+---
+title: Count the notes
+stage: 3
+order: 1
+summary: Give your server a memory of a fixed size, stop it from handing out room it doesn't have, and see how much of that memory stays empty.
+minutes: 15
+status: draft
+ai: ask
+goals:
+  - Work out how many people's notes fit in memory
+  - Make a server that lets people wait when there is no room for their notes
+  - Say what is wasted when you set room aside for the longest answer
+---
+
+Until now a seat was all a person needed. But everyone in a seat also needs room for their notes, and that room runs out long before the seats do.
+
+For the model in stage 1, Qwen3-4B, the notes take 147 KB for each token. A question of 200 tokens and an answer of 300 words need about 74 MB. One long chat of 17,000 tokens needs 2.5 GB, as much as the model itself.
+
+## Memory in blocks
+
+Servers cut this memory into **blocks** of the same size. Ours hold the notes for 16 tokens each. The server gets 100 of them, which is room for 1,600 tokens, or 236 MB.
+
+Eight people arrive at once. Each asks 200 tokens. Their answers have 30 to 300 words, but **nobody knows that in advance**. The app only promises that no answer goes over 500 words. So the server sets aside enough for 200 + 500 tokens. That can't go wrong, whatever the answer.
+
+`server.py` changes in three places: it has notes, it asks them for room before it seats someone, and it gives the room back at the end. The other three files are new.
+
+<Files>
+
+```python title="notes.py" {23-28}
+import math
+
+BLOCK = 16  # tokens in one block of notes
+LONGEST = 500  # the most words an answer may have
+
+
+def blocks_for(tokens):
+    """How many blocks this many tokens need. Part of a block counts as one."""
+    return math.ceil(tokens / BLOCK)
+
+
+class Notes:
+    """The server's memory for notes, cut into blocks."""
+
+    def __init__(self, blocks):
+        self.free = blocks
+        self.held = {}  # person -> how many blocks they hold
+
+    def need(self, person):
+        """Enough for the question and the longest answer they could get."""
+        return blocks_for(person.read + LONGEST)
+
+    def take(self, person):
+        """Set this person's blocks aside. False if too few are free."""
+        need = self.need(person)
+        self.free -= need
+        self.held[person] = need
+        return True
+
+    def give_back(self, person):
+        self.free += self.held.pop(person)
+```
+
+```python title="server.py" {9,28-29,50-52}
+from notes import Notes
+
+
+class Server:
+    def __init__(self, model, seats=1, piece=512, notes=None):
+        self.model = model
+        self.seats = seats
+        self.piece = piece  # the most tokens of questions to read in one step
+        self.notes = notes or Notes(blocks=10_000)  # more than we ever need
+        self.waiting = []
+        self.seated = []
+        self.now = 0  # the server's clock, in ms
+
+    def run(self, people):
+        coming = sorted(people, key=lambda person: person.at)
+        while coming or self.waiting or self.seated:
+            while coming and coming[0].at <= self.now:
+                self.waiting.append(coming.pop(0))
+            self.fill_seats()
+            if self.seated:
+                self.step(self.plan())
+            elif not self.waiting:
+                self.now = coming[0].at  # nobody here: skip to the next arrival
+
+    def fill_seats(self):
+        """Give free seats to the people first in line, while there is room."""
+        while self.waiting and len(self.seated) < self.seats:
+            if not self.notes.take(self.waiting[0]):
+                if not self.seated:
+                    name = self.waiting[0].name
+                    raise MemoryError(f"{name} needs more than all the memory")
+                break
+            self.seated.append(self.waiting.pop(0))
+
+    def plan(self):
+        """Choose who gets how many tokens in the next step."""
+        work = []
+        room = self.piece
+        for person in self.seated:
+            if person.left() == 1:
+                work.append((person, 1))
+            elif room > 0:
+                tokens = min(person.left(), room)
+                work.append((person, tokens))
+                room -= tokens
+        return work
+
+    def step(self, work):
+        start = self.now
+        self.now += self.model.step(work)
+        for person, tokens in work:
+            person.got(tokens, start, self.now)
+        for person in [person for person in self.seated if person.done()]:
+            self.seated.remove(person)
+            self.notes.give_back(person)
+```
+
+```python title="watch.py"
+"""A server that also counts. You don't need to read this file."""
+
+from notes import blocks_for
+from server import Server
+
+
+class Watched(Server):
+    most = 0  # the most people in seats at once
+    read = 0  # tokens of questions read, again and again if need be
+    thrown = 0  # how often someone lost their notes
+    lowest = 0  # the fewest free blocks, when it goes below zero
+    written = 0  # blocks with notes in them, added up over time
+
+    def step(self, work):
+        start = self.now
+        blocks = sum(blocks_for(person.kept) for person in self.seated)
+        self.most = max(self.most, len(self.seated))
+        self.read += sum(tokens for _, tokens in work if tokens > 1)
+        if isinstance(self.notes.free, int):
+            self.lowest = min(self.lowest, self.notes.free)
+        super().step(work)
+        self.written += blocks * (self.now - start)
+
+    def throw_out(self, person):
+        self.thrown += 1
+        super().throw_out(person)
+
+    def seconds(self):
+        return self.now / 1000
+
+    def average_written(self):
+        return round(self.written / self.now)
+```
+
+```python title="memory.py"
+from model import PretendModel
+from notes import Notes
+from people import Person
+from show import picture
+from watch import Watched
+
+NAMES = ["Ana", "Ben", "Cat", "Dev", "Eli", "Fay", "Gus", "Hoa"]
+ANSWERS = [40, 220, 60, 300, 50, 120, 30, 180]
+
+
+def eight_people():
+    return [Person(name, 200, words) for name, words in zip(NAMES, ANSWERS)]
+
+
+if __name__ == "__main__":
+    people = eight_people()
+    server = Watched(PretendModel(), seats=8, notes=Notes(blocks=100))
+    server.run(people)
+    picture(people)
+    print(f"All 8 done after {server.seconds():.2f} s")
+    print(f"Most people at once: {server.most}")
+    print(f"Blocks with notes in them, on average: {server.average_written()} of 100")
+    if server.lowest < 0:
+        print(f"TOO FULL: {-server.lowest} blocks more than there are")
+```
+
+</Files>
+
+<Terminal>
+
+```sh
+uv run memory.py
+```
+
+```text output
+ Ana RRRRw___w___wwwwwww
+ Ben RRRRw___w___wwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+ Cat RRRRRRRRw___wwwwwwwwww
+ Dev ....RRRRw___wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+ Eli ....RRRRw___wwwwwwwww
+ Fay ....RRRRRRRRwwwwwwwwwwwwwwwwww
+ Gus ........RRRRwwwwww
+ Hoa ........RRRRwwwwwwwwwwwwwwwwwwwwwwwwww
+     0 s                                        18.65 s
+     . no seat   R reading   w a word   _ no word yet
+All 8 done after 18.65 s
+Most people at once: 8
+Blocks with notes in them, on average: 59 of 100
+TOO FULL: 252 blocks more than there are
+```
+
+</Terminal>
+
+`take` says yes to everyone. It handed out 352 blocks and there are 100. A real server would stop here with an "out of memory" error, and all eight people would lose their answers.
+
+## Your turn: say no
+
+Change `take` in `notes.py`. If this person needs more blocks than are free, return `False` and change nothing. The server then leaves them first in line and asks again before the next step.
+
+<Hints>
+
+<Hint title="Where it goes">
+Before `self.free` changes. Once the blocks are handed out it is too late.
+</Hint>
+
+<Hint title="The two lines">
+`if need > self.free:` and then `return False`.
+</Hint>
+
+</Hints>
+
+<Files solution>
+
+```python title="notes.py" {26-27}
+import math
+
+BLOCK = 16  # tokens in one block of notes
+LONGEST = 500  # the most words an answer may have
+
+
+def blocks_for(tokens):
+    """How many blocks this many tokens need. Part of a block counts as one."""
+    return math.ceil(tokens / BLOCK)
+
+
+class Notes:
+    """The server's memory for notes, cut into blocks."""
+
+    def __init__(self, blocks):
+        self.free = blocks
+        self.held = {}  # person -> how many blocks they hold
+
+    def need(self, person):
+        """Enough for the question and the longest answer they could get."""
+        return blocks_for(person.read + LONGEST)
+
+    def take(self, person):
+        """Set this person's blocks aside. False if too few are free."""
+        need = self.need(person)
+        if need > self.free:
+            return False
+        self.free -= need
+        self.held[person] = need
+        return True
+
+    def give_back(self, person):
+        self.free += self.held.pop(person)
+```
+
+</Files>
+
+## Done when
+
+<Terminal id="count-the-notes-done">
+
+```sh
+uv run memory.py
+```
+
+```text output
+ Ana RRwww
+ Ben RRwww_wwwwwwwwwwwwwww
+ Cat ....RRwwwww
+ Dev ..........Rwwwwwwwwwwwwwwwwwwwwwwwwww
+ Eli ....................Rwwww
+ Fay ........................Rwwwwwwwwww
+ Gus ..................................Rwwww
+ Hoa ....................................Rwwwwwwwwwwwww
+     0 s                                        28.98 s
+     . no seat   R reading   w a word   _ no word yet
+All 8 done after 28.98 s
+Most people at once: 2
+Blocks with notes in them, on average: 30 of 100
+```
+
+</Terminal>
+
+It is safe now, and slow. Eight seats, and never more than two people in them.
+
+The last line says why. The server set 44 blocks aside for each person, and most of them stayed empty: Gus got 30 words and had room for 500. On average only 30 of the 100 blocks had notes in them.
+
+<Quiz id="count-the-notes-limit" question="The app lowers its limit from 500 words to 250. Nobody's answer changes. What happens to the server?" choices={["Nothing, the answers are the same", "More people fit at once", "Each word comes faster"]} answer={1}>
+
+The server sets aside room for the limit, not for the real answer. With 250 it needs 29 blocks for each person instead of 44, so three people fit. That is why a limit much higher than your app needs can cost you on a server that reserves room this way.
+
+</Quiz>

@@ -1,0 +1,271 @@
+---
+title: Serve one person at a time
+stage: 2
+order: 1
+summary: Set up a small Python project with a pretend model, write the rule for how long a step takes, and see where the time goes when people take turns.
+minutes: 20
+status: draft
+ai: ask
+goals:
+  - Write the rule that says how long a step takes
+  - Explain why writing a word is the same work as reading one token
+  - Say where the time goes when people take turns
+---
+
+In stage 1 you made the server's decisions by hand. Now you write the program that makes them.
+
+It needs a model to run. A real one is a big download, so stages 2 and 3 use a pretend one. It writes no words. It only says how long each step would take, so ten minutes on a busy server run in under a second. The real one comes in stage 4.
+
+## What you need
+
+- **Some Python:** functions, lists and classes.
+- **[uv](https://docs.astral.sh/uv/)**, which runs Python programs. It uses a Python you already have, or fetches one and keeps it apart from the one your system uses.
+
+<Terminal ignore>
+
+```sh
+brew install uv
+```
+
+```powershell
+winget install --id=astral-sh.uv -e
+```
+
+</Terminal>
+
+On Linux, or without Homebrew, follow [uv's installation page](https://docs.astral.sh/uv/getting-started/installation/). Rather not install it? Until stage 4 any Python from 3.9 on works: type `python3` where a lesson says `uv run`.
+
+Open a new terminal, go to where you keep code, and make a folder:
+
+<Terminal>
+
+```sh
+mkdir tiny-server
+cd tiny-server
+```
+
+</Terminal>
+
+Put these five files in it. You will change one line in the first.
+
+<Files>
+
+```python title="model.py" {11}
+STEP_MS = 37  # every step costs this once
+TOKEN_MS = 2.9  # and this for each token in it
+
+
+class PretendModel:
+    """Writes no words. It only says how long a step takes."""
+
+    def step(self, work):
+        """work is a list of (person, tokens): who is in this step, and
+        how many tokens the model reads for them. Returns milliseconds."""
+        return STEP_MS
+```
+
+```python title="server.py"
+class Server:
+    def __init__(self, model):
+        self.model = model
+        self.now = 0  # the server's clock, in ms
+
+    def run(self, people):
+        for person in people:
+            while not person.done():
+                self.step([(person, person.left())])
+
+    def step(self, work):
+        start = self.now
+        self.now += self.model.step(work)
+        for person, tokens in work:
+            person.got(tokens, start, self.now)
+```
+
+```python title="people.py"
+class Person:
+    def __init__(self, name, read, write, at=0):
+        self.name = name
+        self.read = read  # tokens in the question
+        self.write = write  # words in the answer
+        self.at = at  # when they press send, in ms
+        self.kept = 0  # tokens the server has notes for
+        self.words = []  # when each word came, in ms
+        self.steps = []  # (start, end, "R" or "w"), for the picture
+
+    def left(self):
+        """Tokens to read before the next word: the question, then each word."""
+        return self.read + len(self.words) - self.kept
+
+    def got(self, tokens, start, end):
+        """The model read `tokens` for this person, from start to end."""
+        reading = self.left() > 1 or not self.words
+        self.steps.append((start, end, "R" if reading else "w"))
+        self.kept += tokens
+        if self.left() == 0:
+            self.words.append(end)
+
+    def done(self):
+        return len(self.words) == self.write
+
+    def first_word(self):
+        """Seconds from pressing send to the first word."""
+        return (self.words[0] - self.at) / 1000
+
+    def longest_pause(self):
+        """The longest gap between two words, in seconds."""
+        gaps = [b - a for a, b in zip(self.words, self.words[1:])]
+        return max(gaps, default=0) / 1000
+```
+
+```python title="show.py"
+"""Draws who got what, and when. You don't need to read this file."""
+
+
+def mark(person, start, end):
+    if end <= person.at or start >= person.words[-1]:
+        return " "
+    if any(start < word <= end for word in person.words):
+        return "w"
+    kinds = [kind for a, b, kind in person.steps if a < end and b > start]
+    if not kinds:
+        return "."
+    return "R" if "R" in kinds else "_"
+
+
+def picture(people, width=50):
+    total = max(person.words[-1] for person in people)
+    slot = total / width
+    for person in people:
+        marks = [mark(person, i * slot, (i + 1) * slot) for i in range(width)]
+        print(f"{person.name:>4} {''.join(marks).rstrip()}")
+    print(f"     0 s{total / 1000:>{width - 5}.2f} s")
+    print("     . no seat   R reading   w a word   _ no word yet")
+```
+
+```python title="one_by_one.py"
+from model import PretendModel
+from people import Person
+from server import Server
+from show import picture
+
+ana = Person("Ana", read=500, write=20)
+Server(PretendModel()).run([ana])
+print(f"500 tokens to read: first word after {ana.first_word():.2f} s")
+
+people = [Person(f"P{n}", read=20, write=20) for n in range(1, 17)]
+server = Server(PretendModel())
+server.run(people)
+picture(people)
+print(f"All 16 done after {server.now / 1000:.2f} s")
+```
+
+</Files>
+
+## A word is one more token to read
+
+`left()` in `people.py` is worth a look. To write a word, the model has to read everything before it. It has notes for all of that except the newest word. So **writing a word means reading one token**.
+
+For Ana that makes 500 tokens in the first step, then 1 in each step after. The server needs only one kind of step.
+
+## Run it
+
+<Terminal>
+
+```sh
+uv run one_by_one.py
+```
+
+```text output
+500 tokens to read: first word after 0.04 s
+All 16 done after 11.84 s
+```
+
+If uv says it can't open the file, you are in another folder. Go to `tiny-server` first.
+
+</Terminal>
+
+There is a picture between those two lines. Leave it for now, because the first line is wrong: 0.04 seconds is far too quick. In stage 1, reading 500 tokens took 1.5 seconds. The pretend model charges the same for every step, however much is in it.
+
+## Your turn: charge for every token
+
+A step costs 37 ms, plus 2.9 ms for each token in it. Change the last line of `model.py` so that it counts the tokens of everyone in `work`.
+
+<Hints>
+
+<Hint title="Where the tokens are">
+`work` looks like `[(ana, 500)]`, and later like `[(ana, 1), (ben, 1)]`. You want the second value of every pair, added up.
+</Hint>
+
+<Hint title="Adding them up">
+`sum(tokens for person, tokens in work)`
+</Hint>
+
+</Hints>
+
+<Files solution>
+
+```python title="model.py" {11-12}
+STEP_MS = 37  # every step costs this once
+TOKEN_MS = 2.9  # and this for each token in it
+
+
+class PretendModel:
+    """Writes no words. It only says how long a step takes."""
+
+    def step(self, work):
+        """work is a list of (person, tokens): who is in this step, and
+        how many tokens the model reads for them. Returns milliseconds."""
+        tokens = sum(tokens for person, tokens in work)
+        return STEP_MS + TOKEN_MS * tokens
+```
+
+</Files>
+
+<details>
+<summary>Where 37 and 2.9 come from</summary>
+
+I timed a real model, Qwen3-4B, on a Mac mini. This rule fits [those times](/learn/llm-server#numbers-heading) to within 15%. Your computer has its own two numbers. You measure them in stage 4.
+
+</details>
+
+## Done when
+
+<Terminal id="one-at-a-time-done">
+
+```sh
+uv run one_by_one.py
+```
+
+```text output
+500 tokens to read: first word after 1.49 s
+  P1 wwww
+  P2 ...wwww
+  P3 ......wwww
+  P4 .........wwww
+  P5 ............wwww
+  P6 ...............wwww
+  P7 ..................Rwww
+  P8 .....................Rwwww
+  P9 .........................wwww
+ P10 ............................wwww
+ P11 ...............................wwww
+ P12 ..................................wwww
+ P13 .....................................wwww
+ P14 ........................................wwww
+ P15 ...........................................Rwww
+ P16 ..............................................Rwww
+     0 s                                        13.65 s
+     . no seat   R reading   w a word   _ no word yet
+All 16 done after 13.65 s
+```
+
+</Terminal>
+
+Each line is a person, and time runs from left to right. Everyone gets a quick answer once it is their turn, and P16 waits 12.8 seconds for a turn. (Everyone's question is read first. An `R` only shows when no word came in the same stretch of time.)
+
+<Quiz id="one-at-a-time-fixed" question="The server took 320 steps. The fixed 37 ms adds up to 11.8 of the 13.65 seconds. What would save the most time?" choices={["Put several people in one step", "Ask shorter questions", "Read the tokens faster"]} answer={0}>
+
+The 37 ms is paid once for each step, however many people are in it. Sixteen people in one step pay it once between them. Shorter questions and faster reading only cut the other 1.8 seconds.
+
+</Quiz>

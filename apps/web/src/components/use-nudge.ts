@@ -26,6 +26,13 @@ const isTyping = () =>
     "iframe, textarea, [contenteditable='true'], input:not([type=radio], [type=checkbox], [type=button], [type=submit], [type=reset], [type=range])",
   ) ?? false;
 
+/** A course's lab is on screen: the note would cover its corner. */
+const labInView = () =>
+  [...document.querySelectorAll("[data-lab]")].some((lab) => {
+    const { top, bottom } = lab.getBoundingClientRect();
+    return top < window.innerHeight && bottom > 0;
+  });
+
 /** The note would come up behind a full-window dialog, unseen. */
 const covered = () => document.querySelector("[data-full-window]") !== null;
 
@@ -104,7 +111,8 @@ export function useNudge(pathname: string, isOpen: () => boolean) {
       const wait = nudgeWait(visit);
       if (wait > 0) return arm(wait, trigger);
       if (document.visibilityState !== "visible") return; // onVisibility rearms
-      if (isTyping() || covered()) return arm(NUDGE_TIMING.retryMs, trigger);
+      if (isTyping() || labInView() || covered())
+        return arm(NUDGE_TIMING.retryMs, trigger);
       stop();
       const nth = recordNudge(pathname);
       setNote({

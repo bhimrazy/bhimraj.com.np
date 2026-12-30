@@ -1,0 +1,75 @@
+---
+title: Sixteen people, one model
+stage: 1
+order: 3
+summary: Sixteen people press send at once. Decide how many of them the model writes for at the same time.
+minutes: 9
+status: draft
+goals:
+  - Explain why writing for eight people is not eight times the work
+  - Say what a server gains and loses by writing for more people at once
+  - Explain why a free seat should be filled at once
+---
+
+There is one model, and many people want an answer from it at the same moment. This time you run the server. You could answer them one after another. Start there.
+
+<SeatsLab />
+
+## Most of the work is shared
+
+The model writes in **steps**. One step gives one word to everyone who has a seat. Most of a step is work that is done once, however many people are in it. So a step for eight people takes only one and a half times as long as a step for one.
+
+| People with a seat | Words a second, each | Words a second, all together |
+| --- | --- | --- |
+| 1 | 25.1 | 25 |
+| 4 | 20.6 | 82 |
+| 8 | 16.6 | 133 |
+| 16 | 12.0 | 192 |
+
+Each person gets less, and the group gets much more. (The table is for writing only. In the lab, reading the questions takes time too.) Engineers call this **batching**. There is no single right number of seats. It depends on how slow you are willing to be for one person.
+
+## Fill the seat at once
+
+Answers have different lengths. If the next group can only start together, the seats of the short answers stand empty until the longest answer is done. So most servers choose again after every step who gets the next word. That is **continuous batching**.
+
+Newcomers aren't free, though. Each one brings a question, and the others wait while it is read. That is why 8 seats kept both promises in the first round and are too many in the second.
+
+## What you notice from the outside
+
+If you only use an AI chat, or call one from your app, the seats aren't yours to choose. But other people's questions can slow yours down, and you can often tell how:
+
+- **Nothing for a long time, even after a short message:** you may be waiting for a seat.
+- **Words that come slowly but evenly:** many people may be sharing each step.
+- **Words that stop and start:** that is the next lesson.
+
+<details>
+<summary>The numbers: where the time in a step goes</summary>
+
+A step costs 37 ms (thousandths of a second) before it does anything for anyone. A big part of that is probably fetching the model itself. Its 2.5 GB of numbers are read from memory in every step, and even at this Mac's top memory speed that takes 21 ms. I haven't measured where the rest goes. Each person then adds 2.9 ms.
+
+| People in a step | One step, by the rule | The step I measured |
+| --- | --- | --- |
+| 1 | 40 ms | 40 ms |
+| 4 | 49 ms | 49 ms |
+| 8 | 60 ms | 55 ms |
+| 16 | 83 ms | 84 ms |
+
+Reading a newcomer's 20-token question adds 58 ms to the step, which is more than a whole word for one person (40 ms). On a data-centre GPU a short question hardly shows. A long one does.
+
+</details>
+
+<details>
+<summary>If you run your own server</summary>
+
+- Seats are `--max-num-seqs` in vLLM and `--parallel` in llama.cpp, two programs for serving models.
+- Continuous batching comes from the [Orca](https://www.usenix.org/conference/osdi22/presentation/yu) paper of 2022. vLLM and SGLang work this way by default.
+- Every seat needs memory for that person's notes. On many servers this runs out before anything else does. The lab leaves it out.
+- A data-centre GPU can write for far more than sixteen people in one step. The numbers change. The choice doesn't.
+
+</details>
+
+<Quiz id="share-a-step-double" question="This server goes from 4 seats to 8. What do people notice?" choices={["Their words come half as fast", "Their words come a little slower, and fewer people wait", "Nothing changes for anyone"]} answer={1}>
+
+Each person drops from 21 to 17 words a second. In return, the model writes for twice as many people at once.
+
+</Quiz>

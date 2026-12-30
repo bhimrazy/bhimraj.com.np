@@ -6,11 +6,28 @@
  * and runs it.
  */
 
+/**
+ * Each course's project, by course slug: the folder it lives in, and a file
+ * at its top that every version of the project has.
+ */
+export const PROJECTS = {
+  rust: { folder: "bpe", marker: "Cargo.toml" },
+  "llm-server": { folder: "tiny-server", marker: "model.py" },
+} satisfies Record<string, { folder: string; marker: string }>;
+
+export type CourseProject = { folder: string; marker: string };
+
+/** A course's project by slug; the Rust course's when it isn't listed. */
+export const courseProject = (slug: string): CourseProject =>
+  Object.hasOwn(PROJECTS, slug)
+    ? PROJECTS[slug as keyof typeof PROJECTS]
+    : PROJECTS.rust;
+
 /** Files longer than this many lines show folded, with "Show all N lines". */
 export const FOLD_AT = 40;
 
 /**
- * A whole file, its path relative to the crate folder (`bpe/`). A file a
+ * A whole file, its path relative to the project folder. A file a
  * Terminal downloads has its `url` and no code.
  */
 export type ProjectFile = { path: string; code: string; url?: string };

@@ -434,6 +434,19 @@ describe("lessonMarkdown for local blocks", () => {
     expect(md).toContain("If you see something else:\n\nOpen a new terminal.");
   });
 
+  it("says when the learner's own output will differ", () => {
+    const timed = lessonMarkdown(
+      terminal(
+        `${sh("uv run x.py")}\n\n\`\`\`text output\n8 ms\n\`\`\``,
+        " ignore fresh",
+      ),
+      { title: "T", summary: "S" },
+    );
+    expect(timed).toContain(
+      "You should see something like this:\n\n```text\n8 ms",
+    );
+  });
+
   it("gives the Windows form after the commands", () => {
     expect(md).toContain(
       "Run:\n\n```sh\npython3 -m venv .venv\n```\n\nOn Windows (PowerShell):\n\n```powershell\npy -m venv .venv\n```",

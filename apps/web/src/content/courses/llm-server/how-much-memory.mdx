@@ -1,0 +1,145 @@
+---
+title: How much memory is enough?
+stage: 3
+order: 4
+summary: Work out by hand how much memory twelve long chats need, let your server check the sum, and find your settings in a real server.
+minutes: 20
+status: draft
+ai: ask
+goals:
+  - Estimate how much memory a server needs for its notes
+  - Read a table of waits and say when more memory stops helping
+  - Name the settings of a real server that match your own
+---
+
+Someone asks: "We expect twelve people at a time. How much memory do we need?" You can now answer that with a sum, and then with a test.
+
+`chats.py` makes up twelve chats. Each starts with the same 400 tokens of rules and has four questions, 20 to 50 seconds apart. Every question sends the whole chat again, as real apps do.
+
+<Files>
+
+```python title="chats.py"
+import random
+
+from model import PretendModel
+from notes import Notes
+from people import Person, text
+from promise import slowest_of_95
+from watch import Watched
+
+
+def chats(count=12, questions=4, seed=1):
+    dice = random.Random(seed)
+    people = []
+    for chat in range(count):
+        at = dice.uniform(0, 30_000)
+        said = text("rules", 400)
+        for question in range(questions):
+            name = f"chat {chat} question {question}"
+            said = said + text(name, dice.randint(20, 80))
+            words = dice.randint(40, 160)
+            people.append(Person(name, said, words, at))
+            # The answer is part of the next question.
+            said = said + [f"{name} word {n}" for n in range(1, words + 1)]
+            at += dice.uniform(20_000, 50_000)
+    return people
+
+
+if __name__ == "__main__":
+    print("Blocks      MB   Tokens read   Average wait   95 in 100")
+    for blocks in (100, 200, 300, 400, 500, 600, 800):
+        people = chats()
+        notes = Notes(blocks)
+        server = Watched(PretendModel(), seats=8, piece=128, notes=notes)
+        server.run(people)
+        waits = [person.first_word() for person in people]
+        average = sum(waits) / len(waits)
+        megabytes = blocks * 16 * 147_456 / 1_000_000
+        print(
+            f"{blocks:>6}{megabytes:>8.0f}{server.read:>14}"
+            f"{average:>13.2f} s{slowest_of_95(waits):>10.2f} s"
+        )
+```
+
+</Files>
+
+## First, the sum
+
+Don't run it yet. How many blocks would keep the notes of **all twelve chats**, so that nothing has to be read twice?
+
+- The rules are 400 tokens, and everyone shares them.
+- A question is about 50 tokens and an answer about 100. Each chat has four of each.
+- A block holds 16 tokens.
+
+<details>
+<summary>Check your sum</summary>
+
+One chat adds 4 × (50 + 100) = 600 tokens of its own. Twelve chats make 7,200, and the shared rules 400 more. That is 7,600 tokens, or **475 blocks**. In megabytes: 7,600 × 147 KB is about 1,120 MB.
+
+</details>
+
+## Then, the test
+
+<Terminal id="how-much-memory-done">
+
+```sh
+uv run chats.py
+```
+
+```text output
+Blocks      MB   Tokens read   Average wait   95 in 100
+   100     236         15407         4.09 s     14.90 s
+   200     472         13472         1.29 s      3.61 s
+   300     708         10568         1.05 s      3.50 s
+   400     944          5337         0.53 s      1.93 s
+   500    1180          3449         0.32 s      0.93 s
+   600    1416          3449         0.32 s      0.93 s
+   800    1887          3449         0.32 s      0.93 s
+```
+
+If only your last column differs, check `slowest_of_95`. With 48 waits it must take the 46th.
+
+</Terminal>
+
+The sum said 475, and from 500 on more memory changes nothing. The sum was a little low: these twelve chats came out longer than average, 8,161 tokens instead of 7,600.
+
+With less, people still get their answers, but each chat's notes are overwritten while its owner is thinking. When the next question comes, the server reads the chat again. With 100 blocks it reads more than four times as many tokens as with 500, and 5 people in 100 wait about 15 seconds or longer for the first word.
+
+The notes that matter are not only those of the people in the seats. **They are also those of the people who will be back in a minute.**
+
+## The same settings on a real server
+
+vLLM is a widely used program for serving models. Everything you chose in this course is a setting there:
+
+| Yours | In vLLM | Change it when |
+| --- | --- | --- |
+| `seats` | `--max-num-seqs` | people wait although memory is free |
+| `piece` | `--max-num-batched-tokens` | answers pause (lower it), or first words are late (raise it) |
+| `blocks` | `--gpu-memory-utilization` or `--kv-cache-memory-bytes` | people lose their notes |
+| sharing | `--enable-prefix-caching`, on unless you turn it off | customers must be kept apart |
+| the longest text | `--max-model-len` | one person can take too much of the memory |
+
+You measure first word and pauses the way `promise.py` does. vLLM [publishes both](https://docs.vllm.ai/en/latest/usage/metrics.html) while it runs, along with how full the memory is and how often someone was thrown out.
+
+<details>
+<summary>Your code, in vLLM's source</summary>
+
+The line numbers are for [version 0.35.0](https://github.com/vllm-project/vllm/tree/v0.35.0).
+
+| Yours | In vLLM |
+| --- | --- |
+| `fill_seats` and `plan` | [`Scheduler.schedule`](https://github.com/vllm-project/vllm/blob/v0.35.0/vllm/v1/core/sched/scheduler.py#L735) |
+| `throw_out` | [`_preempt_request`](https://github.com/vllm-project/vllm/blob/v0.35.0/vllm/v1/core/sched/scheduler.py#L1877) in the same file |
+| `find` | [`get_computed_blocks`](https://github.com/vllm-project/vllm/blob/v0.35.0/vllm/v1/core/kv_cache_manager.py#L315) |
+| `remember` | [`cache_full_blocks`](https://github.com/vllm-project/vllm/blob/v0.35.0/vllm/v1/core/block_pool.py#L203) |
+| `take` and `give_back` | [`get_new_blocks`](https://github.com/vllm-project/vllm/blob/v0.35.0/vllm/v1/core/block_pool.py#L681) and [`free_blocks`](https://github.com/vllm-project/vllm/blob/v0.35.0/vllm/v1/core/block_pool.py#L812) |
+
+Open `_preempt_request`. Between lines about features you don't have, you'll find your own three: it frees the blocks, sets `num_computed_tokens = 0`, and puts the request first in the waiting line.
+
+</details>
+
+<Explain id="how-much-memory-plan" prompt="Twelve people at a time become twenty-four, and your memory stays at 500 blocks. What will people notice, and what could you do about it besides buying memory?" points={["Notes of waiting chats get overwritten, so later questions start slowly", "The words come more slowly too, because the server reads in between", "Shorten the rules or old parts of the chat, or limit how many chats run at once"]}>
+
+Twenty-four chats need about 400 + 24 × 600 = 14,800 tokens, or 925 blocks. With 500, many chats lose their notes between two questions, so the first word comes late. The words slow down too, because the server keeps reading in between. You can make chats smaller, by keeping the rules short or summing up old messages. You can also let fewer people in at once, or send each chat to one of two servers, always the same one, so that its notes are there.
+
+</Explain>

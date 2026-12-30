@@ -32,7 +32,7 @@ function ToggleGroupItem<Value extends string>({
     // pseudo-element reaches past it to make the tap area 42px, 44px on phones.
     <TogglePrimitive
       className={cn(
-        "relative h-full rounded-sm px-2.5 font-mono text-2xs text-site-text-secondary transition-colors after:absolute after:inset-x-0 after:-inset-y-2 hover:text-site-text focus-visible:ring-2 focus-visible:ring-site-accent focus-visible:outline-none data-pressed:bg-site-bg-tertiary data-pressed:text-site-text max-sm:text-xs max-sm:after:-inset-y-2.25",
+        "relative h-full rounded-sm px-2.5 font-mono text-2xs text-site-text-secondary transition-colors after:absolute after:inset-x-0 after:-inset-y-2 hover:text-site-text focus-visible:ring-2 focus-visible:ring-site-accent focus-visible:outline-none data-disabled:opacity-50 data-pressed:bg-site-bg-tertiary data-pressed:text-site-text max-sm:text-xs max-sm:after:-inset-y-2.25 forced-colors:data-pressed:bg-[Highlight] forced-colors:data-pressed:text-[HighlightText] forced-colors:data-pressed:forced-color-adjust-none",
         className,
       )}
       {...props}

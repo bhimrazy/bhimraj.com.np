@@ -12,7 +12,7 @@ import {
   liveCourses,
   sitemapPaths,
 } from "@/components/learn/catalog";
-import { courses, rustCourse } from "@/components/learn/courses";
+import { courses } from "@/components/learn/courses";
 import { labs } from "@/components/learn/labs";
 import { groupsOf } from "@/components/resources/catalogue";
 import { TOPIC_GROUPS } from "@/components/resources/taxonomy";
@@ -88,7 +88,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Drafts stay out.
   const courseUrls = [
     ...learnIndexPaths([...courses, ...labs]),
-    ...sitemapPaths(rustCourse, allLessons),
+    ...courses.flatMap((course) => sitemapPaths(course, allLessons)),
     ...liveCourses(labs).map(courseHref),
   ].map((path) => ({
     url: `${baseUrl}${path}`,
