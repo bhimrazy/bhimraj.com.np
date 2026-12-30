@@ -69,6 +69,9 @@ export default async function Footer() {
                 {link.label}
               </Link>
             ))}
+            <Link href="/about" className={linkClass}>
+              About
+            </Link>
           </nav>
 
           <div className="flex flex-col gap-2.5">
