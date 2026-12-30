@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { siteConfig } from "@/config/site";
 import { capture } from "@/lib/analytics";
 import {
+  isReadingPage,
   mayNudge,
   NUDGE_TIMING,
   nudgeLine,
@@ -11,6 +12,7 @@ import {
   nudgeWait,
   readVisit,
   recordNudge,
+  shareSeen,
 } from "@/lib/feedback-nudge";
 import { readMemory } from "@/lib/feedback-widget-storage";
 
@@ -73,8 +75,22 @@ export function useNudge(pathname: string, isOpen: () => boolean) {
       window.clearTimeout(timer);
       timer = window.setTimeout(() => fire(trigger), ms);
     };
+    const reading = isReadingPage(pathname);
+    // What a visible tab waits for; a post or lesson has nothing until it's read far enough.
+    let due: NudgeTrigger | null = reading ? null : "time";
     const onScroll = () => {
-      if (Date.now() - startedAt < NUDGE_TIMING.endAfterMs) return;
+      if (Date.now() - startedAt < NUDGE_TIMING.scrollAfterMs) return;
+      if (reading) {
+        const box = document
+          .querySelector("[data-reading]")
+          ?.getBoundingClientRect();
+        if (box && shareSeen(box, window.innerHeight) >= NUDGE_TIMING.readAt) {
+          window.removeEventListener("scroll", onScroll);
+          due = "read";
+          fire(due);
+        }
+        return;
+      }
       const max = document.documentElement.scrollHeight - window.innerHeight;
       // A page barely taller than the window has no end to read to.
       if (
@@ -87,9 +103,9 @@ export function useNudge(pathname: string, isOpen: () => boolean) {
     };
     // Only time spent looking at the page counts.
     const onVisibility = () => {
-      if (document.visibilityState === "visible")
-        arm(NUDGE_TIMING.afterMs, "time");
-      else window.clearTimeout(timer);
+      if (document.visibilityState !== "visible") window.clearTimeout(timer);
+      else if (due)
+        arm(due === "read" ? NUDGE_TIMING.retryMs : NUDGE_TIMING.afterMs, due);
     };
     const stop = () => {
       window.clearTimeout(timer);
@@ -115,8 +131,7 @@ export function useNudge(pathname: string, isOpen: () => boolean) {
       capture("feedback_nudged", { trigger, nth });
     }
 
-    if (document.visibilityState === "visible")
-      arm(NUDGE_TIMING.afterMs, "time");
+    onVisibility();
     window.addEventListener("scroll", onScroll, { passive: true });
     document.addEventListener("visibilitychange", onVisibility);
     return stop;
