@@ -90,8 +90,7 @@ export default async function BlogPostPage({
   if (!post) notFound();
 
   const postUrl = `${siteConfig.url}/blog/${post._meta.path}`;
-  const showCover =
-    Boolean(post.image) && post.coverOnPage && !post.coverInBody;
+  const showCover = Boolean(post.image) && !post.coverInBody;
 
   return (
     <main id="top" className="pt-28 pb-24 sm:pt-32">

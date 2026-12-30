@@ -73,8 +73,6 @@ const BlogPost = defineCollection({
     image: z.string(),
     /** Cover for the dark theme; `image` stays the default and the social image. */
     imageDark: z.string().optional(),
-    /** False when the cover only repeats the title: it stays on cards and shares. */
-    coverOnPage: z.boolean().default(true),
     featured: z.boolean().default(false),
   }),
   transform: async (document, context) => {
