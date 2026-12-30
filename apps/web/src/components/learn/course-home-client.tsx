@@ -7,17 +7,12 @@ import { BackupControls } from "@/components/resources/backup-controls";
 import { problemMessage } from "@/components/resources/learning-db";
 import { focusRing } from "@/components/surface";
 import { cn } from "@/lib/utils";
-import {
-  courseLength,
-  notOutYet,
-  type OutlineStage,
-  requiredLessons,
-} from "./catalog";
+import { notOutYet, type OutlineStage, requiredLessons } from "./catalog";
 import { useCourseProgress } from "./lesson-provider";
 import { lessonState, nextStep } from "./progress";
 
 const LABELS = {
-  start: "Start the course",
+  start: "Try the first lesson",
   continue: "Continue",
   review: "Review",
   "caught-up": "Review",
@@ -27,14 +22,8 @@ const LABELS = {
 const NO_STORAGE =
   "This browser isn't letting the page save progress (private browsing can do this).";
 
-/** For a first visit the line beside Start describes the course, not lesson 1.1. */
-function courseLine(stages: OutlineStage[]) {
-  const { lessons, hours } = courseLength(stages);
-  return `Free · ${lessons} lessons · about ${hours} ${hours === 1 ? "hour" : "hours"}`;
-}
-
 /**
- * The hero's one action. The server renders "Start the course"; once
+ * The hero's one action. The server renders the first lesson; once
  * progress loads it may become Continue or Review. Fixed width, so the
  * swap doesn't move the line beside it. Not a live region: it changes on
  * load, not in answer to anything the visitor did.
@@ -56,7 +45,7 @@ export function StartButton({
     status !== "loading" && status !== "ready" ? (
       problemMessage(status, NO_STORAGE)
     ) : step.kind === "start" ? (
-      courseLine(stages)
+      `Free · about ${step.lesson.minutes} min · ${step.stage.where === "browser" ? "runs in your browser" : "on your machine"}`
     ) : step.kind === "continue" || step.kind === "review" ? (
       `${step.lesson.number} ${step.lesson.title}`
     ) : step.kind === "caught-up" ? (
@@ -83,7 +72,7 @@ export function StartButton({
       <Link
         href={`/learn/${courseSlug}/${step.lesson.slug}`}
         className={cn(
-          "inline-flex h-12 items-center justify-center gap-2 rounded-lg px-6 text-base font-semibold transition-colors sm:min-w-56",
+          "inline-flex h-12 items-center justify-center gap-2 rounded-lg px-6 text-base font-semibold transition-colors sm:min-w-60",
           primary
             ? "bg-site-accent text-site-on-accent hover:bg-site-accent/85"
             : "border border-site-border-hover text-site-text hover:border-site-accent",
