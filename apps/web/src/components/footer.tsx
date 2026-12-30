@@ -69,8 +69,8 @@ export default async function Footer() {
                 {link.label}
               </Link>
             ))}
-            <Link href="/research" className={linkClass}>
-              Research
+            <Link href="/about" className={linkClass}>
+              About
             </Link>
           </nav>
 
