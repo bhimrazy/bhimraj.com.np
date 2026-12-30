@@ -12,6 +12,8 @@ import {
   type ResourceKind,
   type ResourceStatus,
   type ResourceTopic,
+  SHORT_KINDS,
+  SHORT_LABEL,
   TOPIC_GROUP,
   TOPIC_GROUPS,
   TOPIC_LABELS,
@@ -118,13 +120,20 @@ export type CatalogueEntry = {
   posts?: { title: string }[];
 };
 
-/**
- * One chip at a time: a topic group, a kind, or neither (All). The year and
- * the search narrow the list under whichever chip is on.
- */
+/** One kind, or every short one at once. */
+export type KindFilter = ResourceKind | "short";
+
+export const kindLabel = (kind: KindFilter) =>
+  kind === "short" ? SHORT_LABEL : KIND_LABELS[kind];
+
+/** Every kind filter that finds the entry. */
+export const kindFiltersOf = (kind: ResourceKind): KindFilter[] =>
+  SHORT_KINDS.includes(kind) ? ["short", kind] : [kind];
+
+/** What narrows the list: a topic group, a kind, a year and the search. */
 export type Filters = {
   topic: TopicGroup | null;
-  kind: ResourceKind | null;
+  kind: KindFilter | null;
   year: number | null;
   q: string;
 };
@@ -183,7 +192,7 @@ export function matches(
   /** The entry's `haystack`, when the caller keeps them. */
   text?: string,
 ): boolean {
-  if (f.kind && r.kind !== f.kind) return false;
+  if (f.kind && !kindFiltersOf(r.kind).includes(f.kind)) return false;
   if (f.topic && !groupsOf(r.topics).includes(f.topic)) return false;
   if (f.year && !yearsOf(r.terms).includes(f.year)) return false;
   const words = f.q.toLowerCase().split(/\s+/).filter(Boolean);
@@ -287,7 +296,7 @@ export function parseFilters(
       : null;
   return {
     topic: group,
-    kind: kinds.includes(kind as ResourceKind) ? (kind as ResourceKind) : null,
+    kind: kinds.flatMap(kindFiltersOf).find((k) => k === kind) ?? null,
     year: year && /^\d{4}$/.test(year) ? Number(year) : null,
     q: params.get("q") ?? "",
   };

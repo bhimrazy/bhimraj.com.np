@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { focusRing, surface } from "@/components/surface";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
@@ -30,10 +30,16 @@ export function NextStepPanel({ paths }: { paths: PathSummary[] }) {
   const footer = continuing.length > 0 ? 1 : 0;
   const [tab, setTab] = useState("continue");
 
+  // Path pages link back to #paths.
+  useEffect(() => {
+    if (window.location.hash === "#paths") setTab("paths");
+  }, []);
+
   return (
     <section
+      id="paths"
       aria-label="Your next step"
-      className={cn(surface, "flex flex-col px-4.5 pt-1 pb-3")}
+      className={cn(surface, "flex scroll-mt-2 flex-col px-4.5 pt-1 pb-3")}
     >
       {continuing.length > 0 ? (
         <Tabs value={tab} onValueChange={(value) => setTab(String(value))}>
