@@ -2,6 +2,7 @@
 title: Build an LLM yourself
 promise: From a tiny autograd engine to a working GPT, then the full LLM course and the framework underneath it.
 forWho: Programmers who learn by writing the code and want to know every part of a language model by having built it.
+startIf: If you learn best by writing code
 order: 3
 steps:
   - resource: karpathy-zero-to-hero

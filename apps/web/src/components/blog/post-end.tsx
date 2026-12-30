@@ -6,6 +6,7 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 import { XLogoIcon } from "@/components/x-logo-icon";
+import { blog } from "@/config/blog";
 import { siteConfig } from "@/config/site";
 import { cn, formatDate } from "@/lib/utils";
 import { PostCover } from "./post-cover";
@@ -151,6 +152,19 @@ export default function PostEnd({
             I ship or learn something worth sharing.
           </p>
           <SubscribeForm />
+          <p className="mt-3 text-sm text-site-text-secondary">
+            Use a feed reader? Follow the{" "}
+            <a
+              href={blog.feed.path}
+              className={cn(
+                "rounded-sm underline underline-offset-4 transition-colors hover:text-site-accent-text",
+                focusRing,
+              )}
+            >
+              RSS feed
+            </a>
+            .
+          </p>
         </div>
       </section>
 

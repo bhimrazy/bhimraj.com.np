@@ -2,6 +2,7 @@
 title: Security, from the basics to the AI era
 promise: From how attacks work and the crypto underneath, through web, identity, cloud and supply chain, to securing AI agents and what is coming next.
 forWho: Developers and ML engineers who want a real grounding in security, not only checklists. It needs no security background, but you should be comfortable programming, and some C helps.
+startIf: If you want a real grounding in security
 order: 5
 stages:
   - title: Foundations

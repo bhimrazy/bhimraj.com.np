@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  alsoCovers,
   type CatalogueEntry,
   courseCode,
   coverWord,
@@ -163,6 +164,19 @@ describe("groupForAll", () => {
     ]);
   });
 
+  it("lists every entry exactly once", () => {
+    const listed = groupForAll(entries).flatMap((g) => g.items);
+    expect(listed.map((e) => e.slug).sort()).toEqual(
+      entries.map((e) => e.slug).sort(),
+    );
+  });
+
+  it("points to entries filed under another topic, when there are any", () => {
+    expect(alsoCovers(entries, "llms", 1)).toBe("1 more also covers LLMs");
+    expect(alsoCovers(entries, "agents", 1)).toBe("2 more also cover Agents");
+    expect(alsoCovers(entries, "reliability", 1)).toBeNull();
+  });
+
   it("leaves out empty groups, Recommended included", () => {
     const ids = groupForAll([entry("llm")]).map((g) => g.id);
     expect(ids).toEqual(["llms"]);
@@ -235,10 +249,41 @@ describe("filters", () => {
     expect(parseFilters("?topic=constructor", ["book"]).topic).toBeNull();
   });
 
-  it("takes one chip: a kind only without a topic, and only one with a chip", () => {
+  it("reads a kind only when the list has it", () => {
     expect(parseFilters("?kind=book", ["book"]).kind).toBe("book");
     expect(parseFilters("?kind=course", ["book"]).kind).toBeNull();
     expect(parseFilters("?topic=llms&kind=book", ["book"]).kind).toBe("book");
+  });
+
+  it("finds articles, papers and talks as short pieces, with a topic too", () => {
+    const list = (
+      ["course", "book", "blog", "article", "paper", "talk"] as const
+    )
+      .map((kind) => entry(kind, { kind, topics: ["security"] }))
+      .concat(entry("llm-article", { kind: "article" }));
+    const found = (f: Partial<typeof NO_FILTERS>) =>
+      list
+        .filter((e) => matches(e, { ...NO_FILTERS, ...f }))
+        .map((e) => e.slug);
+    expect(found({ kind: "short" })).toEqual([
+      "article",
+      "paper",
+      "talk",
+      "llm-article",
+    ]);
+    expect(found({ kind: "short", topic: "security" })).toEqual([
+      "article",
+      "paper",
+      "talk",
+    ]);
+  });
+
+  it("keeps short pieces in the URL, when the list has any", () => {
+    const short = parseFilters("?topic=sre&kind=short", ["course", "article"]);
+    expect(short.kind).toBe("short");
+    expect(filtersToSearch(short)).toBe("?topic=reliability&kind=short");
+    expect(parseFilters("?kind=short", ["course", "book"]).kind).toBeNull();
+    expect(parseFilters("?kind=long", ["article"]).kind).toBeNull();
   });
 
   it("writes only what is set", () => {

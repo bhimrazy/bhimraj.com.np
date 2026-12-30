@@ -83,17 +83,17 @@ export const SELECTED_WORK = [
     terminal: [
       { cmd: "sudo vps-ready audit", out: "21 passed · 5 failed · 1 unknown" },
       {
-        cmd: "sudo vps-ready apply",
-        out: "Confirm from a new SSH login, or it rolls back",
+        cmd: "sudo vps-ready apply --profile minimal",
+        out: "Confirm in a new login, or it rolls back",
       },
     ],
   },
   {
     title: "Model APIs, demos and experiments",
     kind: "Projects",
-    line: "Object detection and text-to-speech APIs, chat apps for vision-language models like Qwen2-VL and Llama 3.2 Vision, and 3D lung tumour segmentation.",
+    line: "Object detection and text-to-speech APIs, chat apps for vision-language models like Qwen2-VL and Llama 3.2 Vision, and diabetic retinopathy detection.",
     href: "/projects",
-    meta: "2022 – 2026",
+    meta: "2024 – 2026",
   },
   {
     title:
@@ -124,6 +124,11 @@ export const HERO_CHIPS = {
       text: "Rust course",
       note: "For Python developers",
       href: "/learn/rust",
+    },
+    {
+      text: "Robotics lab",
+      note: "Build a line follower",
+      href: "/learn/robotics",
     },
     {
       text: "vps-ready",

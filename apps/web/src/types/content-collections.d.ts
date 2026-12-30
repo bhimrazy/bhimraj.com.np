@@ -53,12 +53,11 @@ declare module "content-collections" {
     liveLink?: string;
     liveLabel?: string;
     featured: boolean;
+    order?: number;
     category:
-      | "Developer Tools"
-      | "Multimodal LLMs"
-      | "Model Serving"
-      | "Computer Vision & Medical AI";
-    html: string;
+      "Developer Tools" | "Model Serving" | "Computer Vision & Medical AI";
+    mdx: string;
+    toc: import("@/lib/toc").TocItem[];
   }
 
   export interface Resource {
@@ -102,6 +101,7 @@ declare module "content-collections" {
     title: string;
     promise: string;
     forWho: string;
+    startIf: string;
     order: number;
     /** Every step in order; a staged path's stages flattened. */
     steps: { resource: string; why: string }[];

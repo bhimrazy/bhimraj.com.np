@@ -11,7 +11,7 @@ export const siteConfig = {
   },
   url: "https://bhimraj.com.np",
   description:
-    "Software Engineer at Fetchly Labs and Tier 2 OSS contributor at Lightning AI. Writing about engineering, open source, and AI from Kathmandu, Nepal.",
+    "Software engineer at Fetchly Labs who helps maintain PyTorch Lightning, LitServe and LitData. Writing about engineering, open source and AI from Kathmandu, Nepal.",
   links: {
     twitter: "https://twitter.com/bhimrazy",
     github: "https://github.com/bhimrazy",

@@ -1,14 +1,15 @@
 import { Container } from "@/components/container";
 import { liveCourses } from "@/components/learn/catalog";
 import { courses } from "@/components/learn/courses";
+import { lab } from "@/components/learn/robotics";
 import { PathCard } from "@/components/resources/path-card";
 import { getPaths } from "@/components/resources/resources";
 import { SectionHeading } from "@/components/section-heading";
 import { cn } from "@/lib/utils";
-import { CourseCard } from "./course-card";
+import { CourseCard, LabCard } from "./course-card";
 
 /**
- * A teaser for /resources built only from his live courses and the paths,
+ * A teaser for /resources built only from his live courses, the lab and the paths,
  * so it needs no upkeep and can't go stale. Renders nothing if both are empty.
  */
 export default function ResourcesSection({ index }: { index: string }) {
@@ -22,8 +23,8 @@ export default function ResourcesSection({ index }: { index: string }) {
         <SectionHeading
           index={index}
           eyebrow="Learning"
-          title="Resources"
-          description="Courses, books and talks I'd point a friend to, and the order I'd take them in."
+          title="Courses and resources"
+          description="My own courses, then the courses, books and talks I'd point a friend to."
           action={{ href: "/resources", label: "Browse all resources" }}
         />
         <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:gap-5">
@@ -32,6 +33,11 @@ export default function ResourcesSection({ index }: { index: string }) {
               <CourseCard course={course} />
             </li>
           ))}
+          {lab.status === "live" && (
+            <li className="md:col-span-2">
+              <LabCard />
+            </li>
+          )}
           {paths.map((path, i) => (
             // With an odd count, the last card fills its row.
             <li
