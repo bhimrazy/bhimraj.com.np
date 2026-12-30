@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-28T20:02:54.219Z",
-  "stars": 1134,
+  "generatedAt": "2026-12-29T17:17:44.192Z",
+  "stars": 1135,
   "contributions": 570,
   "lightningCommits": 462,
   "featuredRepo": {
@@ -8,7 +8,7 @@
     "fullName": "bhimrazy/receipt-ocr",
     "description": "Receipt OCR: turn receipt photos into structured JSON with vision LLMs. CLI, library and API for any OpenAI-compatible provider.",
     "stars": 777,
-    "forks": 93,
+    "forks": 95,
     "language": "Python",
     "url": "https://github.com/bhimrazy/receipt-ocr",
     "history": [
@@ -202,15 +202,15 @@
         "description": "A minimal Python framework for building custom AI inference servers with full control over logic, batching, and scaling.",
         "prs": 65,
         "stars": 4039,
-        "forks": 346
+        "forks": 349
       },
       {
         "name": "PyTorch Lightning",
         "fullName": "Lightning-AI/pytorch-lightning",
         "description": "Pretrain, finetune ANY AI model of ANY size on 1 or 10,000+ GPUs with zero code changes.",
         "prs": 59,
-        "stars": 31567,
-        "forks": 3959
+        "stars": 31565,
+        "forks": 3963
       },
       {
         "name": "LitGPT",
@@ -218,7 +218,7 @@
         "description": "20+ high-performance LLMs with recipes to pretrain, finetune and deploy at scale.",
         "prs": 31,
         "stars": 13806,
-        "forks": 1578
+        "forks": 1580
       }
     ]
   },
@@ -240,8 +240,8 @@
       "description": "Pretrain, finetune ANY AI model of ANY size on 1 or 10,000+ GPUs with zero code changes.",
       "commits": 125,
       "prs": 59,
-      "stars": 31567,
-      "forks": 3959
+      "stars": 31565,
+      "forks": 3963
     },
     {
       "name": "receipt-ocr",
@@ -251,7 +251,7 @@
       "commits": 93,
       "prs": 48,
       "stars": 777,
-      "forks": 93
+      "forks": 95
     },
     {
       "name": "LitServe",
@@ -261,7 +261,7 @@
       "commits": 86,
       "prs": 65,
       "stars": 4039,
-      "forks": 346
+      "forks": 349
     },
     {
       "name": "litgpt",
@@ -271,7 +271,7 @@
       "commits": 49,
       "prs": 31,
       "stars": 13806,
-      "forks": 1578
+      "forks": 1580
     },
     {
       "name": "utilities",
@@ -291,7 +291,7 @@
       "commits": 20,
       "prs": 14,
       "stars": 2498,
-      "forks": 665
+      "forks": 669
     },
     {
       "name": "lightning-thunder",
@@ -310,8 +310,8 @@
       "description": "MinHash, LSH, LSH Forest, Weighted MinHash, HyperLogLog, HyperLogLog++, LSH Ensemble and HNSW",
       "commits": 15,
       "prs": 13,
-      "stars": 3005,
-      "forks": 364
+      "stars": 3007,
+      "forks": 366
     },
     {
       "name": "LitModels",
