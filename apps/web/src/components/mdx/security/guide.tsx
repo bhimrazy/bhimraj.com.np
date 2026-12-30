@@ -72,7 +72,7 @@ function Panel({
 const LINK =
   "rounded-sm text-site-text underline decoration-site-accent/55 underline-offset-[0.2em] hover:text-site-accent-text focus-visible:ring-2 focus-visible:ring-site-accent focus-visible:outline-none";
 
-/** Right after the opening story: three ways to read the guide. */
+/** After the three first steps: ways to read the rest of the guide. */
 export function UseThisGuide() {
   return (
     <Panel label="How to use this guide">
@@ -85,7 +85,7 @@ export function UseThisGuide() {
           <a href="#three-first-steps" className={LINK}>
             three first steps
           </a>{" "}
-          below. Each starts with one command.
+          above. Each starts with one command.
         </dd>
         <dt className="font-display text-base font-medium text-site-text">
           Leaking now
