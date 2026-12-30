@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { capture } from "@/lib/analytics";
 import type { Bench, Caption, Topic } from "./bench/bench";
 import { renameAddress } from "./lab-address";
 import { useCourseProgress } from "./lesson-provider";
@@ -80,7 +81,10 @@ export function useBench({
     const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const open = async () => {
       setStatus("loading");
-      if (!canDraw()) return setStatus("unsupported");
+      if (!canDraw()) {
+        capture("lab_failed", { lab: lab.id, reason: "unsupported" });
+        return setStatus("unsupported");
+      }
       // The dialog appears first; setting up holds the main thread.
       const [{ createBench }] = await Promise.all([loadBench(), nextPaint()]);
       if (!live || !scene.current || !labels.current || !lines.current) return;
@@ -103,7 +107,9 @@ export function useBench({
     };
     open().catch((error) => {
       console.error(error);
-      if (live) setStatus("failed");
+      if (!live) return;
+      capture("lab_failed", { lab: lab.id, reason: "failed" });
+      setStatus("failed");
     });
     return () => {
       live = false;
