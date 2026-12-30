@@ -6,6 +6,7 @@ import { JsonLd } from "@/components/json-ld";
 import { AiModes } from "@/components/learn/ai-label";
 import {
   courseHref,
+  courseLength,
   courseTeaches,
   lessonHref,
   locate,
@@ -57,6 +58,7 @@ export default function RustCoursePage() {
   const browserStages = stages.filter(
     (s) => s.where === "browser" && !s.optional,
   ).length;
+  const { lessons, hours } = courseLength(stages);
   const upcoming = stages.find((s) => s.planned && !s.optional);
   // The lesson the timing claim below comes from.
   const timings = locate(stages, "same-ids-faster")?.lesson;
@@ -150,7 +152,8 @@ export default function RustCoursePage() {
                 Stages
               </h2>
               <p className={lead}>
-                Each stage ends with your tokenizer able to do something new.
+                {lessons} lessons, about {hours} hours in all. Each stage ends
+                with your tokenizer able to do something new.
               </p>
               <div className="mt-8">
                 <StageList stages={stages} courseSlug={course.slug} />
