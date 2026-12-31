@@ -413,6 +413,28 @@ export function runOutcome(
   };
 }
 
+/** Why a check didn't pass, in a word, for the `course_answer` event. */
+export type CheckFailure =
+  "compile" | "output" | "tests" | "stopped" | "timeout" | "output-limit";
+
+export function checkFailure(view: RunView): CheckFailure | undefined {
+  switch (view.kind) {
+    case "compile-error":
+      return "compile";
+    case "stdout-check":
+      return "output";
+    case "tests":
+      return "tests";
+    case "panic":
+      return "stopped";
+    case "timeout":
+    case "output-limit":
+      return view.kind;
+    default:
+      return undefined;
+  }
+}
+
 /** A recorded output (`outputs.json`) as the result the Playground would give. */
 export function recordedResult(recorded: RecordedOutput): RunResult {
   const ran = { stdout: recorded.stdout, stderr: recorded.stderr };

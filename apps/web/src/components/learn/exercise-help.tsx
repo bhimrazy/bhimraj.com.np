@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import { kicker } from "./chrome";
+import { type CodeDiff, describeDiff, markedLines } from "./code-diff";
 import { CodeEditor } from "./editor/code-editor";
 import { hangingIndent } from "./editor/hanging-indent";
 
@@ -155,11 +156,14 @@ export function SolutionConfirm({
 export function SolutionPanel({
   id,
   code,
+  diff,
   onUse,
   onCopy,
 }: {
   id: string;
   code: string;
+  /** How the learner's code differs from it. */
+  diff: CodeDiff;
   onUse: () => void;
   onCopy: () => void;
 }) {
@@ -200,18 +204,34 @@ export function SolutionPanel({
           </Button>
         </div>
       </div>
-      <ReadOnlyCode code={code} label="Solution code" />
+      <p className="px-4 pb-1 text-sm text-pretty text-site-text-secondary sm:px-5">
+        {describeDiff(diff)}
+      </p>
+      <ReadOnlyCode
+        code={code}
+        label="Solution code"
+        marked={markedLines(diff)}
+      />
     </div>
   );
 }
 
-function ReadOnlyCode({ code, label }: { code: string; label: string }) {
+function ReadOnlyCode({
+  code,
+  label,
+  marked,
+}: {
+  code: string;
+  label: string;
+  marked?: number[];
+}) {
   const lines = code.replace(/\n$/, "").split("\n");
   return (
     <CodeEditor
       readOnly
       load
       label={label}
+      marked={marked}
       initialCode={() => code}
       staticCode={hangingIndent(
         <code>

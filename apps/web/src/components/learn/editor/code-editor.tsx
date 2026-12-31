@@ -34,6 +34,7 @@ export function CodeEditor({
   describedBy,
   readOnly = false,
   load = false,
+  marked,
   onReady,
   onChange,
   onRun,
@@ -49,6 +50,8 @@ export function CodeEditor({
   readOnly?: boolean;
   /** Load now, e.g. to show a restored draft. */
   load?: boolean;
+  /** 1-based lines to mark. */
+  marked?: number[];
   onReady?: (editor: EditorHandle | null) => void;
   onChange?: (code: string) => void;
   onRun?: () => void;
@@ -61,6 +64,7 @@ export function CodeEditor({
   const pressed = useRef<{ x: number; y: number } | null>(null);
   const [wanted, setWanted] = useState(load);
   const [ready, setReady] = useState(false);
+  const handle = useRef<EditorHandle | null>(null);
 
   // Latest callbacks, without re-creating the editor.
   const callbacks = useRef({ onChange, onRun, onFocusChange, onReady });
@@ -86,6 +90,10 @@ export function CodeEditor({
     return () => observer.disconnect();
   }, [wanted]);
 
+  useEffect(() => {
+    if (ready && marked) handle.current?.mark(marked);
+  }, [ready, marked]);
+
   // Created once; later prop changes reach it through `callbacks`.
   useEffect(() => {
     if (!wanted) return;
@@ -103,6 +111,7 @@ export function CodeEditor({
         onChange: (code) => callbacks.current.onChange?.(code),
         onRun: () => callbacks.current.onRun?.(),
       });
+      handle.current = editor;
       const view = editor.view;
       view.contentDOM.addEventListener("focus", () =>
         callbacks.current.onFocusChange?.(true),
@@ -123,6 +132,7 @@ export function CodeEditor({
     return () => {
       live = false;
       callbacks.current.onReady?.(null);
+      handle.current = null;
       editor?.destroy();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- re-creating the editor would drop the learner's undo history and focus.
