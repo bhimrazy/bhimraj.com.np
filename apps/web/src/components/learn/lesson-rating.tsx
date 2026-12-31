@@ -9,11 +9,21 @@ import { useLesson } from "./lesson-provider";
 import { isRated, type RatingQuestion, RATINGS, rememberRated } from "./rating";
 
 /** Plain <a>: next/link would swallow the chat click. */
-function ChatLink({ topic, children }: { topic: string; children: string }) {
+function ChatLink({
+  topic,
+  from,
+  children,
+}: {
+  topic: string;
+  /** Their answer, e.g. "lesson:yes", so the chat continues from it. */
+  from?: string;
+  children: string;
+}) {
   return (
     <a
       href="/#contact"
       data-open-chat={topic}
+      data-chat-from={from}
       className={cn(
         "rounded-sm underline underline-offset-4 hover:text-site-text",
         focusRing,
@@ -32,7 +42,7 @@ function ChatLink({ topic, children }: { topic: string; children: string }) {
 export function LessonRating({ question }: { question: RatingQuestion }) {
   const { course, lesson } = useLesson();
   const { text, topic, choices } = RATINGS[question];
-  const [reply, setReply] = useState<string | null>(null);
+  const [answer, setAnswer] = useState<(typeof choices)[number] | null>(null);
   const [before, setBefore] = useState(false);
   const replyRef = useRef<HTMLParagraphElement>(null);
   const textId = useId();
@@ -40,22 +50,29 @@ export function LessonRating({ question }: { question: RatingQuestion }) {
   useEffect(() => setBefore(isRated(course, lesson)), [course, lesson]);
   // The buttons are gone, so focus follows to what replaced them.
   useEffect(() => {
-    if (reply) replyRef.current?.focus();
-  }, [reply]);
+    if (answer) replyRef.current?.focus();
+  }, [answer]);
 
   const row =
     "mt-4 flex min-h-11 flex-wrap items-center gap-x-3 gap-y-2 text-sm text-site-text-secondary";
 
-  if (reply) {
+  if (answer) {
     return (
-      <p ref={replyRef} tabIndex={-1} className={cn(row, "outline-none")}>
-        {reply} <ChatLink topic={topic}>Tell me</ChatLink>
+      <p
+        ref={replyRef}
+        tabIndex={-1}
+        className={cn(row, "gap-x-1.5 outline-none")}
+      >
+        {answer.reply}{" "}
+        <ChatLink topic={topic} from={`${question}:${answer.value}`}>
+          Tell me
+        </ChatLink>
       </p>
     );
   }
   if (before) {
     return (
-      <p className={row}>
+      <p className={cn(row, "gap-x-1.5")}>
         Something unclear or broken?{" "}
         <ChatLink topic="This lesson">Tell me about it</ChatLink>
       </p>
@@ -79,7 +96,7 @@ export function LessonRating({ question }: { question: RatingQuestion }) {
                 answer: choice.value,
               });
               rememberRated(course, lesson);
-              setReply(choice.reply);
+              setAnswer(choice);
             }}
           >
             {choice.label}

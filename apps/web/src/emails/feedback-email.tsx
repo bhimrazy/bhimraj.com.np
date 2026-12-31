@@ -74,7 +74,7 @@ export function FeedbackEmail(props: FeedbackEmailProps) {
 
               {props.reason ? (
                 <Text className="border-warm-border bg-warm-bg text-warm-muted m-0 mt-5 mb-0 inline-block rounded-full border px-3 py-1.5 text-[12px]">
-                  Looking for{" "}
+                  About{" "}
                   <span className="text-warm-text font-semibold">
                     {props.reason}
                   </span>

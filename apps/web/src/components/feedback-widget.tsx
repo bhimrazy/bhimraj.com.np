@@ -14,13 +14,18 @@ import { Textarea } from "@/components/ui/textarea";
 import { useNudge } from "@/components/use-nudge";
 import { siteConfig } from "@/config/site";
 import { capture } from "@/lib/analytics";
+import {
+  emailTopic,
+  followUp,
+  greeting,
+  type Thread,
+  threadFrom,
+} from "@/lib/feedback-chat";
 import { closeNudges } from "@/lib/feedback-nudge";
 import {
   contextTopic,
-  COURSE_REASON,
   GENERAL_REASONS,
   isReason,
-  LESSON_REASON,
   type Reason,
 } from "@/lib/feedback-topics";
 import {
@@ -31,27 +36,6 @@ import {
 import { cn } from "@/lib/utils";
 
 type OpenedFrom = "launcher" | "nudge" | "link";
-
-/** The panel's first line: about the page when there is one. */
-function greeting(topic: Reason | null): string {
-  if (topic === LESSON_REASON)
-    return "Hey 👋 Anything about this lesson, or something else?";
-  if (topic === COURSE_REASON)
-    return "Hey 👋 Anything about this course, or something else?";
-  return "Hey 👋 What brought you by today?";
-}
-
-/** My reply once a topic is picked, so the panel reads like a conversation. */
-const FOLLOW_UPS: Record<Reason, string> = {
-  "Site feedback": "What works, and what doesn't? Bugs are welcome too.",
-  "Hiring / collab": "Great! Tell me a bit about the role or project.",
-  "Your work / OSS": "Nice. Which project, and what's on your mind?",
-  "A blog post": "Which post? Questions and corrections are both welcome.",
-  "Just curious": "Happy you're here. Ask me anything.",
-  [LESSON_REASON]:
-    "Something wrong or unclear? Tell me what you did and what you saw.",
-  [COURSE_REASON]: "Something wrong or missing? A broken video or link?",
-};
 
 const bubble =
   "w-fit max-w-[85%] rounded-2xl rounded-tl-sm bg-site-bg-secondary px-3.5 py-2.5 text-site-text text-sm leading-relaxed dark:bg-white/5";
@@ -82,18 +66,23 @@ function InlineField({
 
 /**
  * Chat-style feedback box. Besides the launcher and its nudge, any element
- * with `data-open-chat` opens it; a value naming a topic picks that topic.
+ * with `data-open-chat` opens it; a value naming a topic picks that topic, and
+ * `data-chat-from` says what the chat continues from.
  * On phones, either way up, a `data-no-chat-launcher` element (video player,
  * lesson) hides the launcher, and the nudge waits.
  */
 export default function FeedbackWidget() {
-  // On a lesson or course page, its topic is offered first.
+  // On a lesson, a course page or a post, its topic is offered first.
   const pathname = usePathname();
   const pageTopic = contextTopic(pathname);
-  const topics = pageTopic ? [pageTopic, ...GENERAL_REASONS] : GENERAL_REASONS;
+  const topics: Reason[] = pageTopic
+    ? [pageTopic, ...GENERAL_REASONS.filter((r) => r !== pageTopic)]
+    : [...GENERAL_REASONS];
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [reason, setReason] = useState<Reason | "">("");
+  // What they clicked to get here, when the chat should continue from it.
+  const [thread, setThread] = useState<Thread | null>(null);
   const [message, setMessage] = useState("");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -113,6 +102,17 @@ export default function FeedbackWidget() {
   useEffect(() => {
     setMessage(readDraft());
   }, []);
+
+  // "This lesson" and an answer to it are about the page they were left on.
+  const lastPath = useRef(pathname);
+  useEffect(() => {
+    const left = contextTopic(lastPath.current);
+    if (lastPath.current === pathname) return;
+    lastPath.current = pathname;
+    setThread(null);
+    if (left) setReason((r) => (r === left || thread?.said ? "" : r));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only a page change resets it.
+  }, [pathname]);
 
   const {
     note,
@@ -134,13 +134,22 @@ export default function FeedbackWidget() {
   }, [open]);
 
   const openManually = useCallback(
-    (from: OpenedFrom, preset?: Reason, opener?: HTMLElement) => {
+    (
+      from: OpenedFrom,
+      {
+        preset,
+        thread: next,
+        opener,
+      }: { preset?: Reason; thread?: Thread; opener?: HTMLElement } = {},
+    ) => {
       const shown = from === "nudge" ? fromNote() : null;
       closeNudges("seen");
       hideNudge();
       openerRef.current = opener ?? null;
-      // Only a link that names a topic picks one, and never over the visitor's.
-      if (preset) setReason((current) => current || preset);
+      if (next) setThread(next);
+      else if (from === "link") setThread(null);
+      // A thread picks its topic; a link's topic alone never replaces the visitor's.
+      if (preset) setReason((current) => (next ? preset : current || preset));
       // Already open: the effect won't rerun, so focus here.
       if (openRef.current) textareaRef.current?.focus();
       setOpen(true);
@@ -168,8 +177,14 @@ export default function FeedbackWidget() {
       )
         return;
       e.preventDefault();
-      const preset = trigger.dataset.openChat;
-      openManually("link", isReason(preset) ? preset : undefined, trigger);
+      const { openChat, chatFrom } = trigger.dataset;
+      const from = threadFrom(chatFrom);
+      const preset = from?.topic ?? openChat;
+      openManually("link", {
+        preset: isReason(preset) ? preset : undefined,
+        thread: from ?? undefined,
+        opener: trigger,
+      });
     };
     document.addEventListener("click", onClick);
     return () => document.removeEventListener("click", onClick);
@@ -232,11 +247,7 @@ export default function FeedbackWidget() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           message,
-          // The path also goes in `path`; here it shows next to the topic.
-          reason:
-            reason === LESSON_REASON || reason === COURSE_REASON
-              ? `${reason}: ${window.location.pathname}`
-              : reason,
+          reason: emailTopic(reason, thread, window.location.pathname),
           name,
           email,
           website,
@@ -258,6 +269,7 @@ export default function FeedbackWidget() {
         close();
         setMessage("");
         setReason("");
+        setThread(null);
         setName("");
         setEmail("");
         toast.success(data?.message ?? "Thanks — I read every note 🙏");
@@ -316,18 +328,21 @@ export default function FeedbackWidget() {
 
           <form onSubmit={submit}>
             <div className="space-y-2.5 px-4 pb-4">
-              <p className={bubble}>{greeting(pageTopic)}</p>
+              <p className={bubble}>{thread?.hello ?? greeting(pathname)}</p>
 
               {reason ? (
                 <>
                   <div className="flex justify-end">
                     <button
                       type="button"
-                      onClick={() => setReason("")}
-                      aria-label={`Topic: ${reason}. Change topic`}
+                      onClick={() => {
+                        setReason("");
+                        setThread(null);
+                      }}
+                      aria-label={`${thread?.said ? `You said: ${thread.said}` : `Topic: ${reason}`}. Change topic`}
                       className="group rounded-2xl rounded-tr-sm bg-site-accent px-3.5 py-2 text-sm font-medium text-site-on-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-site-accent"
                     >
-                      {reason}
+                      {thread?.said ?? reason}
                       <span
                         aria-hidden
                         className="ml-1.5 opacity-60 transition-opacity group-hover:opacity-100"
@@ -336,7 +351,9 @@ export default function FeedbackWidget() {
                       </span>
                     </button>
                   </div>
-                  <p className={bubble}>{FOLLOW_UPS[reason]}</p>
+                  <p className={bubble}>
+                    {thread?.followUp ?? followUp(reason, pathname)}
+                  </p>
                 </>
               ) : (
                 <fieldset className="flex flex-wrap justify-end gap-1.5 pl-6">
@@ -443,7 +460,12 @@ export default function FeedbackWidget() {
           ref={launcherRef}
           line={note?.line ?? null}
           noteRef={noteRef}
-          onOpen={(from) => openManually(from)}
+          onOpen={(from) =>
+            openManually(
+              from,
+              from === "nudge" && note ? { thread: { hello: note.line } } : {},
+            )
+          }
           onDismissNudge={dismissNudge}
         />
       )}

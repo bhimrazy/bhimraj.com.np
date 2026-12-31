@@ -11,7 +11,7 @@
  *   apart once the visitor has dismissed one or opened the chat; never again
  *   after a message was sent.
  */
-import { COURSE_PATH, LESSON_PATH } from "@/lib/feedback-topics";
+import { COURSE_PATH, LESSON_PATH, POST_PATH } from "@/lib/feedback-topics";
 import {
   readMemory,
   type WidgetMemory,
@@ -132,7 +132,7 @@ type Lines = Record<Exclude<NudgeTrigger, "read">, string>;
 
 const READING_LINES: [RegExp, string][] = [
   [LESSON_PATH, "Anything unclear so far? Ask me."],
-  [/^\/blog\/[^/]+\/?$/, "Questions about this post? Ask me."],
+  [POST_PATH, "Questions about this post? Ask me."],
 ];
 
 const readingLine = (pathname: string) =>

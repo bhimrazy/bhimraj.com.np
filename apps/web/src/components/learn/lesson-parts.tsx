@@ -330,7 +330,12 @@ function CourseFinished({ className }: { className?: string }) {
         </a>
         . Or{" "}
         {/* Plain <a>, as above: next/link would swallow the chat click. */}
-        <a href="/#contact" data-open-chat="This lesson" className={link}>
+        <a
+          href="/#contact"
+          data-open-chat="This lesson"
+          data-chat-from="numbers"
+          className={link}
+        >
           send them to me
         </a>{" "}
         if you'd rather not post.
