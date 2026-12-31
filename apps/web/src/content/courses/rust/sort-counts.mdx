@@ -305,6 +305,8 @@ The vote example has every line you need. Change `vote` to `word` and 3 to 5. Th
 
 If the words come out in reverse alphabetical order, starting with `too`, the tuples are word first, so `sort` orders them by the word. Push `(n, word)`, count first.
 
+If your lines look right but the words are wrong, check their order: `sort`, then `reverse`, then `truncate`. In any other order the program still runs, but it keeps the wrong words or prints them the wrong way round.
+
 One more, with at most three lines changed: print the three least common words instead, in the order `sort` gives them.
 
 <Exercise id="sort-counts-least-common" ai="ask" check="stdout">

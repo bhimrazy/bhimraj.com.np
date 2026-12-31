@@ -121,7 +121,7 @@ const theme = EditorView.theme({
     padding: "0 var(--lc-pad-x) 0 0",
   },
   ".cm-cursor, .cm-dropCursor": { borderLeftColor: "var(--site-text)" },
-  ".cm-target-line": {
+  ".cm-target-line, .cm-marked-line": {
     backgroundColor: "var(--site-accent-subtle)",
     boxShadow: "inset 2px 0 var(--site-accent)",
   },
@@ -142,6 +142,31 @@ const targetLine = StateField.define({
         const line = tr.state.doc.line(e.value);
         return Decoration.set(
           Decoration.line({ class: "cm-target-line" }).range(line.from),
+        );
+      }
+    }
+    return marks.map(tr.changes);
+  },
+  provide: (f) => EditorView.decorations.from(f),
+});
+
+/** Lines marked from outside, e.g. where a solution differs. */
+const markLines = StateEffect.define<number[]>();
+const markedLines = StateField.define({
+  create: () => Decoration.none,
+  update(marks, tr) {
+    for (const e of tr.effects) {
+      if (e.is(markLines)) {
+        const { doc } = tr.state;
+        return Decoration.set(
+          e.value
+            .filter((n) => n >= 1 && n <= doc.lines)
+            .map((n) =>
+              Decoration.line({ class: "cm-marked-line" }).range(
+                doc.line(n).from,
+              ),
+            ),
+          true,
         );
       }
     }
@@ -213,6 +238,8 @@ export type EditorHandle = {
   replace(code: string, opts?: { history?: boolean }): void;
   /** Moves the cursor to a line (and column) and shows it. */
   goTo(line: number, column?: number | null): void;
+  /** Marks these lines, replacing any marked before. */
+  mark(lines: number[]): void;
   undo(): void;
   destroy(): void;
 };
@@ -225,6 +252,7 @@ export function createEditor(options: EditorOptions): EditorHandle {
     syntaxHighlighting(highlight),
     rust(),
     targetLine,
+    markedLines,
     hangingIndent,
     wrapping.of(narrow() ? EditorView.lineWrapping : []),
     EditorView.contentAttributes.of({
@@ -317,6 +345,7 @@ export function createEditor(options: EditorOptions): EditorHandle {
       });
       view.focus();
     },
+    mark: (lines) => view.dispatch({ effects: markLines.of(lines) }),
     undo: () => {
       undo(view);
       view.focus();

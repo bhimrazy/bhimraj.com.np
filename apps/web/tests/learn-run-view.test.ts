@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
+  checkFailure,
   errorTutorPrompt,
   recordedResult,
   type RunContext,
@@ -291,6 +292,23 @@ describe("runOutcome", () => {
     expect(
       runOutcome({ kind: "cancelled" }, { mode: "run", learnerLines: 1 }),
     ).toBeNull();
+  });
+});
+
+describe("checkFailure", () => {
+  it("tells code that doesn't compile from code with the wrong result", () => {
+    const wrong = compareStdout("1 too", "3 the");
+    expect(
+      checkFailure({ kind: "stdout-check", comparison: wrong, warnings: [] }),
+    ).toBe("output");
+    expect(
+      checkFailure({
+        kind: "compile-error",
+        errors: [],
+        warnings: [],
+        expected: false,
+      }),
+    ).toBe("compile");
   });
 });
 

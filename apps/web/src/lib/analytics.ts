@@ -1,3 +1,4 @@
+import type { CheckFailure } from "@/components/learn/run-view";
 import type { NudgeTrigger } from "@/lib/feedback-nudge";
 import { capturePosthog } from "@/lib/posthog-client";
 
@@ -45,16 +46,31 @@ type EventProps = {
   lesson_started: { course: string; lesson: string };
   lesson_completed: { course: string; lesson: string };
   /**
-   * First try at a question, prediction or exercise. `revealed`: the answer
-   * was shown without a guess. Never the learner's text.
+   * First try at a question, prediction or exercise, and an exercise's first
+   * pass. `revealed`: the answer was shown without a guess, or the solution
+   * before the pass. Never the learner's text.
    */
   course_answer: {
     course: string;
     item: string;
     kind: "quiz" | "predict" | "exercise";
     correct: boolean;
+    /** Exercises: checks so far, this one included, and why it didn't pass. */
+    checks?: number;
+    failure?: CheckFailure;
     hints?: number;
     revealed?: boolean;
+  };
+  /**
+   * An exercise's solution was opened for the first time: where learners get
+   * stuck, including those who never pass. `checks` and `hints`: used before.
+   */
+  solution_shown: {
+    course: string;
+    item: string;
+    checks: number;
+    hints: number;
+    passed: boolean;
   };
   /**
    * A run the Rust Playground failed (network, timeout, rate limit, error

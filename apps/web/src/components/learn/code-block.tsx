@@ -13,6 +13,7 @@ import {
   useCallback,
   useEffect,
   useId,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -34,6 +35,7 @@ import { cn } from "@/lib/utils";
 import { AiChip, aiReason } from "./ai-label";
 import type { AiMode } from "./catalog";
 import { itemTitle, kicker } from "./chrome";
+import { describeDiff, diffCode } from "./code-diff";
 import { CodeEditor } from "./editor/code-editor";
 import type { EditorHandle } from "./editor/codemirror";
 import {
@@ -50,7 +52,7 @@ import { useCourseProgress, useLesson } from "./lesson-provider";
 import { lessonState } from "./progress";
 import { Checklist, RunResultPanel } from "./run-result";
 import { meansStop } from "./run-session";
-import { errorTutorPrompt, type RunOutcome } from "./run-view";
+import { checkFailure, errorTutorPrompt, type RunOutcome } from "./run-view";
 import { assembleTestProgram, learnerLineCount } from "./runner/harness";
 import {
   PLAYGROUND_RUN_ENABLED,
@@ -175,6 +177,13 @@ export function CodeBlock(props: CodeBlockProps) {
   const [solutionState, setSolutionState] = useState<
     "closed" | "confirm" | "open"
   >("closed");
+  // The learner's code, kept in state only while the solution is open.
+  const [compared, setCompared] = useState<string | null>(null);
+  const solutionDiff = useMemo(
+    () =>
+      compared === null || !solution ? null : diffCode(compared, solution),
+    [compared, solution],
+  );
   const [completed, setCompleted] = useState(false);
   const [testsOpen, setTestsOpen] = useState(false);
   // After a pass that used the solution: a one-line explanation, or skipped.
@@ -266,6 +275,7 @@ export function CodeBlock(props: CodeBlockProps) {
       code.current = next;
       runnerEdited(next);
       draftChanged(next);
+      setCompared((open) => (open === null ? null : next));
     },
     [runnerEdited, draftChanged],
   );
@@ -375,6 +385,8 @@ export function CodeBlock(props: CodeBlockProps) {
         item: id,
         kind: "exercise",
         correct: passed,
+        checks: (stored?.attempts ?? 0) + 1,
+        ...(!passed && { failure: checkFailure(outcome.view) }),
         ...(openHints > 0 && { hints: openHints }),
         ...(revealed && { revealed }),
       });
@@ -454,9 +466,22 @@ export function CodeBlock(props: CodeBlockProps) {
     stored && stored.state !== "passed" ? stored.attempts : 0;
 
   const showSolution = () => {
+    if (!solution || !id) return;
     setSolutionState("open");
+    setCompared(code.current);
+    if (!stored?.revealed) {
+      capture("solution_shown", {
+        course,
+        item: id,
+        checks: stored?.attempts ?? 0,
+        hints: openHints,
+        passed: stored?.state === "passed",
+      });
+    }
     saveHelp({ revealed: true });
-    announce("The solution is below your code. Your code is unchanged.");
+    announce(
+      `The solution is below your code. Your code is unchanged. ${describeDiff(diffCode(code.current, solution))}`,
+    );
   };
 
   const askSolution = () => {
@@ -1139,10 +1164,11 @@ export function CodeBlock(props: CodeBlockProps) {
         </div>
       )}
 
-      {isExercise && solutionOpen && solution && (
+      {isExercise && solutionOpen && solution && solutionDiff && (
         <SolutionPanel
           id={solutionId}
           code={solution}
+          diff={solutionDiff}
           onUse={() => {
             replaceCode(solution);
             showNotice("Loaded the solution into the editor.", {
