@@ -45,6 +45,13 @@ type EventProps = {
   /** The site's own courses; `course` is e.g. "learn/rust", `lesson` the slug. */
   lesson_started: { course: string; lesson: string };
   lesson_completed: { course: string; lesson: string };
+  /** The one-tap question at the end of a lesson; choices are in rating.ts. */
+  course_rated: {
+    course: string;
+    lesson: string;
+    question: "lesson" | "course";
+    answer: string;
+  };
   /**
    * First try at a question, prediction or exercise, and an exercise's first
    * pass. `revealed`: the answer was shown without a guess, or the solution
