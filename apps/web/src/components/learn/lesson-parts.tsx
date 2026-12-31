@@ -15,6 +15,7 @@ import {
 import { kicker } from "./chrome";
 import type { Course } from "./courses";
 import { LessonMeta } from "./lesson-meta";
+import { LessonRating } from "./lesson-rating";
 import { MarkDone, StageMilestone } from "./mark-done";
 import { inlineCode } from "./practice/inline-code";
 
@@ -144,21 +145,7 @@ export function LessonEnd({
         <div className="mt-6 border-t border-site-border pt-5 dark:border-white/8">
           <MarkDone stage={stage} />
         </div>
-        {/* Plain <a>: next/link would swallow the chat click. On phones it is the
-            only way in, since the launcher is hidden on lessons. */}
-        <p className="mt-4 text-sm text-site-text-tertiary">
-          Something unclear or broken?{" "}
-          <a
-            href="/#contact"
-            data-open-chat="This lesson"
-            className={cn(
-              "rounded-sm underline underline-offset-4 hover:text-site-text",
-              focusRing,
-            )}
-          >
-            Tell me about it
-          </a>
-        </p>
+        <LessonRating question={place.closesStage ? "course" : "lesson"} />
       </section>
 
       {place.closesStage && <StageMilestone stage={stage} />}
