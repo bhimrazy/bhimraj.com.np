@@ -21,9 +21,13 @@ describe("contextTopic", () => {
     expect(contextTopic("/resources/a/b")).toBeNull();
   });
 
+  it("returns the blog topic on a post, not the blog index", () => {
+    expect(contextTopic("/blog/x")).toBe("A blog post");
+    expect(contextTopic("/blog")).toBeNull();
+  });
+
   it("returns null elsewhere", () => {
     expect(contextTopic("/")).toBeNull();
-    expect(contextTopic("/blog/x")).toBeNull();
   });
 });
 
