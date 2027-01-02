@@ -1,14 +1,14 @@
 {
-  "generatedAt": "2026-12-29T17:17:44.192Z",
-  "stars": 1135,
+  "generatedAt": "2027-01-02T16:18:20.349Z",
+  "stars": 1136,
   "contributions": 570,
   "lightningCommits": 462,
   "featuredRepo": {
     "name": "receipt-ocr",
     "fullName": "bhimrazy/receipt-ocr",
     "description": "Receipt OCR: turn receipt photos into structured JSON with vision LLMs. CLI, library and API for any OpenAI-compatible provider.",
-    "stars": 777,
-    "forks": 95,
+    "stars": 778,
+    "forks": 93,
     "language": "Python",
     "url": "https://github.com/bhimrazy/receipt-ocr",
     "history": [
@@ -33,12 +33,12 @@
         "stars": 81
       },
       {
-        "t": 1753574400000,
-        "stars": 100
+        "t": 1753833600000,
+        "stars": 101
       },
       {
-        "t": 1757462400000,
-        "stars": 120
+        "t": 1757721600000,
+        "stars": 121
       },
       {
         "t": 1761350400000,
@@ -74,23 +74,23 @@
       },
       {
         "t": 1780012800000,
-        "stars": 299
+        "stars": 300
       },
       {
         "t": 1780099200000,
-        "stars": 319
+        "stars": 320
       },
       {
-        "t": 1780876800000,
-        "stars": 339
+        "t": 1781049600000,
+        "stars": 340
       },
       {
-        "t": 1783296000000,
-        "stars": 359
+        "t": 1783641600000,
+        "stars": 360
       },
       {
-        "t": 1787011200000,
-        "stars": 379
+        "t": 1787097600000,
+        "stars": 380
       },
       {
         "t": 1787270400000,
@@ -114,35 +114,35 @@
       },
       {
         "t": 1788048000000,
-        "stars": 498
+        "stars": 499
       },
       {
         "t": 1788048000000,
-        "stars": 518
+        "stars": 519
       },
       {
         "t": 1788048000000,
-        "stars": 538
+        "stars": 539
       },
       {
         "t": 1788048000000,
-        "stars": 558
+        "stars": 559
       },
       {
         "t": 1788048000000,
-        "stars": 578
+        "stars": 579
       },
       {
         "t": 1788134400000,
-        "stars": 598
+        "stars": 599
       },
       {
         "t": 1788134400000,
-        "stars": 618
+        "stars": 619
       },
       {
         "t": 1788220800000,
-        "stars": 638
+        "stars": 639
       },
       {
         "t": 1788307200000,
@@ -154,23 +154,23 @@
       },
       {
         "t": 1789344000000,
-        "stars": 697
+        "stars": 698
       },
       {
-        "t": 1790035200000,
-        "stars": 717
+        "t": 1790121600000,
+        "stars": 718
       },
       {
-        "t": 1791763200000,
-        "stars": 737
+        "t": 1791849600000,
+        "stars": 738
       },
       {
         "t": 1795219200000,
-        "stars": 757
+        "stars": 758
       },
       {
-        "t": 1798156800000,
-        "stars": 777
+        "t": 1798588800000,
+        "stars": 778
       }
     ]
   },
@@ -193,32 +193,32 @@
         "fullName": "Lightning-AI/litdata",
         "description": "Speed up model training by fixing data loading.",
         "prs": 100,
-        "stars": 622,
-        "forks": 135
+        "stars": 623,
+        "forks": 146
       },
       {
         "name": "LitServe",
         "fullName": "Lightning-AI/LitServe",
         "description": "A minimal Python framework for building custom AI inference servers with full control over logic, batching, and scaling.",
         "prs": 65,
-        "stars": 4039,
-        "forks": 349
+        "stars": 4041,
+        "forks": 351
       },
       {
         "name": "PyTorch Lightning",
         "fullName": "Lightning-AI/pytorch-lightning",
         "description": "Pretrain, finetune ANY AI model of ANY size on 1 or 10,000+ GPUs with zero code changes.",
         "prs": 59,
-        "stars": 31565,
-        "forks": 3963
+        "stars": 31568,
+        "forks": 3971
       },
       {
         "name": "LitGPT",
         "fullName": "Lightning-AI/litgpt",
         "description": "20+ high-performance LLMs with recipes to pretrain, finetune and deploy at scale.",
         "prs": 31,
-        "stars": 13806,
-        "forks": 1580
+        "stars": 13814,
+        "forks": 1584
       }
     ]
   },
@@ -230,8 +230,8 @@
       "description": "Speed up model training by fixing data loading.",
       "commits": 131,
       "prs": 100,
-      "stars": 622,
-      "forks": 135
+      "stars": 623,
+      "forks": 146
     },
     {
       "name": "pytorch-lightning",
@@ -240,8 +240,8 @@
       "description": "Pretrain, finetune ANY AI model of ANY size on 1 or 10,000+ GPUs with zero code changes.",
       "commits": 125,
       "prs": 59,
-      "stars": 31565,
-      "forks": 3963
+      "stars": 31568,
+      "forks": 3971
     },
     {
       "name": "receipt-ocr",
@@ -260,8 +260,8 @@
       "description": "A minimal Python framework for building custom AI inference servers with full control over logic, batching, and scaling.",
       "commits": 86,
       "prs": 65,
-      "stars": 4039,
-      "forks": 349
+      "stars": 4041,
+      "forks": 351
     },
     {
       "name": "litgpt",
@@ -270,8 +270,8 @@
       "description": "20+ high-performance LLMs with recipes to pretrain, finetune and deploy at scale.",
       "commits": 49,
       "prs": 31,
-      "stars": 13806,
-      "forks": 1580
+      "stars": 13814,
+      "forks": 1584
     },
     {
       "name": "utilities",
@@ -291,7 +291,7 @@
       "commits": 20,
       "prs": 14,
       "stars": 2498,
-      "forks": 669
+      "forks": 680
     },
     {
       "name": "lightning-thunder",
@@ -310,8 +310,8 @@
       "description": "MinHash, LSH, LSH Forest, Weighted MinHash, HyperLogLog, HyperLogLog++, LSH Ensemble and HNSW",
       "commits": 15,
       "prs": 13,
-      "stars": 3007,
-      "forks": 366
+      "stars": 3010,
+      "forks": 367
     },
     {
       "name": "LitModels",
@@ -325,54 +325,6 @@
     }
   ],
   "monthlyContributions": [
-    {
-      "label": "Jan",
-      "year": 2026,
-      "month": 0,
-      "commits": 39,
-      "byRepo": [
-        {
-          "repo": "Lightning-AI/pytorch-lightning",
-          "name": "pytorch-lightning",
-          "commits": 11
-        },
-        {
-          "repo": "Lightning-AI/litdata",
-          "name": "litdata",
-          "commits": 6
-        },
-        {
-          "repo": "Lightning-AI/litgpt",
-          "name": "litgpt",
-          "commits": 6
-        },
-        {
-          "repo": "Lightning-AI/utilities",
-          "name": "utilities",
-          "commits": 6
-        },
-        {
-          "repo": "Lightning-AI/LitServe",
-          "name": "LitServe",
-          "commits": 4
-        },
-        {
-          "repo": "Lightning-AI/LitModels",
-          "name": "LitModels",
-          "commits": 3
-        },
-        {
-          "repo": "Lightning-AI/torchmetrics",
-          "name": "torchmetrics",
-          "commits": 2
-        },
-        {
-          "repo": "bhimrazy/receipt-ocr",
-          "name": "receipt-ocr",
-          "commits": 1
-        }
-      ]
-    },
     {
       "label": "Feb",
       "year": 2026,
@@ -735,6 +687,13 @@
           "commits": 2
         }
       ]
+    },
+    {
+      "label": "Jan",
+      "year": 2027,
+      "month": 0,
+      "commits": 0,
+      "byRepo": []
     }
   ]
 }
